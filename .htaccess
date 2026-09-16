@@ -1,0 +1,27 @@
+# Racine web de l'application (déploiement à plat, sans dossier public/ séparé — pratique
+# sur les hébergements mutualisés qui ne permettent pas de choisir la racine web).
+
+<FilesMatch "^\.env(\.example)?$|\.sql$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Dossiers internes de l'application : jamais accessibles directement.
+    RewriteRule ^(config|src|views|database|scripts|storage)(/|$) - [F,L]
+
+    # Fichiers ou dossiers réels (assets/, uploads/, index.php, install.php...) : inchangés.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Tout le reste : routes de l'application, gérées par index.php.
+    RewriteRule ^ index.php [L]
+</IfModule>

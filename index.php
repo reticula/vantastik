@@ -1,0 +1,155 @@
+<?php
+
+require_once __DIR__ . '/src/helpers.php';
+
+// Site pas encore installé (pas de .env, ou admin pas encore créé) : renvoie vers
+// l'installateur plutôt que de planter sur la connexion à une base non configurée.
+// Vérification minimale et autonome — bootstrap.php n'est pas encore sûr d'être utilisable.
+$envFile = __DIR__ . '/.env';
+$envValues = [];
+if (is_file($envFile)) {
+    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        if (str_starts_with(trim($line), '#') || !str_contains($line, '=')) {
+            continue;
+        }
+        [$key, $value] = explode('=', $line, 2);
+        $envValues[trim($key)] = trim($value);
+    }
+}
+if (empty($envValues['DB_DATABASE']) || empty($envValues['ADMIN_EMAIL']) || empty($envValues['ADMIN_PASSWORD_HASH'])) {
+    redirect('/install.php');
+}
+
+require_once __DIR__ . '/src/bootstrap.php';
+
+require_once __DIR__ . '/src/Controllers/AuthController.php';
+require_once __DIR__ . '/src/Controllers/DashboardController.php';
+require_once __DIR__ . '/src/Controllers/PhaseController.php';
+require_once __DIR__ . '/src/Controllers/TaskController.php';
+require_once __DIR__ . '/src/Controllers/PieceController.php';
+require_once __DIR__ . '/src/Controllers/LivraisonController.php';
+require_once __DIR__ . '/src/Controllers/GalerieController.php';
+require_once __DIR__ . '/src/Controllers/SignetController.php';
+require_once __DIR__ . '/src/Controllers/CoutsController.php';
+require_once __DIR__ . '/src/Controllers/RoiController.php';
+require_once __DIR__ . '/src/Controllers/SettingsController.php';
+require_once __DIR__ . '/src/Controllers/VehiculeController.php';
+
+$router = new Router();
+
+$router->get('/login', 'auth_login_show');
+$router->post('/login', 'auth_login_submit');
+$router->post('/logout', 'auth_logout');
+$router->get('/mot-de-passe-oublie', 'auth_forgot_password_show');
+$router->post('/mot-de-passe-oublie', 'auth_forgot_password_submit');
+$router->get('/reinitialiser-mot-de-passe', 'auth_reset_password_show');
+$router->post('/reinitialiser-mot-de-passe', 'auth_reset_password_submit');
+
+$router->get('/', 'dashboard_index');
+
+$router->get('/phases', 'phase_index');
+$router->post('/phases', 'phase_create');
+$router->post('/phases/reordonner', 'phase_reorder');
+$router->get('/phases/{id}/edit', 'phase_edit');
+$router->post('/phases/{id}/statut', 'phase_update_statut');
+$router->post('/phases/{id}/dates', 'phase_update_dates');
+$router->post('/phases/{id}', 'phase_update');
+$router->post('/phases/{id}/delete', 'phase_delete');
+
+$router->get('/taches', 'task_index');
+$router->post('/taches', 'task_create');
+$router->get('/taches/{id}/edit', 'task_edit');
+$router->post('/taches/{id}/statut', 'task_update_statut');
+$router->post('/taches/{id}/dates', 'task_update_dates');
+$router->post('/taches/{id}', 'task_update');
+$router->post('/taches/{id}/delete', 'task_delete');
+
+$router->get('/pieces', 'piece_index');
+$router->post('/pieces/extraire', 'piece_extraire');
+$router->post('/pieces', 'piece_create');
+$router->get('/pieces/{id}/edit', 'piece_edit');
+$router->post('/pieces/{id}/statut', 'piece_update_statut');
+$router->post('/pieces/{id}', 'piece_update');
+$router->post('/pieces/{id}/delete', 'piece_delete');
+
+$router->get('/livraisons', 'livraison_index');
+$router->post('/livraisons', 'livraison_create');
+$router->get('/livraisons/{id}/edit', 'livraison_edit');
+$router->post('/livraisons/{id}/statut', 'livraison_update_statut');
+$router->post('/livraisons/{id}', 'livraison_update');
+$router->post('/livraisons/{id}/delete', 'livraison_delete');
+
+$router->get('/galerie', 'galerie_index');
+$router->post('/galerie', 'galerie_upload');
+$router->post('/galerie/supprimer-selection', 'galerie_delete_selection');
+$router->post('/galerie/modifier-selection', 'galerie_bulk_update');
+$router->post('/galerie/{id}', 'galerie_update');
+$router->post('/galerie/{id}/delete', 'galerie_delete');
+
+$router->get('/signets', 'signet_index');
+$router->post('/signets/extraire', 'signet_extraire');
+$router->post('/signets', 'signet_create');
+$router->post('/signets/{id}', 'signet_update');
+$router->post('/signets/{id}/delete', 'signet_delete');
+
+$router->get('/couts-par-poste', 'couts_index');
+
+$router->get('/roi', 'roi_index');
+$router->post('/roi/hypotheses', 'roi_update_hypotheses');
+$router->post('/roi/scenarios', 'roi_scenario_create');
+$router->get('/roi/scenarios/{id}/edit', 'roi_scenario_edit');
+$router->post('/roi/scenarios/{id}', 'roi_scenario_update');
+$router->post('/roi/scenarios/{id}/delete', 'roi_scenario_delete');
+
+$router->get('/parametres', 'settings_index');
+$router->post('/parametres/mot-de-passe', 'admin_password_update');
+$router->post('/parametres/email', 'admin_email_update');
+$router->post('/parametres/categories', 'categorie_create');
+$router->post('/parametres/categories/reordonner', 'categorie_reorder');
+$router->post('/parametres/categories/{id}', 'categorie_update');
+$router->post('/parametres/categories/{id}/delete', 'categorie_delete');
+$router->post('/parametres/listes', 'liste_valeur_create');
+$router->post('/parametres/listes/reordonner', 'liste_valeur_reorder');
+$router->post('/parametres/listes/{id}', 'liste_valeur_update');
+$router->post('/parametres/listes/{id}/delete', 'liste_valeur_delete');
+$router->post('/parametres/demo/charger', 'demo_data_load_action');
+$router->post('/parametres/demo/supprimer', 'demo_data_clear_action');
+$router->post('/parametres/personnalisation', 'personnalisation_update');
+$router->post('/parametres/personnalisation/reinitialiser', 'personnalisation_reset');
+$router->post('/parametres/maj/uploader', 'maj_uploader');
+$router->post('/parametres/maj/appliquer', 'maj_appliquer');
+
+$router->get('/vehicule/nouveau', 'vehicule_new_show');
+$router->post('/vehicule/nouveau', 'vehicule_new_create');
+$router->get('/vehicule/activer/{id}', 'vehicule_activer');
+$router->get('/vehicule/decoder-vin', 'vehicule_decode_vin');
+$router->get('/vehicule/{id}/edit', 'vehicule_edit');
+$router->post('/vehicule/{id}', 'vehicule_update');
+$router->post('/vehicule/{id}/delete', 'vehicule_delete');
+$router->post('/vehicule/{id}/photo/supprimer', 'vehicule_photo_remove');
+
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$base = base_path();
+if ($base !== '' && str_starts_with($path, $base)) {
+    $path = substr($path, strlen($base));
+    if ($path === '') {
+        $path = '/';
+    }
+}
+$method = $_SERVER['REQUEST_METHOD'];
+
+$publicPaths = ['/login', '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe'];
+if (!in_array($path, $publicPaths, true) && !Auth::check()) {
+    redirect('/login');
+}
+
+$onboardingExempt = str_starts_with($path, '/vehicule') || $path === '/logout'
+    || $path === '/parametres/demo/charger' || $path === '/parametres/demo/supprimer';
+if (Auth::check() && !$onboardingExempt) {
+    $aucunVehicule = (int)db()->query('SELECT COUNT(*) AS c FROM vehicules')->fetch()['c'] === 0;
+    if ($aucunVehicule) {
+        redirect('/vehicule/nouveau?onboarding=1');
+    }
+}
+
+$router->dispatch($method, $path);

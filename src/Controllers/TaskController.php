@@ -1,0 +1,267 @@
+<?php
+
+/** Colonnes triables de la vue liste (clé GET « tri » => expression SQL ORDER BY). */
+const TASK_SORT_COLUMNS = [
+    'numero' => 't.numero',
+    'poste' => 'c.nom',
+    'priorite' => 'lvp.ordre',
+    'echeance' => 't.echeance',
+    'statut' => 'lvs.ordre',
+    'avancement' => 't.pct_termine',
+];
+
+function task_index(array $params): void
+{
+    $vehiculeId = current_vehicule_id();
+    $vueDemandee = (string)($_GET['vue'] ?? 'planning');
+    $vue = in_array($vueDemandee, ['liste', 'gantt'], true) ? $vueDemandee : 'planning';
+    $filtreStatuts = get_filter_values('statut');
+    $filtrePriorites = get_filter_values('priorite');
+    $filtrePhases = get_filter_int_values('phase_id');
+    $filtreEcheanceMin = get_filter_date('echeance_min');
+    $filtreEcheanceMax = get_filter_date('echeance_max');
+    $recherche = trim((string)($_GET['recherche'] ?? ''));
+    $triDemande = (string)($_GET['tri'] ?? '');
+    $tri = array_key_exists($triDemande, TASK_SORT_COLUMNS) ? $triDemande : 'echeance';
+    $direction = ($_GET['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+
+    $where = ['t.vehicule_id = ?'];
+    $args = [$vehiculeId];
+    add_in_clause($where, $args, 't.statut', $filtreStatuts);
+    add_in_clause($where, $args, 't.priorite', $filtrePriorites);
+    add_in_clause($where, $args, 't.phase_id', $filtrePhases);
+    add_date_range_clause($where, $args, 't.echeance', $filtreEcheanceMin, $filtreEcheanceMax);
+    if ($recherche !== '') {
+        $where[] = '(t.titre LIKE ? OR t.numero LIKE ? OR t.notes LIKE ?)';
+        $like = '%' . $recherche . '%';
+        $args[] = $like;
+        $args[] = $like;
+        $args[] = $like;
+    }
+    $whereSql = 'WHERE ' . implode(' AND ', $where);
+
+    if ($vue === 'planning' || $vue === 'gantt') {
+        $sql = "SELECT t.*, ph.nom AS phase_nom, ph.ordre AS phase_ordre,
+                DATEDIFF(t.echeance, t.date_debut) AS duree_jours
+            FROM tasks t
+            LEFT JOIN phases ph ON ph.id = t.phase_id
+            $whereSql
+            ORDER BY COALESCE(ph.ordre, 999), t.ordre, t.date_debut";
+        $tasks = db()->prepare($sql);
+        $tasks->execute($args);
+        $tasks = $tasks->fetchAll();
+
+        $groups = [];
+        foreach ($tasks as $t) {
+            $key = $t['phase_nom'] ?? 'Sans phase';
+            $groups[$key][] = $t;
+        }
+    } else {
+        $sqlDirection = strtoupper($direction);
+        $orderBy = $tri === 'echeance'
+            ? "(t.echeance IS NULL), t.echeance $sqlDirection"
+            : TASK_SORT_COLUMNS[$tri] . " $sqlDirection, t.ordre";
+
+        $sql = "SELECT t.*, c.nom AS categorie_nom,
+                DATEDIFF(t.echeance, CURDATE()) AS jours_restants
+            FROM tasks t
+            LEFT JOIN categories c ON c.id = t.categorie_id
+            LEFT JOIN listes_valeurs lvp ON lvp.type = 'priorite' AND lvp.valeur = t.priorite
+            LEFT JOIN listes_valeurs lvs ON lvs.type = 'statut_tache' AND lvs.valeur = t.statut
+            $whereSql
+            ORDER BY $orderBy";
+        $tasks = db()->prepare($sql);
+        $tasks->execute($args);
+        $tasks = $tasks->fetchAll();
+        $groups = [];
+    }
+
+    $phasesStmt = db()->prepare('SELECT id, nom FROM phases WHERE vehicule_id = ? ORDER BY ordre');
+    $phasesStmt->execute([$vehiculeId]);
+    $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
+
+    View::render('taches/index', [
+        'pageTitle' => 'Tâches',
+        'vue' => $vue,
+        'tasks' => $tasks,
+        'groups' => $groups,
+        'statuts' => listes_valeurs('statut_tache'),
+        'priorites' => listes_valeurs('priorite'),
+        'phases' => $phasesStmt->fetchAll(),
+        'categories' => $categoriesStmt->fetchAll(),
+        'filtreStatuts' => $filtreStatuts,
+        'filtrePriorites' => $filtrePriorites,
+        'filtrePhases' => $filtrePhases,
+        'filtreEcheanceMin' => $filtreEcheanceMin,
+        'filtreEcheanceMax' => $filtreEcheanceMax,
+        'recherche' => $recherche,
+        'tri' => $tri,
+        'direction' => $direction,
+    ]);
+}
+
+function task_create(array $params): void
+{
+    Csrf::verifyOrFail();
+    task_save(null);
+    redirect(safe_retour('/taches', '/taches'));
+}
+
+function task_edit(array $params): void
+{
+    $task = task_find((int)$params['id']);
+    if (!$task) {
+        redirect('/taches');
+    }
+    $phasesStmt = db()->prepare('SELECT id, nom FROM phases WHERE vehicule_id = ? ORDER BY ordre');
+    $phasesStmt->execute([current_vehicule_id()]);
+    $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
+
+    View::render('taches/edit', [
+        'pageTitle' => 'Modifier une tâche',
+        'task' => $task,
+        'statuts' => listes_valeurs('statut_tache'),
+        'priorites' => listes_valeurs('priorite'),
+        'phases' => $phasesStmt->fetchAll(),
+        'categories' => $categoriesStmt->fetchAll(),
+    ]);
+}
+
+function task_update(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    if (!task_find($id)) {
+        redirect('/taches');
+    }
+    task_save($id);
+    redirect(safe_retour('/taches', '/taches'));
+}
+
+/**
+ * Change uniquement le statut d'une tâche depuis le <select> intégré au tableau (voir
+ * badge_select() dans helpers.php) : recharge l'enregistrement existant, ne remplace que le
+ * statut, puis rappelle task_save() normalement. Reprend au passage le même couplage statut <->
+ * % terminé que le formulaire complet (voir assets/app.js) pour les statuts à avancée univoque.
+ */
+function task_update_statut(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $existing = task_find($id);
+    if (!$existing) {
+        redirect('/taches');
+    }
+
+    $nouveauStatut = post_str('statut', $existing['statut']);
+    $pct = match ($nouveauStatut) {
+        'Terminé' => 100,
+        'Non commencé' => 0,
+        default => (int)$existing['pct_termine'],
+    };
+    // Lu avant d'écraser $_POST ci-dessous (safe_retour() lirait sinon la reconstitution de
+    // l'enregistrement plutôt que la vraie page d'origine).
+    $retour = safe_retour('/taches', '/taches');
+
+    $_POST = [
+        'titre' => $existing['titre'],
+        'phase_id' => $existing['phase_id'] !== null ? (string)$existing['phase_id'] : '',
+        'categorie_id' => $existing['categorie_id'] !== null ? (string)$existing['categorie_id'] : '',
+        'priorite' => $existing['priorite'],
+        'statut' => $nouveauStatut,
+        'pct_termine' => (string)$pct,
+        'date_debut' => $existing['date_debut'] ?? '',
+        'echeance' => $existing['echeance'] ?? '',
+        'notes' => $existing['notes'] ?? '',
+    ];
+    task_save($id);
+    redirect($retour);
+}
+
+/**
+ * Ne change que la période (date_debut/échéance) d'une tâche — utilisé par le clic sur la barre
+ * de la vue Gantt (voir Charts::gantt()), qui ne propose qu'un éditeur de dates plutôt que le
+ * formulaire complet (réservé au clic sur le nom de la tâche). Même principe que
+ * task_update_statut() : recharge l'existant, ne remplace que les deux dates, puis rappelle
+ * task_save() normalement.
+ */
+function task_update_dates(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $existing = task_find($id);
+    if (!$existing) {
+        redirect('/taches');
+    }
+    // Lu avant d'écraser $_POST ci-dessous (safe_retour() lirait sinon la reconstitution de
+    // l'enregistrement plutôt que la vraie page d'origine).
+    $retour = safe_retour('/taches', '/taches?vue=gantt');
+
+    $_POST = [
+        'titre' => $existing['titre'],
+        'phase_id' => $existing['phase_id'] !== null ? (string)$existing['phase_id'] : '',
+        'categorie_id' => $existing['categorie_id'] !== null ? (string)$existing['categorie_id'] : '',
+        'priorite' => $existing['priorite'],
+        'statut' => $existing['statut'],
+        'pct_termine' => (string)$existing['pct_termine'],
+        'date_debut' => post_str('date_debut'),
+        'echeance' => post_str('echeance'),
+        'notes' => $existing['notes'] ?? '',
+    ];
+    task_save($id);
+    redirect($retour);
+}
+
+function task_delete(array $params): void
+{
+    Csrf::verifyOrFail();
+    delete_owned('tasks', (int)$params['id'], 'Tâche supprimée.');
+    redirect(safe_retour('/taches', '/taches'));
+}
+
+function task_find(int $id): array|false
+{
+    return find_owned('tasks', $id);
+}
+
+function task_save(?int $id): void
+{
+    $titre = post_str('titre');
+    $vehiculeId = current_vehicule_id();
+    if (!$titre || !$vehiculeId) {
+        Flash::error('Le titre de la tâche est obligatoire.');
+        redirect($id ? "/taches/{$id}/edit" : '/taches');
+    }
+
+    $data = [
+        'titre' => $titre,
+        'phase_id' => post_int('phase_id') ?: null,
+        'categorie_id' => post_int('categorie_id') ?: null,
+        'priorite' => post_str('priorite', 'Moyenne'),
+        'statut' => post_str('statut', 'Non commencé'),
+        'pct_termine' => max(0, min(100, post_int('pct_termine', 0))),
+        'date_debut' => post_str('date_debut'),
+        'echeance' => post_str('echeance'),
+        'notes' => post_str('notes'),
+    ];
+
+    if ($id === null) {
+        // Pas de champ "ordre" dans le formulaire (inutilisé) : les nouvelles tâches démarrent à 0,
+        // seul le tri secondaire (vue planning) s'en sert encore.
+        $data['ordre'] = 0;
+        $data['vehicule_id'] = $vehiculeId;
+        $data['numero'] = next_task_numero($vehiculeId);
+        db()->prepare('INSERT INTO tasks
+            (vehicule_id, numero, titre, phase_id, categorie_id, priorite, statut, pct_termine, date_debut, echeance, ordre, notes)
+            VALUES (:vehicule_id, :numero, :titre, :phase_id, :categorie_id, :priorite, :statut, :pct_termine, :date_debut, :echeance, :ordre, :notes)')
+            ->execute($data);
+        Flash::success('Tâche ajoutée.');
+    } else {
+        $data['id'] = $id;
+        db()->prepare('UPDATE tasks SET titre = :titre, phase_id = :phase_id, categorie_id = :categorie_id,
+                priorite = :priorite, statut = :statut, pct_termine = :pct_termine,
+                date_debut = :date_debut, echeance = :echeance, notes = :notes
+            WHERE id = :id')->execute($data);
+        Flash::success('Tâche mise à jour.');
+    }
+}

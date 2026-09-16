@@ -1,0 +1,677 @@
+<?php
+
+/** Colonnes triables de Pièces & coûts (clé GET « tri » => expression SQL ORDER BY). */
+const PIECE_SORT_COLUMNS = [
+    'categorie' => 'c.ordre',
+    'nom' => 'p.nom',
+    'total_prevu' => 'total_prevu',
+    'total_reel' => 'total_reel',
+    'statut' => 'lvs.ordre',
+    'paye' => 'p.paye',
+    'poids' => 'poids_total',
+];
+
+function piece_index(array $params): void
+{
+    $vehiculeId = current_vehicule_id();
+    $vueDemandee = (string)($_GET['vue'] ?? 'categorie');
+    $vue = $vueDemandee === 'liste' ? 'liste' : 'categorie';
+    $filtreCategories = get_filter_int_values('categorie_id');
+    $filtreStatuts = get_filter_values('statut');
+    $recherche = trim((string)($_GET['recherche'] ?? ''));
+    $triDemande = (string)($_GET['tri'] ?? '');
+    $tri = array_key_exists($triDemande, PIECE_SORT_COLUMNS) ? $triDemande : 'statut';
+    $direction = ($_GET['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+
+    $where = ['p.vehicule_id = ?'];
+    $args = [$vehiculeId];
+    add_in_clause($where, $args, 'p.categorie_id', $filtreCategories);
+    add_in_clause($where, $args, 'p.statut', $filtreStatuts);
+    if ($recherche !== '') {
+        $where[] = '(p.nom LIKE ? OR p.fournisseur LIKE ? OR p.notes LIKE ?)';
+        $like = '%' . $recherche . '%';
+        $args[] = $like;
+        $args[] = $like;
+        $args[] = $like;
+    }
+    $whereSql = 'WHERE ' . implode(' AND ', $where);
+
+    $sqlDirection = strtoupper($direction);
+    if ($vue === 'categorie') {
+        // Le regroupement par catégorie reste la clé de tri principale (une catégorie ne doit
+        // jamais se retrouver éclatée en plusieurs blocs) ; $tri ne s'applique qu'au tri des
+        // pièces à l'intérieur de chaque groupe — "categorie" n'y a alors aucun effet propre.
+        $orderBy = "c.ordre, " . PIECE_SORT_COLUMNS[$tri] . " $sqlDirection, p.nom";
+    } else {
+        $orderBy = $tri === 'categorie'
+            ? "c.ordre $sqlDirection, p.nom"
+            : PIECE_SORT_COLUMNS[$tri] . " $sqlDirection, c.ordre, p.nom";
+    }
+
+    $sql = "SELECT p.*, c.nom AS categorie_nom,
+            (p.quantite * p.cout_unit_prevu) AS total_prevu,
+            (p.quantite * p.cout_unit_reel) AS total_reel,
+            (p.quantite * COALESCE(p.poids_unitaire_kg, 0)) AS poids_total
+        FROM pieces p
+        JOIN categories c ON c.id = p.categorie_id
+        LEFT JOIN listes_valeurs lvs ON lvs.type = 'statut_piece' AND lvs.valeur = p.statut
+        $whereSql
+        ORDER BY $orderBy";
+    $stmt = db()->prepare($sql);
+    $stmt->execute($args);
+    $pieces = $stmt->fetchAll();
+
+    $groupes = [];
+    if ($vue === 'categorie') {
+        foreach ($pieces as $p) {
+            $groupes[$p['categorie_nom']][] = $p;
+        }
+    }
+
+    $totaux = db()->prepare("SELECT
+            COALESCE(SUM(p.quantite * p.cout_unit_prevu), 0) AS prevu,
+            COALESCE(SUM(p.quantite * p.cout_unit_reel), 0) AS reel,
+            COALESCE(SUM(p.quantite * COALESCE(p.poids_unitaire_kg, 0)), 0) AS poids
+        FROM pieces p $whereSql");
+    $totaux->execute($args);
+    $totaux = $totaux->fetch();
+
+    $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
+
+    View::render('pieces/index', [
+        'pageTitle' => 'Pièces & coûts',
+        'vue' => $vue,
+        'pieces' => $pieces,
+        'groupes' => $groupes,
+        'totaux' => $totaux,
+        'categories' => $categoriesStmt->fetchAll(),
+        'statuts' => listes_valeurs('statut_piece'),
+        'filtreCategories' => $filtreCategories,
+        'filtreStatuts' => $filtreStatuts,
+        'recherche' => $recherche,
+        'tri' => $tri,
+        'direction' => $direction,
+    ]);
+}
+
+function piece_create(array $params): void
+{
+    Csrf::verifyOrFail();
+    piece_save(null);
+    redirect(safe_retour('/pieces', '/pieces'));
+}
+
+function piece_edit(array $params): void
+{
+    $piece = piece_find((int)$params['id']);
+    if (!$piece) {
+        redirect('/pieces');
+    }
+    $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
+
+    View::render('pieces/edit', [
+        'pageTitle' => 'Modifier une pièce',
+        'piece' => $piece,
+        'categories' => $categoriesStmt->fetchAll(),
+        'statuts' => listes_valeurs('statut_piece'),
+    ]);
+}
+
+function piece_update(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $existing = piece_find($id);
+    if (!$existing) {
+        redirect('/pieces');
+    }
+    piece_save($id, $existing);
+    redirect(safe_retour('/pieces', '/pieces'));
+}
+
+/**
+ * Change uniquement le statut d'une pièce depuis le <select> intégré au tableau (voir
+ * badge_select() dans helpers.php) : recharge l'enregistrement existant, ne remplace que le
+ * statut, puis rappelle piece_save() normalement — pour préserver tous ses effets de bord (auto-
+ * création de livraison à "Commandé", synchronisation à "Livré"...) sans les dupliquer ici.
+ */
+function piece_update_statut(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $existing = piece_find($id);
+    if (!$existing) {
+        redirect('/pieces');
+    }
+    // Lu avant d'écraser $_POST ci-dessous (safe_retour()/post_str() liraient sinon la
+    // reconstitution de l'enregistrement plutôt que la vraie page d'origine).
+    $retour = safe_retour('/pieces', '/pieces');
+    $_POST = [
+        'nom' => $existing['nom'],
+        'categorie_id' => (string)$existing['categorie_id'],
+        'quantite' => (string)$existing['quantite'],
+        'cout_unit_prevu' => (string)$existing['cout_unit_prevu'],
+        'cout_unit_reel' => $existing['cout_unit_reel'] !== null ? (string)$existing['cout_unit_reel'] : '',
+        'poids_unitaire_kg' => $existing['poids_unitaire_kg'] !== null ? (string)$existing['poids_unitaire_kg'] : '',
+        'zones_masse' => $existing['zones_masse'] !== null && $existing['zones_masse'] !== ''
+            ? explode(',', $existing['zones_masse']) : [],
+        'fournisseur' => $existing['fournisseur'] ?? '',
+        'statut' => post_str('statut', $existing['statut']),
+        'paye' => $existing['paye'] ? '1' : '',
+        'notes' => $existing['notes'] ?? '',
+    ];
+    piece_save($id, $existing);
+    redirect($retour);
+}
+
+function piece_delete(array $params): void
+{
+    Csrf::verifyOrFail();
+    delete_owned('pieces', (int)$params['id'], 'Pièce supprimée.');
+    redirect(safe_retour('/pieces', '/pieces'));
+}
+
+function piece_find(int $id): array|false
+{
+    return find_owned('pieces', $id);
+}
+
+/** @param array|null $existing Pièce déjà chargée par l'appelant (piece_update), pour éviter de la relire. */
+function piece_save(?int $id, ?array $existing = null): int
+{
+    $nom = post_str('nom');
+    $categorieId = post_int('categorie_id');
+    $vehiculeId = current_vehicule_id();
+    if (!$nom || !$categorieId || !$vehiculeId) {
+        Flash::error('Le nom et la catégorie sont obligatoires.');
+        redirect($id ? "/pieces/{$id}/edit" : '/pieces');
+    }
+
+    // Pour proposer le suivi de livraison seulement quand le statut VIENT de passer à
+    // "Commandé" (pas à chaque enregistrement d'une pièce déjà commandée).
+    $ancienStatut = $existing['statut'] ?? null;
+
+    $zones = array_values(array_intersect((array)($_POST['zones_masse'] ?? []), zones_masse_ids()));
+    // NULL (pas 0.00) quand le champ est laissé vide : un coût réel non renseigné signifie
+    // "pas encore connu", pas "acheté gratuitement" — les deux ne doivent pas se confondre
+    // dans le suivi budgétaire.
+    $coutUnitReel = post_str('cout_unit_reel') !== null ? post_float('cout_unit_reel', 0) : null;
+    $data = [
+        'categorie_id' => $categorieId,
+        'nom' => $nom,
+        'quantite' => max(0, post_float('quantite', 1)),
+        // Si aucun coût prévu n'est saisi, on reprend le coût réel : évite de faire apparaître
+        // un "dépassement" artificiel quand seule une dépense a été enregistrée après coup.
+        'cout_unit_prevu' => post_float('cout_unit_prevu', 0) ?: ($coutUnitReel ?? 0),
+        'cout_unit_reel' => $coutUnitReel,
+        'poids_unitaire_kg' => post_str('poids_unitaire_kg') !== null ? post_float('poids_unitaire_kg', 0) : null,
+        'zones_masse' => $zones ? implode(',', $zones) : null,
+        'fournisseur' => post_str('fournisseur'),
+        'statut' => post_str('statut', 'À prévoir'),
+        'paye' => post_bool('paye') ? 1 : 0,
+        'notes' => post_str('notes'),
+    ];
+
+    if ($id === null) {
+        $data['vehicule_id'] = $vehiculeId;
+        db()->prepare('INSERT INTO pieces
+            (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, cout_unit_reel, poids_unitaire_kg, zones_masse, fournisseur, statut, paye, notes)
+            VALUES (:vehicule_id, :categorie_id, :nom, :quantite, :cout_unit_prevu, :cout_unit_reel, :poids_unitaire_kg, :zones_masse, :fournisseur, :statut, :paye, :notes)')
+            ->execute($data);
+        $savedId = (int)db()->lastInsertId();
+        $message = 'Pièce ajoutée.';
+    } else {
+        $data['id'] = $id;
+        db()->prepare('UPDATE pieces SET categorie_id = :categorie_id, nom = :nom, quantite = :quantite,
+                cout_unit_prevu = :cout_unit_prevu, cout_unit_reel = :cout_unit_reel,
+                poids_unitaire_kg = :poids_unitaire_kg, zones_masse = :zones_masse,
+                fournisseur = :fournisseur, statut = :statut, paye = :paye, notes = :notes
+            WHERE id = :id')->execute($data);
+        $savedId = $id;
+        $message = 'Pièce mise à jour.';
+    }
+
+    // La pièce vient de passer à "Commandé" : crée directement le suivi de livraison (article,
+    // fournisseur repris tel quel comme point de départ, date de commande du jour) plutôt que de
+    // simplement le suggérer — la date de livraison prévue et le lien de suivi restent à
+    // compléter à la main, proposés via le lien du message de succès. Voir livraison_save() pour
+    // le sens inverse (livraison marquée "Livré" → pièce marquée "Livré").
+    if ($data['statut'] === 'Commandé' && $ancienStatut !== 'Commandé') {
+        $livraisonId = livraison_creer_depuis_piece($savedId, $nom, $data['fournisseur']);
+        Flash::success($message . ' Livraison créée automatiquement pour son suivi.', [
+            'label' => 'Compléter la livraison',
+            'url' => '/livraisons/' . $livraisonId . '/edit',
+        ]);
+    } elseif ($data['statut'] === 'Livré' && $ancienStatut !== 'Livré') {
+        livraisons_marquer_livrees($savedId);
+        Flash::success($message);
+    } else {
+        Flash::success($message);
+    }
+
+    return $savedId;
+}
+
+/**
+ * Marque une pièce "Livré" quand la livraison qui lui est liée vient de l'être (voir
+ * livraison_save() dans LivraisonController.php) — mise à jour directe plutôt que via
+ * piece_save(), pour ne pas redéclencher la création automatique d'une livraison ci-dessus (qui
+ * ne réagit qu'à une transition vers "Commandé", pas vers "Livré", mais autant rester explicite).
+ * La clause WHERE statut <> 'Livré' rend l'appel sans effet si la pièce l'est déjà.
+ */
+function piece_marquer_livree(int $pieceId): void
+{
+    db()->prepare("UPDATE pieces SET statut = 'Livré' WHERE id = ? AND statut <> 'Livré'")
+        ->execute([$pieceId]);
+}
+
+/**
+ * Repasse une pièce "À prévoir" quand la livraison qui lui est liée vient d'être remboursée (voir
+ * livraison_save() dans LivraisonController.php) : la pièce n'est plus possédée, autant refléter
+ * qu'elle reste à commander plutôt que de la laisser affichée "Commandé"/"Livré" à tort.
+ */
+function piece_marquer_a_prevoir(int $pieceId): void
+{
+    db()->prepare("UPDATE pieces SET statut = 'À prévoir' WHERE id = ? AND statut <> 'À prévoir'")
+        ->execute([$pieceId]);
+}
+
+/* --------------------------------------------------------------------------------------------
+ * Auto-complétion depuis une fiche produit : quand le champ "Fournisseur" reçoit une URL,
+ * assets/app.js appelle cet endpoint pour tenter de préremplir nom/catégorie/poids/coût prévu.
+ * Réutilise le fetch et les garde-fous SSRF de SignetController.php (signet_is_safe_url(),
+ * signet_http_get()) plutôt que de les dupliquer ; l'analyse HTML elle-même est spécifique aux
+ * pièces (prix/poids/catégorie plutôt que titre/description/illustrations).
+ * ------------------------------------------------------------------------------------------ */
+
+function piece_extraire(array $params): void
+{
+    Csrf::verifyOrFail();
+    header('Content-Type: application/json');
+
+    $url = trim((string)($_POST['url'] ?? ''));
+    if ($url !== '' && !preg_match('#^https?://#i', $url)) {
+        $url = 'https://' . $url;
+    }
+    if (!filter_var($url, FILTER_VALIDATE_URL) || !signet_is_safe_url($url)) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'erreur' => "Cette adresse n'est pas valide ou n'est pas accessible."]);
+        return;
+    }
+
+    $html = signet_http_get($url, 3 * 1024 * 1024);
+    if ($html === null) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'erreur' => 'Impossible de récupérer cette page.']);
+        return;
+    }
+
+    $categories = db()->query('SELECT id, nom FROM categories ORDER BY ordre')->fetchAll();
+    echo json_encode(['ok' => true] + piece_parse_html($html, $url, $categories));
+}
+
+/**
+ * Extrait nom/catégorie/poids/coût prévu du HTML d'une fiche produit. Priorité aux données
+ * structurées (JSON-LD schema.org/Product, largement utilisées par les sites marchands pour le
+ * référencement), repli sur les balises meta puis sur une lecture heuristique du texte (tableau
+ * de caractéristiques "Poids : 1,2 kg", fil d'ariane) — chaque champ reste indépendant, une page
+ * qui n'expose que le prix ne bloque pas la détection du poids ailleurs. "pauvre" signale qu'
+ * aucun champ n'a pu être détecté (mur anti-robot probable, voir signet_parse_html() pour le même
+ * principe côté Signets) : le client propose alors le bookmarklet plutôt qu'un formulaire vide.
+ */
+function piece_parse_html(string $html, string $baseUrl, array $categories): array
+{
+    $doc = new DOMDocument();
+    libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="UTF-8">' . $html);
+    libxml_clear_errors();
+    $xpath = new DOMXPath($doc);
+
+    $meta = function (string $name) use ($xpath): ?string {
+        $node = $xpath->query("//meta[@property='$name']/@content | //meta[@name='$name']/@content")->item(0);
+        $value = $node ? trim($node->nodeValue) : '';
+        return $value !== '' ? $value : null;
+    };
+
+    $produit = piece_jsonld_product($xpath);
+
+    // Le <title> brut sert de dernier repli d'affichage, mais ne compte pas comme un signal
+    // fiable pour "pauvre" ci-dessous : une page bloquée par un mur anti-robot (Amazon, DataDome…)
+    // a quand même presque toujours un <title>, ce qui masquerait un vrai blocage (voir la même
+    // remarque sur $ogTitre dans signet_parse_html()).
+    $nomStructure = $produit['nom'] ?? $meta('og:title') ?? $meta('twitter:title');
+    $nom = $nomStructure;
+    if (!$nom) {
+        $titleNode = $xpath->query('//title')->item(0);
+        $nom = $titleNode ? trim((string)preg_replace('/\s+/', ' ', $titleNode->nodeValue)) : null;
+    }
+
+    $prix = $produit['prix'] ?? null;
+    if ($prix === null) {
+        $prix = piece_price_from_string((string)(
+            $meta('product:price:amount') ?? $meta('og:price:amount') ?? ''
+        ));
+    }
+
+    $poids = $produit['poids'] ?? piece_weight_from_specs($xpath);
+
+    // Plusieurs candidats (du plus large au plus précis) plutôt qu'un seul intitulé : nos
+    // catégories restent volontairement peu nombreuses et généralistes (Isolation, Plomberie…),
+    // donc le maillon le plus large d'un fil d'ariane ("Quincaillerie") y correspond souvent mieux
+    // que le plus précis ("Vis inox M5") — piece_match_categorie() les essaie dans cet ordre.
+    $categorieCandidats = $produit['categorie_candidats']
+        ?? piece_split_categorie($meta('product:category'))
+        ?? piece_breadcrumb_labels($xpath);
+    $categorieId = $categorieCandidats ? piece_match_categorie($categorieCandidats, $categories) : null;
+
+    return [
+        'nom' => $nom,
+        'categorie_id' => $categorieId,
+        'poids_unitaire_kg' => $poids,
+        'cout_unit_prevu' => $prix,
+        'pauvre' => $nomStructure === null && $prix === null && $poids === null && $categorieId === null,
+    ];
+}
+
+/**
+ * Cherche un bloc JSON-LD schema.org de type Product (parfois enveloppé dans un @graph, ou une
+ * liste de plusieurs entités) et en extrait nom/prix/poids/catégorie. Retourne un tableau partiel
+ * (clés absentes si non trouvées) ou [] si aucun JSON-LD Product exploitable n'est présent — très
+ * répandu chez les sites marchands (référencement Google Shopping) mais absent chez certains
+ * (ex. Amazon), d'où les replis meta/heuristiques qui suivent en l'absence de résultat ici.
+ */
+function piece_jsonld_product(DOMXPath $xpath): array
+{
+    foreach ($xpath->query('//script[@type="application/ld+json"]') as $node) {
+        $data = json_decode(trim($node->nodeValue), true);
+        if (!is_array($data)) {
+            continue;
+        }
+        $candidats = $data['@graph'] ?? (array_is_list($data) ? $data : [$data]);
+        foreach ($candidats as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $types = (array)($item['@type'] ?? []);
+            if (!in_array('Product', $types, true)) {
+                continue;
+            }
+
+            $resultat = [];
+            if (!empty($item['name']) && is_string($item['name'])) {
+                $resultat['nom'] = trim($item['name']);
+            }
+            $offre = $item['offers'] ?? null;
+            if (is_array($offre) && array_is_list($offre)) {
+                $offre = $offre[0] ?? null;
+            }
+            if (is_array($offre) && isset($offre['price'])) {
+                $resultat['prix'] = piece_price_from_string((string)$offre['price']);
+            }
+            if (!empty($item['category']) && is_string($item['category'])) {
+                $segments = piece_split_categorie($item['category']);
+                if ($segments) {
+                    $resultat['categorie_candidats'] = $segments;
+                }
+            }
+            $poids = piece_jsonld_weight($item);
+            if ($poids !== null) {
+                $resultat['poids'] = $poids;
+            }
+            if ($resultat) {
+                return $resultat;
+            }
+        }
+    }
+    return [];
+}
+
+/** Cherche un poids dans les emplacements schema.org les plus courants (weight, additionalProperty). */
+function piece_jsonld_weight(array $item): ?float
+{
+    if (isset($item['weight'])) {
+        $w = $item['weight'];
+        if (is_array($w) && isset($w['value'])) {
+            $unite = $w['unitText'] ?? $w['unitCode'] ?? 'kg';
+            return piece_weight_from_string($w['value'] . ' ' . $unite);
+        }
+        if (is_scalar($w)) {
+            return piece_weight_from_string((string)$w);
+        }
+    }
+    foreach ((array)($item['additionalProperty'] ?? []) as $prop) {
+        if (!is_array($prop) || empty($prop['name']) || !preg_match('/poids|weight|masse/i', (string)$prop['name'])) {
+            continue;
+        }
+        $valeur = piece_weight_from_string((string)($prop['value'] ?? ''));
+        if ($valeur !== null) {
+            return $valeur;
+        }
+    }
+    return null;
+}
+
+/**
+ * Cherche un poids dans le HTML "classique" (pas de JSON-LD exploitable) : beaucoup de fiches
+ * produit affichent leurs caractéristiques sous forme de tableau ou de liste de définitions
+ * (ex. <tr><th>Poids</th><td>1,2 kg</td></tr>, <dt>Poids</dt><dd>1,2 kg</dd>) — on cherche un
+ * élément court dont le texte commence par "poids"/"weight"/"masse" puis on lit la valeur dans
+ * l'élément voisin (frère suivant, ou à défaut le reste du texte du parent).
+ */
+function piece_weight_from_specs(DOMXPath $xpath): ?float
+{
+    $labels = $xpath->query('//th | //dt | //label | //strong | //b | //span');
+    foreach ($labels as $label) {
+        $texte = trim((string)preg_replace('/\s+/', ' ', $label->textContent));
+        if ($texte === '' || mb_strlen($texte) > 40 || !preg_match('/^(poids|masse|weight)\b/i', $texte)) {
+            continue;
+        }
+
+        $valeurTexte = '';
+        for ($sibling = $label->nextSibling; $sibling !== null; $sibling = $sibling->nextSibling) {
+            if ($sibling->nodeType === XML_ELEMENT_NODE || $sibling->nodeType === XML_TEXT_NODE) {
+                $valeurTexte .= ' ' . $sibling->textContent;
+            }
+        }
+        if (trim($valeurTexte) === '' && $label->parentNode) {
+            $valeurTexte = $label->parentNode->textContent;
+        }
+
+        $poids = piece_weight_from_string($valeurTexte);
+        if ($poids !== null) {
+            return $poids;
+        }
+    }
+    return null;
+}
+
+/**
+ * Fil d'ariane de la page (nav[aria-label="breadcrumb"], ou classe "breadcrumb" usuelle), du plus
+ * large au plus précis ("Accueil" écarté) : voir piece_match_categorie() pour pourquoi l'ordre
+ * compte.
+ */
+function piece_breadcrumb_labels(DOMXPath $xpath): array
+{
+    $noeuds = $xpath->query(
+        '//nav[contains(translate(@aria-label,"BREADCRUMB","breadcrumb"),"breadcrumb")]//a | ' .
+        '//*[contains(concat(" ", normalize-space(@class), " "), " breadcrumb ")]//a'
+    );
+    $items = [];
+    foreach ($noeuds as $node) {
+        $texte = trim((string)preg_replace('/\s+/', ' ', $node->textContent));
+        if ($texte !== '' && !preg_match('/^(accueil|home)$/i', $texte)) {
+            $items[] = $texte;
+        }
+    }
+    return $items;
+}
+
+/** Découpe une chaîne "Isolation > Panneaux" (meta product:category, JSON-LD category) en segments. */
+function piece_split_categorie(?string $raw): ?array
+{
+    if (!$raw) {
+        return null;
+    }
+    $segments = array_values(array_filter(array_map('trim', preg_split('/[>\/]/', $raw) ?: [])));
+    return $segments ?: null;
+}
+
+/**
+ * Rapproche un ou plusieurs intitulés de catégorie extraits d'une fiche produit (fil d'ariane ou
+ * chaîne "A > B > C") d'une catégorie existante de l'application (liste libre, gérée dans
+ * Paramètres — voir database/schema.sql). $candidats est ordonné du plus large au plus précis :
+ * nos catégories restent volontairement peu nombreuses et généralistes, donc on essaie d'abord une
+ * correspondance exacte sur chaque candidat dans cet ordre (le maillon large "Quincaillerie"
+ * correspond mieux que le précis "Vis inox M5x40"), puis seulement en dernier recours une
+ * inclusion partielle ; retourne null sans forcer de choix hasardeux si rien de probant ne ressort
+ * — la liste déroulante reste modifiable.
+ */
+function piece_match_categorie(array $candidats, array $categories): ?int
+{
+    $normalise = static function (string $s): string {
+        $s = mb_strtolower(trim($s), 'UTF-8');
+        $translit = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s);
+        return $translit !== false ? $translit : $s;
+    };
+
+    $cibles = array_values(array_filter(array_map($normalise, $candidats), static fn($c) => $c !== ''));
+    if (!$cibles) {
+        return null;
+    }
+
+    foreach ($cibles as $cible) {
+        foreach ($categories as $categorie) {
+            if ($normalise($categorie['nom']) === $cible) {
+                return (int)$categorie['id'];
+            }
+        }
+    }
+    foreach ($cibles as $cible) {
+        foreach ($categories as $categorie) {
+            $nom = $normalise($categorie['nom']);
+            if ($nom !== '' && (str_contains($cible, $nom) || str_contains($nom, $cible))) {
+                return (int)$categorie['id'];
+            }
+        }
+    }
+    return null;
+}
+
+/** Convertit une chaîne de prix (ex. "1 234,56 €", "$19.99") en float, ou null si rien d'exploitable. */
+function piece_price_from_string(string $raw): ?float
+{
+    $raw = str_replace("\xc2\xa0", ' ', $raw); // espace insécable
+    if (!preg_match('/(\d[\d ]*)(?:[.,](\d{1,2}))?/', $raw, $m)) {
+        return null;
+    }
+    $entier = str_replace(' ', '', $m[1]);
+    $decimal = $m[2] ?? '';
+    $valeur = (float)($entier . ($decimal !== '' ? '.' . $decimal : ''));
+    return $valeur > 0 ? $valeur : null;
+}
+
+/** Convertit une chaîne de poids (ex. "1,2 kg", "800 g", "1200") en kilogrammes, ou null. */
+function piece_weight_from_string(string $raw): ?float
+{
+    $raw = str_replace("\xc2\xa0", ' ', $raw);
+    if (!preg_match('/(\d+(?:[.,]\d+)?)\s*(kilogrammes?|kg|grammes?|g)?\b/i', trim($raw), $m)) {
+        return null;
+    }
+    $valeur = (float)str_replace(',', '.', $m[1]);
+    if ($valeur <= 0) {
+        return null;
+    }
+    $unite = strtolower($m[2] ?? '');
+    if (str_starts_with($unite, 'g') && !str_starts_with($unite, 'kg') && $unite !== '') {
+        $valeur /= 1000;
+    }
+    return round($valeur, 2);
+}
+
+/**
+ * Bookmarklet "+ Coller les infos d'une fiche produit" : contourne les sites qui bloquent la
+ * récupération automatique côté serveur (protection anti-robot type Amazon/DataDome/Cloudflare —
+ * voir signet_http_get(), qui ne peut pas franchir un défi JS) en lisant nom/prix/poids/catégorie
+ * directement dans la page réelle ouverte dans le navigateur de l'utilisateur, avec quelques
+ * repères spécifiques à Amazon (très utilisé pour la petite quincaillerie) en plus des génériques
+ * JSON-LD/meta/tableau de caractéristiques déjà utilisés côté serveur. Les infos sont transmises
+ * au navigateur en rouvrant /pieces avec un fragment d'URL (#piece-fournisseur=...) — jamais
+ * envoyé au serveur — lu par assets/app.js pour préremplir le formulaire "+ Ajouter une pièce",
+ * exactement comme signet_bookmarklet_href() le fait pour les Signets.
+ */
+function piece_bookmarklet_href(): string
+{
+    $target = json_encode(absolute_base_url() . '/pieces');
+    $js = <<<JS
+        (function () {
+            function texte(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+            function meta(p) {
+                var e = document.querySelector('meta[property="' + p + '"]') || document.querySelector('meta[name="' + p + '"]');
+                var v = e ? (e.getAttribute('content') || '').trim() : '';
+                return v || null;
+            }
+            function essayer(selecteurs) {
+                for (var i = 0; i < selecteurs.length; i++) {
+                    var t = texte(document.querySelector(selecteurs[i]));
+                    if (t) return t;
+                }
+                return null;
+            }
+
+            var nom = null, prix = null, poids = null, categorie = null;
+
+            var scripts = document.querySelectorAll('script[type="application/ld+json"]');
+            for (var i = 0; i < scripts.length && !nom; i++) {
+                try {
+                    var data = JSON.parse(scripts[i].textContent);
+                    var items = data['@graph'] || (Array.isArray(data) ? data : [data]);
+                    for (var j = 0; j < items.length; j++) {
+                        var item = items[j];
+                        var types = [].concat(item && item['@type'] || []);
+                        if (types.indexOf('Product') === -1) continue;
+                        nom = item.name || nom;
+                        var offre = Array.isArray(item.offers) ? item.offers[0] : item.offers;
+                        if (offre && offre.price) prix = String(offre.price);
+                        if (item.category) categorie = String(item.category).split(/[>\/]/).pop().trim();
+                        if (item.weight) {
+                            poids = (item.weight && item.weight.value !== undefined)
+                                ? (item.weight.value + ' ' + (item.weight.unitText || item.weight.unitCode || 'kg'))
+                                : String(item.weight);
+                        }
+                        break;
+                    }
+                } catch (e) {}
+            }
+
+            nom = nom || essayer(['#productTitle']);
+            prix = prix || essayer(['#corePrice_feature_div .a-price .a-offscreen', '.a-price .a-offscreen', '#priceblock_ourprice', '#priceblock_dealprice']);
+
+            nom = nom || meta('og:title') || meta('twitter:title') || document.title;
+            prix = prix || meta('product:price:amount') || meta('og:price:amount');
+
+            if (!poids) {
+                var candidats = document.querySelectorAll('th, dt, td, dd, li, span, div, strong, b');
+                for (var k = 0; k < candidats.length && !poids; k++) {
+                    var t = texte(candidats[k]);
+                    if (!t || t.length > 40 || !/^(poids|masse|weight)\b/i.test(t)) continue;
+                    var valeur = t.replace(/^(poids|masse|weight)[^:0-9]*:?/i, '').trim();
+                    if (!valeur) {
+                        var frere = candidats[k].nextElementSibling;
+                        valeur = frere ? texte(frere) : texte(candidats[k].parentElement);
+                    }
+                    if (/\d/.test(valeur)) poids = valeur;
+                }
+            }
+
+            if (!categorie) {
+                var miettes = document.querySelectorAll('nav[aria-label*="readcrumb"] a, .breadcrumb a, #wayfinding-breadcrumbs_feature_div a');
+                if (miettes.length) categorie = texte(miettes[miettes.length - 1]);
+            }
+
+            var payload = { url: location.href, nom: nom, prix: prix, poids: poids, categorie: categorie };
+            window.open({$target} + '#piece-fournisseur=' + encodeURIComponent(JSON.stringify(payload)), '_blank');
+        })();
+        JS;
+    $js = trim((string)preg_replace('/\s+/', ' ', $js));
+    return 'javascript:' . $js;
+}

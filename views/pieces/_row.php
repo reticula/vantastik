@@ -1,0 +1,56 @@
+<?php
+/** @var array $p Ligne pièce (voir la requête de piece_index() pour les colonnes calculées). */
+/** @var bool $showCategorie Affiche la colonne Catégorie (vue liste) ou non (déjà dans l'en-tête du groupe, vue par catégorie). */
+$showCategorie = $showCategorie ?? true;
+$ecart = $p['total_reel'] !== null ? (float)$p['total_reel'] - (float)($p['total_prevu'] ?? 0) : null;
+?>
+<tr>
+    <?php if ($showCategorie): ?>
+        <td><?= h($p['categorie_nom']) ?></td>
+    <?php endif; ?>
+    <td>
+        <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="Modifier « <?= h($p['nom']) ?> »">
+            <?= h($p['nom']) ?>
+        </button>
+    </td>
+    <td class="num"><?= rtrim(rtrim(number_format((float)$p['quantite'], 2, ',', ' '), '0'), ',') ?></td>
+    <td class="num">
+        <?php if ((float)$p['poids_total'] > 0): ?>
+            <?= rtrim(rtrim(number_format((float)$p['poids_total'], 2, ',', ' '), '0'), ',') ?> kg
+        <?php else: ?>
+            <span class="text-muted">—</span>
+        <?php endif; ?>
+    </td>
+    <td class="num"><?= euros($p['total_prevu']) ?></td>
+    <td class="num">
+        <?php if ($p['total_reel'] === null): ?>
+            <span class="text-muted" title="Coût réel non renseigné (pièce pas encore achetée)">—</span>
+        <?php else: ?>
+            <?= euros($p['total_reel']) ?>
+        <?php endif; ?>
+    </td>
+    <td class="num" <?= $ecart !== null ? 'style="color:' . ($ecart > 0 ? 'var(--danger)' : ($ecart < 0 ? 'var(--success)' : 'inherit')) . '"' : '' ?>>
+        <?php if ($ecart === null): ?>
+            <span class="text-muted">—</span>
+        <?php else: ?>
+            <?= $ecart > 0 ? '+' : '' ?><?= euros($ecart) ?>
+        <?php endif; ?>
+    </td>
+    <td><?= fournisseur_display($p['fournisseur']) ?></td>
+    <td><?= badge_select('statut_piece', $p['statut'], '/pieces/' . $p['id'] . '/statut') ?></td>
+    <td><?= $p['paye'] ? icon('check-circle', 'icon-success') : icon('x-circle', 'icon-muted') ?></td>
+    <td class="notes-cell" title="<?= h($p['notes']) ?>"><?= h($p['notes']) ?></td>
+    <td class="row-actions">
+        <div class="kebab">
+            <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="Actions"><?= icon('more-vertical') ?></button>
+            <div class="kebab-menu">
+                <button type="button" class="kebab-item" data-open-popover="edit-piece-<?= $p['id'] ?>"><?= icon('pencil') ?> Modifier</button>
+                <form method="post" action="/pieces/<?= $p['id'] ?>/delete" data-confirm="Supprimer « <?= h($p['nom']) ?> » ?">
+                    <?= Csrf::field() ?>
+                    <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
+                    <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> Supprimer</button>
+                </form>
+            </div>
+        </div>
+    </td>
+</tr>

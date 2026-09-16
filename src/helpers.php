@@ -1,0 +1,1087 @@
+<?php
+
+/** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
+const APP_VERSION = '0.8.4';
+
+function h(?string $value): string
+{
+    return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+/** Racine du projet (dossier contenant index.php), quel que soit le fichier qui appelle ceci. */
+function project_root(): string
+{
+    return dirname(__DIR__);
+}
+
+const THEME_DEFAULTS = [
+    'primary' => '#9ed1b6', 'bg' => '#f2f0eb', 'dark_bg' => '#17181a',
+];
+
+/**
+ * Couleurs personnalisées du site (Paramètres > Personnalisation), avec repli sur les valeurs
+ * par défaut. Seules deux couleurs sont réglables par thème (principale, fond) — une fois pour
+ * le thème clair, une fois pour le sombre (bascule dans le même onglet) ; toutes les autres
+ * (barre supérieure, survol des boutons, lignes de tableau, bordures…) sont toujours dérivées
+ * automatiquement de celles-ci.
+ */
+function theme_colors(): array
+{
+    $pick = function (string $env, string $default): string {
+        $v = (string)getenv($env);
+        return preg_match('/^#[0-9a-fA-F]{6}$/', $v) ? $v : $default;
+    };
+
+    $primary = $pick('THEME_PRIMARY', THEME_DEFAULTS['primary']);
+    $bg = $pick('THEME_BG', THEME_DEFAULTS['bg']);
+
+    $darkPrimary = $pick('THEME_DARK_PRIMARY', hex_complementary($primary));
+    $darkBg = $pick('THEME_DARK_BG', THEME_DEFAULTS['dark_bg']);
+
+    return [
+        'primary' => $primary,
+        'primary_dark' => hex_darken($primary, .25),
+        'primary_text' => readable_text_color($primary),
+        'primary_accent' => readable_accent_color($primary, true),
+        'bg' => $bg,
+        'table_stripe' => hex_lighten($bg, .5),
+        'border' => hex_darken($bg, .08),
+        'dark_primary' => $darkPrimary,
+        'dark_primary_dark' => hex_darken($darkPrimary, .25),
+        'dark_primary_text' => readable_text_color($darkPrimary),
+        'dark_primary_accent' => readable_accent_color($darkPrimary, false),
+        'dark_bg' => $darkBg,
+        'dark_table_stripe' => hex_lighten($darkBg, .06),
+        'dark_border' => hex_lighten($darkBg, .12),
+    ];
+}
+
+/** Assombrit une couleur hex vers le noir (0 = inchangée, 1 = noir) — pour dériver --primary-dark. */
+function hex_darken(string $hex, float $amount): string
+{
+    $hex = ltrim($hex, '#');
+    if (strlen($hex) === 3) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    if (strlen($hex) !== 6 || !ctype_xdigit($hex)) {
+        return '#3f4a44';
+    }
+    [$r, $g, $b] = [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
+    $mix = fn(int $c) => (int)round($c * (1 - $amount));
+    return sprintf('#%02x%02x%02x', $mix($r), $mix($g), $mix($b));
+}
+
+/** Éclaircit une couleur hex vers le blanc (0 = inchangée, 1 = blanc) — pour dériver --table-stripe. */
+function hex_lighten(string $hex, float $amount): string
+{
+    $hex = ltrim($hex, '#');
+    if (strlen($hex) === 3) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    if (strlen($hex) !== 6 || !ctype_xdigit($hex)) {
+        return '#f9f8f5';
+    }
+    [$r, $g, $b] = [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
+    $mix = fn(int $c) => (int)round($c + (255 - $c) * $amount);
+    return sprintf('#%02x%02x%02x', $mix($r), $mix($g), $mix($b));
+}
+
+/** Couleur complémentaire (teinte +180° sur le cercle chromatique, même saturation/luminosité). */
+function hex_complementary(string $hex): string
+{
+    $hex = ltrim($hex, '#');
+    if (strlen($hex) === 3) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    if (strlen($hex) !== 6 || !ctype_xdigit($hex)) {
+        return '#536059';
+    }
+    [$h, $s, $l] = hex_to_hsl($hex);
+    return hsl_to_hex($h + 180, $s, $l);
+}
+
+/** Convertit un hex en teinte (0-360), saturation et luminosité (0-1). */
+function hex_to_hsl(string $hex): array
+{
+    $hex = ltrim($hex, '#');
+    [$r, $g, $b] = [hexdec(substr($hex, 0, 2)) / 255, hexdec(substr($hex, 2, 2)) / 255, hexdec(substr($hex, 4, 2)) / 255];
+    $max = max($r, $g, $b);
+    $min = min($r, $g, $b);
+    $l = ($max + $min) / 2;
+    if ($max === $min) {
+        return [0.0, 0.0, $l];
+    }
+    $d = $max - $min;
+    $s = $l > 0.5 ? $d / (2 - $max - $min) : $d / ($max + $min);
+    $h = match ($max) {
+        $r => ($g - $b) / $d + ($g < $b ? 6 : 0),
+        $g => ($b - $r) / $d + 2,
+        default => ($r - $g) / $d + 4,
+    };
+    return [$h * 60, $s, $l];
+}
+
+/** Convertit teinte (degrés, non bornée)/saturation/luminosité (0-1) en hex. */
+function hsl_to_hex(float $h, float $s, float $l): string
+{
+    $h = fmod(fmod($h, 360) + 360, 360) / 360;
+    if ($s == 0.0) {
+        $r = $g = $b = $l;
+    } else {
+        $q = $l < 0.5 ? $l * (1 + $s) : $l + $s - $l * $s;
+        $p = 2 * $l - $q;
+        $hue2rgb = function (float $p, float $q, float $t): float {
+            if ($t < 0) $t += 1;
+            if ($t > 1) $t -= 1;
+            if ($t < 1 / 6) return $p + ($q - $p) * 6 * $t;
+            if ($t < 1 / 2) return $q;
+            if ($t < 2 / 3) return $p + ($q - $p) * (2 / 3 - $t) * 6;
+            return $p;
+        };
+        $r = $hue2rgb($p, $q, $h + 1 / 3);
+        $g = $hue2rgb($p, $q, $h);
+        $b = $hue2rgb($p, $q, $h - 1 / 3);
+    }
+    return sprintf('#%02x%02x%02x', (int)round($r * 255), (int)round($g * 255), (int)round($b * 255));
+}
+
+/**
+ * Couleur de texte lisible (blanc ou sombre) pour --primary-text, utilisé partout où --primary
+ * sert de fond (bouton principal, lien de navigation actif…) afin que le texte reste lisible
+ * quelle que soit la couleur principale choisie. Choisit celle des deux qui offre le meilleur
+ * ratio de contraste WCAG contre $hex plutôt qu'un seuil de luminosité perçue à l'aveugle : un
+ * simple seuil peut désigner le blanc alors que le texte sombre serait nettement plus lisible
+ * (ex. un vert vif où le blanc n'offre qu'un ratio ~2.3 contre ~7.7 pour le texte sombre).
+ */
+function readable_text_color(string $hex): string
+{
+    $white = '#ffffff';
+    $dark = '#181918';
+    return hex_contrast_ratio($hex, $white) >= hex_contrast_ratio($hex, $dark) ? $white : $dark;
+}
+
+/**
+ * Variante de la couleur principale garantie lisible utilisée EN TEXTE sur une surface claire
+ * (liens, onglet actif, en-tête de tableau triable…) — pour --primary-accent. Si la couleur
+ * choisie n'offre pas assez de contraste contre cette surface (ratio WCAG, pas une simple
+ * luminosité perçue : un vert vif comme #22c55e « semble » foncé mais reste illisible en fin
+ * texte/soulignement), elle est assombrie par paliers jusqu'à un contraste correct ; sinon rendue
+ * telle quelle. $onLightSurface doit être false pour la variante du thème sombre (où la surface
+ * de référence — la carte — est sombre : c'est alors une couleur trop SOMBRE qui est éclaircie).
+ */
+function readable_accent_color(string $hex, bool $onLightSurface = true): string
+{
+    $reference = $onLightSurface ? '#ffffff' : '#17181a';
+    $target = 4.0;
+    if (hex_contrast_ratio($hex, $reference) >= $target) {
+        return $hex;
+    }
+    $best = $hex;
+    for ($i = 1; $i <= 20; $i++) {
+        $amount = $i * 0.05;
+        $candidate = $onLightSurface ? hex_darken($hex, $amount) : hex_lighten($hex, $amount);
+        $best = $candidate;
+        if (hex_contrast_ratio($candidate, $reference) >= $target) {
+            break;
+        }
+    }
+    return $best;
+}
+
+/** Luminosité relative WCAG (0-1) d'une couleur hex — pour un ratio de contraste conforme. */
+function hex_relative_luminance(string $hex): float
+{
+    $hex = ltrim($hex, '#');
+    if (strlen($hex) === 3) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    if (strlen($hex) !== 6 || !ctype_xdigit($hex)) {
+        return 0.5;
+    }
+    $channel = function (int $c): float {
+        $c /= 255;
+        return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+    };
+    $r = $channel(hexdec(substr($hex, 0, 2)));
+    $g = $channel(hexdec(substr($hex, 2, 2)));
+    $b = $channel(hexdec(substr($hex, 4, 2)));
+    return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+}
+
+/** Ratio de contraste WCAG entre deux couleurs hex (1 = aucun contraste, 21 = noir sur blanc). */
+function hex_contrast_ratio(string $hexA, string $hexB): float
+{
+    $lA = hex_relative_luminance($hexA);
+    $lB = hex_relative_luminance($hexB);
+    $lighter = max($lA, $lB);
+    $darker = min($lA, $lB);
+    return ($lighter + 0.05) / ($darker + 0.05);
+}
+
+/**
+ * Réduit un nom d'hôte à son domaine (retire "www." et tout autre sous-domaine, ex.
+ * "fr.aliexpress.com" -> "aliexpress.com"). Garde 3 niveaux pour les suffixes à deux parties
+ * courants (ex. "boutique.amazon.co.uk" -> "amazon.co.uk") plutôt que de les tronquer à "co.uk".
+ */
+function strip_subdomains(string $host): string
+{
+    $labels = explode('.', $host);
+    if (count($labels) <= 2) {
+        return $host;
+    }
+    $tld = strtolower($labels[count($labels) - 1]);
+    $sld = strtolower($labels[count($labels) - 2]);
+    $twoPartTlds = ['co', 'com', 'org', 'net', 'gov', 'edu', 'ac', 'mil'];
+    $keep = (strlen($tld) === 2 && in_array($sld, $twoPartTlds, true)) ? 3 : 2;
+    return implode('.', array_slice($labels, -$keep));
+}
+
+/**
+ * Affiche un champ fournisseur : si la valeur est une URL (ex. lien produit collé depuis
+ * une boutique en ligne), affiche seulement le nom de domaine en lien cliquable vers cette
+ * URL. Sinon, affiche le texte tel quel.
+ */
+function fournisseur_display(?string $value): string
+{
+    if (!$value) {
+        return '—';
+    }
+    if (!filter_var($value, FILTER_VALIDATE_URL) || !preg_match('#^https?://#i', $value)) {
+        return h($value);
+    }
+    $host = parse_url($value, PHP_URL_HOST);
+    if (!$host) {
+        return h($value);
+    }
+    $host = strip_subdomains($host);
+    return sprintf(
+        '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+        h($value),
+        h($host)
+    );
+}
+
+/**
+ * Icône SVG en ligne (jeu Lucide, licence ISC — https://lucide.dev).
+ * Trait "currentColor" : hérite la couleur du texte environnant.
+ */
+function icon(string $name, string $class = ''): string
+{
+    static $paths = [
+        'pencil' => '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" />',
+        'sparkles' => '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" />',
+        'eye' => '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" />',
+        'eye-off' => '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" /><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /><path d="m2 2 20 20" />',
+        'trash-2' => '<path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />',
+        'save' => '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /><path d="M7 3v4a1 1 0 0 0 1 1h7" />',
+        'grip-vertical' => '<circle cx="9" cy="12" r="1" /><circle cx="9" cy="5" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="19" r="1" />',
+        'more-vertical' => '<circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" />',
+        'layout-dashboard' => '<rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" />',
+        'layers' => '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />',
+        'list-checks' => '<path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" />',
+        'shopping-cart' => '<path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /><path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /><circle cx="18" cy="20" r="2" /><circle cx="8" cy="20" r="2" />',
+        'package' => '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><polyline points="3.29 7 12 12 20.71 7" /><path d="m7.5 4.27 9 5.15" />',
+        'euro' => '<path d="M4 10h12" /><path d="M4 14h9" /><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2" />',
+        'trending-up' => '<path d="M16 7h6v6" /><path d="m22 7-8.5 8.5-5-5L2 17" />',
+        'truck' => '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" />',
+        'settings' => '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" />',
+        'tent' => '<path d="M3.5 21 14 3" /><path d="M20.5 21 10 3" /><path d="M15.5 21 12 15l-3.5 6" /><path d="M2 21h20" />',
+        'party-popper' => '<path d="M5.8 11.3 2 22l10.7-3.79" /><path d="M4 3h.01" /><path d="M22 8h.01" /><path d="M15 2h.01" /><path d="M22 20h.01" /><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10" /><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17" /><path d="m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7" /><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z" />',
+        'check-circle' => '<path d="M21.801 10A10 10 0 1 1 17 3.335" /><path d="m9 11 3 3L22 4" />',
+        'x-circle' => '<circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" />',
+        'chevron-right' => '<path d="m9 18 6-6-6-6" />',
+        'chevron-left' => '<path d="m15 18-6-6 6-6" />',
+        'chevron-down' => '<path d="m6 9 6 6 6-6" />',
+        'log-out' => '<path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />',
+        'van' => '<path d="M13 6v5a1 1 0 0 0 1 1h6.102a1 1 0 0 1 .712.298l.898.91a1 1 0 0 1 .288.702V17a1 1 0 0 1-1 1h-3" /><path d="M5 18H3a1 1 0 0 1-1-1V8a2 2 0 0 1 2-2h12c1.1 0 2.1.8 2.4 1.8l1.176 4.2" /><path d="M9 18h5" /><circle cx="16" cy="18" r="2" /><circle cx="7" cy="18" r="2" />',
+        'pencil-ruler' => '<path d="M13 7 8.7 2.7a2.41 2.41 0 0 0-3.4 0L2.7 5.3a2.41 2.41 0 0 0 0 3.4L7 13" /><path d="m8 6 2-2" /><path d="m18 16 2-2" /><path d="m17 11 4.3 4.3c.94.94.94 2.46 0 3.4l-2.6 2.6c-.94.94-2.46.94-3.4 0L11 17" /><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" />',
+        'search' => '<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />',
+        'image' => '<rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />',
+        'menu' => '<line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="18" y2="18" />',
+        'x' => '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
+        'arrow-up-circle' => '<circle cx="12" cy="12" r="10" /><path d="m16 12-4-4-4 4" /><path d="M12 16V8" />',
+        'upload' => '<path d="M12 3v12" /><path d="m17 8-5-5-5 5" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />',
+        'sun' => '<circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />',
+        'moon' => '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />',
+        'bookmark' => '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />',
+        'external-link' => '<path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />',
+    ];
+    $inner = $paths[$name] ?? '';
+    $classes = trim('icon ' . $class);
+    return sprintf(
+        '<svg class="%s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">%s</svg>',
+        h($classes),
+        $inner
+    );
+}
+
+/**
+ * Logo de l'application : variante du favicon (assets/favicon.svg, resté inchangé) avec les
+ * roues recolorées en #181918 (--text) au lieu du vert foncé d'origine. Rendu en SVG inline
+ * (plutôt qu'un <img> vers le fichier statique) pour que la carrosserie suive la couleur
+ * principale du thème (fill="currentColor" + .app-logo { color: var(--primary) } dans
+ * style.css) : elle change donc automatiquement avec le thème clair/sombre ou une
+ * personnalisation de couleur. Dimensionné en em comme .icon pour s'intégrer aux mêmes
+ * emplacements (barre du haut, écrans de connexion, onboarding).
+ */
+function app_logo(string $class = ''): string
+{
+    $classes = trim('app-logo ' . $class);
+    return sprintf(
+        '<svg class="%s" viewBox="0 0 640 640" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">'
+        . '<path d="M96 456C96 458.7 96.1 461.4 96.4 464C100.4 508.9 138.1 544 184 544C229.9 544 267.6 508.9 271.6 464C271.8 461.4 272 458.7 272 456C272 407.4 232.6 368 184 368C135.4 368 96 407.4 96 456ZM224 456C224 478.1 206.1 496 184 496C161.9 496 144 478.1 144 456C144 433.9 161.9 416 184 416C206.1 416 224 433.9 224 456ZM368 456C368 458.7 368.1 461.4 368.4 464C372.4 508.9 410.1 544 456 544C501.9 544 539.6 508.9 543.6 464C543.8 461.4 544 458.7 544 456C544 407.4 504.6 368 456 368C407.4 368 368 407.4 368 456ZM496 456C496 478.1 478.1 496 456 496C433.9 496 416 478.1 416 456C416 433.9 433.9 416 456 416C478.1 416 496 433.9 496 456Z" fill="#181918"/>'
+        . '<path d="M32 192C32 156.7 60.7 128 96 128H464C484.1 128 503.1 137.5 515.2 153.6L595.2 260.3C603.5 271.4 608 284.9 608 298.7V400C608 435.3 579.3 464 544 464H543.6C543.8 461.4 544 458.7 544 456C544 407.4 504.6 368 456 368C407.4 368 368 407.4 368 456C368 458.7 368.1 461.4 368.4 464H271.7C271.9 461.4 272.1 458.7 272.1 456C272.1 407.4 232.7 368 184.1 368C135.5 368 96.1 407.4 96.1 456C96.1 458.7 96.2 461.4 96.5 464H96.1C60.8 464 32.1 435.3 32.1 400L32 192ZM464 192H416V288H536L464 192Z" fill="currentColor"/>'
+        . '</svg>',
+        h($classes)
+    );
+}
+
+/**
+ * Rend une liste d'entrées de changelog (voir parse_changelog()) en HTML, une entrée pliable par
+ * version — seule la plus récente (la première, les entrées étant déjà triées de la plus récente
+ * à la plus ancienne) est dépliée par défaut.
+ */
+function changelog_html(array $entries): string
+{
+    if (!$entries) {
+        return '<p class="text-muted">Rien à afficher.</p>';
+    }
+    $html = '';
+    foreach ($entries as $i => $entry) {
+        $html .= '<details class="changelog-entry"' . ($i === 0 ? ' open' : '') . '>';
+        $html .= '<summary>v' . h($entry['version']) . ' <span class="text-muted">— ' . h($entry['date']) . '</span></summary>';
+        $html .= '<ul>';
+        foreach ($entry['lignes'] as $ligne) {
+            $html .= '<li>' . h(ltrim($ligne, "- \t")) . '</li>';
+        }
+        $html .= '</ul></details>';
+    }
+    return $html;
+}
+
+function euros(float|int|string|null $value): string
+{
+    $value = (float)($value ?? 0);
+    return number_format($value, 2, ',', ' ') . ' €';
+}
+
+function pct(float|int|string|null $value, int $decimals = 0): string
+{
+    return number_format((float)($value ?? 0), $decimals, ',', ' ') . ' %';
+}
+
+function french_date(?string $isoDate): string
+{
+    if (!$isoDate) {
+        return '—';
+    }
+    $dt = DateTime::createFromFormat('Y-m-d', $isoDate);
+    return $dt ? $dt->format('d/m/Y') : '—';
+}
+
+function redirect(string $path): never
+{
+    header('Location: ' . base_path() . $path);
+    exit;
+}
+
+/**
+ * Chemin + query string de la requête courante, sans le préfixe base_path() (même convention
+ * que redirect() et que $currentPath dans layout.php) : sert à faire revenir l'utilisateur sur
+ * la même page (tri, filtres, vue) après un ajout/modif/suppression au lieu de réinitialiser.
+ */
+function current_path_with_query(): string
+{
+    $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
+    $base = base_path();
+    if ($base !== '' && str_starts_with($uri, $base)) {
+        $uri = substr($uri, strlen($base));
+    }
+    return $uri === '' ? '/' : $uri;
+}
+
+/**
+ * Valide une URL de "retour" postée en champ caché (_retour) avant de l'utiliser comme cible
+ * de redirection : doit rester un chemin relatif commençant par $prefix, jamais une URL absolue
+ * ou protocol-relative, pour ne pas ouvrir de redirection arbitraire via un champ de formulaire.
+ */
+function safe_retour(string $prefix, string $fallback): string
+{
+    $retour = post_str('_retour');
+    if ($retour === null || !str_starts_with($retour, $prefix) || str_starts_with($retour, '//')) {
+        return $fallback;
+    }
+    if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $retour)) {
+        return $fallback;
+    }
+    return $retour;
+}
+
+/**
+ * Chemin de base de l'application dans l'URL, ex. '' si installée à la racine du domaine,
+ * '/van' si installée dans un sous-dossier (ex. https://exemple.fr/van/). Auto-détecté à
+ * partir du script exécuté (fonctionne avec la réécriture .htaccess vers index.php), avec
+ * une variable d'environnement BASE_PATH en secours si l'auto-détection ne convient pas.
+ */
+function base_path(): string
+{
+    static $base = null;
+    if ($base !== null) {
+        return $base;
+    }
+
+    $override = getenv('BASE_PATH');
+    if ($override !== false && $override !== '') {
+        return $base = '/' . trim($override, '/');
+    }
+
+    $scriptDir = str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '')));
+    return $base = ($scriptDir === '/' || $scriptDir === '.') ? '' : rtrim($scriptDir, '/');
+}
+
+/**
+ * Réécrit les attributs href/action/src/data-reorder-url commençant par "/" dans un bloc
+ * HTML rendu, pour tenir compte d'une installation dans un sous-dossier (voir base_path()).
+ * Ne fait rien si l'appli est installée à la racine du domaine (cas le plus courant).
+ */
+function rewrite_base_path(string $html): string
+{
+    $base = base_path();
+    if ($base === '') {
+        return $html;
+    }
+    return preg_replace(
+        '#((?:href|action|src|data-reorder-url)=")/(?!/)#',
+        '$1' . $base . '/',
+        $html
+    );
+}
+
+/**
+ * Écrit un .htaccess interdisant l'exécution de scripts dans un dossier d'upload, s'il n'existe
+ * pas déjà. Défense en profondeur : même si seules de vraies images passent la validation à
+ * l'upload, ce fichier bloque toute exécution si un fichier malveillant s'y retrouvait quand même.
+ */
+function uploads_dir_protect(string $dir): void
+{
+    $path = $dir . '/.htaccess';
+    if (is_file($path)) {
+        return;
+    }
+    $contents = <<<'HTACCESS'
+<FilesMatch "\.(php|phtml|php\d|pht|phar|cgi|pl)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+HTACCESS;
+    @file_put_contents($path, $contents);
+}
+
+// Réglages WebP partagés par les uploads (galerie, photo véhicule) et par la migration de
+// conversion des photos déjà présentes (voir Migrations.php) : qualité de la photo complète
+// volontairement haute (la conversion vise à réduire le poids grâce au format, pas à dégrader
+// l'image), dimension/qualité plus basses pour la vignette de vue liste.
+const IMAGE_WEBP_QUALITY = 90;
+const IMAGE_THUMB_MAX_DIM = 480;
+const IMAGE_THUMB_QUALITY = 80;
+
+/**
+ * Charge une image (GD) depuis un fichier, réorientée d'après l'EXIF Orientation si besoin (les
+ * JPEG de smartphone stockent souvent l'image "à plat" avec une simple métadonnée de rotation ;
+ * comme la conversion en WebP ne conserve pas l'EXIF, la rotation doit être appliquée aux pixels
+ * avant, sous peine de photos affichées de travers après conversion). Ne gère que les rotations
+ * pures (3/6/8) : les orientations avec effet miroir (2/4/5/7) sont trop rares en pratique
+ * (retouche manuelle) pour justifier le code de gestion des symétries.
+ * @return \GdImage|false false si le type n'est pas géré ou si le décodage échoue.
+ */
+/** Convertit une valeur ini memory_limit ("128M", "1G", "-1"...) en octets ; -1 = illimité. */
+function image_parse_memory_limit(string $value): int
+{
+    $value = trim($value);
+    if ($value === '' || $value === '-1') {
+        return -1;
+    }
+    $unit = strtolower(substr($value, -1));
+    $number = (int)$value;
+    return match ($unit) {
+        'g' => $number * 1024 ** 3,
+        'm' => $number * 1024 ** 2,
+        'k' => $number * 1024,
+        default => $number,
+    };
+}
+
+/**
+ * Augmente si besoin la limite mémoire PHP pour le reste de la requête avant de décoder $path
+ * avec GD : imagecreatefromxxx() garde l'image entière décompressée en mémoire, et l'encodage
+ * WebP qui suit (image_save_webp()) en a besoin tout autant — une limite par défaut de 128 Mo
+ * suffit à peine à une photo de smartphone récent et peut être largement dépassée par une
+ * illustration haute résolution récupérée depuis un site tiers (voir signet_download_image()).
+ * Plafonnée à 512 Mo pour rester raisonnable même si les dimensions annoncées par le fichier
+ * sont invraisemblables ; sans effet si la limite est déjà suffisante, déjà illimitée, ou si
+ * l'hébergement interdit ini_set() (le décodage échouera alors comme avant plutôt que de
+ * planter avec une erreur moins claire).
+ */
+function image_ensure_memory_for(string $path): void
+{
+    $size = @getimagesize($path);
+    if ($size === false) {
+        return;
+    }
+    $bits = $size['bits'] ?? 8;
+    $channels = $size['channels'] ?? 4;
+    // Formule empirique (reprise de wp_raise_memory_limit()) : GD garde en mémoire la
+    // décompression ET une copie de travail pendant les opérations (rotation, redimensionnement,
+    // encodage WebP) — mais ce calcul n'estime que le poids de l'image elle-même, pas le reste
+    // déjà en mémoire à ce stade de la requête (bootstrap, session, résultats SQL...). Un plancher
+    // de 256 Mo dès qu'un décodage a lieu absorbe cette part invisible plutôt que de recoller de
+    // justesse au besoin théorique et retomber dans le même dépassement.
+    $needed = (int)round(($size[0] * $size[1] * $bits * $channels / 8 + 65536) * 1.7);
+    $needed = max($needed, 256 * 1024 * 1024);
+    $needed = min($needed, 512 * 1024 * 1024);
+
+    $currentBytes = image_parse_memory_limit((string)ini_get('memory_limit'));
+    if ($currentBytes !== -1 && $needed > $currentBytes) {
+        @ini_set('memory_limit', (string)$needed);
+    }
+}
+
+function image_load_oriented(string $path, int $imageType): \GdImage|false
+{
+    image_ensure_memory_for($path);
+
+    $img = match ($imageType) {
+        IMAGETYPE_JPEG => @imagecreatefromjpeg($path),
+        IMAGETYPE_PNG => @imagecreatefrompng($path),
+        IMAGETYPE_WEBP => @imagecreatefromwebp($path),
+        default => false,
+    };
+    if (!$img) {
+        return false;
+    }
+    if ($imageType === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+        $exif = @exif_read_data($path);
+        $orientation = (int)($exif['Orientation'] ?? 1);
+        $angle = match ($orientation) {
+            3 => 180,
+            6 => -90,
+            8 => 90,
+            default => 0,
+        };
+        if ($angle !== 0) {
+            $rotated = imagerotate($img, $angle, 0);
+            if ($rotated !== false) {
+                imagedestroy($img);
+                $img = $rotated;
+            }
+        }
+    }
+    return $img;
+}
+
+/** Enregistre une image GD en WebP, en préservant la transparence (PNG notamment). */
+function image_save_webp(\GdImage $img, string $path, int $quality): bool
+{
+    imagepalettetotruecolor($img);
+    imagealphablending($img, true);
+    imagesavealpha($img, true);
+    return imagewebp($img, $path, $quality);
+}
+
+/**
+ * Copie redimensionnée d'une image GD, sa plus grande dimension ramenée à $maxDim (jamais
+ * agrandie) — pour générer une vignette de vue liste. Retourne l'image d'origine telle quelle
+ * si elle est déjà assez petite (évite une copie inutile).
+ */
+function image_resized_copy(\GdImage $img, int $maxDim): \GdImage
+{
+    $width = imagesx($img);
+    $height = imagesy($img);
+    $largest = max($width, $height);
+    if ($largest <= $maxDim) {
+        return $img;
+    }
+
+    $ratio = $maxDim / $largest;
+    $newWidth = max(1, (int)round($width * $ratio));
+    $newHeight = max(1, (int)round($height * $ratio));
+
+    $resized = imagecreatetruecolor($newWidth, $newHeight);
+    imagealphablending($resized, false);
+    imagesavealpha($resized, true);
+    imagecopyresampled($resized, $img, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+    return $resized;
+}
+
+/**
+ * Convertit en place un fichier image existant vers WebP (même dossier, extension remplacée),
+ * pour les photos importées avant l'ajout de la conversion automatique à l'upload (voir
+ * Migrations.php). Génère aussi la vignette correspondante si $thumbPath est fourni. Retourne
+ * le nouveau chemin absolu, ou null si la conversion échoue (fichier manquant, décodage
+ * impossible) — l'appelant laisse alors l'ancien fichier tel quel et retentera plus tard.
+ */
+function image_migrate_file_to_webp(string $fullPath, ?string $thumbPath = null): ?string
+{
+    if (!is_file($fullPath)) {
+        return null;
+    }
+    $imageInfo = @getimagesize($fullPath);
+    if ($imageInfo === false) {
+        return null;
+    }
+    $img = image_load_oriented($fullPath, $imageInfo[2]);
+    if ($img === false) {
+        return null;
+    }
+
+    $newPath = preg_replace('/\.[a-zA-Z0-9]+$/', '', $fullPath) . '.webp';
+    $saved = image_save_webp($img, $newPath, IMAGE_WEBP_QUALITY);
+
+    if ($thumbPath !== null) {
+        $thumb = image_resized_copy($img, IMAGE_THUMB_MAX_DIM);
+        image_save_webp($thumb, $thumbPath, IMAGE_THUMB_QUALITY);
+        if ($thumb !== $img) {
+            imagedestroy($thumb);
+        }
+    }
+    imagedestroy($img);
+
+    if (!$saved) {
+        return null;
+    }
+    if ($newPath !== $fullPath) {
+        @unlink($fullPath);
+    }
+    return $newPath;
+}
+
+/**
+ * Génère (ou régénère) la vignette d'une image existante, sans toucher au fichier d'origine —
+ * pour une photo déjà en WebP mais dépourvue de vignette (ex. photos d'exemple fournies avec
+ * l'appli avant l'ajout des vignettes, voir Migrations.php). Retourne false si le fichier
+ * source est manquant ou illisible.
+ */
+function image_ensure_thumbnail(string $fullPath, string $thumbPath): bool
+{
+    if (!is_file($fullPath)) {
+        return false;
+    }
+    $imageInfo = @getimagesize($fullPath);
+    if ($imageInfo === false) {
+        return false;
+    }
+    $img = image_load_oriented($fullPath, $imageInfo[2]);
+    if ($img === false) {
+        return false;
+    }
+    $thumb = image_resized_copy($img, IMAGE_THUMB_MAX_DIM);
+    $saved = image_save_webp($thumb, $thumbPath, IMAGE_THUMB_QUALITY);
+    if ($thumb !== $img) {
+        imagedestroy($thumb);
+    }
+    imagedestroy($img);
+    return $saved;
+}
+
+/**
+ * URL absolue de l'appli (schéma + hôte + base_path()), ex. "https://exemple.fr" ou
+ * "https://exemple.fr/van" — nécessaire au bookmarklet Signets (voir signet_bookmarklet_href()),
+ * qui doit pouvoir rouvrir l'appli depuis n'importe quel autre site.
+ */
+function absolute_base_url(): string
+{
+    $scheme = request_is_https() ? 'https' : 'http';
+    $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+    return $scheme . '://' . $host . base_path();
+}
+
+/** Détecte si la requête courante arrive en HTTPS (direct ou via un proxy/reverse-proxy standard). */
+function request_is_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    if ((int)($_SERVER['SERVER_PORT'] ?? 0) === 443) {
+        return true;
+    }
+    return strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+
+/** Valeur d'un champ POST, coupée aux espaces, ou null si vide. */
+function post_str(string $key, ?string $default = null): ?string
+{
+    $v = trim((string)($_POST[$key] ?? ''));
+    return $v === '' ? $default : $v;
+}
+
+function post_float(string $key, float $default = 0.0): float
+{
+    $v = str_replace(',', '.', (string)($_POST[$key] ?? ''));
+    return is_numeric($v) ? (float)$v : $default;
+}
+
+function post_int(string $key, int $default = 0): int
+{
+    $v = (string)($_POST[$key] ?? '');
+    return ctype_digit(ltrim($v, '-')) ? (int)$v : $default;
+}
+
+function post_bool(string $key): bool
+{
+    return !empty($_POST[$key]);
+}
+
+/**
+ * Valeurs d'un filtre multi-sélection en GET (ex. ?statut[]=Commandé&statut[]=Livré), pour les
+ * pages de liste (Tâches, Pièces & coûts, Livraisons). Accepte aussi une valeur simple (ancien
+ * lien ?statut=Commandé, ou navigateur sans JS) pour rester compatible avec les URLs existantes.
+ * @return string[]
+ */
+function get_filter_values(string $key): array
+{
+    $raw = $_GET[$key] ?? [];
+    if (!is_array($raw)) {
+        $raw = $raw === '' ? [] : [$raw];
+    }
+    $values = array_map('strval', $raw);
+    return array_values(array_unique(array_filter($values, fn($v) => $v !== '')));
+}
+
+/** Variante entière de get_filter_values(), pour les filtres par id (catégorie, phase…). */
+function get_filter_int_values(string $key): array
+{
+    $ids = [];
+    foreach (get_filter_values($key) as $v) {
+        if (ctype_digit($v)) {
+            $ids[] = (int)$v;
+        }
+    }
+    return array_values(array_unique($ids));
+}
+
+/** Entier positif d'un paramètre GET simple (ex. ?ajouter_piece=123), ou null si absent/invalide. */
+function get_int_param(string $key): ?int
+{
+    $v = $_GET[$key] ?? '';
+    return ctype_digit((string)$v) ? (int)$v : null;
+}
+
+/**
+ * Ajoute une clause "colonne IN (...)" à un tableau WHERE/args existant, si $values n'est pas
+ * vide — évite de répéter ce motif dans chaque contrôleur de liste filtrable.
+ * @param list<string> $where
+ * @param list<mixed> $args
+ * @param list<int|string> $values
+ */
+function add_in_clause(array &$where, array &$args, string $column, array $values): void
+{
+    if (!$values) {
+        return;
+    }
+    $where[] = $column . ' IN (' . implode(',', array_fill(0, count($values), '?')) . ')';
+    array_push($args, ...$values);
+}
+
+/** Valeur d'un filtre de date en GET (format ISO attendu d'un <input type="date">), ou null. */
+function get_filter_date(string $key): ?string
+{
+    $v = (string)($_GET[$key] ?? '');
+    return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : null;
+}
+
+/**
+ * Ajoute une ou deux bornes de date ("colonne >= min" / "colonne <= max") à un tableau
+ * WHERE/args existant — pour les filtres de période des pages de liste (Tâches, Livraisons).
+ * @param list<string> $where
+ * @param list<mixed> $args
+ */
+function add_date_range_clause(array &$where, array &$args, string $column, ?string $min, ?string $max): void
+{
+    if ($min !== null) {
+        $where[] = "$column >= ?";
+        $args[] = $min;
+    }
+    if ($max !== null) {
+        $where[] = "$column <= ?";
+        $args[] = $max;
+    }
+}
+
+/** Retourne la liste de valeurs (valeur => couleur) d'un type de liste administrable. */
+function listes_valeurs(string $type): array
+{
+    static $cache = [];
+    if (isset($cache[$type])) {
+        return $cache[$type];
+    }
+    $stmt = db()->prepare('SELECT valeur, couleur FROM listes_valeurs WHERE type = ? ORDER BY ordre, valeur');
+    $stmt->execute([$type]);
+    $result = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $result[$row['valeur']] = $row['couleur'];
+    }
+    return $cache[$type] = $result;
+}
+
+function badge(string $type, ?string $valeur): string
+{
+    if (!$valeur) {
+        return '<span class="badge badge-muted">—</span>';
+    }
+    $couleur = listes_valeurs($type)[$valeur] ?? '#64748b';
+    return sprintf(
+        '<span class="badge" style="--badge-color:%s">%s</span>',
+        h($couleur),
+        h($valeur)
+    );
+}
+
+/**
+ * Variante interactive de badge() : un <select> coloré comme le badge statique, dans un
+ * mini-formulaire qui se soumet seul au changement — pour changer un statut directement dans un
+ * tableau sans ouvrir la fiche complète. $action doit pointer vers un contrôleur dédié qui
+ * recharge l'enregistrement existant et ne remplace que le statut avant de rappeler sa fonction
+ * de sauvegarde habituelle (voir piece_update_statut() etc.), pour préserver tous les effets de
+ * bord déjà attachés au changement de statut (ex. création automatique d'une livraison).
+ */
+function badge_select(string $type, string $valeur, string $action): string
+{
+    $couleurs = listes_valeurs($type);
+    $options = '';
+    foreach (array_keys($couleurs) as $option) {
+        $options .= sprintf(
+            '<option value="%s" %s>%s</option>',
+            h($option),
+            $option === $valeur ? 'selected' : '',
+            h($option)
+        );
+    }
+    $couleurActuelle = $couleurs[$valeur] ?? '#64748b';
+    return sprintf(
+        '<form method="post" action="%s" class="statut-inline-form">%s' .
+        '<input type="hidden" name="_retour" value="%s">' .
+        '<select name="statut" class="badge-select" style="--badge-color:%s" onchange="this.form.submit()">%s</select>' .
+        '</form>',
+        h($action),
+        Csrf::field(),
+        h(current_path_with_query()),
+        h($couleurActuelle),
+        $options
+    );
+}
+
+/** Génère un <th> triable : lien qui bascule tri/direction en conservant les autres paramètres GET. */
+function sort_th(string $label, string $key, string $currentTri, string $currentDirection, array $baseParams, string $class = ''): string
+{
+    $active = $currentTri === $key;
+    $nextDirection = ($active && $currentDirection === 'asc') ? 'desc' : 'asc';
+    $params = array_merge($baseParams, ['tri' => $key, 'direction' => $nextDirection]);
+    $arrow = $active ? ($currentDirection === 'asc' ? ' ▲' : ' ▼') : '';
+    $classes = trim('sortable' . ($active ? ' active' : '') . ($class !== '' ? " $class" : ''));
+    return sprintf(
+        '<th class="%s"><a href="?%s">%s%s</a></th>',
+        h($classes),
+        h(http_build_query($params)),
+        h($label),
+        $arrow
+    );
+}
+
+/**
+ * Filtre à cases à cocher (multi-sélection) pour les pages de liste : un bouton façon <select>
+ * qui ouvre un panneau de cases à cocher au lieu d'un choix unique. Soumis en GET comme
+ * "{$name}[]" (voir get_filter_values()/get_filter_int_values()) ; auto-appliqué au changement
+ * comme les <select> voisins du même formulaire (voir initMultiSelectFilter() dans app.js).
+ * @param array<int|string,string> $options value => libellé affiché
+ * @param list<string> $selected valeurs cochées (comparaison en chaîne)
+ */
+function multi_select_filter(string $name, string $allLabel, array $options, array $selected): string
+{
+    $selected = array_map('strval', $selected);
+    $selectedLabels = [];
+    foreach ($options as $value => $label) {
+        if (in_array((string)$value, $selected, true)) {
+            $selectedLabels[] = $label;
+        }
+    }
+    if (!$selectedLabels) {
+        $buttonLabel = $allLabel;
+    } elseif (count($selectedLabels) <= 2) {
+        $buttonLabel = implode(', ', $selectedLabels);
+    } else {
+        $buttonLabel = count($selectedLabels) . ' sélectionnés';
+    }
+    ob_start();
+    ?>
+    <div class="multi-select" data-multi-select data-all-label="<?= h($allLabel) ?>">
+        <button type="button" class="multi-select-btn" aria-haspopup="true" aria-expanded="false">
+            <span data-multi-select-label><?= h($buttonLabel) ?></span>
+            <?= icon('chevron-down') ?>
+        </button>
+        <div class="autocomplete-menu multi-select-menu">
+            <div class="multi-select-options">
+                <?php foreach ($options as $value => $label): ?>
+                    <label class="multi-select-option">
+                        <input type="checkbox" name="<?= h($name) ?>[]" value="<?= h((string)$value) ?>" <?= in_array((string)$value, $selected, true) ? 'checked' : '' ?>>
+                        <?= h($label) ?>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+            <button type="button" class="btn btn-sm multi-select-apply">Appliquer</button>
+        </div>
+    </div>
+    <?php
+    return ob_get_clean();
+}
+
+function next_task_numero(int $vehiculeId): string
+{
+    $stmt = db()->prepare("SELECT COALESCE(MAX(CAST(SUBSTRING(numero, 3) AS UNSIGNED)), 0) AS m
+        FROM tasks WHERE vehicule_id = ?");
+    $stmt->execute([$vehiculeId]);
+    $max = (int)$stmt->fetch()['m'];
+    return sprintf('T-%03d', $max + 1);
+}
+
+/** Liste de tous les véhicules, pour le sélecteur et les pages de gestion. */
+function all_vehicules(): array
+{
+    return db()->query('SELECT * FROM vehicules ORDER BY ordre, id')->fetchAll();
+}
+
+/**
+ * Véhicule actuellement sélectionné (mémorisé en session). Retombe sur le
+ * premier véhicule disponible si aucun n'est mémorisé ou si celui mémorisé
+ * n'existe plus ; retourne null s'il n'existe aucun véhicule.
+ */
+function current_vehicule_id(): ?int
+{
+    $pdo = db();
+
+    if (!empty($_SESSION['vehicule_id'])) {
+        $stmt = $pdo->prepare('SELECT 1 FROM vehicules WHERE id = ?');
+        $stmt->execute([$_SESSION['vehicule_id']]);
+        if ($stmt->fetch()) {
+            return (int)$_SESSION['vehicule_id'];
+        }
+    }
+
+    $first = $pdo->query('SELECT id FROM vehicules ORDER BY ordre, id LIMIT 1')->fetch();
+    $_SESSION['vehicule_id'] = $first ? (int)$first['id'] : null;
+
+    return $_SESSION['vehicule_id'];
+}
+
+/**
+ * Charge une ligne (pièce, tâche, livraison…) appartenant au véhicule actif, ou false si elle
+ * n'existe pas ou appartient à un autre véhicule — même requête reprise par piece_find(),
+ * task_find(), livraison_find(). $table n'est jamais dérivée d'une entrée utilisateur (toujours
+ * un littéral au point d'appel), donc pas de risque d'injection malgré l'interpolation directe.
+ */
+function find_owned(string $table, int $id): array|false
+{
+    $stmt = db()->prepare("SELECT * FROM {$table} WHERE id = ? AND vehicule_id = ?");
+    $stmt->execute([$id, current_vehicule_id()]);
+    return $stmt->fetch();
+}
+
+/**
+ * Supprime une ligne si elle appartient au véhicule actif (silencieusement sinon — même
+ * comportement que les xxx_delete() qu'elle factorise), avec le message de succès habituel.
+ */
+function delete_owned(string $table, int $id, string $successMessage): void
+{
+    if (find_owned($table, $id)) {
+        db()->prepare("DELETE FROM {$table} WHERE id = ?")->execute([$id]);
+        Flash::success($successMessage);
+    }
+}
+
+/** Nom d'affichage d'un véhicule : nom donné, sinon marque/modèle, sinon "Véhicule #id". */
+function vehicule_label(array $v): string
+{
+    $nom = trim((string)($v['nom_van'] ?? ''));
+    if ($nom !== '') {
+        return $nom;
+    }
+    $marqueModele = trim(($v['marque'] ?? '') . ' ' . ($v['modele'] ?? ''));
+    if ($marqueModele !== '') {
+        return $marqueModele;
+    }
+    return 'Véhicule #' . $v['id'];
+}
+
+/** Hypothèse de poids par passager transporté (hors conducteur, déjà compté dans le poids à vide), en kg. */
+const POIDS_PASSAGER_KG = 75.0;
+
+/**
+ * Grille des zones de répartition des masses dans le van (3 colonnes gauche/centre/droite
+ * x 4 rangées avant→arrière), vue de dessus. Coordonnées calquées sur le schéma van.svg
+ * (viewBox 0 0 332 620), partagées par le sélecteur du formulaire et le graphique du
+ * tableau de bord pour qu'ils restent visuellement identiques.
+ */
+const ZONES_MASSE = [
+    ['id' => 'G1', 'label' => 'Avant gauche', 'x' => 25, 'y' => 92, 'w' => 88, 'h' => 118],
+    ['id' => 'C1', 'label' => 'Avant centre', 'x' => 123, 'y' => 92, 'w' => 88, 'h' => 118],
+    ['id' => 'D1', 'label' => 'Avant droite', 'x' => 221, 'y' => 92, 'w' => 88, 'h' => 118],
+    ['id' => 'G2', 'label' => 'Milieu-avant gauche', 'x' => 25, 'y' => 219, 'w' => 88, 'h' => 118],
+    ['id' => 'C2', 'label' => 'Milieu-avant centre', 'x' => 123, 'y' => 219, 'w' => 88, 'h' => 118],
+    ['id' => 'D2', 'label' => 'Milieu-avant droite', 'x' => 221, 'y' => 219, 'w' => 88, 'h' => 118],
+    ['id' => 'G3', 'label' => 'Milieu-arrière gauche', 'x' => 25, 'y' => 346, 'w' => 88, 'h' => 118],
+    ['id' => 'C3', 'label' => 'Milieu-arrière centre', 'x' => 123, 'y' => 346, 'w' => 88, 'h' => 118],
+    ['id' => 'D3', 'label' => 'Milieu-arrière droite', 'x' => 221, 'y' => 346, 'w' => 88, 'h' => 118],
+    ['id' => 'G4', 'label' => 'Arrière gauche', 'x' => 25, 'y' => 473, 'w' => 88, 'h' => 118],
+    ['id' => 'C4', 'label' => 'Arrière centre', 'x' => 123, 'y' => 473, 'w' => 88, 'h' => 118],
+    ['id' => 'D4', 'label' => 'Arrière droite', 'x' => 221, 'y' => 473, 'w' => 88, 'h' => 118],
+];
+
+/** Coque statique du schéma van (roues + carrosserie), partagée par le sélecteur de zones et le graphique du tableau de bord. */
+function van_schema_shell(): string
+{
+    return '<rect y="94" width="23" height="96" rx="8" fill="#565656"/>'
+        . '<rect y="443" width="23" height="96" rx="8" fill="#565656"/>'
+        . '<rect x="309" y="94" width="23" height="96" rx="8" fill="#565656"/>'
+        . '<rect x="309" y="443" width="23" height="96" rx="8" fill="#565656"/>'
+        . '<path d="M11 50.3985C11 32.6718 23.2316 17.3359 40.6612 14.1047C72.6144 8.18095 125.064 -0.000940713 171 8.11255e-08C215.762 0.000916815 262.456 7.76919 291.379 13.6467C308.323 17.0899 320 32.1637 320 49.4543V582C320 602.987 302.987 620 282 620H49C28.0132 620 11 602.987 11 582V50.3985Z" fill="#D9D9D9"/>';
+}
+
+/** Ids de zone valides (pour validation des positions envoyées par le formulaire). */
+function zones_masse_ids(): array
+{
+    return array_column(ZONES_MASSE, 'id');
+}
+
+/** Rendu du sélecteur interactif de zones (cases à cocher superposées au schéma du van), pour le formulaire pièce. */
+function van_schema_picker(array $selectedZones): string
+{
+    ob_start();
+    ?>
+    <div class="van-schema van-schema-picker">
+        <svg viewBox="0 0 332 620" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><?= van_schema_shell() ?></svg>
+        <?php foreach (ZONES_MASSE as $zone): ?>
+            <label class="van-schema-zone-label"
+                   style="left:<?= round($zone['x'] / 332 * 100, 3) ?>%;top:<?= round($zone['y'] / 620 * 100, 3) ?>%;width:<?= round($zone['w'] / 332 * 100, 3) ?>%;height:<?= round($zone['h'] / 620 * 100, 3) ?>%">
+                <input type="checkbox" class="van-schema-zone" name="zones_masse[]" value="<?= h($zone['id']) ?>"
+                    <?= in_array($zone['id'], $selectedZones, true) ? 'checked' : '' ?> title="<?= h($zone['label']) ?>">
+            </label>
+        <?php endforeach; ?>
+    </div>
+    <?php
+    return ob_get_clean();
+}
+
+function current_vehicule(): ?array
+{
+    $id = current_vehicule_id();
+    if ($id === null) {
+        return null;
+    }
+    $stmt = db()->prepare('SELECT * FROM vehicules WHERE id = ?');
+    $stmt->execute([$id]);
+    return $stmt->fetch() ?: null;
+}

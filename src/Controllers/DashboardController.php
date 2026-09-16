@@ -1,0 +1,179 @@
+<?php
+
+function dashboard_index(array $params): void
+{
+    $pdo = db();
+    $vehiculeId = current_vehicule_id();
+
+    $vehiculeStmt = $pdo->prepare('SELECT * FROM vehicules WHERE id = ?');
+    $vehiculeStmt->execute([$vehiculeId]);
+    $vehicule = $vehiculeStmt->fetch() ?: [];
+
+    $budgetStmt = $pdo->prepare('SELECT
+            COALESCE(SUM(quantite * cout_unit_prevu), 0) AS prevu,
+            COALESCE(SUM(quantite * cout_unit_reel), 0) AS reel
+        FROM pieces WHERE vehicule_id = ?');
+    $budgetStmt->execute([$vehiculeId]);
+    $budget = $budgetStmt->fetch();
+    $budgetPrevu = (float)$budget['prevu'];
+    $depenseReelle = (float)$budget['reel'];
+
+    $avancementStmt = $pdo->prepare("SELECT
+            COUNT(*) AS total,
+            SUM(statut = 'Terminé') AS termine
+        FROM tasks WHERE vehicule_id = ? AND phase_id IS NOT NULL");
+    $avancementStmt->execute([$vehiculeId]);
+    $avancement = $avancementStmt->fetch();
+    $avancementChantier = $avancement['total'] > 0
+        ? (float)$avancement['termine'] / (float)$avancement['total'] * 100
+        : 0.0;
+
+    $tachesStmt = $pdo->prepare("SELECT COUNT(*) AS c FROM tasks WHERE vehicule_id = ? AND statut != 'Terminé'");
+    $tachesStmt->execute([$vehiculeId]);
+    $tachesOuvertes = (int)$tachesStmt->fetch()['c'];
+
+    $livraisonsStmt = $pdo->prepare("SELECT COUNT(*) AS c FROM livraisons WHERE vehicule_id = ? AND statut != 'Livré'");
+    $livraisonsStmt->execute([$vehiculeId]);
+    $livraisonsEnAttente = (int)$livraisonsStmt->fetch()['c'];
+
+    $depassementStmt = $pdo->prepare("SELECT COUNT(*) AS c FROM (
+            SELECT p.categorie_id, SUM(p.quantite * p.cout_unit_reel) AS reel, SUM(p.quantite * p.cout_unit_prevu) AS prevu
+            FROM pieces p WHERE p.vehicule_id = ? GROUP BY p.categorie_id HAVING reel > prevu
+        ) x");
+    $depassementStmt->execute([$vehiculeId]);
+    $postesEnDepassement = (int)$depassementStmt->fetch()['c'];
+
+    $roiStmt = $pdo->prepare('SELECT valeur_revente_estimee FROM roi_hypotheses WHERE vehicule_id = ?');
+    $roiStmt->execute([$vehiculeId]);
+    $valeurRevente = (float)($roiStmt->fetch()['valeur_revente_estimee'] ?? 0);
+    $roiBase = $depenseReelle > 0 ? ($valeurRevente - $depenseReelle) / $depenseReelle * 100 : 0.0;
+
+    $statutStmt = $pdo->prepare('SELECT statut, COUNT(*) AS c FROM tasks WHERE vehicule_id = ? GROUP BY statut');
+    $statutStmt->execute([$vehiculeId]);
+    $statutRows = $statutStmt->fetchAll();
+    $statutColors = listes_valeurs('statut_tache');
+    $statutSegments = [];
+    foreach ($statutColors as $valeur => $couleur) {
+        $count = 0;
+        foreach ($statutRows as $row) {
+            if ($row['statut'] === $valeur) {
+                $count = (int)$row['c'];
+            }
+        }
+        if ($count > 0) {
+            $statutSegments[] = ['label' => $valeur, 'value' => $count, 'color' => $couleur];
+        }
+    }
+
+    $coutsStmt = $pdo->prepare('SELECT c.nom AS label,
+            COALESCE(SUM(p.quantite * p.cout_unit_prevu), 0) AS prevu,
+            COALESCE(SUM(p.quantite * p.cout_unit_reel), 0) AS reel
+        FROM categories c
+        JOIN pieces p ON p.categorie_id = c.id
+        WHERE p.vehicule_id = ?
+        GROUP BY c.id, c.nom
+        ORDER BY prevu DESC');
+    $coutsStmt->execute([$vehiculeId]);
+    $coutsParPoste = $coutsStmt->fetchAll();
+
+    $poidsStmt = $pdo->prepare('SELECT COALESCE(SUM(quantite * poids_unitaire_kg), 0) AS poids FROM pieces WHERE vehicule_id = ?');
+    $poidsStmt->execute([$vehiculeId]);
+    $poidsAjoute = (float)$poidsStmt->fetch()['poids'];
+
+    $chargeUtileDisponible = (!empty($vehicule['ptac_kg']) && !empty($vehicule['poids_vide_kg']))
+        ? (int)$vehicule['ptac_kg'] - (int)$vehicule['poids_vide_kg']
+        : null;
+
+    $repartitionStmt = $pdo->prepare("SELECT quantite, poids_unitaire_kg, zones_masse
+        FROM pieces WHERE vehicule_id = ? AND zones_masse IS NOT NULL AND poids_unitaire_kg IS NOT NULL");
+    $repartitionStmt->execute([$vehiculeId]);
+    $repartitionZones = array_fill_keys(zones_masse_ids(), 0.0);
+    foreach ($repartitionStmt->fetchAll() as $row) {
+        $zones = array_filter(explode(',', (string)$row['zones_masse']));
+        if (empty($zones)) {
+            continue;
+        }
+        $poidsParZone = (float)$row['quantite'] * (float)$row['poids_unitaire_kg'] / count($zones);
+        foreach ($zones as $zoneId) {
+            if (isset($repartitionZones[$zoneId])) {
+                $repartitionZones[$zoneId] += $poidsParZone;
+            }
+        }
+    }
+
+    $margeRestante = $chargeUtileDisponible !== null ? $chargeUtileDisponible - $poidsAjoute : null;
+
+    // Phase en cours (ou, à défaut, la prochaine à venir) — donne un repère "où en est-on ?"
+    // que le statut agrégé des tâches ne montre pas.
+    $phaseEnCoursStmt = $pdo->prepare("SELECT * FROM phases WHERE vehicule_id = ? AND statut = 'En cours' ORDER BY ordre ASC LIMIT 1");
+    $phaseEnCoursStmt->execute([$vehiculeId]);
+    $phaseEnCours = $phaseEnCoursStmt->fetch() ?: null;
+
+    $phaseSuivante = null;
+    if (!$phaseEnCours) {
+        $phaseSuivanteStmt = $pdo->prepare("SELECT * FROM phases WHERE vehicule_id = ? AND statut = 'Non commencé' ORDER BY ordre ASC LIMIT 1");
+        $phaseSuivanteStmt->execute([$vehiculeId]);
+        $phaseSuivante = $phaseSuivanteStmt->fetch() ?: null;
+    }
+
+    $phaseTachesProgress = null;
+    if ($phaseEnCours) {
+        $ptStmt = $pdo->prepare("SELECT COUNT(*) AS total, SUM(statut = 'Terminé') AS termine FROM tasks WHERE phase_id = ?");
+        $ptStmt->execute([$phaseEnCours['id']]);
+        $pt = $ptStmt->fetch();
+        if ((int)$pt['total'] > 0) {
+            $phaseTachesProgress = ['total' => (int)$pt['total'], 'termine' => (int)$pt['termine']];
+        }
+    }
+
+    // Prochaines échéances : tâches et livraisons non terminées les plus proches dans le temps,
+    // fusionnées et triées ensemble (les compteurs du haut disent "combien", pas "lesquelles").
+    $prochainesTachesStmt = $pdo->prepare("SELECT id, titre, echeance, statut FROM tasks
+        WHERE vehicule_id = ? AND echeance IS NOT NULL AND statut != 'Terminé'
+        ORDER BY echeance ASC LIMIT 6");
+    $prochainesTachesStmt->execute([$vehiculeId]);
+
+    $prochainesLivraisonsStmt = $pdo->prepare("SELECT id, article, date_livraison_prevue, statut FROM livraisons
+        WHERE vehicule_id = ? AND date_livraison_prevue IS NOT NULL AND statut != 'Livré'
+        ORDER BY date_livraison_prevue ASC LIMIT 6");
+    $prochainesLivraisonsStmt->execute([$vehiculeId]);
+
+    $prochainesEcheances = [];
+    foreach ($prochainesTachesStmt->fetchAll() as $t) {
+        $prochainesEcheances[] = [
+            'type' => 'tache', 'id' => (int)$t['id'], 'label' => $t['titre'],
+            'date' => $t['echeance'], 'statut' => $t['statut'],
+        ];
+    }
+    foreach ($prochainesLivraisonsStmt->fetchAll() as $l) {
+        $prochainesEcheances[] = [
+            'type' => 'livraison', 'id' => (int)$l['id'], 'label' => $l['article'],
+            'date' => $l['date_livraison_prevue'], 'statut' => $l['statut'],
+        ];
+    }
+    usort($prochainesEcheances, fn($a, $b) => $a['date'] <=> $b['date']);
+    $prochainesEcheances = array_slice($prochainesEcheances, 0, 6);
+
+    View::render('dashboard', [
+        'pageTitle' => 'Tableau de bord',
+        'vehicule' => $vehicule,
+        'budgetPrevu' => $budgetPrevu,
+        'depenseReelle' => $depenseReelle,
+        'budgetRestant' => $budgetPrevu - $depenseReelle,
+        'avancementChantier' => $avancementChantier,
+        'tachesOuvertes' => $tachesOuvertes,
+        'livraisonsEnAttente' => $livraisonsEnAttente,
+        'postesEnDepassement' => $postesEnDepassement,
+        'roiBase' => $roiBase,
+        'statutSegments' => $statutSegments,
+        'coutsParPoste' => $coutsParPoste,
+        'poidsAjoute' => $poidsAjoute,
+        'chargeUtileDisponible' => $chargeUtileDisponible,
+        'margeRestante' => $margeRestante,
+        'repartitionZones' => $repartitionZones,
+        'phaseEnCours' => $phaseEnCours,
+        'phaseSuivante' => $phaseSuivante,
+        'phaseTachesProgress' => $phaseTachesProgress,
+        'prochainesEcheances' => $prochainesEcheances,
+    ]);
+}

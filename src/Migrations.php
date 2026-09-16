@@ -1,0 +1,157 @@
+<?php
+
+/**
+ * Petits ajustements de schéma appliqués au démarrage sur les installations déjà en place
+ * (le schéma de database/schema.sql, lui, ne sert qu'aux nouvelles installations puisqu'il
+ * utilise CREATE TABLE IF NOT EXISTS). Chaque fonction vérifie l'état actuel avant d'agir,
+ * pour rester sans effet — donc bon marché — une fois l'ajustement déjà en place.
+ */
+
+/**
+ * Élargit fournisseur (pieces, livraisons) : un lien produit collé dépasse largement
+ * l'ancienne limite de 150 caractères.
+ */
+function ensure_fournisseur_column_widened(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT TABLE_NAME, CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'fournisseur' AND TABLE_NAME IN ('pieces', 'livraisons')");
+    $stmt->execute();
+    foreach ($stmt->fetchAll() as $row) {
+        if ((int)$row['CHARACTER_MAXIMUM_LENGTH'] < 2048) {
+            $pdo->exec("ALTER TABLE `{$row['TABLE_NAME']}` MODIFY COLUMN fournisseur VARCHAR(2048) NULL");
+        }
+    }
+}
+
+/** Ajoute vehicules.gabarit (ex. L2H2) : absent des installations antérieures à cette fonctionnalité. */
+function ensure_vehicule_gabarit_column(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'vehicules' AND COLUMN_NAME = 'gabarit'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec("ALTER TABLE vehicules ADD COLUMN gabarit VARCHAR(20) NULL AFTER carburant");
+    }
+}
+
+/**
+ * pieces.cout_unit_reel devient nullable : un coût réel non renseigné doit rester "inconnu"
+ * (NULL) plutôt que d'être confondu avec un achat effectif à 0 €. Les lignes déjà à 0.00 ne
+ * sont pas retouchées (impossible de distinguer un 0 saisi volontairement d'un défaut passé).
+ */
+function ensure_pieces_cout_reel_nullable(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pieces' AND COLUMN_NAME = 'cout_unit_reel'");
+    $stmt->execute();
+    $isNullable = $stmt->fetchColumn();
+    if ($isNullable === 'NO') {
+        $pdo->exec("ALTER TABLE pieces MODIFY COLUMN cout_unit_reel DECIMAL(10,2) NULL");
+    }
+}
+
+/**
+ * Convertit en WebP les photos de galerie encore en JPEG/PNG, et génère la vignette manquante
+ * pour toute photo qui n'en a pas encore — que ce soit une photo tout juste convertie ci-dessus,
+ * ou une photo déjà en WebP fournie avant l'ajout des vignettes (ex. photos d'exemple). Par
+ * petits lots à chaque requête plutôt que d'un coup, pour ne pas allonger un chargement de page
+ * en traitant des dizaines de photos en une fois. Le repérage de ce qu'il reste à faire se fait
+ * sur le disque (extension du fichier + présence de la vignette), pas via une colonne dédiée,
+ * donc sans effet une fois tout converti et vignetté.
+ */
+function ensure_galerie_photos_webp(PDO $pdo): void
+{
+    if (!extension_loaded('gd')) {
+        return;
+    }
+    $rows = $pdo->query('SELECT id, chemin FROM galerie_photos ORDER BY id')->fetchAll();
+    if (!$rows) {
+        return;
+    }
+
+    $root = dirname(__DIR__);
+    $thumbsDir = $root . '/uploads/galerie/thumbs';
+
+    $traitees = 0;
+    foreach ($rows as $row) {
+        $thumbName = preg_replace('/\.[a-zA-Z0-9]+$/', '.webp', basename($row['chemin']));
+        $thumbPath = $thumbsDir . '/' . $thumbName;
+        $dejaWebp = str_ends_with($row['chemin'], '.webp');
+        if ($dejaWebp && is_file($thumbPath)) {
+            continue;
+        }
+
+        if (!is_dir($thumbsDir)) {
+            mkdir($thumbsDir, 0775, true);
+        }
+
+        if ($dejaWebp) {
+            image_ensure_thumbnail($root . $row['chemin'], $thumbPath);
+        } else {
+            $newPath = image_migrate_file_to_webp($root . $row['chemin'], $thumbPath);
+            if ($newPath !== null) {
+                $pdo->prepare('UPDATE galerie_photos SET chemin = ? WHERE id = ?')
+                    ->execute(['/uploads/galerie/' . basename($newPath), $row['id']]);
+            }
+        }
+
+        // Limite le nombre de photos réellement traitées (opération coûteuse), pas le nombre de
+        // lignes parcourues (simple vérification disque, négligeable même sur plusieurs centaines).
+        if (++$traitees >= 5) {
+            break;
+        }
+    }
+}
+
+/**
+ * Crée la table signets (voir SignetController.php) pour les installations déjà en place :
+ * contrairement à database/schema.sql (qui ne sert qu'aux nouvelles installations), c'est le
+ * seul moyen pour une table entièrement nouvelle d'apparaître sur un site existant. CREATE TABLE
+ * IF NOT EXISTS la rend sans effet une fois en place.
+ */
+function ensure_signets_table(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS signets (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        vehicule_id INT UNSIGNED NOT NULL,
+        categorie_id INT UNSIGNED NULL,
+        titre VARCHAR(255) NOT NULL,
+        url VARCHAR(2048) NOT NULL,
+        site_nom VARCHAR(255) NULL,
+        description TEXT NULL,
+        image VARCHAR(255) NULL,
+        notes TEXT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_signets_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,
+        CONSTRAINT fk_signets_categorie FOREIGN KEY (categorie_id) REFERENCES categories(id) ON DELETE SET NULL,
+        INDEX idx_signets_vehicule (vehicule_id),
+        INDEX idx_signets_categorie (categorie_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+
+/**
+ * Même conversion que ensure_galerie_photos_webp(), pour la photo de couverture des véhicules
+ * (voir VehiculeController::vehicule_photo_handle()) — sans vignette, cette photo n'est jamais
+ * affichée en liste.
+ */
+function ensure_vehicule_photos_webp(PDO $pdo): void
+{
+    if (!extension_loaded('gd')) {
+        return;
+    }
+    $stmt = $pdo->query("SELECT id, photo FROM vehicules WHERE photo IS NOT NULL AND photo NOT LIKE '%.webp' LIMIT 5");
+    $rows = $stmt->fetchAll();
+    if (!$rows) {
+        return;
+    }
+
+    $root = dirname(__DIR__);
+    foreach ($rows as $row) {
+        $newPath = image_migrate_file_to_webp($root . $row['photo']);
+        if ($newPath === null) {
+            continue;
+        }
+        $pdo->prepare('UPDATE vehicules SET photo = ? WHERE id = ?')
+            ->execute(['/uploads/vehicules/' . basename($newPath), $row['id']]);
+    }
+}

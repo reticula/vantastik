@@ -1,0 +1,156 @@
+<div class="toolbar">
+    <h1><?= icon('layers') ?> Phases de construction</h1>
+</div>
+
+<div class="tabs">
+    <a href="/phases?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>">Vue liste</a>
+    <a href="/phases?vue=gantt" class="<?= $vue === 'gantt' ? 'active' : '' ?>">Vue Gantt</a>
+</div>
+
+<details class="card">
+    <summary><strong>+ Ajouter une phase</strong></summary>
+    <div style="margin-top:1rem">
+        <?php View::partial('phases/_form', ['phase' => null, 'statuts' => $statuts, 'action' => '/phases']); ?>
+    </div>
+</details>
+
+<?php if ($vue === 'gantt'): ?>
+
+    <?php if (empty($phases)): ?>
+        <div class="card empty-state">Aucune phase pour l'instant.</div>
+    <?php else: ?>
+        <div class="card">
+            <div class="table-scroll">
+                <?= Charts::ganttPhases($phases, $statuts) ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+<?php elseif (empty($phases)): ?>
+    <div class="card empty-state">Aucune phase pour l'instant.</div>
+<?php else: ?>
+<div class="card">
+    <div class="table-scroll">
+    <table>
+        <thead>
+        <tr>
+            <th class="drag-col"></th>
+            <th>Phase</th>
+            <th>Statut</th>
+            <th class="num">Tâches</th>
+            <th>Avancement</th>
+            <th>Début</th>
+            <th>Fin</th>
+            <th>Notes</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody data-reorder-url="/phases/reordonner">
+        <?php foreach ($phases as $phase):
+            $total = (int)$phase['nb_taches'];
+            $done = (int)$phase['nb_terminees'];
+            $pct = $total > 0 ? round($done / $total * 100) : 0;
+        ?>
+            <tr data-id="<?= $phase['id'] ?>">
+                <td class="drag-handle" title="Glisser pour réordonner"><?= icon('grip-vertical') ?></td>
+                <td>
+                    <button type="button" class="row-nom-btn" data-open-popover="taches-phase-<?= $phase['id'] ?>" title="Voir les tâches de cette phase">
+                        <strong><?= h($phase['nom']) ?></strong>
+                    </button>
+                </td>
+                <td><?= badge_select('statut_tache', $phase['statut'], '/phases/' . $phase['id'] . '/statut') ?></td>
+                <td class="num"><?= $done ?> / <?= $total ?></td>
+                <td>
+                    <div class="progress-cell">
+                        <span class="text-muted" style="font-size:.78rem"><?= $pct ?> %</span>
+                        <div class="progress-track"><div class="progress-fill" style="width:<?= $pct ?>%"></div></div>
+                    </div>
+                </td>
+                <td><?= french_date($phase['date_debut']) ?></td>
+                <td><?= french_date($phase['date_fin']) ?></td>
+                <td class="notes-cell" title="<?= h($phase['notes']) ?>"><?= h($phase['notes']) ?></td>
+                <td class="row-actions">
+                    <div class="kebab">
+                        <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="Actions"><?= icon('more-vertical') ?></button>
+                        <div class="kebab-menu">
+                            <button type="button" class="kebab-item" data-open-popover="edit-phase-<?= $phase['id'] ?>"><?= icon('pencil') ?> Modifier</button>
+                            <form method="post" action="/phases/<?= $phase['id'] ?>/delete" data-confirm="Supprimer la phase « <?= h($phase['nom']) ?> » ? Les tâches liées seront détachées.">
+                                <?= Csrf::field() ?>
+                                <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> Supprimer</button>
+                            </form>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php foreach ($phases as $phase): ?>
+<dialog id="edit-phase-<?= $phase['id'] ?>" class="popover">
+    <div class="popover-header">
+        <h3>Modifier la phase</h3>
+        <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
+        <?php View::partial('phases/_form', [
+            'phase' => $phase, 'statuts' => $statuts,
+            'action' => '/phases/' . $phase['id'], 'cancelPopover' => true,
+        ]); ?>
+    </div>
+</dialog>
+
+<dialog id="edit-phase-dates-<?= $phase['id'] ?>" class="popover popover-sm">
+    <div class="popover-header">
+        <h3>Période — <?= h($phase['nom']) ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
+        <?php View::partial('phases/_dates_form', ['phase' => $phase]); ?>
+    </div>
+</dialog>
+
+<dialog id="taches-phase-<?= $phase['id'] ?>" class="popover">
+    <div class="popover-header">
+        <h3>Tâches — <?= h($phase['nom']) ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
+        <?php $tachesPhase = $tachesParPhase[$phase['id']] ?? []; ?>
+        <?php if (empty($tachesPhase)): ?>
+            <p class="text-muted">Aucune tâche liée à cette phase pour l'instant.</p>
+        <?php else: ?>
+            <div class="table-scroll">
+            <table>
+                <thead>
+                <tr><th>N°</th><th>Tâche</th><th>Statut</th><th>Échéance</th><th>Avancement</th></tr>
+                </thead>
+                <tbody>
+                <?php foreach ($tachesPhase as $t): ?>
+                    <tr>
+                        <td><?= h($t['numero']) ?></td>
+                        <td><?= h($t['titre']) ?></td>
+                        <td><?= badge_select('statut_tache', $t['statut'], '/taches/' . $t['id'] . '/statut') ?></td>
+                        <td><?= french_date($t['echeance']) ?></td>
+                        <td>
+                            <div class="progress-cell">
+                                <span class="text-muted" style="font-size:.78rem"><?= (int)$t['pct_termine'] ?> %</span>
+                                <div class="progress-track"><div class="progress-fill" style="width:<?= (int)$t['pct_termine'] ?>%"></div></div>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            </div>
+        <?php endif; ?>
+        <div class="form-actions">
+            <a href="/taches?vue=liste&phase_id%5B%5D=<?= $phase['id'] ?>" class="btn">Voir dans Tâches</a>
+            <button type="button" class="btn" data-close-popover>Fermer</button>
+        </div>
+    </div>
+</dialog>
+<?php endforeach; ?>

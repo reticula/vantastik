@@ -1,0 +1,2164 @@
+:root {
+    color-scheme: light;
+    --bg: #f2f0eb;
+    --surface: #ffffff;
+    --border: #e4dfd3;
+    --text: #181918;
+    --text-muted: #707070;
+    --primary: #536059;
+    --primary-dark: #3f4a44;
+    --primary-text: #ffffff;
+    --primary-accent: #536059;
+    --table-stripe: #f9f8f5;
+    --secondary: #c7bda1;
+    --danger: #e92426;
+    --success: #28a745;
+    --warning: #e67e22;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(24, 25, 24, .08), 0 1px 2px rgba(24, 25, 24, .06);
+    --sidenav-width: 240px;
+    --topbar-height: 56px;
+}
+
+/* Thème sombre : bascule manuelle (Paramètres > Personnalisation), mémorisée dans localStorage,
+   avec repli sur la préférence système au premier chargement (voir le script inline de
+   layout.php). --surface/--text/--text-muted ne sont pas personnalisables, ils sont fixes ici ;
+   --bg/--border/--table-stripe/--primary/--primary-dark/--primary-text pour ce thème sont posés
+   par le bloc <style> généré par theme_colors() (valeurs par défaut ci-dessous, avant personnalisation). */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #202226;
+    --text: #ececea;
+    --text-muted: #9a9da3;
+    /* Valeurs par défaut pour les variables personnalisables (voir THEME_DEFAULTS/theme_colors()
+       dans src/helpers.php) : le bloc <style> généré par PHP dans layout.php les surcharge quand
+       il est présent (mêmes valeurs par défaut, ou la palette personnalisée le cas échéant), mais
+       le thème sombre doit rester correct MÊME SANS ce bloc (ex. page mise en cache) plutôt que
+       de se retrouver avec un fond clair et un texte sombre déjà passés en mode sombre. */
+    --primary: #60535a;
+    --primary-dark: #483e44;
+    --primary-text: #ffffff;
+    --primary-accent: #80757b;
+    --bg: #17181a;
+    --table-stripe: #252628;
+    --border: #333435;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Rethink Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+a { color: var(--primary-accent); }
+
+.icon {
+    width: 1em;
+    height: 1em;
+    display: inline-block;
+    vertical-align: -0.15em;
+    flex-shrink: 0;
+}
+.icon-success { color: var(--success); }
+.icon-muted { color: var(--text-muted); }
+
+/* Logo de l'appli (voir app_logo() dans helpers.php) : mêmes règles de dimensionnement que
+   .icon (1em, donc piloté par le font-size du contexte) pour s'intégrer aux mêmes
+   emplacements. Couleur de la carrosserie pilotée par currentColor : suit la couleur
+   principale du thème (clair/sombre ou personnalisation) au lieu d'être figée. */
+.app-logo {
+    width: 1em;
+    height: 1em;
+    display: inline-block;
+    vertical-align: -0.15em;
+    flex-shrink: 0;
+    color: var(--primary);
+}
+
+select {
+    font-family: inherit;
+    font-size: .88rem;
+    padding: .5rem 2.1rem .5rem .65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23707070' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .7rem center;
+    background-size: 12px;
+    appearance: none;
+    -webkit-appearance: none;
+    color: var(--text);
+    cursor: pointer;
+}
+select:focus {
+    outline: 2px solid color-mix(in srgb, var(--primary) 40%, transparent);
+    outline-offset: 1px;
+}
+
+/* Style commun à tous les champs texte, même en dehors d'un wrapper .field
+   (ex. cellules éditables des tableaux Paramètres). */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), textarea {
+    font-family: inherit;
+    font-size: .88rem;
+    padding: .5rem .65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus, textarea:focus {
+    outline: 2px solid color-mix(in srgb, var(--primary) 40%, transparent);
+    outline-offset: 1px;
+}
+input[type="color"] { padding: 2px; width: 100%; height: 2.3rem; cursor: pointer; }
+
+/* Sélecteur de couleur + code hexadécimal éditable côte à côte (Personnalisation). */
+.color-field { display: flex; gap: .5rem; align-items: center; }
+.color-field input[type="color"] { flex: 0 0 3.2rem; width: 3.2rem; }
+.color-field .color-hex-input { flex: 0 0 6rem; width: 6rem; font-family: monospace; text-transform: lowercase; }
+
+.ordre-col { width: 1%; white-space: nowrap; }
+.couleur-col { width: 70px; }
+td input.input-ordre, .field input.input-ordre { width: 3.4rem; flex-shrink: 0; padding-right: .3rem; }
+.vehicule-switcher select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
+}
+
+h1, h2, h3 { line-height: 1.25; }
+h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.15rem; margin: 1.75rem 0 .75rem; }
+h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
+
+.app-shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "topbar" "content";
+}
+
+.topbar {
+    grid-area: topbar;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    min-height: var(--topbar-height);
+    background: color-mix(in srgb, var(--primary) 40%, black);
+    border-bottom: 1px solid rgba(255, 255, 255, .1);
+    color: #fff;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    padding: .5rem .75rem;
+}
+
+@media (min-width: 480px) {
+    .topbar { flex-wrap: nowrap; padding: 0 1rem; }
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-weight: 700;
+    font-size: 24px;
+    text-decoration: none;
+    color: #fff;
+    white-space: nowrap;
+}
+.brand .app-logo { width: 32px; height: 32px; }
+
+/* Languette de repli du panneau latéral (façon Google Maps), attachée au bord du panneau. */
+.sidenav-toggle {
+    position: fixed;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 46px;
+    padding: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: none;
+    border-radius: 0 10px 10px 0;
+    box-shadow: var(--shadow);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: left .28s cubic-bezier(.4, 0, .2, 1), color .2s ease;
+}
+.sidenav-toggle:hover { color: var(--text); }
+.sidenav-toggle .icon { width: 16px; height: 16px; }
+.sidenav-toggle .icon-collapsed { display: none; }
+.sidenav-toggle[aria-expanded="false"] .icon-expanded { display: none; }
+.sidenav-toggle[aria-expanded="false"] .icon-collapsed { display: inline-flex; }
+.sidenav.open ~ .sidenav-toggle { left: var(--sidenav-width); }
+
+/* Infobulle générique (façon Google Maps) : contenu piloté par data-tooltip, apparaît à droite de l'élément.
+   Spécificité nulle (:where) pour ne jamais l'emporter sur le `position` propre d'un composant. */
+:where([data-tooltip]) { position: relative; }
+[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    background: #1f2430;
+    color: #fff;
+    padding: .4rem .65rem;
+    border-radius: 6px;
+    font-size: .8rem;
+    white-space: nowrap;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s ease;
+    z-index: 40;
+}
+[data-tooltip]::before {
+    content: '';
+    position: absolute;
+    left: calc(100% + 4px);
+    top: 50%;
+    transform: translateY(-50%);
+    border: 5px solid transparent;
+    border-right-color: #1f2430;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s ease;
+    z-index: 40;
+}
+[data-tooltip]:hover::after, [data-tooltip]:hover::before,
+[data-tooltip]:focus-visible::after, [data-tooltip]:focus-visible::before { opacity: 1; }
+
+.vehicule-switcher {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    flex-basis: 100%;
+    order: 3;
+    min-width: 0;
+}
+.vehicule-switcher select {
+    flex: 1;
+    min-width: 0;
+    max-width: 260px;
+    font-size: .85rem;
+    padding: .35rem 1.8rem .35rem .4rem;
+    background-position: right .6rem center;
+    border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, .08);
+    color: #fff;
+}
+/* Le popup natif des options garde un fond clair : forcer un texte sombre
+   pour rester lisible, indépendamment de la couleur (blanche) du champ fermé. */
+.vehicule-switcher select option {
+    color: var(--text);
+    background: var(--surface);
+}
+
+@media (min-width: 480px) {
+    .vehicule-switcher { flex-basis: auto; order: 0; flex: 1; margin-left: 1.5rem; }
+    .vehicule-switcher select { max-width: 220px; flex: none; }
+    .sidenav { padding-top: calc(var(--topbar-height) + .5rem); }
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem .75rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.burger-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    margin-left: auto;
+    padding: 0;
+    background: none;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+}
+.burger-toggle .icon { width: 22px; height: 22px; }
+
+.sidenav-mobile-only { display: none; }
+
+.sidenav-close { display: none; }
+
+.sidenav-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .55);
+    z-index: 40;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .22s ease;
+}
+
+@media (max-width: 900px) {
+    .topbar-actions { display: none; }
+    .burger-toggle { display: inline-flex; }
+    .sidenav-toggle { display: none; }
+
+    .sidenav-backdrop { display: block; }
+    .sidenav-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .sidenav-close {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        top: .75rem;
+        right: .75rem;
+        width: 34px;
+        height: 34px;
+        background: none;
+        border: none;
+        border-radius: 8px;
+        color: var(--text-muted);
+        cursor: pointer;
+    }
+    .sidenav-close:hover { background: var(--bg); color: var(--text); }
+    .sidenav-close .icon { width: 20px; height: 20px; }
+
+    .sidenav-mobile-only { display: block; }
+    .sidenav-vehicule { padding: 0 .1rem .9rem; margin-bottom: .5rem; border-bottom: 1px solid var(--border); }
+    .sidenav-vehicule select {
+        width: 100%;
+        padding: .55rem 2.1rem .55rem .75rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background-color: var(--bg);
+        color: var(--text);
+        font-size: .9rem;
+    }
+    .sidenav-account {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding-top: .5rem;
+        margin-top: .5rem;
+        border-top: 1px solid var(--border);
+    }
+    .sidenav-account-link {
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        width: 100%;
+        padding: .65rem .75rem;
+        border-radius: 8px;
+        text-decoration: none;
+        color: var(--text);
+        font-size: .95rem;
+        background: none;
+        border: none;
+        text-align: left;
+        cursor: pointer;
+        font: inherit;
+    }
+    .sidenav-account-link:hover { background: var(--bg); }
+    .sidenav-account-link.active { background: var(--primary); color: var(--primary-text); }
+}
+
+.logout-form { margin: 0; }
+.link-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, .7);
+    cursor: pointer;
+    font-size: .9rem;
+    padding: .4rem .2rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.link-button .icon { font-size: 1.2rem; }
+.link-button.active { color: #fff; }
+button.link-button:hover { color: var(--danger); }
+a.link-button:hover { color: #fff; }
+
+.sidenav {
+    grid-area: content;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidenav-width);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: .75rem;
+    padding-top: 132px;
+    transform: translateX(-100%);
+    opacity: 0;
+    transition: transform .28s cubic-bezier(.4, 0, .2, 1), opacity .22s ease, width .28s cubic-bezier(.4, 0, .2, 1), padding .28s ease, border-color .28s ease;
+    z-index: 20;
+}
+.sidenav.open { transform: translateX(0); opacity: 1; }
+
+@media (max-width: 900px) {
+    .sidenav {
+        top: 0;
+        width: min(88vw, 360px);
+        padding-top: 3.25rem;
+        z-index: 45;
+        box-shadow: var(--shadow);
+        /* Seule .sidenav-links défile ; Paramètres/Déconnexion (.sidenav-account) restent
+           toujours visibles en bas plutôt que de nécessiter un scroll pour les atteindre. */
+        overflow-y: hidden;
+    }
+    .sidenav-links { overflow-y: auto; min-height: 0; }
+}
+.sidenav-links { flex: 1; }
+
+/* Pied du menu latéral : bascule thème clair/sombre à gauche, numéro de version à droite. */
+.sidenav-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    flex-shrink: 0;
+    padding: .6rem .75rem .3rem;
+}
+.theme-toggle-switch { flex-shrink: 0; }
+/* Piste de la bascule thème sombre : toujours une déclinaison sombre de --primary quand activée
+   (thème sombre en cours), plutôt que --primary tel quel qui peut être volontairement clair en
+   mode sombre (voir --primary-accent) et jurerait sur le menu latéral sombre environnant. */
+.toggle-switch.theme-toggle-switch input:checked + .toggle-switch-track { background: rgba(255, 255, 255, .1); }
+
+.sidenav-version {
+    flex-shrink: 0;
+    text-align: right;
+    padding: 0;
+    font-size: .72rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    background: none;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+.sidenav-version:hover { color: var(--primary-accent); text-decoration: underline; }
+
+.update-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    background: #d97706;
+    color: #fff;
+    padding: .3rem .65rem;
+    border-radius: 999px;
+    font-size: .82rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.update-badge:hover { background: #b45f04; color: #fff; }
+.update-badge .icon { font-size: 1rem; }
+
+.update-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .85rem 1rem;
+    margin-bottom: 1rem;
+    background: rgba(217, 119, 6, .1);
+    border: 1px solid rgba(217, 119, 6, .35);
+    border-radius: var(--radius);
+}
+.update-banner .icon { color: #d97706; flex-shrink: 0; width: 24px; height: 24px; margin-top: .1rem; }
+.update-banner-changelog { margin-top: .6rem; }
+
+.changelog-entry { margin-bottom: .75rem; }
+.changelog-entry:last-child { margin-bottom: 0; }
+.changelog-entry summary { font-weight: 700; font-size: 1rem; }
+.changelog-entry ul { margin: .5rem 0 0; padding-left: 1.9rem; }
+.changelog-entry li { margin-bottom: .3rem; font-size: .92rem; }
+
+.sidenav a {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .65rem .75rem;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text);
+    font-size: .95rem;
+    margin-bottom: 2px;
+}
+.sidenav a:hover { background: var(--bg); }
+.sidenav a.active { background: var(--primary); color: var(--primary-text); }
+.nav-icon { font-size: 1.05rem; }
+
+.content {
+    grid-area: content;
+    padding: 1rem;
+    width: 100%;
+    min-width: 0;
+}
+
+@media (min-width: 900px) {
+    .app-shell { grid-template-columns: var(--sidenav-width) 1fr; grid-template-areas: "topbar topbar" "sidenav content"; transition: grid-template-columns .28s cubic-bezier(.4, 0, .2, 1); }
+    .sidenav {
+        position: sticky;
+        top: var(--topbar-height);
+        align-self: start;
+        min-height: calc(100vh - var(--topbar-height));
+        max-height: calc(100vh - var(--topbar-height));
+        transform: none;
+        opacity: 1;
+        grid-area: sidenav;
+        border-right: 1px solid var(--border);
+        padding-top: .75rem;
+    }
+    .content { padding: 1.5rem 2rem; }
+
+    html.sidenav-collapsed .app-shell { grid-template-columns: 0 1fr; }
+    html.sidenav-collapsed .sidenav {
+        width: 0;
+        min-width: 0;
+        padding-left: 0;
+        padding-right: 0;
+        opacity: 0;
+        overflow: hidden;
+        border-right-color: transparent;
+    }
+
+    .sidenav-toggle { left: var(--sidenav-width); }
+    html.sidenav-collapsed .sidenav-toggle { left: 0; }
+}
+
+.toast-container {
+    position: fixed;
+    left: 50%;
+    bottom: 1.25rem;
+    transform: translateX(-50%);
+    z-index: 200;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: .5rem;
+    width: min(92vw, 420px);
+    pointer-events: none;
+}
+.toast {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .75rem 1rem;
+    border-radius: var(--radius);
+    font-size: .9rem;
+    box-shadow: 0 10px 28px rgba(24, 25, 24, .16), 0 2px 8px rgba(24, 25, 24, .1);
+    pointer-events: auto;
+    animation: toast-in .25s cubic-bezier(.4, 0, .2, 1);
+}
+.toast.toast-hide { animation: toast-out .2s ease forwards; }
+.toast-message { flex: 1; }
+.toast-action {
+    flex-shrink: 0;
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+.toast-close {
+    display: inline-flex;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: inherit;
+    opacity: .6;
+    flex-shrink: 0;
+}
+.toast-close:hover { opacity: 1; }
+.toast-success { background: #dcfce7; color: #166534; }
+.toast-error { background: #fee2e2; color: #991b1b; }
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes toast-out {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(12px); }
+}
+
+.card {
+    container-type: inline-size;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+}
+.kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: .9rem 1rem;
+}
+.kpi .kpi-label { font-size: .78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
+.kpi .kpi-value { font-size: 1.5rem; font-weight: 700; margin-top: .15rem; }
+.kpi-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpi-grid-nav { display: flex; flex-wrap: nowrap; overflow-x: auto; }
+.kpi-grid-nav .kpi { flex: 1 1 0; min-width: 0; padding: .6rem .65rem; font-size: .8rem; }
+.kpi-grid-nav .kpi strong { font-size: .85rem; }
+.kpi-grid-nav .kpi-sub { font-size: .72rem; overflow: visible; text-overflow: clip; white-space: normal; }
+@media (max-width: 639px) {
+    .kpi-grid-nav { flex-wrap: wrap; overflow-x: visible; }
+    .kpi-grid-nav .kpi { flex: 0 1 calc((100% - 1.5rem) / 3); }
+}
+.kpi.kpi-warn .kpi-value { color: #b45309; }
+.kpi.kpi-danger .kpi-value { color: var(--danger); }
+.kpi.kpi-good .kpi-value { color: var(--success); }
+
+.charts-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 1.25rem;
+}
+.charts-grid .card { display: flex; flex-direction: column; }
+@media (min-width: 700px) {
+    .charts-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1100px) {
+    .charts-grid { grid-template-columns: 1fr 1fr 1fr; }
+}
+.chart-svg { width: 100%; height: auto; }
+/* Texte des graphiques SVG (src/Charts.php) : un attribut fill="#hex" fixe ignore le thème,
+   contrairement à ces classes qui suivent --text/--text-muted (donc le thème sombre). */
+.chart-svg .chart-text { fill: var(--text); }
+.chart-svg .chart-text-muted { fill: var(--text-muted); }
+
+.couts-layout { display: grid; grid-template-columns: 1fr; align-items: start; gap: 1.25rem; }
+@media (min-width: 700px) {
+    .couts-layout { grid-template-columns: 1fr 2fr; }
+}
+
+.cards-grid-2 { display: grid; grid-template-columns: 1fr; align-items: stretch; gap: 1.25rem; }
+.cards-grid-2 .card { margin-bottom: 0; min-width: 0; display: flex; flex-direction: column; }
+.cards-grid-2 .card .table-scroll { flex: 1; }
+@media (min-width: 700px) {
+    .cards-grid-2 { grid-template-columns: 1fr 1fr; }
+}
+.couts-chart-col, .couts-table-col { margin-bottom: 0; min-width: 0; }
+
+.van-schema { position: relative; width: 100%; max-width: 220px; margin: 0 auto; }
+.van-schema svg { display: block; width: 100%; height: auto; }
+.van-schema-zone-label { position: absolute; display: block; margin: 0; cursor: pointer; }
+.van-schema-zone {
+    appearance: none;
+    -webkit-appearance: none;
+    /* !important : une règle générale plus spécifique (".field input[type=checkbox]") impose
+       width:auto aux cases à cocher des formulaires ; ce picker a besoin qu'elles remplissent
+       toute la zone cliquable superposée au schéma. */
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0;
+    border: 2px solid var(--border);
+    border-radius: 14%;
+    background: var(--surface);
+    cursor: pointer;
+}
+.van-schema-zone:hover { background: color-mix(in srgb, var(--primary) 15%, var(--surface)); }
+.van-schema-zone:checked { background: var(--primary); border-color: var(--primary); }
+.van-schema-chart { max-width: 320px; margin: 0 auto; display: block; }
+
+.table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .9rem; }
+th, td { padding: .55rem .65rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+th { color: var(--text-muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; }
+th.sortable { padding: 0; }
+th.sortable a {
+    display: block;
+    padding: .55rem .65rem;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+th.sortable a:hover { color: var(--primary-accent); }
+th.sortable.active a { color: var(--primary-accent); }
+tbody tr:nth-child(even) { background: var(--table-stripe); }
+tbody tr:hover { background: var(--border); }
+td.num, th.num { text-align: right; }
+/* Pièces & coûts, vue "par catégorie" : chaque catégorie a sa propre <table> (une carte par
+   groupe), donc son propre calcul auto de largeur de colonnes — sans cette contrainte partagée,
+   les colonnes dérivent d'un groupe à l'autre selon le contenu (voir capture utilisateur). */
+.pieces-categorie-table { table-layout: fixed; }
+td.notes-cell {
+    color: var(--text-muted);
+    font-size: .85rem;
+    max-width: 260px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: default;
+}
+
+/* Vue planning (Tâches) : une table par phase — largeurs fixes pour que les
+   colonnes restent alignées d'un groupe à l'autre, quel que soit leur contenu. */
+.table-planning { table-layout: fixed; }
+.table-planning th:nth-child(1), .table-planning td:nth-child(1) { width: 7%; }
+.table-planning th:nth-child(2), .table-planning td:nth-child(2) { width: 20%; white-space: normal; }
+.table-planning th:nth-child(3), .table-planning td:nth-child(3) { width: 9%; }
+.table-planning th:nth-child(4), .table-planning td:nth-child(4) { width: 9%; }
+.table-planning th:nth-child(5), .table-planning td:nth-child(5) { width: 9%; }
+.table-planning th:nth-child(6), .table-planning td:nth-child(6) { width: 7%; }
+.table-planning th:nth-child(7), .table-planning td:nth-child(7) { width: 10%; }
+.table-planning th:nth-child(8), .table-planning td:nth-child(8) { width: 10%; }
+.table-planning th:nth-child(9), .table-planning td:nth-child(9) { width: 12%; }
+.table-planning th:nth-child(10), .table-planning td:nth-child(10) { width: 7%; }
+
+.drag-col { width: 28px; }
+.drag-handle {
+    width: 28px;
+    text-align: center;
+    color: var(--text-muted);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
+
+.badge {
+    display: inline-block;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--badge-color, var(--text-muted));
+    background: color-mix(in srgb, var(--badge-color, var(--text-muted)) 14%, var(--surface));
+    white-space: nowrap;
+}
+.badge-muted { color: var(--text-muted); background: var(--bg); }
+
+/* Édition directe du statut dans un tableau (voir badge_select() dans helpers.php) : même habillage
+   pilule que .badge, sur un vrai <select> fonctionnel plutôt qu'un <span> statique. */
+.statut-inline-form { display: inline-block; }
+.badge-select {
+    display: inline-block;
+    padding: .2rem 1.5rem .2rem .55rem;
+    border: none;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    color: var(--badge-color, var(--text-muted));
+    background-color: color-mix(in srgb, var(--badge-color, var(--text-muted)) 14%, var(--surface));
+}
+.badge-select:hover { background-color: color-mix(in srgb, var(--badge-color, var(--text-muted)) 24%, var(--surface)); }
+.badge-select:focus-visible { outline: 2px solid color-mix(in srgb, var(--badge-color, var(--primary)) 45%, transparent); outline-offset: 1px; }
+
+/* Nom de phase cliquable (tableau + libellé du Gantt) : garde l'apparence d'un simple <strong>,
+   seul le curseur/soulignement au survol trahit qu'il ouvre la popover des tâches de la phase. */
+.row-nom-btn { background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.row-nom-btn:hover, .row-nom-btn:hover strong { text-decoration: underline; }
+
+.progress-track {
+    background: var(--border);
+    border-radius: 999px;
+    height: 8px;
+    width: 100%;
+    min-width: 70px;
+    overflow: hidden;
+}
+.progress-fill { background: var(--primary); height: 100%; border-radius: 999px; }
+.progress-cell { display: flex; align-items: center; gap: .5rem; }
+.progress-cell .text-muted { flex-shrink: 0; width: 2.8em; text-align: right; white-space: nowrap; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.toolbar h1 { margin: 0; }
+.toolbar-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+/* Scroll horizontal (pas de retour à la ligne) : sur mobile, un jeu d'onglets qui passerait
+   sur plusieurs lignes prendrait trop de hauteur et serait moins lisible qu'une bande qui
+   défile, comme .table-scroll ailleurs dans l'appli. */
+.tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tabs a {
+    padding: .5rem .9rem;
+    text-decoration: none;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    font-size: .92rem;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.tabs a.active { color: var(--primary-accent); border-color: var(--primary-accent); }
+.tab-badge { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d97706; margin-left: .15rem; vertical-align: super; }
+
+.filters { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+.filters select, .filters input { font-size: .88rem; }
+
+.search-field { position: relative; flex: 1; min-width: 200px; max-width: 360px; }
+.search-field input[type="search"] {
+    width: 100%;
+    padding: .5rem 2.3rem .5rem .65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: .88rem;
+    background: var(--surface);
+    color: var(--text);
+}
+.search-field input[type="search"]::-webkit-search-cancel-button { display: none; }
+.search-field input[type="search"]:focus {
+    outline: 2px solid color-mix(in srgb, var(--primary) 40%, transparent);
+    outline-offset: 1px;
+}
+.search-field-btn {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.search-field-btn:hover { background: var(--bg); color: var(--primary-accent); }
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .55rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+    font-size: .9rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+.btn:hover { background: var(--bg); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:disabled:hover { background: var(--surface); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-primary:disabled:hover { background: var(--primary); }
+.btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, white); }
+.btn-danger:hover { background: color-mix(in srgb, var(--danger) 12%, white); }
+.btn-sm { padding: .3rem .6rem; font-size: .8rem; }
+.btn-icon { padding: .4rem .55rem; }
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: .85rem;
+}
+@media (min-width: 640px) {
+    .form-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+    .form-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .form-grid.cols-4 { grid-template-columns: 1fr 1fr; }
+    /* Un span-2/3 déclaré alors que .form-grid n'a qu'UNE colonne explicite (mobile, ci-dessus)
+       force la grille à créer des colonnes implicites pour lui faire de la place (le span ne
+       "rentre" pas), et les AUTRES champs (grid-column:auto) se redistribuent alors sur ces
+       colonnes improvisées : plusieurs champs se retrouvent côte à côte sans qu'aucune règle
+       ne l'ait demandé. D'où ce gate : span-2/3 n'a de sens qu'une fois la grille réellement
+       multi-colonnes (voir aussi cols-3/cols-4 ci-dessus, qui n'existent qu'à partir d'ici).
+       En dessous de 640px, un champ .span-2 reste un simple .field pleine largeur — même
+       résultat visuel, sans le bug d'agencement. */
+    .field.span-2 { grid-column: span 2; }
+    .field.span-3 { grid-column: span 3; }
+    .field.span-all { grid-column: 1 / -1; }
+}
+@media (min-width: 900px) {
+    .form-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Regroupe deux champs courts (date, nombre, select…) pour qu'ils restent côte à côte même sur
+   mobile, quand .form-grid n'a plus qu'une seule colonne — sans toucher au fonctionnement
+   normal de .form-grid au-delà de 640px (display:contents rend le wrapper "invisible" pour la
+   grille : ses deux champs redeviennent alors des cellules normales de .form-grid, exactement
+   comme s'ils n'étaient pas enveloppés). */
+.field-pair { display: contents; }
+@media (max-width: 639px) {
+    .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+}
+
+/* Regroupe trois champs courts (ex. catégorie/fournisseur/statut, dates de livraison) sur une
+   même ligne : contrairement à .field-pair, ce triplet définit sa propre sous-grille à 3 colonnes
+   plutôt que de dépendre du nombre de colonnes du formulaire parent (qui peut n'en avoir que 2).
+   Container query (voir .card/.popover-body) plutôt que @media : ces champs sont rendus aussi
+   bien pleine largeur que dans une popover plus étroite que le viewport. */
+.field-trio { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: .85rem; }
+@container (min-width: 560px) {
+    .field-trio { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Regroupe quantité, coûts prévu/réel et l'interrupteur payé sur une même ligne — même principe
+   que .field-trio (container query), avec un palier intermédiaire à 2 colonnes. Le dernier champ
+   (l'interrupteur, bien plus étroit que les autres) a une largeur qui suit son contenu plutôt
+   qu'une part égale : sinon il grignote la place des libellés "Coût unitaire prévu/réel (€)",
+   qui se retrouvent à casser sur deux lignes. */
+.field-quad { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: .85rem; }
+@container (min-width: 480px) {
+    .field-quad { grid-template-columns: repeat(2, 1fr); }
+}
+@container (min-width: 720px) {
+    .field-quad { grid-template-columns: 1fr 1fr 1fr auto; }
+}
+
+/* Formulaire pièce : bloc principal (identité, coûts) à gauche, bloc "poids + emplacement dans
+   le van" à droite dans un panneau distinct (séparé par une bordure) — l'un sous l'autre tant
+   que la largeur ne permet pas les deux côte à côte. Utilise une container query (voir
+   .card/.popover-body plus haut) plutôt qu'un @media : ce formulaire est aussi bien rendu pleine
+   largeur (page Pièces & coûts) que dans une popover nettement plus étroite que le viewport —
+   un @media basé sur le viewport y déclenchait le layout 2 colonnes bien avant d'avoir la place,
+   écrasant le schéma du van sur le champ Poids unitaire. */
+.piece-form { display: flex; flex-direction: column; gap: .85rem; }
+.piece-form-body { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+@container (min-width: 720px) {
+    .piece-form-body { grid-template-columns: 2fr 1fr; align-items: start; }
+    .piece-form-van { border-left: 1px solid var(--border); padding-left: 1.5rem; }
+}
+.piece-form-main { display: flex; flex-direction: column; gap: .85rem; }
+
+/* Sélecteur d'emplacement dans le van (formulaire pièce) : poids unitaire et texte d'aide
+   d'abord, schéma en dessous par défaut (popover d'édition, plus étroite que la page — l'un à
+   côté de l'autre y serrait trop le panneau). Formulaire d'ajout (pleine largeur) : variante
+   .van-location-inline, schéma à droite comme avant. Réduit dans les deux cas — inutile qu'il
+   soit aussi grand que celui, en lecture seule, du tableau de bord. */
+.piece-form-van-title { font-size: .82rem; font-weight: 600; color: var(--text-muted); }
+.van-location-layout { display: flex; flex-direction: column; gap: .75rem; margin-top: .6rem; }
+.van-location-fields { display: flex; flex-direction: column; gap: .6rem; }
+.van-location-layout .van-schema { max-width: 170px; }
+.van-location-inline { flex-direction: row; align-items: flex-start; }
+.van-location-inline .van-location-fields { flex: 1; min-width: 0; }
+.van-location-inline .van-schema { flex-shrink: 0; }
+
+.vehicule-form h3 { margin-top: 0; }
+.vf-identite-row {
+    display: grid;
+    grid-template-columns: 200px 1fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+.vf-col { display: flex; flex-direction: column; gap: .85rem; }
+.vf-three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 2rem; }
+.vf-three-col > .vf-col:not(:first-child) { border-left: 1px solid var(--border); padding-left: 2rem; }
+.vf-inline-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+.vf-divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+@media (max-width: 900px) {
+    .vf-identite-row { grid-template-columns: 1fr; }
+    .vf-three-col { grid-template-columns: 1fr; gap: 1.5rem; }
+    .vf-three-col > .vf-col:not(:first-child) { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+}
+
+.field { display: flex; flex-direction: column; gap: .2rem; }
+/* Page Véhicule seulement (pas global) : espace label/champ réduit de moitié. */
+.vehicule-form .field { gap: .1rem; }
+.field label { font-size: .82rem; font-weight: 600; color: var(--text-muted); }
+.field-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.field-label-row label { flex-shrink: 0; }
+.field-label-row .field-hint { white-space: nowrap; }
+/* Réserve un peu de hauteur pour qu'un label sur 2 lignes ne décale pas trop les champs de la
+   colonne parallèle (ex. "Nom du van (...)" à côté de "Gabarit") — mais pas la pleine hauteur
+   de 2 lignes : ça laissait un vide disproportionné dès que le label tient sur une seule ligne
+   (cas le plus courant), largement au-delà de l'espace label/champ réduit juste au-dessus. */
+.vf-col label { display: block; min-height: 1.3em; }
+.field input:not([type="range"]):not([type="checkbox"]), .field textarea {
+    padding: .55rem .65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: .92rem;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text);
+    width: 100%;
+}
+/* Un slider natif ne doit pas hériter du cadre/padding des champs texte : ce cadre décale
+   visuellement le curseur par rapport aux bords de sa piste réelle (curseur qui semble
+   "mal placé" à 0 % et 100 %). */
+.field input[type="range"] { width: 100%; accent-color: var(--primary); margin: .6rem 0; }
+/* background-color (pas le raccourci background) : préserve le chevron défini en
+   background-image par la règle `select` de base, sinon le raccourci l'écrase avec `none`. */
+.field select {
+    padding: .55rem 2.1rem .55rem .65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: .92rem;
+    font-family: inherit;
+    background-color: var(--surface);
+    color: var(--text);
+    width: 100%;
+}
+.field textarea { resize: vertical; min-height: 4.5rem; }
+.field-hint { font-size: .78rem; color: var(--text-muted); }
+
+/* Champ avec unité affichée juste après plutôt que dans le label (ex. "Poids unitaire" en
+   placeholder + "kg" à droite du champ). */
+.input-with-suffix { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.input-with-suffix input { flex: 1; min-width: 0; }
+.input-suffix { font-size: .85rem; color: var(--text-muted); white-space: nowrap; }
+/* Poids unitaire : jamais plus de 3 chiffres (+ décimale), pas besoin de dépasser la largeur du
+   placeholder "Poids unitaire" — mais doit rester capable de rétrécir en dessous (min-width:0)
+   dans le panneau latéral étroit du formulaire pièce, à côté du schéma du van. */
+.input-with-suffix .input-poids { flex: 1 1 auto; min-width: 0; max-width: 8rem; }
+.field input[type="file"] { padding: .4rem; border: 1px dashed var(--border); background: var(--bg); }
+.field input[type="checkbox"] { width: auto; flex-shrink: 0; }
+
+.field-checkbox label {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .9rem;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+}
+.field-checkbox input[type="checkbox"] { accent-color: var(--primary); cursor: pointer; }
+
+.clearable-date { position: relative; }
+/* Espace pour DEUX icônes à droite : la croix d'effacement et, plus à droite, l'icône
+   calendrier native du navigateur (sinon les deux se superposent). */
+.clearable-date input { padding-right: 3.4rem; }
+.clearable-date-clear {
+    display: none;
+    position: absolute;
+    top: 50%;
+    right: 1.9rem;
+    transform: translateY(-50%);
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    line-height: 1;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.clearable-date-clear:hover { background: var(--bg); color: var(--text); }
+.clearable-date.has-value .clearable-date-clear { display: flex; }
+
+.password-field { position: relative; }
+.password-field input { padding-right: 2.4rem; }
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: .4rem;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .3rem;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    line-height: 0;
+}
+.password-toggle:hover { color: var(--text); }
+.password-toggle .icon { width: 1.1em; height: 1.1em; }
+.password-toggle .icon-eye-off { display: none; }
+.password-toggle[aria-pressed="true"] .icon-eye { display: none; }
+.password-toggle[aria-pressed="true"] .icon-eye-off { display: inline-flex; }
+
+[data-autocomplete-field] { position: relative; }
+.combobox-control { position: relative; }
+.combobox-control input { padding-right: 2.1rem; width: 100%; }
+.combobox-chevron {
+    position: absolute;
+    top: 50%;
+    right: .7rem;
+    transform: translateY(-50%);
+    display: flex;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+.combobox-chevron .icon { width: 12px; height: 12px; }
+.autocomplete-menu {
+    /* fixed (pas absolute) + position/largeur calculées en JS (floatMenu()) : le champ peut
+       être dans une <dialog> dont .popover-body a overflow-y:auto, qui rognerait sinon la
+       liste, ou la ferait déborder visuellement du popover. */
+    position: fixed;
+    margin-top: 2px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 1200;
+    display: none;
+}
+.autocomplete-menu.open { display: block; }
+.autocomplete-option { padding: .5rem .65rem; font-size: .88rem; cursor: pointer; }
+.autocomplete-option:hover, .autocomplete-option.active { background: var(--bg); }
+
+/* Filtre multi-sélection des pages de liste (voir multi_select_filter() et
+   initMultiSelectFilter()) : bouton façon <select>, panneau de cases à cocher en
+   .autocomplete-menu (position/ouverture partagées avec les champs de recherche). */
+.multi-select { position: relative; display: inline-block; }
+.multi-select-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    max-width: 220px;
+    height: 2.3rem;
+    font-family: inherit;
+    font-size: .88rem;
+    line-height: 1.2;
+    padding: .5rem .65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+}
+.multi-select-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.multi-select-btn .icon { width: 12px; height: 12px; flex-shrink: 0; color: var(--text-muted); }
+.multi-select-btn:focus { outline: 2px solid color-mix(in srgb, var(--primary) 40%, transparent); outline-offset: 1px; }
+.multi-select-menu {
+    /* Contrairement à .autocomplete-menu (position:fixed + floatMenu()), ce panneau reste un
+       enfant normal de .multi-select : ses cases à cocher doivent rester des descendantes du
+       <form> de filtres pour être soumises avec lui. */
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 2px;
+    min-width: 200px;
+    padding: 0;
+    /* Colonne flex plutôt qu'un seul bloc qui défile en bloc : avec beaucoup d'options (ex. les
+       17 catégories), "Appliquer" se retrouvait sous le pli, invisible sans faire défiler toute
+       la liste jusqu'au bout. Seule .multi-select-options défile ; le bouton reste toujours
+       visible en bas du panneau. Fermé par défaut (display:none) : la classe .open (posée par
+       initMultiSelectFilter()) bascule vers la colonne flex ci-dessous — sinon la déclaration
+       display:flex ici l'emporterait toujours sur le display:none de .autocomplete-menu (même
+       spécificité, mais cette règle est déclarée après), et le panneau resterait en permanence
+       ouvert et impossible à refermer. */
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+.multi-select-menu.open { display: flex; }
+.multi-select-options { overflow-y: auto; min-height: 0; padding: .35rem; }
+.multi-select-option {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .4rem .5rem;
+    border-radius: 6px;
+    font-size: .88rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.multi-select-option:hover { background: var(--bg); }
+.multi-select-option input[type="checkbox"] { flex-shrink: 0; width: auto; }
+.multi-select-apply {
+    display: flex;
+    flex-shrink: 0;
+    width: calc(100% - .7rem);
+    justify-content: center;
+    margin: 0 .35rem .35rem;
+}
+.autocomplete-empty { padding: .5rem .65rem; font-size: .85rem; color: var(--text-muted); }
+.vehicule-photo-preview {
+    width: 160px;
+    height: 100px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+.vehicule-photo-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.text-link-danger {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--danger);
+    font-size: .85rem;
+    cursor: pointer;
+    text-decoration: none;
+}
+.text-link-danger:hover { text-decoration: underline; }
+
+.dashboard-photo {
+    width: 84px;
+    height: 84px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+}
+.dashboard-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vehicule-name { font-weight: 700; font-size: 1.35rem; margin-bottom: .15rem; }
+
+.identity-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+.identity-grid .card { margin-bottom: 0; }
+
+/* Tableau de bord : "où en est-on ?" (phase active, échéances proches) — entre les compteurs
+   agrégés (KPI) et les graphiques d'analyse, puisque ce sont les items concrets à traiter. */
+.dashboard-focus-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+.dashboard-focus-grid .card { display: flex; flex-direction: column; margin-bottom: 0; min-width: 0; }
+@media (min-width: 700px) {
+    .dashboard-focus-grid { grid-template-columns: 1fr 1fr; }
+}
+.phase-current-name { font-weight: 700; font-size: 1.1rem; margin-top: .2rem; }
+
+.upcoming-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .1rem; }
+.upcoming-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: .92rem;
+}
+.upcoming-item:last-child { border-bottom: none; }
+.upcoming-item a {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    color: var(--text);
+    text-decoration: none;
+    min-width: 0;
+}
+.upcoming-item a:hover { color: var(--primary-accent); }
+.upcoming-item a .icon { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-muted); }
+.upcoming-item > span { flex-shrink: 0; white-space: nowrap; }
+.upcoming-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upcoming-item-late .upcoming-label { color: var(--danger); }
+
+.capacity-bar {
+    background: var(--bg);
+    border-radius: 999px;
+    height: 14px;
+    width: 100%;
+    overflow: hidden;
+}
+.capacity-fill { background: var(--primary); height: 100%; border-radius: 999px; transition: width .2s ease; }
+.capacity-fill-danger { background: var(--danger); }
+.capacity-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .3rem 1rem;
+    margin-top: .5rem;
+    font-size: .85rem;
+}
+.text-danger { color: var(--danger); }
+.form-actions { display: flex; gap: .6rem; margin-top: .25rem; }
+
+/* Pas de display:flex ici : un <td> flex n'est plus toujours centré par le vertical-align:middle
+   hérité de la règle th/td de base (décalage visible avec le menu kebab, seul contenu de cette
+   cellule) — la centrer verticalement redevient fiable en restant un <td> normal. */
+.row-actions { white-space: nowrap; }
+.row-actions form { display: inline; margin: 0; }
+
+.kebab { position: relative; display: inline-block; }
+.kebab-btn {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.kebab-btn:hover, .kebab-btn.open { background: var(--bg); border-color: var(--border); color: var(--text); }
+
+.kebab-menu {
+    display: none;
+    flex-direction: column;
+    min-width: 175px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(24, 25, 24, .14), 0 2px 8px rgba(24, 25, 24, .08);
+    padding: .3rem;
+    z-index: 100;
+}
+.kebab-menu.open { display: flex; }
+.kebab-menu form { display: block; margin: 0; }
+.kebab-item {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    width: 100%;
+    padding: .5rem .65rem;
+    border: none;
+    background: none;
+    border-radius: 6px;
+    font-size: .88rem;
+    font-weight: 500;
+    font-family: inherit;
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+    text-align: left;
+}
+.kebab-item:hover { background: var(--bg); }
+.kebab-item-danger { color: var(--danger); }
+.kebab-item-danger:hover { background: color-mix(in srgb, var(--danger) 10%, white); }
+.kebab-item:disabled { color: var(--text-muted); cursor: not-allowed; }
+.kebab-item:disabled:hover { background: none; }
+
+details > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before {
+    content: '';
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    background-color: var(--text-muted);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    transition: transform .2s ease, background-color .2s ease;
+}
+details[open] > summary::before { transform: rotate(90deg); }
+details > summary:hover::before { background-color: var(--primary); }
+details > summary:hover { color: var(--primary-accent); }
+
+details::details-content {
+    overflow: hidden;
+    height: 0;
+    opacity: 0;
+    transition: height .25s ease, opacity .2s ease, content-visibility .25s allow-discrete;
+}
+details[open]::details-content {
+    height: auto;
+    opacity: 1;
+    /* Une fois ouvert, laisse les dropdowns internes (ex. autocomplete tâche) dépasser
+       du panneau au lieu d'être rognés par l'overflow:hidden utilisé pour l'animation. */
+    overflow: visible;
+}
+
+.empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 2.5rem 1rem;
+}
+
+.text-muted { color: var(--text-muted); }
+.mt-0 { margin-top: 0; }
+.mb-0 { margin-bottom: 0; }
+.stack { display: flex; flex-direction: column; gap: .75rem; }
+
+/* Sous-titre de sous-groupe (par tâche) au sein d'une carte de phase — un cran plus discret que
+   le <h3> de la phase, avec un peu d'air au-dessus sauf pour le tout premier de la carte. */
+.galerie-tache-heading {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin: 1.25rem 0 .6rem;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.galerie-tache-heading:first-of-type { margin-top: .5rem; }
+.galerie-tache-heading .icon { width: 14px; height: 14px; }
+
+.galerie-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1rem;
+}
+.galerie-item { min-width: 0; position: relative; }
+.galerie-item-select {
+    position: absolute;
+    top: .4rem;
+    right: .4rem;
+    z-index: 2;
+    display: inline-flex;
+    padding: .2rem;
+    background: rgba(24, 25, 24, .45);
+    border-radius: 6px;
+    line-height: 0;
+}
+.galerie-item-select input { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--primary); }
+
+.galerie-bulk-bar {
+    display: none;
+    align-items: center;
+    gap: .75rem;
+    padding: .65rem 1rem;
+    margin-bottom: 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    font-size: .9rem;
+}
+.galerie-bulk-bar.is-active { display: flex; }
+
+.galerie-apply-toutes {
+    display: none;
+    align-items: flex-end;
+    gap: .75rem;
+    flex-wrap: wrap;
+    padding: .75rem 1rem;
+    margin-top: 1rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.galerie-apply-toutes.is-active { display: flex; }
+.galerie-apply-toutes .field { flex: 1; min-width: 200px; margin-bottom: 0; }
+.galerie-item img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    display: block;
+    border-radius: var(--radius);
+    background: var(--bg);
+    border: 1px solid var(--border);
+}
+.galerie-item-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-top: .35rem;
+    font-size: .78rem;
+    color: var(--text-muted);
+}
+.galerie-item-tache {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    font-size: .76rem;
+    margin-top: .1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.galerie-item-tache .icon { font-size: .9rem; flex-shrink: 0; }
+
+/* Signets : zone de dépôt de lien + bookmarklet côte à côte (une seule colonne sur mobile, comme
+   .couts-layout/.cards-grid-2 ailleurs dans l'appli — le flex-wrap seul ne les empilerait jamais,
+   les deux blocs ayant assez peu de contenu pour continuer à rétrécir côte à côte). */
+.signet-capture-row { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: stretch; }
+@media (min-width: 700px) {
+    .signet-capture-row { grid-template-columns: 2fr 1fr; }
+}
+
+.signet-dropzone {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .5rem;
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: .75rem 1rem;
+    text-align: center;
+    color: var(--text-muted);
+    transition: border-color .15s, background .15s;
+}
+.signet-dropzone-hint { display: flex; align-items: center; justify-content: center; gap: .4rem; font-size: .85rem; }
+.signet-dropzone-hint .icon { width: 18px; height: 18px; flex-shrink: 0; }
+.signet-dropzone.is-dragover { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.signet-url-row { display: flex; gap: .5rem; max-width: 480px; width: 100%; margin: 0 auto; }
+.signet-url-row input {
+    flex: 1;
+    /* Sans ça, un <input> garde sa largeur minimale intrinsèque (min-width:auto par défaut sur un
+       flex item) et refuse de rétrécir sous ce seuil — le bouton "Analyser" est alors repoussé
+       hors du conteneur sur un écran étroit plutôt que de laisser le champ se réduire. */
+    min-width: 0;
+    padding: .5rem .65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: .88rem;
+    background: var(--surface);
+    color: var(--text);
+}
+.signet-url-row .btn { flex-shrink: 0; }
+.signet-status { min-height: 1.2em; font-size: .85rem; margin: 0; }
+
+.signet-bookmarklet-box {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .55rem;
+    padding: .75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+}
+.signet-bookmarklet-hint { margin: 0; }
+.signet-bookmarklet { align-self: flex-start; cursor: grab; }
+.signet-bookmarklet-box.is-suggested {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent);
+    transition: border-color .2s, box-shadow .2s;
+}
+
+/* Auto-complétion depuis une fiche produit (formulaire pièce, ajout uniquement) : même principe
+   statut/bookmarklet que Signets ci-dessus, mais en mini-zone au-dessus du formulaire plutôt qu'en
+   section dédiée de page — elle ne fait que préremplir les champs réels juste en dessous. */
+.piece-extraction-box {
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+.piece-extraction-box > .field-hint:first-child { margin-top: 0; }
+.piece-extraction-layout { display: flex; align-items: flex-start; gap: 1rem; margin-top: .4rem; }
+.piece-extraction-main { flex: 1 1 0; min-width: 0; }
+.piece-extraction-row { display: flex; gap: .5rem; }
+.piece-extraction-row input { flex: 1; min-width: 0; }
+.piece-fournisseur-status { min-height: 1.2em; margin: .3rem 0 0; }
+.piece-bookmarklet-box {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .45rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+}
+.piece-bookmarklet-box[hidden] { display: none; }
+.piece-bookmarklet-box p { margin: 0; }
+.piece-bookmarklet { align-self: flex-start; cursor: grab; }
+
+/* Signets : aperçu à confirmer, rempli par assets/app.js après extraction */
+.signet-preview { margin-top: 1rem; }
+.signet-images { display: flex; gap: .6rem; flex-wrap: wrap; }
+.signet-image-option {
+    position: relative;
+    display: block;
+    width: 96px;
+    height: 72px;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--bg);
+}
+.signet-image-option input { position: absolute; top: .3rem; left: .3rem; margin: 0; z-index: 1; }
+.signet-image-option img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.signet-image-option:has(input:checked) { border-color: var(--primary); }
+.signet-image-none {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: .72rem;
+    color: var(--text-muted);
+    border: 2px dashed var(--border);
+    padding: .3rem;
+}
+.signet-image-none:has(input:checked) { border-color: var(--primary); color: var(--primary-accent); border-style: solid; }
+.signet-site-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; padding-top: .3rem; }
+.signet-site-row a { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; }
+.signet-site-row .icon { width: 14px; height: 14px; }
+
+.signet-form-image { display: flex; align-items: center; gap: .75rem; }
+.signet-form-image img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+.signet-form-image-remove { display: flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--text-muted); cursor: pointer; }
+
+/* Signets : cartes groupées par catégorie */
+.signet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+}
+.signet-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--bg);
+    min-width: 0;
+}
+.signet-card-kebab { position: absolute; top: .4rem; right: .4rem; z-index: 2; }
+.signet-card-image { display: block; background: var(--surface); }
+.signet-card-image img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    display: block;
+}
+.signet-card-noimage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 16 / 9;
+    color: var(--text-muted);
+}
+.signet-card-noimage .icon { width: 28px; height: 28px; }
+.signet-card-body { padding: .65rem .75rem .8rem; display: flex; flex-direction: column; gap: .25rem; }
+.signet-card-title {
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.signet-card-title:hover { color: var(--primary-accent); }
+.signet-card-site {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    font-size: .76rem;
+    color: var(--text-muted);
+}
+.signet-card-site .icon { width: 12px; height: 12px; }
+.signet-card-desc, .signet-card-notes {
+    margin: 0;
+    font-size: .82rem;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.signet-card-notes { color: var(--text); font-style: italic; }
+
+.galerie-upload-item { padding: .85rem 1rem; }
+.galerie-upload-item-header { display: flex; align-items: center; gap: .65rem; margin-bottom: .75rem; }
+.galerie-upload-item-thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+}
+.galerie-upload-item-name { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.galerie-upload-item-remove { margin-left: auto; flex-shrink: 0; }
+
+dialog.popover.popover-lightbox { max-width: 1100px; }
+dialog.popover.popover-sm { max-width: 340px; }
+.lightbox-body { display: flex; gap: 1.5rem; padding: 1.25rem; overflow-y: auto; }
+.lightbox-image-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    border-radius: var(--radius);
+    overflow: hidden;
+    min-height: 480px;
+}
+.lightbox-image { display: block; width: 100%; max-height: 80vh; object-fit: contain; }
+.lightbox-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(24, 25, 24, .55);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+}
+.lightbox-nav:hover { background: rgba(24, 25, 24, .8); }
+.lightbox-prev { left: .6rem; }
+.lightbox-next { right: .6rem; }
+.lightbox-info { width: 220px; flex-shrink: 0; display: flex; flex-direction: column; gap: 1rem; }
+.lightbox-field { display: none; }
+.lightbox-field.is-set { display: block; }
+.lightbox-value { font-size: .92rem; margin-top: .2rem; word-break: break-word; }
+@media (max-width: 700px) {
+    .lightbox-body { flex-direction: column; }
+    .lightbox-info { width: auto; flex-direction: row; flex-wrap: wrap; gap: .75rem 1.5rem; }
+}
+
+.login-wrap {
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+.login-card { width: 100%; max-width: 360px; }
+.login-card h1 { text-align: center; margin-bottom: 1rem; }
+.login-brand { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+
+.login-inline-message {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    padding: .85rem 1rem;
+    border-radius: var(--radius);
+    font-size: .9rem;
+    line-height: 1.5;
+}
+.login-inline-message p { margin: 0; }
+.login-inline-message .icon { flex-shrink: 0; margin-top: .15rem; }
+.login-inline-success { background: color-mix(in srgb, var(--success) 10%, var(--bg)); color: var(--success); }
+
+.install-card { width: 100%; max-width: 560px; }
+.install-card h1 { text-align: center; margin-bottom: 1.5rem; }
+.install-checklist { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+.install-checklist li { display: flex; align-items: flex-start; gap: .6rem; padding: .6rem .75rem; border-radius: 8px; background: var(--bg); }
+.install-checklist li.is-ok .icon { color: var(--success); }
+.install-checklist li.is-error { background: color-mix(in srgb, var(--danger) 8%, var(--bg)); }
+.install-checklist li.is-error .icon { color: var(--danger); }
+.install-checklist li.is-warn .icon { color: #b45309; }
+.install-checklist .icon { flex-shrink: 0; margin-top: .15rem; width: 1.2em; height: 1.2em; }
+.install-errors { background: color-mix(in srgb, var(--danger) 8%, var(--bg)); border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1rem; }
+.install-errors p { display: flex; align-items: center; gap: .5rem; margin: .3rem 0; color: var(--danger); font-size: .9rem; }
+.install-success { text-align: center; padding: 1rem 0; }
+.install-success .icon { width: 3rem; height: 3rem; color: var(--success); margin-bottom: .75rem; }
+
+.color-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: .4rem; vertical-align: middle; }
+
+.inline-form { display: inline-flex; align-items: center; gap: .4rem; }
+
+/* Popover d'édition : <dialog> natif, ouvert via showModal(). */
+dialog.popover {
+    border: none;
+    border-radius: var(--radius);
+    padding: 0;
+    width: calc(100% - 2rem);
+    max-width: 920px;
+    max-height: calc(100vh - 4rem);
+    box-shadow: 0 20px 25px -5px rgba(24, 25, 24, .15), 0 8px 10px -6px rgba(24, 25, 24, .1);
+    background: var(--surface);
+    color: var(--text);
+}
+dialog.popover::backdrop { background: rgba(24, 25, 24, .5); }
+dialog.popover[open] { display: flex; flex-direction: column; }
+.popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+}
+.popover-header h3 { margin: 0; }
+.popover-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: .25rem;
+    display: inline-flex;
+    line-height: 1;
+}
+.popover-close .icon { width: 1.2em; height: 1.2em; }
+.popover-close:hover { color: var(--text); }
+
+/* Onboarding : parcours de bienvenue en "slides" plein écran, sans le menu principal. */
+.onboarding-body { background: var(--primary); }
+.onboarding-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1.75rem;
+    padding: 175px 1.25rem 2rem;
+    background: linear-gradient(160deg, var(--primary) 0%, var(--primary-dark) 100%);
+}
+.onboarding-card {
+    width: 100%;
+    max-width: 640px;
+    background: var(--surface);
+    border-radius: calc(var(--radius) * 1.6);
+    box-shadow: 0 25px 50px -12px rgba(24, 25, 24, .35);
+    padding: 2rem 2.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 4rem);
+}
+.onboarding-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .6rem;
+    font-weight: 700;
+    font-size: 2.5rem;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 1.25rem;
+}
+.onboarding-brand-icon { display: flex; }
+.onboarding-brand .icon, .onboarding-brand .app-logo { font-size: 3.5rem; }
+
+.onboarding-progress {
+    display: flex;
+    gap: .4rem;
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+}
+.onboarding-dot {
+    flex: 1;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--border);
+    cursor: pointer;
+    transition: background .2s ease;
+}
+.onboarding-dot.is-active,
+.onboarding-dot.is-done { background: var(--primary); }
+
+.onboarding-slides {
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    padding-right: .25rem;
+    margin-right: -.25rem;
+}
+.onboarding-slide { display: none; }
+.onboarding-slide.is-active { display: block; animation: onboarding-fade-in .25s ease; }
+@keyframes onboarding-fade-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.onboarding-slide h1 { margin: 0 0 .75rem; font-size: 1.6rem; }
+.onboarding-slide h2 { margin: 0 0 1rem; font-size: 1.25rem; }
+.onboarding-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--primary) 14%, white);
+    color: var(--primary-accent);
+    margin-bottom: 1rem;
+}
+.onboarding-icon .icon { width: 1.5em; height: 1.5em; }
+.onboarding-lead { color: var(--text-muted); line-height: 1.6; }
+.onboarding-slide .field { margin-bottom: .85rem; }
+.onboarding-slide .field:last-child { margin-bottom: 0; }
+
+.onboarding-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1.25rem;
+    margin-top: 1rem;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+}
+.onboarding-skip {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: .85rem;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+}
+.onboarding-skip:hover { color: var(--text); }
+.onboarding-footer-nav { display: flex; gap: .6rem; }
+
+@media (max-width: 560px) {
+    .onboarding-brand { font-size: 1.75rem; }
+    .onboarding-brand .icon, .onboarding-brand .app-logo { font-size: 2.5rem; }
+    .onboarding-card { padding: 1.5rem 1.25rem 1.25rem; }
+    .onboarding-footer { flex-direction: column-reverse; align-items: stretch; }
+    .onboarding-footer-nav { justify-content: flex-end; }
+}
+.popover-body { container-type: inline-size; padding: 1.25rem; overflow-y: auto; }
+
+/* Sélecteur de période (range picker) — remplace deux champs date séparés */
+.date-range-fields { display: none; }
+.daterange-control { position: relative; }
+/* Variante filtre (pages de liste) : largeur limitée façon .multi-select-btn plutôt que 100 %,
+   puisqu'il est un simple élément de la barre .filters et non un champ pleine largeur de
+   formulaire (voir .field span-2 dans les formulaires tâche/phase). */
+.daterange-filter .daterange-control,
+.daterange-filter .daterange-display { max-width: 220px; }
+.daterange-display {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    width: 100%;
+    height: 2.3rem;
+    overflow: hidden;
+    font-family: inherit;
+    font-size: .88rem;
+    line-height: 1.2;
+    padding: .5rem .65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    cursor: pointer;
+    color: var(--text);
+    text-align: left;
+}
+.daterange-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.daterange-display .icon { width: 12px; height: 12px; color: var(--text-muted); flex-shrink: 0; }
+.daterange-display:focus { outline: 2px solid color-mix(in srgb, var(--primary) 40%, transparent); outline-offset: 1px; }
+.daterange-menu {
+    /* fixed (pas absolute) : le champ peut être dans une <dialog> dont .popover-body a
+       overflow-y:auto, ce qui rognerait un calendrier positionné en absolute même s'il déborde
+       en dehors du champ. Position calculée en JS (voir positionMenu() dans app.js) à l'ouverture. */
+    position: fixed;
+    z-index: 1200;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: .75rem;
+    width: 280px;
+    display: none;
+}
+.daterange-menu.open { display: block; }
+.daterange-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; font-weight: 600; }
+.daterange-nav button { background: none; border: none; cursor: pointer; padding: .25rem .5rem; color: var(--text); border-radius: 6px; font-size: 1rem; }
+.daterange-nav button:hover { background: var(--bg); }
+.daterange-weekdays, .daterange-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.daterange-weekdays span { font-size: .75rem; color: var(--text-muted); padding: .25rem 0; }
+.daterange-grid button {
+    background: none;
+    border: none;
+    padding: .4rem 0;
+    font-size: .85rem;
+    cursor: pointer;
+    border-radius: 6px;
+    color: var(--text);
+}
+.daterange-grid button:hover { background: var(--bg); }
+.daterange-grid button.is-in-range { background: rgba(83, 96, 89, .12); border-radius: 0; }
+.daterange-grid button.is-start, .daterange-grid button.is-end { background: var(--primary); color: var(--primary-text); }
+.daterange-grid button.is-start { border-radius: 6px 0 0 6px; }
+.daterange-grid button.is-end { border-radius: 0 6px 6px 0; }
+.daterange-grid button.is-start.is-end { border-radius: 6px; }
+.daterange-footer { display: flex; justify-content: space-between; margin-top: .6rem; gap: .5rem; }
+.daterange-footer button { font-size: .82rem; }
+
+/* Diagramme de Gantt (HTML/CSS, pas de dépendance JS) */
+.gantt-chart { display: flex; flex-direction: column; font-size: .85rem; width: max-content; min-width: 100%; }
+.gantt-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
+.gantt-label-col {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--surface);
+    width: 200px;
+    min-width: 200px;
+    flex-shrink: 0;
+    padding: .4rem .6rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+}
+.gantt-header-row .gantt-label-col { font-weight: 600; height: 32px; }
+.gantt-phase-row { background: var(--bg); }
+.gantt-phase-row .gantt-label-col { font-weight: 700; background: var(--bg); }
+.gantt-timeline { position: relative; height: 32px; flex-shrink: 0; }
+.gantt-month {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--border);
+    font-size: .75rem;
+    color: var(--text-muted);
+    padding: .4rem .5rem;
+    box-sizing: border-box;
+}
+.gantt-today { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--danger); z-index: 1; }
+.gantt-bar {
+    position: absolute;
+    top: 6px;
+    height: 20px;
+    border-radius: 5px;
+    background: var(--bar-track);
+    border: 1px solid var(--bar-border);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+.gantt-bar-fill { height: 100%; }
+.gantt-task-row[data-open-popover] { cursor: pointer; }
+.gantt-task-row[data-open-popover]:hover { background: var(--bg); }
+.gantt-task-row[data-open-popover]:hover .gantt-label-col { background: var(--bg); }
+
+/* Gantt des phases (voir Charts::ganttPhases()) : deux zones cliquables distinctes plutôt que la
+   ligne entière — le nom ouvre les tâches liées, la période n'ouvre qu'un éditeur de dates. */
+.gantt-label-clickable[data-open-popover], .gantt-timeline-clickable[data-open-popover] { cursor: pointer; }
+.gantt-label-clickable[data-open-popover]:hover { background: var(--bg); text-decoration: underline; }
+.gantt-timeline-clickable[data-open-popover]:hover { background: var(--bg); }
+
+.toggle-switch { display: inline-flex; align-items: center; cursor: pointer; width: fit-content; }
+.toggle-switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+.toggle-switch-track {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--border);
+    transition: background .15s ease;
+}
+.toggle-switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(24, 25, 24, .3);
+    transition: transform .15s ease;
+}
+.toggle-switch input:checked + .toggle-switch-track { background: var(--primary); }
+.toggle-switch input:checked + .toggle-switch-track .toggle-switch-thumb { transform: translateX(18px); }
+.toggle-switch input:focus-visible + .toggle-switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Bascule thème clair/sombre : soleil/lune posés dans le curseur du toggle lui-même (un seul
+   visible à la fois selon l'état), plutôt que des icônes fixes de part et d'autre. */
+.toggle-switch-thumb .icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; color: #333; stroke-width: 2.5; }
+.toggle-switch-thumb .icon-moon { display: none; }
+.toggle-switch input:checked + .toggle-switch-track .toggle-switch-thumb .icon-sun { display: none; }
+.toggle-switch input:checked + .toggle-switch-track .toggle-switch-thumb .icon-moon { display: block; }
+
+/* Palettes claire/sombre de Personnalisation, côte à côte sur desktop (empilées sur mobile),
+   chaque colonne portant ses propres champs de couleur et son propre aperçu. */
+.theme-palette-columns { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-top: .5rem; }
+@media (min-width: 640px) {
+    .theme-palette-columns { grid-template-columns: 1fr 1fr; }
+}
+.theme-palette-col { display: flex; flex-direction: column; gap: .85rem; min-width: 0; }
+.theme-palette-fields { display: grid; grid-template-columns: 1fr; gap: .85rem; }
+@media (min-width: 420px) {
+    .theme-palette-fields { grid-template-columns: 1fr 1fr; }
+}
+
+/* Champs à gauche de l'aperçu (pas au-dessus) une fois la place suffisante : le popup natif du
+   sélecteur de couleur (position hors de contrôle CSS) reste ainsi loin de l'aperçu au lieu de le
+   recouvrir, qu'il s'ouvre vers le haut ou vers le bas. */
+@media (min-width: 900px) {
+    .theme-palette-body { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; align-items: start; gap: 1.25rem; }
+    .theme-palette-body .theme-palette-fields { grid-template-columns: 1fr; }
+    /* Sans ça, un enfant de grille garde par défaut min-width:auto : le tableau d'aperçu
+       (min-width:640px) forcerait alors la colonne 1fr — donc toute la mise en page — à
+       dépasser le conteneur au lieu de faire défiler son propre .table-scroll. */
+    .theme-palette-body .theme-preview-card { min-width: 0; }
+}
+
+.theme-preview-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+    margin-top: .3rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    min-width: 0;
+}
+.theme-preview-topbar {
+    display: flex;
+    align-items: center;
+    background: color-mix(in srgb, var(--primary) 40%, black);
+    color: #fff;
+    padding: .6rem .9rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+.theme-preview-topbar .brand { font-size: 17px; }
+.theme-preview-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }

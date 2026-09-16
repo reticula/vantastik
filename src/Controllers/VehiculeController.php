@@ -1,0 +1,452 @@
+<?php
+
+const CARBURANTS = ['Diesel', 'Essence', 'Électrique', 'Hybride', 'GPL'];
+const MARQUES = [
+    'Volkswagen', 'Mercedes-Benz', 'Renault', 'Fiat', 'Citroën', 'Peugeot',
+    'Ford', 'Opel', 'Iveco', 'Toyota', 'Nissan', 'MAN', 'Volvo',
+];
+/** Gabarits courants des fourgons aménageables (longueur/hauteur). */
+const GABARITS = ['L1H1', 'L1H2', 'L2H1', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3'];
+
+/**
+ * Catalogue modèle → motorisations/gabarits des utilitaires/vans les plus utilisés en
+ * aménagement (petits utilitaires type Kangoo et grands fourgons type Transporter/Crafter),
+ * pour l'autocomplétion des champs Modèle, Motorisation et la liste Gabarit. Non exhaustif
+ * (constitué à la main, pas de source officielle) : les champs restent en saisie libre pour
+ * tout véhicule absent de cette liste, et le gabarit retombe sur la liste complète (GABARITS).
+ */
+const VEHICULE_CATALOG = [
+    'Volkswagen' => [
+        'Transporter T1 (1950-1967)' => ['motorisations' => ['1.2 Essence 25', '1.2 Essence 30', '1.5 Essence 42'], 'gabarits' => ['L1H1']],
+        'Transporter T2 (1967-1979)' => ['motorisations' => ['1.6 Essence 47', '1.6 Essence 50', '1.7 Essence 68', '2.0 Essence 70'], 'gabarits' => ['L1H1']],
+        'Transporter T3 (1979-1992)' => ['motorisations' => ['1.6 D 54', '1.6 TD 70', '1.9 Essence 60', '2.0 Essence 70', '2.1 Wasserboxer 78', '2.1 Wasserboxer 112', '2.4 D 78'], 'gabarits' => ['L1H1']],
+        'Transporter T4 (1990-2003)' =>['motorisations' => ['1.9 D 61', '1.9 TD 68', '2.4 D 78', '2.5 TDI 88', '2.5 TDI 102', '2.5 TDI 151', '2.8 VR6 140'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Transporter T5 (2003-2015)' => ['motorisations' => ['1.9 TDI 84', '1.9 TDI 102', '2.0 TDI 84', '2.0 TDI 102', '2.0 TDI 114', '2.0 TDI 140', '2.5 TDI 130', '2.5 TDI 174'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Transporter T6 (2015-2019)' => ['motorisations' => ['2.0 TDI 84', '2.0 TDI 102', '2.0 TDI 110', '2.0 TDI 150', '2.0 TDI 199', '2.0 TSI 150'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Transporter T6.1 (2019-2024)' => ['motorisations' => ['2.0 TDI 90', '2.0 TDI 110', '2.0 TDI 150', '2.0 TDI 199'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Crafter (2017-présent)' => ['motorisations' => ['2.0 TDI 102', '2.0 TDI 122', '2.0 TDI 140', '2.0 TDI 163', '2.0 TDI 177', 'e-Crafter (35.8 kWh)'], 'gabarits' => ['L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        'LT (1996-2006)' => ['motorisations' => ['2.4 D 75', '2.5 TDI 95', '2.5 TDI 102', '2.8 TDI 122'], 'gabarits' => ['L2H2', 'L3H2', 'L3H3']],
+        'California (2003-présent)' => ['motorisations' => ['2.0 TDI 110', '2.0 TDI 150', '2.0 TDI 199'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Caddy III/IV (2004-2020)' => ['motorisations' => ['1.6 TDI 75', '1.6 TDI 102', '2.0 TDI 75', '2.0 TDI 102', '1.4 TSI 125'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Caddy V (2020-présent)' => ['motorisations' => ['2.0 TDI 75', '2.0 TDI 102', '2.0 TDI 122', '2.0 TDI 150', '1.5 TSI 114'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Multivan T5 (2003-2015)' => ['motorisations' => ['1.9 TDI 84', '1.9 TDI 102', '2.0 TDI 84', '2.0 TDI 102', '2.0 TDI 114', '2.0 TDI 140', '2.5 TDI 130', '2.5 TDI 174'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Multivan T6 (2015-2019)' => ['motorisations' => ['2.0 TDI 84', '2.0 TDI 102', '2.0 TDI 110', '2.0 TDI 150', '2.0 TDI 199', '2.0 TSI 150'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Multivan T6.1 (2019-2021)' => ['motorisations' => ['2.0 TDI 90', '2.0 TDI 110', '2.0 TDI 150', '2.0 TDI 199'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Multivan T7 (2021-présent)' => ['motorisations' => ['1.5 TSI 136', '2.0 TSI 136', '2.0 TSI 204', '2.0 TDI 122', '2.0 TDI 150', '1.4 eHybrid 218'], 'gabarits' => ['L1H1', 'L2H1']],
+        'ID. Buzz (2022-présent)' => ['motorisations' => ['Électrique 150 (52 kWh)', 'Électrique 204 (77 kWh)', 'Électrique 286 (86 kWh) 4Motion'], 'gabarits' => ['L1H1']],
+    ],
+    'Mercedes-Benz' => [
+        'Vito (W638, 1996-2003)' => ['motorisations' => ['2.0 108 CDI', '2.2 110 CDI', '2.2 112 CDI', '2.3 108 D', '2.3 110 D'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Vito (W639, 2003-2014)' => ['motorisations' => ['2.2 CDI 109', '2.2 CDI 116', '2.2 CDI 120', '3.0 CDI 224'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Vito (2014-présent)' => ['motorisations' => ['1.6 CDI 88', '1.6 CDI 114', '2.0 CDI 116', '2.0 CDI 140', '2.0 CDI 163', '2.0 CDI 190', 'eVito (66 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Sprinter (W901-905, 1995-2006)' => ['motorisations' => ['2.3 D 601', '2.9 TDI 602', '2.1 CDI 313', '2.1 CDI 316'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2', 'L3H2']],
+        'Sprinter (W906, 2006-2018)' => ['motorisations' => ['2.1 CDI 209', '2.1 CDI 213', '2.1 CDI 216', '2.1 CDI 219', '3.0 CDI 224'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3']],
+        'Sprinter (2018-présent)' => ['motorisations' => ['1.9 CDI 114', '1.9 CDI 143', '2.0 CDI 102', '2.0 CDI 114', '2.0 CDI 143', '2.0 CDI 163', '2.1 CDI 95', '2.1 CDI 129', '2.1 CDI 163', '3.0 CDI 190', 'eSprinter (55 kWh)', 'eSprinter (113 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        'Citan I (2012-2021)' => ['motorisations' => ['1.5 dCi 75', '1.5 dCi 90', '1.5 dCi 110', '1.3 Turbo 102', '1.3 Turbo 131'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Citan II (2021-présent)' => ['motorisations' => ['1.3 Turbo 102', '1.3 Turbo 131', '1.5 dCi 95', '1.5 dCi 116', 'eCitan (44 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
+    ],
+    'Renault' => [
+        'Kangoo II (2008-2021)' => ['motorisations' => ['1.5 dCi 75', '1.5 dCi 90', '1.5 dCi 110', '1.5 Blue dCi 95', '1.5 Blue dCi 115', '1.6 16V 95', 'Z.E. (électrique)'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Kangoo III (2021-présent)' => ['motorisations' => ['1.3 TCe 100', '1.3 TCe 130', '1.5 Blue dCi 95', '1.5 Blue dCi 115', 'E-Tech (électrique)'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Express (2021-présent)' => ['motorisations' => ['1.5 Blue dCi 75', '1.5 Blue dCi 95', '1.3 TCe 100', 'E-Tech (électrique)'], 'gabarits' => ['L1H1']],
+        'Trafic I (1980-2001)' => ['motorisations' => ['1.9 dTI 80', '1.9 dCi 100', '2.0 dCi 90', '2.5 dCi 135'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Trafic II (2001-2014)' => ['motorisations' => ['1.9 dCi 80', '1.9 dCi 100', '2.0 dCi 90', '2.0 dCi 115', '2.0 dCi 150'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Trafic III phase 1 (2014-2021)' => ['motorisations' => ['1.6 dCi 95', '1.6 dCi 115', '1.6 dCi 120', '1.6 dCi 125', '1.6 dCi 145', '2.0 dCi 130', '2.0 dCi 145'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Trafic III phase 2 (2021-présent)' => ['motorisations' => ['2.0 Blue dCi 110', '2.0 Blue dCi 130', '2.0 Blue dCi 150', '2.0 Blue dCi 170', 'E-Tech (électrique)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Master II (1998-2010)' => ['motorisations' => ['2.2 dCi 90', '2.5 dCi 100', '2.5 dCi 120', '2.5 dCi 150'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3']],
+        'Master III phase 1 (2010-2014)' => ['motorisations' => ['2.3 dCi 110', '2.3 dCi 125', '2.3 dCi 135', '2.3 dCi 145', '2.3 dCi 150', '2.3 dCi 163', '2.3 dCi 170'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        'Master III phase 2 (2014-présent)' => ['motorisations' => ['2.3 Blue dCi 105', '2.3 Blue dCi 130', '2.3 Blue dCi 135', '2.3 Blue dCi 145', '2.3 Blue dCi 150', '2.3 Blue dCi 165', '2.3 Blue dCi 180', 'E-Tech (électrique)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+    ],
+    'Citroën' => [
+        'Berlingo I (1996-2018)' => ['motorisations' => ['1.9 D 69', '1.9 D 71', '2.0 HDi 90', '1.6 HDi 75', '1.6 HDi 90'], 'gabarits' => ['L1H1']],
+        'Berlingo (2018-présent)' => ['motorisations' => ['1.6 HDi 75', '1.6 HDi 90', '1.6 HDi 100', '1.6 BlueHDi 75', '1.6 BlueHDi 100', '1.6 BlueHDi 120', '1.5 BlueHDi 100', '1.5 BlueHDi 130', 'ë-Berlingo (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Nemo (2007-2018)' => ['motorisations' => ['1.3 HDi 75', '1.4 HDi 70'], 'gabarits' => ['L1H1']],
+        'Jumpy II (2007-2016)' => ['motorisations' => ['1.6 HDi 90', '2.0 HDi 120', '2.0 HDi 128', '2.2 HDi 128'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Jumpy (2016-présent)' => ['motorisations' => ['1.6 BlueHDi 95', '1.6 BlueHDi 115', '2.0 BlueHDi 120', '2.0 BlueHDi 150', '2.0 BlueHDi 180', 'ë-Jumpy (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Jumper II (2006-2014)' => ['motorisations' => ['2.0 HDi 84', '2.2 HDi 101', '2.2 HDi 120', '2.8 HDi 128'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2']],
+        'Jumper (2014-présent)' => ['motorisations' => ['2.0 BlueHDi 110', '2.0 BlueHDi 120', '2.0 BlueHDi 130', '2.0 BlueHDi 140', '2.2 BlueHDi 140', '2.2 BlueHDi 160', '2.2 BlueHDi 165', '3.0 HDi 157', '3.0 HDi 177', 'ë-Jumper (37 kWh)', 'ë-Jumper (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+    ],
+    'Peugeot' => [
+        'Partner I (1996-2018)' => ['motorisations' => ['1.9 D 69', '1.9 D 71', '2.0 HDi 90', '1.6 HDi 75', '1.6 HDi 90'], 'gabarits' => ['L1H1']],
+        'Partner (2018-présent)' => ['motorisations' => ['1.6 HDi 75', '1.6 HDi 90', '1.6 HDi 100', '1.6 BlueHDi 75', '1.6 BlueHDi 100', '1.6 BlueHDi 120', '1.5 BlueHDi 100', '1.5 BlueHDi 130', 'e-Partner (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Bipper (2008-2018)' => ['motorisations' => ['1.3 HDi 75', '1.4 HDi 70'], 'gabarits' => ['L1H1']],
+        'Expert II (2007-2016)' => ['motorisations' => ['1.6 HDi 90', '2.0 HDi 120', '2.0 HDi 128', '2.2 HDi 128'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Expert (2016-présent)' => ['motorisations' => ['1.6 BlueHDi 95', '1.6 BlueHDi 115', '2.0 BlueHDi 120', '2.0 BlueHDi 150', '2.0 BlueHDi 180', 'e-Expert (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Boxer II (2006-2014)' => ['motorisations' => ['2.0 HDi 84', '2.2 HDi 101', '2.2 HDi 120', '2.8 HDi 128'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2']],
+        'Boxer (2014-présent)' => ['motorisations' => ['2.0 BlueHDi 110', '2.0 BlueHDi 120', '2.0 BlueHDi 130', '2.0 BlueHDi 140', '2.2 BlueHDi 140', '2.2 BlueHDi 160', '2.2 BlueHDi 165', '3.0 HDi 157', '3.0 HDi 177', 'e-Boxer (37 kWh)', 'e-Boxer (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+    ],
+    'Fiat' => [
+        'Doblo (2010-présent)' => ['motorisations' => ['1.3 Multijet 95', '1.6 Multijet 90', '1.6 Multijet 105', '1.6 Multijet 120', '1.4 T-Jet 120', 'E-Doblo (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Fiorino (2007-présent)' => ['motorisations' => ['1.3 Multijet 75', '1.4 Multijet 70'], 'gabarits' => ['L1H1']],
+        'Scudo (2016-présent)' => ['motorisations' => ['1.6 Multijet 95', '1.6 Multijet 120', '2.0 Multijet 120', '2.0 Multijet 150', '2.0 Multijet 180', 'E-Scudo (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Ducato II (1994-2006)' => ['motorisations' => ['2.0 JTD 84', '2.3 JTD 110', '2.3 Multijet 120', '2.8 JTD 128'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2']],
+        'Ducato (2006-présent)' => ['motorisations' => ['2.0 Multijet 115', '2.0 Multijet 130', '2.3 Multijet 110', '2.3 Multijet 120', '2.3 Multijet 130', '2.3 Multijet 140', '2.3 Multijet 150', '3.0 Multijet 157', '3.0 Multijet 177', 'E-Ducato (47 kWh)', 'E-Ducato (79 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+    ],
+    'Ford' => [
+        'Transit Courier (2014-présent)' => ['motorisations' => ['1.5 TDCi 75', '1.5 TDCi 100', '1.0 EcoBoost 100'], 'gabarits' => ['L1H1']],
+        'Transit Connect (2013-présent)' => ['motorisations' => ['1.5 TDCi 75', '1.5 TDCi 100', '1.5 TDCi 120', '1.0 EcoBoost 100'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Transit (2000-2013)' => ['motorisations' => ['2.2 TDCi 100', '2.2 TDCi 125', '2.2 TDCi 155', '2.4 TDCi 100', '2.4 TDCi 140'], 'gabarits' => ['L1H1', 'L2H2', 'L3H2', 'L3H3', 'L4H2']],
+        'Transit Custom (2012-2017)' => ['motorisations' => ['2.0 TDCi 105', '2.0 TDCi 125', '2.0 TDCi 130', '2.0 TDCi 155', '2.0 TDCi 170'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Transit Custom (2017-présent)' => ['motorisations' => ['2.0 EcoBlue 105', '2.0 EcoBlue 130', '2.0 EcoBlue 170', '2.0 EcoBlue 185', 'Plug-in Hybrid 126', 'E-Transit Custom (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Transit (2000-2013)' => ['motorisations' => ['2.2 TDCi 100', '2.2 TDCi 125', '2.2 TDCi 155', '2.4 TDCi 100', '2.4 TDCi 140'], 'gabarits' => ['L1H1', 'L2H2', 'L3H2', 'L3H3', 'L4H2']],
+        'Transit (2014-2019)' => ['motorisations' => ['2.0 TDCi 105', '2.0 TDCi 130', '2.0 TDCi 170'], 'gabarits' => ['L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        'Transit (2019-présent)' => ['motorisations' => ['2.0 EcoBlue 105', '2.0 EcoBlue 130', '2.0 EcoBlue 170', '2.0 EcoBlue 185', 'E-Transit (68 kWh)'], 'gabarits' => ['L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+    ],
+    'Opel' => [
+        'Combo (2018-présent)' => ['motorisations' => ['1.5 Turbo D 75', '1.5 Turbo D 100', '1.5 Turbo D 130', 'Combo-e (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Vivaro A (2001-2014)' => ['motorisations' => ['1.9 DTI 80', '1.9 DTI 100', '2.0 DTI 90', '2.5 DTI 135'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Vivaro B (2014-2019)' => ['motorisations' => ['1.6 CDTI 90', '1.6 CDTI 95', '1.6 CDTI 120', '1.6 CDTI 125', '1.6 Biturbo CDTI 145'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Vivaro C (2019-présent)' => ['motorisations' => ['1.5 Turbo D 100', '1.5 Turbo D 120', '2.0 Turbo D 122', '2.0 Turbo D 145', '2.0 Turbo D 180', 'Vivaro-e (50 kWh)', 'Vivaro-e (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Movano A (1998-2010)' => ['motorisations' => ['2.2 DTI 90', '2.5 CDTI 100', '2.5 CDTI 120', '2.5 CDTI 146'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3']],
+        'Movano (2010-présent)' => ['motorisations' => ['2.3 CDTI 110', '2.3 CDTI 135', '2.3 CDTI 145', '2.3 CDTI 163', '2.3 CDTI 170', 'Movano-e (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+    ],
+    'Nissan' => [
+        'Kubistar (2003-2009)' => ['motorisations' => ['1.5 dCi 65', '1.5 dCi 80'], 'gabarits' => ['L1H1']],
+        'NV200 (2009-présent)' => ['motorisations' => ['1.5 dCi 90', '1.5 dCi 110'], 'gabarits' => ['L1H1']],
+        'e-NV200 (2014-présent)' => ['motorisations' => ['Électrique 109 (40 kWh)'], 'gabarits' => ['L1H1']],
+        'Townstar (2022-présent)' => ['motorisations' => ['1.3 TCe 130', 'Blue dCi 95', 'Blue dCi 115', 'Électrique 122 (45 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Primastar (2001-2014)' => ['motorisations' => ['1.9 dCi 82', '1.9 dCi 101', '2.0 dCi 90', '2.5 dCi 135'], 'gabarits' => ['L1H1', 'L2H1']],
+        'NV300 (2016-présent)' => ['motorisations' => ['1.6 dCi 95', '1.6 dCi 120', '1.6 dCi 145', '2.0 dCi 130', '2.0 dCi 150', '2.0 dCi 170'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Interstar (2002-2010)' => ['motorisations' => ['2.2 dCi 90', '2.5 dCi 100', '2.5 dCi 120', '2.5 dCi 150'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3']],
+        'NV400 (2010-présent)' => ['motorisations' => ['2.3 dCi 110', '2.3 dCi 135', '2.3 dCi 145', '2.3 dCi 150', '2.3 dCi 170'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+    ],
+    'Toyota' => [
+        'Proace City (2019-présent)' => ['motorisations' => ['1.5 D-4D 100', '1.5 D-4D 130', 'Proace City Electric (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
+        'Proace (2016-présent)' => ['motorisations' => ['1.6 D-4D 95', '1.6 D-4D 115', '2.0 D-4D 120', '2.0 D-4D 150', '2.0 D-4D 180', 'Proace Electric (50 kWh)', 'Proace Electric (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Hiace (1995-présent)' => ['motorisations' => ['2.5 D-4D 95', '2.5 D-4D 102', '3.0 D-4D 136'], 'gabarits' => ['L1H1', 'L2H1']],
+    ],
+    'Iveco' => [
+        'Daily (2000-2014)' => ['motorisations' => ['2.3 MultiJet 95', '2.3 MultiJet 106', '2.3 MultiJet 116', '3.0 MultiJet 146', '3.0 MultiJet 170'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2', 'L3H3']],
+        'Daily (2014-présent)' => ['motorisations' => ['2.3 MultiJet 106', '2.3 MultiJet 116', '2.3 MultiJet 136', '2.3 MultiJet 146', '3.0 MultiJet 156', '3.0 MultiJet 176', '3.0 MultiJet 210', 'eDaily (74/107 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+    ],
+];
+
+/** Liste de marques pour le <select>, en y ajoutant la valeur actuelle si elle n'y figure pas déjà. */
+function vehicule_marques_options(?string $marqueActuelle): array
+{
+    $options = MARQUES;
+    if ($marqueActuelle !== null && $marqueActuelle !== '' && !in_array($marqueActuelle, $options, true)) {
+        $options[] = $marqueActuelle;
+        sort($options, SORT_STRING | SORT_FLAG_CASE);
+    }
+    return $options;
+}
+
+function vehicule_new_show(array $params): void
+{
+    $pdo = db();
+    $aucunVehicule = (int)$pdo->query('SELECT COUNT(*) AS c FROM vehicules')->fetch()['c'] === 0;
+
+    if ($aucunVehicule) {
+        View::render('vehicule/onboarding', [
+            'pageTitle' => 'Bienvenue — Van Conversion Planner',
+            'layout' => 'layout-onboarding',
+            'action' => '/vehicule/nouveau',
+            'demoDataExists' => demo_vehicule_exists($pdo),
+            'demoDataCounts' => demo_vehicule_counts($pdo),
+            'carburants' => CARBURANTS,
+            'marques' => vehicule_marques_options(null),
+            'vehiculeCatalog' => VEHICULE_CATALOG,
+        ]);
+        return;
+    }
+
+    View::render('vehicule/index', [
+        'pageTitle' => 'Ajouter un véhicule',
+        'vehicule' => [],
+        'action' => '/vehicule/nouveau',
+        'peutSupprimer' => false,
+        'carburants' => CARBURANTS,
+        'marques' => vehicule_marques_options(null),
+        'vehiculeCatalog' => VEHICULE_CATALOG,
+    ]);
+}
+
+function vehicule_new_create(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = vehicule_save_from_post(null);
+    $_SESSION['vehicule_id'] = $id;
+    Flash::success('Véhicule ajouté.');
+    redirect('/');
+}
+
+function vehicule_edit(array $params): void
+{
+    $vehicule = vehicule_find((int)$params['id']);
+    if (!$vehicule) {
+        redirect('/');
+    }
+
+    $totalVehicules = (int)db()->query('SELECT COUNT(*) AS c FROM vehicules')->fetch()['c'];
+
+    View::render('vehicule/index', [
+        'pageTitle' => 'Modifier le véhicule',
+        'vehicule' => $vehicule,
+        'action' => '/vehicule/' . $vehicule['id'],
+        'peutSupprimer' => true,
+        'estDernierVehicule' => $totalVehicules <= 1,
+        'carburants' => CARBURANTS,
+        'marques' => vehicule_marques_options($vehicule['marque'] ?? null),
+        'vehiculeCatalog' => VEHICULE_CATALOG,
+    ]);
+}
+
+function vehicule_update(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    if (!vehicule_find($id)) {
+        redirect('/');
+    }
+    vehicule_save_from_post($id);
+    Flash::success('Informations du véhicule enregistrées.');
+    redirect('/vehicule/' . $id . '/edit');
+}
+
+function vehicule_delete(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+
+    vehicule_photo_delete(vehicule_find($id)['photo'] ?? null);
+    $photosStmt = db()->prepare('SELECT chemin FROM galerie_photos WHERE vehicule_id = ?');
+    $photosStmt->execute([$id]);
+    foreach ($photosStmt->fetchAll(PDO::FETCH_COLUMN) as $chemin) {
+        vehicule_photo_delete($chemin);
+    }
+    db()->prepare('DELETE FROM vehicules WHERE id = ?')->execute([$id]);
+    if (($_SESSION['vehicule_id'] ?? null) == $id) {
+        unset($_SESSION['vehicule_id']);
+    }
+    Flash::success('Véhicule supprimé.');
+    redirect('/');
+}
+
+function vehicule_photo_remove(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $vehicule = vehicule_find($id);
+    if (!$vehicule) {
+        redirect('/');
+    }
+    vehicule_photo_delete($vehicule['photo'] ?? null);
+    db()->prepare('UPDATE vehicules SET photo = NULL WHERE id = ?')->execute([$id]);
+    Flash::success('Photo supprimée.');
+    redirect('/vehicule/' . $id . '/edit');
+}
+
+function vehicule_activer(array $params): void
+{
+    $id = (int)$params['id'];
+    if (vehicule_find($id)) {
+        $_SESSION['vehicule_id'] = $id;
+    }
+    redirect('/');
+}
+
+function vehicule_find(int $id): array|false
+{
+    $stmt = db()->prepare('SELECT * FROM vehicules WHERE id = ?');
+    $stmt->execute([$id]);
+    return $stmt->fetch();
+}
+
+/**
+ * Rejette (message flash + redirection vers le formulaire) un VIN, une plaque
+ * ou des dates de véhicule mal formés. $data contient les champs déjà normalisés
+ * (VIN en majuscules, plaque reformatée en AA-123-AA) par vehicule_save_from_post().
+ */
+function vehicule_valider_champs(array $data, ?int $id): void
+{
+    $retour = $id ? "/vehicule/{$id}/edit" : '/vehicule/nouveau';
+
+    if ($data['numero_chassis'] !== null && !preg_match('/^[A-HJ-NPR-Z0-9]{17}$/', $data['numero_chassis'])) {
+        Flash::error('Le numéro de châssis (VIN) doit contenir exactement 17 caractères (lettres et chiffres, sans I, O ni Q).');
+        redirect($retour);
+    }
+
+    if ($data['plaque_immatriculation'] !== null && !preg_match('/^[A-Z]{2}-[0-9]{3}-[A-Z]{2}$/', $data['plaque_immatriculation'])) {
+        Flash::error('La plaque d\'immatriculation doit être au format SIV (ex. AB-123-CD).');
+        redirect($retour);
+    }
+
+    $today = date('Y-m-d');
+    $labels = [
+        'date_premiere_immatriculation' => 'de première mise en circulation',
+        'date_achat' => "d'achat",
+    ];
+    foreach ($labels as $champ => $label) {
+        $valeur = $data[$champ];
+        if ($valeur === null) {
+            continue;
+        }
+        $dt = DateTime::createFromFormat('Y-m-d', $valeur);
+        if (!$dt || $dt->format('Y-m-d') !== $valeur) {
+            Flash::error("La date $label n'est pas une date valide.");
+            redirect($retour);
+        }
+        if ($valeur > $today) {
+            Flash::error("La date $label ne peut pas être dans le futur.");
+            redirect($retour);
+        }
+    }
+
+    if ($data['date_premiere_immatriculation'] !== null && $data['date_achat'] !== null
+        && $data['date_achat'] < $data['date_premiere_immatriculation']) {
+        Flash::error("La date d'achat ne peut pas être antérieure à la première mise en circulation.");
+        redirect($retour);
+    }
+}
+
+function vehicule_save_from_post(?int $id): int
+{
+    $data = [
+        'nom_van' => post_str('nom_van'),
+        'marque' => post_str('marque'),
+        'modele' => post_str('modele'),
+        'motorisation' => post_str('motorisation'),
+        'carburant' => post_str('carburant'),
+        'gabarit' => post_str('gabarit'),
+        'numero_chassis' => post_str('numero_chassis'),
+        'plaque_immatriculation' => post_str('plaque_immatriculation'),
+        'date_premiere_immatriculation' => post_str('date_premiere_immatriculation'),
+        'date_achat' => post_str('date_achat'),
+        'prix_achat' => post_float('prix_achat', 0) ?: null,
+        'kilometrage_achat' => post_int('kilometrage_achat', 0) ?: null,
+        'ptac_kg' => post_int('ptac_kg', 0) ?: null,
+        'poids_vide_kg' => post_int('poids_vide_kg', 0) ?: null,
+        'notes' => post_str('notes'),
+    ];
+
+    if ($data['numero_chassis'] !== null) {
+        $data['numero_chassis'] = strtoupper($data['numero_chassis']);
+    }
+    if ($data['plaque_immatriculation'] !== null) {
+        $clean = strtoupper(preg_replace('/[\s-]/', '', $data['plaque_immatriculation']));
+        $data['plaque_immatriculation'] = preg_match('/^[A-Z]{2}[0-9]{3}[A-Z]{2}$/', $clean)
+            ? substr($clean, 0, 2) . '-' . substr($clean, 2, 3) . '-' . substr($clean, 5, 2)
+            : $clean;
+    }
+
+    vehicule_valider_champs($data, $id);
+
+    if ($id === null) {
+        db()->prepare('INSERT INTO vehicules (nom_van, marque, modele, motorisation, carburant, gabarit, numero_chassis,
+                plaque_immatriculation, date_premiere_immatriculation, date_achat, prix_achat, kilometrage_achat,
+                ptac_kg, poids_vide_kg, notes)
+            VALUES (:nom_van, :marque, :modele, :motorisation, :carburant, :gabarit, :numero_chassis,
+                :plaque_immatriculation, :date_premiere_immatriculation, :date_achat, :prix_achat, :kilometrage_achat,
+                :ptac_kg, :poids_vide_kg, :notes)')
+            ->execute($data);
+        $id = (int)db()->lastInsertId();
+        $currentPhoto = null;
+    } else {
+        $currentPhoto = vehicule_find($id)['photo'] ?? null;
+        $data['id'] = $id;
+        db()->prepare('UPDATE vehicules SET nom_van = :nom_van, marque = :marque, modele = :modele,
+                motorisation = :motorisation, carburant = :carburant, gabarit = :gabarit, numero_chassis = :numero_chassis,
+                plaque_immatriculation = :plaque_immatriculation,
+                date_premiere_immatriculation = :date_premiere_immatriculation, date_achat = :date_achat,
+                prix_achat = :prix_achat, kilometrage_achat = :kilometrage_achat,
+                ptac_kg = :ptac_kg, poids_vide_kg = :poids_vide_kg, notes = :notes
+            WHERE id = :id')
+            ->execute($data);
+    }
+
+    $photo = vehicule_photo_handle($id, $currentPhoto);
+    if ($photo !== $currentPhoto) {
+        db()->prepare('UPDATE vehicules SET photo = ? WHERE id = ?')->execute([$photo, $id]);
+    }
+
+    return $id;
+}
+
+/** Dossier local de stockage des photos de véhicules. */
+function vehicule_photo_dir(): string
+{
+    return dirname(__DIR__, 2) . '/uploads/vehicules';
+}
+
+/** Supprime le fichier pointé par un chemin web (ex. /uploads/vehicules/xxx.jpg), si présent. */
+function vehicule_photo_delete(?string $webPath): void
+{
+    if (!$webPath) {
+        return;
+    }
+    $full = dirname(__DIR__, 2) . $webPath;
+    if (is_file($full)) {
+        unlink($full);
+    }
+}
+
+/**
+ * Traite l'upload de la photo du formulaire véhicule : suppression demandée,
+ * remplacement par un nouveau fichier, ou aucun changement.
+ * Retourne le nouveau chemin web (ou null), à comparer à l'ancien pour savoir
+ * si une mise à jour de la base est nécessaire.
+ */
+function vehicule_photo_handle(int $vehiculeId, ?string $currentPhoto): ?string
+{
+    if (empty($_FILES['photo']['name']) || ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return $currentPhoto;
+    }
+
+    if ($_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
+        Flash::error('Le téléversement de la photo a échoué.');
+        return $currentPhoto;
+    }
+
+    if ($_FILES['photo']['size'] > 5 * 1024 * 1024) {
+        Flash::error('L\'image dépasse la taille maximale de 5 Mo.');
+        return $currentPhoto;
+    }
+
+    // Détection par signature du fichier (getimagesize), pas par mime_content_type() :
+    // l'extension fileinfo n'est pas toujours disponible (ex. build PHP par défaut sous Windows).
+    $extensions = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+    $imageInfo = @getimagesize($_FILES['photo']['tmp_name']);
+    if ($imageInfo === false || !isset($extensions[$imageInfo[2]])) {
+        Flash::error('Format d\'image non supporté (JPEG, PNG ou WebP uniquement).');
+        return $currentPhoto;
+    }
+
+    $dir = vehicule_photo_dir();
+    if (!is_dir($dir)) {
+        mkdir($dir, 0775, true);
+    }
+    uploads_dir_protect($dir);
+
+    // Convertit en WebP (poids réduit, très grande qualité conservée), comme pour la galerie
+    // (voir GalerieController::galerie_upload()) ; repli sur le fichier tel quel si GD est
+    // indisponible ou si le décodage échoue.
+    $img = extension_loaded('gd') ? image_load_oriented($_FILES['photo']['tmp_name'], $imageInfo[2]) : false;
+    if ($img !== false) {
+        $filename = 'vehicule-' . $vehiculeId . '-' . bin2hex(random_bytes(4)) . '.webp';
+        $saved = image_save_webp($img, $dir . '/' . $filename, IMAGE_WEBP_QUALITY);
+        imagedestroy($img);
+        if (!$saved) {
+            Flash::error('Impossible d\'enregistrer la photo.');
+            return $currentPhoto;
+        }
+    } else {
+        $filename = 'vehicule-' . $vehiculeId . '-' . bin2hex(random_bytes(4)) . '.' . $extensions[$imageInfo[2]];
+        if (!move_uploaded_file($_FILES['photo']['tmp_name'], $dir . '/' . $filename)) {
+            Flash::error('Impossible d\'enregistrer la photo.');
+            return $currentPhoto;
+        }
+    }
+
+    vehicule_photo_delete($currentPhoto);
+
+    return '/uploads/vehicules/' . $filename;
+}
+
+/** Endpoint JSON : suggestion pays/constructeur à partir du VIN saisi. */
+function vehicule_decode_vin(array $params): void
+{
+    header('Content-Type: application/json');
+    $result = vin_decode((string)($_GET['vin'] ?? ''));
+    echo json_encode($result ?? new stdClass());
+}

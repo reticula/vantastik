@@ -1,0 +1,1963 @@
+(function () {
+    'use strict';
+
+    // Confirmation par saisie du mot exact (ex. suppression d'un véhicule) : le bouton de
+    // validation reste désactivé tant que le texte tapé ne correspond pas au mot attendu.
+    function resetConfirmWord(scope) {
+        scope.querySelectorAll('[data-confirm-word]').forEach(function (wrap) {
+            var word = wrap.getAttribute('data-confirm-word');
+            var input = wrap.querySelector('[data-confirm-input]');
+            var submit = wrap.querySelector('[data-confirm-submit]');
+            if (!word || !input || !submit) return;
+            input.value = '';
+            submit.disabled = true;
+        });
+    }
+
+    document.querySelectorAll('[data-confirm-word]').forEach(function (wrap) {
+        var word = wrap.getAttribute('data-confirm-word');
+        var input = wrap.querySelector('[data-confirm-input]');
+        var submit = wrap.querySelector('[data-confirm-submit]');
+        if (!word || !input || !submit) return;
+        input.addEventListener('input', function () {
+            submit.disabled = input.value.trim().toLowerCase() !== word.toLowerCase();
+        });
+    });
+
+    // Popovers d'édition (<dialog>) : ouverture, fermeture (bouton, clic sur le
+    // fond, Échap déjà géré nativement par <dialog>).
+    document.querySelectorAll('[data-open-popover]').forEach(function (opener) {
+        opener.addEventListener('click', function () {
+            var dialog = document.getElementById(opener.getAttribute('data-open-popover'));
+            if (!dialog || typeof dialog.showModal !== 'function') return;
+            resetConfirmWord(dialog);
+            dialog.showModal();
+        });
+    });
+
+    document.querySelectorAll('dialog.popover').forEach(function (dialog) {
+        dialog.querySelectorAll('[data-close-popover]').forEach(function (closer) {
+            closer.addEventListener('click', function () { dialog.close(); });
+        });
+        dialog.addEventListener('click', function (event) {
+            if (event.target === dialog) dialog.close();
+        });
+    });
+
+    // Diagrammes de Gantt (Tâches et Phases, voir Charts::gantt()/ganttPhases()) : positionne le
+    // défilement horizontal pour placer le repère "aujourd'hui" (.gantt-today) au premier quart
+    // de la zone visible plutôt que de laisser la vue s'ouvrir sur le tout début de la frise (un
+    // vrai centrage laissait trop peu de passé visible par rapport au futur, moins utile ici). Le
+    // calcul ignore la largeur de la colonne libellé (.gantt-label-col, position:sticky) : elle
+    // ne défile pas, donc elle n'entre ni dans la position du repère dans le contenu ni dans
+    // celle visée dans la fenêtre — les deux s'annulent (voir le calcul ci-dessous).
+    document.querySelectorAll('.gantt-chart').forEach(function (chart) {
+        var today = chart.querySelector('.gantt-today');
+        var scrollBox = chart.closest('.table-scroll');
+        var labelCol = chart.querySelector('.gantt-label-col');
+        if (!today || !scrollBox) return;
+        var labelWidth = labelCol ? labelCol.getBoundingClientRect().width : 0;
+        var largeurVisible = scrollBox.clientWidth - labelWidth;
+        scrollBox.scrollLeft = Math.max(0, today.offsetLeft - largeurVisible / 4);
+    });
+
+    // Champs mot de passe : bouton pour afficher/masquer la saisie en clair.
+    // Les deux icônes (oeil / oeil barré) sont rendues côté serveur ; seule leur
+    // visibilité change via l'attribut aria-pressed (voir style.css).
+    document.querySelectorAll('[data-password-toggle]').forEach(function (btn) {
+        var wrap = btn.closest('.password-field');
+        var input = wrap ? wrap.querySelector('input') : null;
+        if (!input) return;
+        btn.addEventListener('click', function () {
+            var shown = input.type === 'text';
+            input.type = shown ? 'password' : 'text';
+            btn.setAttribute('aria-pressed', String(!shown));
+            btn.title = shown ? 'Afficher le mot de passe' : 'Masquer le mot de passe';
+        });
+    });
+
+    var toggle = document.getElementById('sidenav-toggle');
+    var nav = document.getElementById('main-nav');
+    var desktopQuery = window.matchMedia('(min-width: 900px)');
+
+    if (toggle && nav) {
+        var syncTooltip = function (expanded) {
+            toggle.setAttribute('data-tooltip', expanded
+                ? toggle.getAttribute('data-tooltip-expanded')
+                : toggle.getAttribute('data-tooltip-collapsed'));
+        };
+
+        if (desktopQuery.matches) {
+            var startsCollapsed = document.documentElement.classList.contains('sidenav-collapsed');
+            toggle.setAttribute('aria-expanded', startsCollapsed ? 'false' : 'true');
+            syncTooltip(!startsCollapsed);
+        } else {
+            toggle.setAttribute('aria-expanded', 'false');
+            syncTooltip(false);
+        }
+
+        toggle.addEventListener('click', function () {
+            if (desktopQuery.matches) {
+                var collapsed = document.documentElement.classList.toggle('sidenav-collapsed');
+                toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                syncTooltip(!collapsed);
+                try { localStorage.setItem('sidenav_collapsed', collapsed ? '1' : '0'); } catch (e) {}
+            } else {
+                var isOpen = nav.classList.toggle('open');
+                toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                syncTooltip(isOpen);
+            }
+        });
+
+        nav.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', function () {
+                nav.classList.remove('open');
+                toggle.setAttribute('aria-expanded', 'false');
+                syncTooltip(false);
+            });
+        });
+    }
+
+    document.querySelectorAll('.vehicule-switcher-select').forEach(function (vehiculeSwitcher) {
+        vehiculeSwitcher.addEventListener('change', function () {
+            var value = vehiculeSwitcher.value;
+            var base = window.APP_BASE || '';
+            window.location.href = value === 'nouveau' ? base + '/vehicule/nouveau' : base + '/vehicule/activer/' + encodeURIComponent(value);
+        });
+    });
+
+    var burgerToggle = document.getElementById('burger-toggle');
+    var sidenavClose = document.getElementById('sidenav-close');
+    var sidenavBackdrop = document.getElementById('sidenav-backdrop');
+    if (burgerToggle && nav) {
+        var setDrawerOpen = function (isOpen) {
+            nav.classList.toggle('open', isOpen);
+            if (sidenavBackdrop) sidenavBackdrop.classList.toggle('open', isOpen);
+            burgerToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        };
+
+        burgerToggle.addEventListener('click', function () {
+            setDrawerOpen(!nav.classList.contains('open'));
+        });
+        if (sidenavClose) {
+            sidenavClose.addEventListener('click', function () { setDrawerOpen(false); });
+        }
+        if (sidenavBackdrop) {
+            sidenavBackdrop.addEventListener('click', function () { setDrawerOpen(false); });
+        }
+        nav.querySelectorAll('a, .sidenav-account-button').forEach(function (el) {
+            el.addEventListener('click', function () { setDrawerOpen(false); });
+        });
+    }
+
+    // Onglets (ex. page Paramètres) : activation via le hash de l'URL, sans rechargement.
+    var tabLinks = document.querySelectorAll('.settings-tabs [data-tab]');
+    var tabPanels = document.querySelectorAll('[data-tab-panel]');
+    if (tabLinks.length && tabPanels.length) {
+        var activateTab = function (name) {
+            tabLinks.forEach(function (l) { l.classList.toggle('active', l.getAttribute('data-tab') === name); });
+            tabPanels.forEach(function (p) { p.style.display = (p.getAttribute('data-tab-panel') === name) ? '' : 'none'; });
+        };
+        tabLinks.forEach(function (link) {
+            link.addEventListener('click', function (event) {
+                event.preventDefault();
+                var name = link.getAttribute('data-tab');
+                activateTab(name);
+                history.replaceState(null, '', '#' + name);
+            });
+        });
+        var wanted = location.hash ? location.hash.slice(1) : '';
+        var exists = Array.prototype.some.call(tabPanels, function (p) { return p.getAttribute('data-tab-panel') === wanted; });
+        activateTab(exists ? wanted : tabLinks[0].getAttribute('data-tab'));
+    }
+
+    // Personnalisation des couleurs (Paramètres) : un aperçu en direct par palette (claire et
+    // sombre, chacun toujours fidèle à ses propres champs, indépendamment du thème réellement
+    // actif) avant d'enregistrer, et bascule thème clair/sombre du site (case à cocher, jamais
+    // envoyée avec le formulaire puisqu'elle n'a pas d'attribut name — elle ne fait que poser
+    // data-theme sur <html>, mémorisé pour les prochaines visites, voir le script inline en tête
+    // de layout.php). Les variables de chaque bloc d'aperçu sont posées uniquement sur ce bloc
+    // (pas sur <html>) pour ne jamais changer le style du reste de la page tant que rien n'est
+    // enregistré ; les couleurs extrapolées (survol des boutons, lignes de tableau, bordures)
+    // sont recalculées ici en JS pour rester en phase avec ce que fait theme_colors() côté serveur.
+    (function () {
+        var previewCards = document.querySelectorAll('.theme-preview-card');
+        var themeInputs = document.querySelectorAll('[data-theme-preview]');
+        var themeToggle = document.querySelector('[data-theme-toggle]');
+        if (!previewCards.length && !themeToggle) return;
+
+        function hexToRgb(hex) {
+            hex = hex.replace('#', '');
+            return [parseInt(hex.substr(0, 2), 16), parseInt(hex.substr(2, 2), 16), parseInt(hex.substr(4, 2), 16)];
+        }
+        function rgbToHex(r, g, b) {
+            return '#' + [r, g, b].map(function (v) {
+                return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+            }).join('');
+        }
+        function hexDarken(hex, amount) {
+            var rgb = hexToRgb(hex);
+            return rgbToHex(rgb[0] * (1 - amount), rgb[1] * (1 - amount), rgb[2] * (1 - amount));
+        }
+        function hexLighten(hex, amount) {
+            var rgb = hexToRgb(hex);
+            return rgbToHex(rgb[0] + (255 - rgb[0]) * amount, rgb[1] + (255 - rgb[1]) * amount, rgb[2] + (255 - rgb[2]) * amount);
+        }
+        // Couleur complémentaire (teinte +180°, même saturation/luminosité) — pour rester en
+        // phase avec hex_complementary() côté serveur.
+        function hexComplementary(hex) {
+            var rgb = hexToRgb(hex);
+            var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255;
+            var max = Math.max(r, g, b), min = Math.min(r, g, b);
+            var l = (max + min) / 2, h, s;
+            if (max === min) {
+                h = 0; s = 0;
+            } else {
+                var d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+                else if (max === g) h = (b - r) / d + 2;
+                else h = (r - g) / d + 4;
+                h *= 60;
+            }
+            h = ((h + 180) % 360 + 360) % 360 / 360;
+            var rr, gg, bb;
+            if (s === 0) {
+                rr = gg = bb = l;
+            } else {
+                var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                var p = 2 * l - q;
+                var hue2rgb = function (p, q, t) {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1 / 6) return p + (q - p) * 6 * t;
+                    if (t < 1 / 2) return q;
+                    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+                    return p;
+                };
+                rr = hue2rgb(p, q, h + 1 / 3);
+                gg = hue2rgb(p, q, h);
+                bb = hue2rgb(p, q, h - 1 / 3);
+            }
+            return rgbToHex(rr * 255, gg * 255, bb * 255);
+        }
+        // Couleur de texte lisible (blanc ou sombre) : celle des deux qui offre le meilleur
+        // ratio de contraste WCAG contre hex — pour rester en phase avec readable_text_color()
+        // côté serveur.
+        function readableTextColor(hex) {
+            var white = '#ffffff', dark = '#181918';
+            return hexContrastRatio(hex, white) >= hexContrastRatio(hex, dark) ? white : dark;
+        }
+        function hexRelativeLuminance(hex) {
+            var rgb = hexToRgb(hex);
+            var channel = function (c) {
+                c /= 255;
+                return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+            };
+            return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2]);
+        }
+        function hexContrastRatio(hexA, hexB) {
+            var lA = hexRelativeLuminance(hexA);
+            var lB = hexRelativeLuminance(hexB);
+            var lighter = Math.max(lA, lB);
+            var darker = Math.min(lA, lB);
+            return (lighter + 0.05) / (darker + 0.05);
+        }
+        // Variante de hex garantie lisible EN TEXTE sur la surface de référence du thème (claire
+        // ou sombre), par ratio de contraste WCAG (pas une simple luminosité perçue) — pour rester
+        // en phase avec readable_accent_color() côté serveur.
+        function readableAccentColor(hex, onLightSurface) {
+            var reference = onLightSurface ? '#ffffff' : '#17181a';
+            var target = 4.0;
+            if (hexContrastRatio(hex, reference) >= target) return hex;
+            var best = hex;
+            for (var i = 1; i <= 20; i++) {
+                var amount = i * 0.05;
+                best = onLightSurface ? hexDarken(hex, amount) : hexLighten(hex, amount);
+                if (hexContrastRatio(best, reference) >= target) break;
+            }
+            return best;
+        }
+
+        // Constantes non personnalisables (voir assets/style.css :root / :root[data-theme="dark"]) :
+        // posées explicitement sur chaque bloc d'aperçu pour qu'il reste fidèle à SON thème,
+        // indépendamment du thème réellement actif sur le reste de la page (sinon --surface/
+        // --text/--text-muted, non fixés par ailleurs, seraient hérités du data-theme courant).
+        var FIXED_NEUTRALS = {
+            light: { surface: '#ffffff', text: '#181918', textMuted: '#707070' },
+            dark: { surface: '#202226', text: '#ececea', textMuted: '#9a9da3' },
+        };
+
+        // Reflète la valeur de chaque sélecteur de couleur dans son champ hexadécimal jumeau
+        // (sauf celui en cours de saisie, pour ne pas écraser ce que l'utilisateur est en train
+        // de taper) — appelé après tout changement de couleur, y compris programmatique (liaison
+        // clair/sombre ci-dessous).
+        function syncHexInputs() {
+            document.querySelectorAll('.color-field').forEach(function (wrap) {
+                var colorInput = wrap.querySelector('input[type="color"]');
+                var hexInput = wrap.querySelector('.color-hex-input');
+                if (colorInput && hexInput && document.activeElement !== hexInput) {
+                    hexInput.value = colorInput.value;
+                }
+            });
+        }
+
+        function applyPreview() {
+            syncHexInputs();
+            previewCards.forEach(function (card) {
+                var mode = card.getAttribute('data-preview-mode') === 'dark' ? 'dark' : 'light';
+                var primary = document.querySelector('[data-theme-preview="--primary"][data-preview-mode="' + mode + '"]');
+                var bg = document.querySelector('[data-theme-preview="--bg"][data-preview-mode="' + mode + '"]');
+                var neutrals = FIXED_NEUTRALS[mode];
+                card.style.setProperty('--surface', neutrals.surface);
+                card.style.setProperty('--text', neutrals.text);
+                card.style.setProperty('--text-muted', neutrals.textMuted);
+                if (primary) {
+                    card.style.setProperty('--primary', primary.value);
+                    card.style.setProperty('--primary-dark', hexDarken(primary.value, .25));
+                    card.style.setProperty('--primary-text', readableTextColor(primary.value));
+                    card.style.setProperty('--primary-accent', readableAccentColor(primary.value, mode === 'light'));
+                }
+                if (bg) {
+                    card.style.setProperty('--bg', bg.value);
+                    card.style.setProperty('--table-stripe', mode === 'dark' ? hexLighten(bg.value, .06) : hexLighten(bg.value, .5));
+                    card.style.setProperty('--border', mode === 'dark' ? hexLighten(bg.value, .12) : hexDarken(bg.value, .08));
+                }
+            });
+        }
+
+        themeInputs.forEach(function (input) {
+            input.addEventListener('input', applyPreview);
+        });
+
+        // Champ hexadécimal jumeau de chaque sélecteur de couleur : toute saisie valide (#rrggbb)
+        // met à jour le sélecteur et déclenche son événement input, pour rester sur le même
+        // circuit que si l'utilisateur avait choisi la couleur directement (aperçu, liaison
+        // clair/sombre…).
+        document.querySelectorAll('.color-field').forEach(function (wrap) {
+            var colorInput = wrap.querySelector('input[type="color"]');
+            var hexInput = wrap.querySelector('.color-hex-input');
+            if (!colorInput || !hexInput) return;
+            hexInput.addEventListener('input', function () {
+                var v = hexInput.value.trim();
+                if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+                    colorInput.value = v;
+                    colorInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+            hexInput.addEventListener('blur', function () {
+                hexInput.value = colorInput.value;
+            });
+        });
+
+        // Couleur principale claire/sombre : liées (l'une dérive automatiquement de l'autre, en
+        // utilisant sa couleur complémentaire) tant que l'utilisateur n'a pas modifié les DEUX
+        // manuellement. Dès que c'est le cas, le lien est rompu dans les deux sens — chaque champ
+        // devient indépendant.
+        var lightPrimaryInput = document.getElementById('couleur_primaire');
+        var darkPrimaryInput = document.getElementById('couleur_primaire_dark');
+        if (lightPrimaryInput && darkPrimaryInput) {
+            var primaryManuallyEdited = { light: false, dark: false };
+            lightPrimaryInput.addEventListener('input', function () {
+                primaryManuallyEdited.light = true;
+                if (!primaryManuallyEdited.dark) {
+                    darkPrimaryInput.value = hexComplementary(lightPrimaryInput.value);
+                    applyPreview();
+                }
+            });
+            darkPrimaryInput.addEventListener('input', function () {
+                primaryManuallyEdited.dark = true;
+                if (!primaryManuallyEdited.light) {
+                    lightPrimaryInput.value = hexComplementary(darkPrimaryInput.value);
+                    applyPreview();
+                }
+            });
+        }
+
+        if (themeToggle) {
+            if (themeToggle.matches('input[type="checkbox"]')) {
+                themeToggle.checked = document.documentElement.getAttribute('data-theme') === 'dark';
+            }
+            themeToggle.addEventListener('change', function () {
+                var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                try { localStorage.setItem('theme', next); } catch (e) {}
+            });
+        }
+
+        applyPreview();
+    })();
+
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!window.confirm(form.getAttribute('data-confirm'))) {
+                event.preventDefault();
+            }
+        });
+    });
+
+    // Synchronise les curseurs "% terminé" avec leur valeur affichée.
+    document.querySelectorAll('input[type="range"][data-pct-output]').forEach(function (range) {
+        var output = document.getElementById(range.getAttribute('data-pct-output'));
+        if (!output) return;
+        var sync = function () { output.textContent = range.value + ' %'; };
+        range.addEventListener('input', sync);
+        sync();
+    });
+
+    // Statut <-> % terminé (tâches) : bouger le curseur bascule automatiquement le statut
+    // (« Non commencé » à 0 %, « En cours » entre les deux, « Terminé » à 100 %), et choisir
+    // « Non commencé »/« Terminé » recale le curseur à 0/100 % — un seul formulaire à la fois
+    // est concerné par ce couplage (le champ pct_termine n'existe que sur les formulaires de
+    // tâche, jamais sur ceux de phase/pièce/etc.).
+    document.querySelectorAll('form').forEach(function (form) {
+        var statutSelect = form.querySelector('select[name="statut"]');
+        var pctInput = form.querySelector('input[name="pct_termine"]');
+        if (!statutSelect || !pctInput) return;
+
+        pctInput.addEventListener('input', function () {
+            var pct = parseInt(pctInput.value, 10);
+            if (pct === 100) {
+                statutSelect.value = 'Terminé';
+            } else if (pct === 0) {
+                statutSelect.value = 'Non commencé';
+            } else {
+                statutSelect.value = 'En cours';
+            }
+        });
+
+        statutSelect.addEventListener('change', function () {
+            var pct = parseInt(pctInput.value, 10);
+            var wanted = statutSelect.value === 'Terminé' ? 100 : (statutSelect.value === 'Non commencé' ? 0 : null);
+            if (wanted !== null && pct !== wanted) {
+                pctInput.value = wanted;
+                pctInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
+    });
+
+    // Payé ? (pièces) : cocher le bouton reprend le coût prévu comme coût réel si celui-ci est
+    // resté vide — l'utilisateur a rarement payé "rien", il n'a juste pas encore pris le temps de
+    // saisir le montant exact ; ne touche jamais à une valeur déjà renseignée.
+    document.querySelectorAll('form').forEach(function (form) {
+        var payeInput = form.querySelector('input[name="paye"]');
+        var reelInput = form.querySelector('input[name="cout_unit_reel"]');
+        var prevuInput = form.querySelector('input[name="cout_unit_prevu"]');
+        if (!payeInput || !reelInput || !prevuInput) return;
+
+        payeInput.addEventListener('change', function () {
+            if (payeInput.checked && !reelInput.value.trim()) {
+                reelInput.value = prevuInput.value;
+            }
+        });
+    });
+
+    // Décodage local du VIN (pays / constructeur) — fiche véhicule.
+    var vinInput = document.getElementById('numero_chassis');
+    var vinHint = document.getElementById('vin-hint');
+    var marqueInput = document.getElementById('marque');
+    if (vinInput && vinHint) {
+        var vinTimer = null;
+        var defaultHint = vinHint.textContent;
+        vinInput.addEventListener('input', function () {
+            vinInput.value = vinInput.value.toUpperCase();
+            clearTimeout(vinTimer);
+            var vin = vinInput.value.trim();
+            if (vin.length < 3) {
+                vinHint.textContent = defaultHint;
+                return;
+            }
+            vinTimer = setTimeout(function () {
+                fetch((window.APP_BASE || '') + '/vehicule/decoder-vin?vin=' + encodeURIComponent(vin))
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (!data || !data.pays) {
+                            vinHint.textContent = 'Pays/constructeur non reconnus localement.';
+                            return;
+                        }
+                        var texte = 'Détecté : ' + (data.constructeur || 'constructeur inconnu') + ' (' + data.pays + ')';
+                        vinHint.textContent = texte;
+                        if (data.constructeur && marqueInput && !marqueInput.value) {
+                            vinHint.textContent += ' — ';
+                            var link = document.createElement('a');
+                            link.href = '#';
+                            link.textContent = 'utiliser';
+                            link.addEventListener('click', function (e) {
+                                e.preventDefault();
+                                var marque = data.constructeur.replace(/\s*\(.+\)$/, '');
+                                // marqueInput référence toujours le <select> réel, même une fois
+                                // transformé en combobox par initAutocompleteField (id renommé,
+                                // mais le nœud DOM ne change pas) : on met aussi à jour le champ
+                                // texte visible (id="marque" après conversion) pour rester cohérent.
+                                marqueInput.value = marque;
+                                var visible = document.getElementById('marque');
+                                if (visible && visible !== marqueInput) visible.value = marque;
+                                marqueInput.dispatchEvent(new Event('change', { bubbles: true }));
+                            });
+                            vinHint.appendChild(link);
+                        }
+                    })
+                    .catch(function () { vinHint.textContent = defaultHint; });
+            }, 300);
+        });
+    }
+
+    // Entoure un champ texte d'un chevron façon <select>, pour qu'un champ avec suggestions
+    // se reconnaisse visuellement comme un menu déroulant même s'il accepte la saisie libre.
+    // Retourne le conteneur du champ d'origine (le parent avant enrobage), pour y insérer
+    // d'autres éléments (ex. le menu de suggestions) au même niveau que ce wrapper.
+    function wrapWithChevron(input) {
+        var container = input.parentNode;
+        var wrap = document.createElement('div');
+        wrap.className = 'combobox-control';
+        container.insertBefore(wrap, input);
+        wrap.appendChild(input);
+        var chevron = document.createElement('span');
+        chevron.className = 'combobox-chevron';
+        chevron.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+        wrap.appendChild(chevron);
+        return container;
+    }
+
+    // Rattache un menu flottant (suggestions, calendrier) à la <dialog> englobante (ou <body>
+    // hors popover) plutôt qu'à son champ, et le positionne en fixed calé sur celui-ci : sinon,
+    // dans une popover dont .popover-body a overflow-y:auto, le menu serait soit rogné, soit
+    // rendu par-dessus avec des coins qui dépassent du cadre arrondi de la popover. Retourne la
+    // fonction à rappeler à chaque ouverture/rendu pour recaler position et largeur.
+    function floatMenu(anchor, menu, matchWidth) {
+        (anchor.closest('dialog') || document.body).appendChild(menu);
+        return function () {
+            var rect = anchor.getBoundingClientRect();
+            var width = matchWidth ? rect.width : (menu.offsetWidth || rect.width);
+            if (matchWidth) menu.style.width = width + 'px';
+            var left = Math.min(rect.left, window.innerWidth - width - 8);
+            menu.style.left = Math.max(8, left) + 'px';
+            menu.style.top = (rect.bottom + 4) + 'px';
+        };
+    }
+
+    // Cœur partagé des combobox de l'app (choix forcé façon <select>, texte libre avec
+    // suggestions, ou hybride pièce/texte ci-dessous) : ouverture/fermeture, filtrage à la
+    // frappe, positionnement flottant et navigation clavier (flèches/Entrée/Échap) sont
+    // identiques d'un widget à l'autre — seules la source des options et la réaction à un choix
+    // diffèrent, fournies via `config` par chaque appelant.
+    //   getOptions(): () => [{value, label, ...}] — réévaluée à chaque ouverture/frappe
+    //   onSelect(option): appelé quand une suggestion est choisie, avant la fermeture du menu
+    //   onInput(): optionnel, appelé sur l'événement 'input' avant le nouveau rendu (ex. délier
+    //              un <select> associé quand le texte tapé ne correspond plus à son option)
+    //   onBlur(): optionnel, appelé au blur avant la fermeture (ex. réinitialiser le texte tapé
+    //             sur la valeur sélectionnée) — absent : le texte tapé est conservé tel quel
+    //   emptyText(hasAnyOptions): (bool) => string — message affiché quand rien ne correspond
+    function initCombobox(input, config) {
+        wrapWithChevron(input);
+        var menu = document.createElement('div');
+        menu.className = 'autocomplete-menu';
+        var positionMenu = floatMenu(input, menu);
+
+        var activeIndex = -1;
+        var matches = [];
+
+        function closeMenu() {
+            menu.classList.remove('open');
+            menu.innerHTML = '';
+            activeIndex = -1;
+            matches = [];
+        }
+
+        function selectOption(opt) {
+            config.onSelect(opt);
+            closeMenu();
+        }
+
+        function renderMenu(query) {
+            var all = config.getOptions();
+            var needle = query.trim().toLowerCase();
+            matches = all.filter(function (o) { return o.label.toLowerCase().indexOf(needle) !== -1; }).slice(0, 30);
+            menu.innerHTML = '';
+            if (!matches.length) {
+                var empty = document.createElement('div');
+                empty.className = 'autocomplete-empty';
+                empty.textContent = config.emptyText(all.length > 0);
+                menu.appendChild(empty);
+            } else {
+                matches.forEach(function (opt, index) {
+                    var item = document.createElement('div');
+                    item.className = 'autocomplete-option';
+                    item.textContent = opt.label;
+                    item.addEventListener('mousedown', function (event) {
+                        event.preventDefault();
+                        selectOption(opt);
+                    });
+                    item.addEventListener('mouseenter', function () { setActive(index); });
+                    menu.appendChild(item);
+                });
+            }
+            activeIndex = -1;
+            menu.classList.add('open');
+            positionMenu();
+        }
+
+        function setActive(index) {
+            var items = menu.querySelectorAll('.autocomplete-option');
+            items.forEach(function (el) { el.classList.remove('active'); });
+            if (index >= 0 && index < items.length) {
+                items[index].classList.add('active');
+                items[index].scrollIntoView({ block: 'nearest' });
+            }
+            activeIndex = index;
+        }
+
+        input.addEventListener('input', function () {
+            if (config.onInput) config.onInput();
+            renderMenu(input.value);
+        });
+        // Ouvre la liste complète au clic/focus (comme un <select>), pas seulement ce qui
+        // correspond au texte déjà affiché : on peut aussi bien taper pour filtrer que
+        // choisir directement dedans.
+        input.addEventListener('focus', function () { renderMenu(''); });
+        input.addEventListener('keydown', function (event) {
+            if (!menu.classList.contains('open')) return;
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                setActive(Math.min(activeIndex + 1, matches.length - 1));
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                setActive(Math.max(activeIndex - 1, 0));
+            } else if (event.key === 'Enter') {
+                if (activeIndex >= 0 && matches[activeIndex]) {
+                    event.preventDefault();
+                    selectOption(matches[activeIndex]);
+                }
+            } else if (event.key === 'Escape') {
+                closeMenu();
+            }
+        });
+        input.addEventListener('blur', function () {
+            setTimeout(function () {
+                if (config.onBlur) config.onBlur();
+                closeMenu();
+            }, 150);
+        });
+    }
+
+    // Champ texte libre avec suggestions façon liste déroulante : clic/focus ouvre la liste
+    // complète (comme un <select>), taper filtre les suggestions, mais contrairement à
+    // initAutocompleteField ci-dessous la valeur tapée n'est jamais perdue au blur — utilisé
+    // pour Modèle/Motorisation, où le véhicule peut être absent du catalogue suggéré.
+    function initFreeTextCombobox(input, getOptions) {
+        if (!input) return;
+        initCombobox(input, {
+            getOptions: function () {
+                return getOptions().map(function (v) { return { value: v, label: v }; });
+            },
+            onSelect: function (opt) {
+                input.value = opt.value;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            },
+            emptyText: function (hasAny) { return hasAny ? 'Aucun résultat' : 'Aucune suggestion — saisie libre'; },
+        });
+    }
+
+    // Sélecteur de période : remplace visuellement deux <input type="date"> (toujours présents
+    // dans le DOM et soumis avec le formulaire) par un mini-calendrier ouvert au clic. Le premier
+    // clic pose la date de début, le second la fin (avec échange automatique si elle est
+    // antérieure), ce qui garantit fin >= début sans validation séparée à écrire.
+    function initDateRangeField(wrapper) {
+        var startInput = wrapper.querySelector('[data-range-start]');
+        var endInput = wrapper.querySelector('[data-range-end]');
+        if (!startInput || !endInput) return;
+
+        var fieldsWrap = startInput.closest('.date-range-fields') || startInput.parentNode;
+        fieldsWrap.style.display = 'none';
+
+        var control = document.createElement('div');
+        control.className = 'daterange-control';
+        var display = document.createElement('button');
+        display.type = 'button';
+        display.className = 'daterange-display';
+        display.innerHTML = '<span class="daterange-text"></span>' +
+            '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+            '<rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>';
+        control.appendChild(display);
+        wrapper.appendChild(control);
+
+        // Le calendrier est en position:fixed et rattaché au <dialog> englobant (ou à <body> hors
+        // popover), jamais à `control` : sinon un ancêtre avec overflow (ex. .popover-body) le
+        // rogne, même en position absolute — une position fixed échappe à ce rognage, mais
+        // seulement si l'élément n'est pas lui-même descendant de la boîte qui le coupe.
+        var menu = document.createElement('div');
+        menu.className = 'daterange-menu';
+        var menuHost = wrapper.closest('dialog') || document.body;
+        menuHost.appendChild(menu);
+
+        var MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+        var WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+
+        function pad(n) { return n < 10 ? '0' + n : '' + n; }
+        function parseIso(str) {
+            if (!str) return null;
+            var p = str.split('-');
+            if (p.length !== 3) return null;
+            return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+        }
+        function toIso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+        function toDisplay(d) { return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
+        function sameDay(a, b) { return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+
+        var rangeStart = parseIso(startInput.value);
+        var rangeEnd = parseIso(endInput.value);
+        var viewMonth = rangeStart || new Date();
+
+        function updateDisplay() {
+            var text = display.querySelector('.daterange-text');
+            if (rangeStart && rangeEnd) {
+                text.textContent = toDisplay(rangeStart) + ' → ' + toDisplay(rangeEnd);
+                display.classList.remove('is-placeholder');
+            } else if (rangeStart) {
+                text.textContent = toDisplay(rangeStart) + ' → …';
+                display.classList.remove('is-placeholder');
+            } else {
+                text.textContent = wrapper.getAttribute('data-placeholder') || 'Choisir une période';
+                display.classList.add('is-placeholder');
+            }
+            startInput.value = rangeStart ? toIso(rangeStart) : '';
+            endInput.value = rangeEnd ? toIso(rangeEnd) : '';
+            startInput.dispatchEvent(new Event('change', { bubbles: true }));
+            endInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        function renderMenu() {
+            var year = viewMonth.getFullYear();
+            var month = viewMonth.getMonth();
+            var first = new Date(year, month, 1);
+            var startOffset = (first.getDay() + 6) % 7;
+            var daysInMonth = new Date(year, month + 1, 0).getDate();
+            var html = '<div class="daterange-nav">' +
+                '<button type="button" data-nav="-1">‹</button>' +
+                '<span>' + MONTHS[month] + ' ' + year + '</span>' +
+                '<button type="button" data-nav="1">›</button></div>' +
+                '<div class="daterange-weekdays">' + WEEKDAYS.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>' +
+                '<div class="daterange-grid">';
+            for (var i = 0; i < startOffset; i++) html += '<span></span>';
+            for (var day = 1; day <= daysInMonth; day++) {
+                var d = new Date(year, month, day);
+                var cls = [];
+                if (rangeStart && sameDay(d, rangeStart)) cls.push('is-start');
+                if (rangeEnd && sameDay(d, rangeEnd)) cls.push('is-end');
+                if (rangeStart && rangeEnd && d > rangeStart && d < rangeEnd) cls.push('is-in-range');
+                html += '<button type="button" class="' + cls.join(' ') + '" data-day="' + day + '">' + day + '</button>';
+            }
+            html += '</div><div class="daterange-footer">' +
+                '<button type="button" class="btn btn-sm" data-action="clear">Effacer</button>' +
+                '<button type="button" class="btn btn-sm" data-action="today">Aujourd\'hui</button></div>';
+            menu.innerHTML = html;
+        }
+
+        function positionMenu() {
+            var rect = display.getBoundingClientRect();
+            var menuWidth = menu.offsetWidth || 280;
+            var left = Math.min(rect.left, window.innerWidth - menuWidth - 8);
+            menu.style.left = Math.max(8, left) + 'px';
+            menu.style.top = (rect.bottom + 4) + 'px';
+        }
+
+        function openMenu() {
+            viewMonth = rangeStart || new Date();
+            renderMenu();
+            menu.classList.add('open');
+            positionMenu();
+        }
+        function closeMenu() { menu.classList.remove('open'); }
+
+        display.addEventListener('click', function (event) {
+            event.stopPropagation();
+            if (menu.classList.contains('open')) closeMenu(); else openMenu();
+        });
+
+        menu.addEventListener('click', function (event) {
+            // Empêche la bulle d'atteindre le listener document (fermeture au clic extérieur) :
+            // renderMenu() ci-dessous remplace le contenu du menu, donc event.target ne serait
+            // plus rattaché au document une fois la bulle remontée jusque-là, et control.contains()
+            // le prendrait à tort pour un clic extérieur, refermant le calendrier après le 1er clic.
+            event.stopPropagation();
+            var navBtn = event.target.closest('[data-nav]');
+            if (navBtn) {
+                viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + parseInt(navBtn.getAttribute('data-nav'), 10), 1);
+                renderMenu();
+                return;
+            }
+            var actionBtn = event.target.closest('[data-action]');
+            if (actionBtn) {
+                if (actionBtn.getAttribute('data-action') === 'clear') {
+                    rangeStart = null;
+                    rangeEnd = null;
+                    updateDisplay();
+                    renderMenu();
+                    maybeAutoSubmit();
+                } else {
+                    viewMonth = new Date();
+                    renderMenu();
+                }
+                return;
+            }
+            var dayBtn = event.target.closest('[data-day]');
+            if (!dayBtn) return;
+            var picked = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), parseInt(dayBtn.getAttribute('data-day'), 10));
+            if (rangeStart && !rangeEnd) {
+                if (picked < rangeStart) { rangeEnd = rangeStart; rangeStart = picked; } else { rangeEnd = picked; }
+            } else {
+                rangeStart = picked;
+                rangeEnd = null;
+            }
+            updateDisplay();
+            renderMenu();
+            if (rangeStart && rangeEnd) {
+                closeMenu();
+                maybeAutoSubmit();
+            }
+        });
+
+        // Filtres de liste (voir data-date-range-filter) : soumet le formulaire une fois la
+        // période complète (les deux bornes posées) ou effacée — jamais après la seule date de
+        // début, qui laisserait l'utilisateur incapable de choisir une fin avant le rechargement.
+        function maybeAutoSubmit() {
+            if (!wrapper.hasAttribute('data-date-range-filter')) return;
+            var form = wrapper.closest('form');
+            if (form) form.submit();
+        }
+
+        document.addEventListener('click', function (event) {
+            if (!control.contains(event.target) && !menu.contains(event.target)) closeMenu();
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') closeMenu();
+        });
+        // Le calendrier est en position fixed calculée à l'ouverture : un scroll ou un
+        // redimensionnement le désynchroniserait du champ, donc on le referme plutôt que de
+        // le repositionner en continu.
+        window.addEventListener('resize', closeMenu);
+        document.addEventListener('scroll', function (event) {
+            if (menu.classList.contains('open') && event.target !== menu) closeMenu();
+        }, true);
+
+        updateDisplay();
+    }
+
+    document.querySelectorAll('[data-date-range]').forEach(initDateRangeField);
+
+    // Marque → Modèle → Motorisation/Gabarit : suggestions issues d'un catalogue embarqué
+    // (window.VEHICULE_CATALOG), sans jamais empêcher la saisie libre pour un véhicule absent
+    // du catalogue. Les trois champs sont des combobox texte libre (voir initFreeTextCombobox) :
+    // les suggestions sont recalculées à chaque ouverture du menu, donc toujours à jour avec
+    // la marque/le modèle courants sans logique de rafraîchissement séparée à maintenir.
+    var vehiculeCatalog = window.VEHICULE_CATALOG;
+    var modeleInput = document.getElementById('modele');
+    var motorisationInput = document.getElementById('motorisation');
+    var gabaritInput = document.getElementById('gabarit');
+    var carburantSelect = document.getElementById('carburant');
+    var gabaritsAll = window.GABARITS_ALL || [];
+
+    if (vehiculeCatalog && marqueInput && modeleInput) {
+        var currentModeleEntry = function () {
+            var marqueModeles = vehiculeCatalog[marqueInput.value];
+            return marqueModeles ? marqueModeles[modeleInput.value] : null;
+        };
+
+        initFreeTextCombobox(modeleInput, function () {
+            var marqueModeles = vehiculeCatalog[marqueInput.value];
+            return marqueModeles ? Object.keys(marqueModeles) : [];
+        });
+        initFreeTextCombobox(motorisationInput, function () {
+            var entry = currentModeleEntry();
+            return entry ? entry.motorisations : [];
+        });
+        initFreeTextCombobox(gabaritInput, function () {
+            var entry = currentModeleEntry();
+            return entry ? entry.gabarits : gabaritsAll;
+        });
+
+        // Changer de marque invalide les champs qui en dépendaient : on les réinitialise
+        // plutôt que de laisser une motorisation/un gabarit/un carburant qui ne correspond
+        // plus au nouveau constructeur. resetField met aussi à jour le champ visible quand
+        // celui-ci a été remplacé par un combobox (id renommé, ex. carburant → carburant__select).
+        var resetField = function (stableRef, id) {
+            if (!stableRef) return;
+            stableRef.value = '';
+            var visible = document.getElementById(id);
+            if (visible && visible !== stableRef) visible.value = '';
+        };
+        marqueInput.addEventListener('change', function () {
+            resetField(modeleInput, 'modele');
+            resetField(motorisationInput, 'motorisation');
+            resetField(gabaritInput, 'gabarit');
+            resetField(carburantSelect, 'carburant');
+        });
+
+        // Changer de modèle invalide la motorisation choisie (propre à l'ancien modèle) et,
+        // par ricochet, le carburant qui en avait été déduit.
+        modeleInput.addEventListener('input', function () {
+            resetField(motorisationInput, 'motorisation');
+            resetField(carburantSelect, 'carburant');
+        });
+
+        // Déduit le carburant à partir du libellé de motorisation (codes moteur usuels des
+        // constructeurs) : ne modifie le champ que sur une correspondance confiante, sinon le
+        // laisse tel quel plutôt que de risquer une déduction fausse.
+        function inferCarburant(label) {
+            if (!label) return null;
+            if (/kWh|Électrique|électrique|Z\.E\.|E-Tech/.test(label)) return 'Électrique';
+            if (/Hybrid|hybride/i.test(label)) return 'Hybride';
+            if (/TDI|HDi|dCi|CDI|CDTI|DTI|Multijet|MultiJet|D-4D|TDCi|EcoBlue|JTD|Turbo D|\bTD\b|\bD\b/.test(label)) return 'Diesel';
+            if (/TSI|TCe|EcoBoost|VR6|Essence|T-Jet|16V/.test(label)) return 'Essence';
+            return null;
+        }
+
+        if (carburantSelect) {
+            motorisationInput.addEventListener('input', function () {
+                var carburant = inferCarburant(motorisationInput.value);
+                if (carburant) carburantSelect.value = carburant;
+            });
+        }
+    }
+
+    // Bouton d'effacement sur un champ date : les <input type="date"> natifs n'offrent pas de
+    // façon fiable de vider la valeur sur mobile (le petit "x" de Chrome desktop n'existe pas
+    // sur les navigateurs tactiles).
+    document.querySelectorAll('.clearable-date').forEach(function (wrap) {
+        var input = wrap.querySelector('input');
+        var clearBtn = wrap.querySelector('.clearable-date-clear');
+        if (!input || !clearBtn) return;
+        var sync = function () { wrap.classList.toggle('has-value', !!input.value); };
+        input.addEventListener('input', sync);
+        sync();
+        clearBtn.addEventListener('click', function () {
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            sync();
+        });
+    });
+
+    // Un champ texte devient facultatif quand un autre (ex. une pièce liée) est renseigné à sa
+    // place — ex. l'article d'une livraison, inutile si une pièce liée fournit déjà un nom.
+    document.querySelectorAll('[data-required-unless]').forEach(function (input) {
+        var other = document.getElementById(input.getAttribute('data-required-unless'));
+        if (!other) return;
+        var sync = function () { input.required = !other.value; };
+        other.addEventListener('change', sync);
+        sync();
+    });
+
+    // Statut de livraison déduit des dates saisies : une date de réception marque la livraison
+    // reçue, une date prévue déjà passée (et non reçue) la marque en retard — les autres statuts
+    // (Commandé, En transit, En attente) restent au choix manuel, faute de signal univoque.
+    document.querySelectorAll('form').forEach(function (form) {
+        var statutSelect = form.querySelector('select[name="statut"]');
+        var prevueInput = form.querySelector('input[name="date_livraison_prevue"]');
+        var reelleInput = form.querySelector('input[name="date_livraison_reelle"]');
+        if (!statutSelect || !prevueInput || !reelleInput) return;
+
+        var sync = function () {
+            if (reelleInput.value) {
+                statutSelect.value = 'Livré';
+            } else if (prevueInput.value && prevueInput.value < new Date().toISOString().slice(0, 10)) {
+                statutSelect.value = 'En retard';
+            }
+        };
+        reelleInput.addEventListener('input', sync);
+        prevueInput.addEventListener('input', sync);
+    });
+
+    // Cohérences entre deux champs — pas exprimables par un simple attribut HTML — calculées
+    // ici via setCustomValidity(). Déclarées avant la règle générique ci-dessous pour que ses
+    // champs "b" (ceux qui portent l'erreur) en soient exclus : reportValidity() les revérifie
+    // de toute façon, contrainte native (max, minlength…) comprise, pas la peine de le refaire.
+    var crossFieldChecks = [
+        {
+            fields: ['date_premiere_immatriculation', 'date_achat'],
+            validate: function (immat, achat) {
+                achat.setCustomValidity(
+                    immat.value && achat.value && achat.value < immat.value
+                        ? "La date d'achat ne peut pas être antérieure à la première mise en circulation."
+                        : ''
+                );
+            },
+        },
+        {
+            fields: ['nouveau_mot_de_passe', 'confirmation_mot_de_passe'],
+            validate: function (nouveau, confirmation) {
+                confirmation.setCustomValidity(
+                    confirmation.value && nouveau.value !== confirmation.value
+                        ? 'La confirmation ne correspond pas au nouveau mot de passe.'
+                        : ''
+                );
+            },
+        },
+    ];
+    var crossFieldTargets = [];
+    crossFieldChecks.forEach(function (check) {
+        var a = document.getElementById(check.fields[0]);
+        var b = document.getElementById(check.fields[1]);
+        if (!a || !b) return;
+        var run = function () { check.validate(a, b); };
+        a.addEventListener('blur', function () { run(); a.reportValidity(); });
+        b.addEventListener('blur', function () { run(); b.reportValidity(); });
+        crossFieldTargets.push(a, b);
+    });
+
+    // Validation à la perte de focus, plutôt qu'à la soumission du formulaire, pour tout
+    // champ portant une contrainte native (required, pattern, min, max, minlength, maxlength,
+    // type=email/url) : réutilise ces attributs déjà posés en HTML, sans dupliquer les règles.
+    var fieldHasConstraint = function (field) {
+        return field.required
+            || field.hasAttribute('pattern')
+            || field.hasAttribute('min')
+            || field.hasAttribute('max')
+            || field.hasAttribute('minlength')
+            || field.hasAttribute('maxlength')
+            || field.type === 'email'
+            || field.type === 'url';
+    };
+    document.querySelectorAll('form input, form select, form textarea').forEach(function (field) {
+        if (!fieldHasConstraint(field) || crossFieldTargets.indexOf(field) !== -1) return;
+        field.addEventListener('blur', function (event) {
+            // Ne pas signaler un champ invalide quand on quitte le formulaire via Annuler
+            // (bouton du popover ou lien de la page) : reportValidity() y refocus le champ et
+            // empêche de fait d'annuler la saisie.
+            var next = event.relatedTarget;
+            if (next && next.closest('.form-actions') && next.type !== 'submit') return;
+            field.reportValidity();
+        });
+    });
+
+    // Réorganisation par glisser-déposer des lignes (catégories, listes de valeurs).
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+    function rowAfterPointer(tbody, y) {
+        var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr:not(.dragging)'));
+        var closest = null;
+        var closestOffset = -Infinity;
+        rows.forEach(function (row) {
+            var box = row.getBoundingClientRect();
+            var offset = y - box.top - box.height / 2;
+            if (offset < 0 && offset > closestOffset) {
+                closestOffset = offset;
+                closest = row;
+            }
+        });
+        return closest;
+    }
+
+    // Pointer Events (pas l'API HTML5 Drag and Drop native) : cette dernière ne déclenche
+    // jamais dragstart/dragover au toucher sur iOS/Android, ce qui rendait la réorganisation
+    // impossible sur mobile. Les Pointer Events unifient souris/tactile/stylet ; le geste ne
+    // démarre que sur la poignée (.drag-handle, déjà en touch-action:none en CSS pour empêcher
+    // le navigateur d'interpréter le toucher comme un scroll de page).
+    document.querySelectorAll('tbody[data-reorder-url]').forEach(function (tbody) {
+        var draggedRow = null;
+
+        function onPointerMove(event) {
+            if (!draggedRow) return;
+            event.preventDefault();
+            var after = rowAfterPointer(tbody, event.clientY);
+            if (after == null) {
+                tbody.appendChild(draggedRow);
+            } else if (after !== draggedRow) {
+                tbody.insertBefore(draggedRow, after);
+            }
+        }
+
+        function onPointerUp() {
+            if (!draggedRow) return;
+            draggedRow.classList.remove('dragging');
+            document.removeEventListener('pointermove', onPointerMove);
+            document.removeEventListener('pointerup', onPointerUp);
+            document.removeEventListener('pointercancel', onPointerUp);
+
+            var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+            rows.forEach(function (row, index) {
+                var ordreInput = row.querySelector('input[name="ordre"]');
+                if (ordreInput) ordreInput.value = index;
+            });
+
+            var body = new URLSearchParams();
+            body.set('_csrf', csrfToken);
+            rows.forEach(function (row) { body.append('ids[]', row.getAttribute('data-id')); });
+
+            fetch(tbody.getAttribute('data-reorder-url'), { method: 'POST', body: body })
+                .catch(function () {});
+
+            draggedRow = null;
+        }
+
+        tbody.querySelectorAll('.drag-handle').forEach(function (handle) {
+            handle.addEventListener('pointerdown', function (event) {
+                var row = handle.closest('tr');
+                if (!row) return;
+                event.preventDefault();
+                draggedRow = row;
+                draggedRow.classList.add('dragging');
+                document.addEventListener('pointermove', onPointerMove);
+                document.addEventListener('pointerup', onPointerUp);
+                document.addEventListener('pointercancel', onPointerUp);
+            });
+        });
+    });
+
+    // Menus d'actions « kebab » (⋮) des tableaux : ouverture/fermeture et
+    // positionnement en position fixed (le menu est déplacé dans <body> pendant
+    // qu'il est ouvert) pour ne pas être rogné par le scroll horizontal des tableaux.
+    document.querySelectorAll('.kebab').forEach(function (wrap) {
+        var btn = wrap.querySelector('.kebab-btn');
+        var menu = wrap.querySelector('.kebab-menu');
+        if (!btn || !menu) return;
+
+        var placeholder = document.createComment('kebab-slot');
+        wrap.insertBefore(placeholder, menu);
+
+        function position() {
+            var rect = btn.getBoundingClientRect();
+            var top = rect.bottom + 4;
+            var left = rect.right - menu.offsetWidth;
+            if (top + menu.offsetHeight > window.innerHeight) {
+                top = Math.max(4, rect.top - menu.offsetHeight - 4);
+            }
+            left = Math.min(left, window.innerWidth - menu.offsetWidth - 4);
+            left = Math.max(left, 4);
+            menu.style.top = top + 'px';
+            menu.style.left = left + 'px';
+        }
+
+        menu.__restore = function () {
+            placeholder.parentNode.insertBefore(menu, placeholder);
+            menu.classList.remove('open');
+            menu.style.position = '';
+            menu.style.top = '';
+            menu.style.left = '';
+            btn.classList.remove('open');
+            btn.setAttribute('aria-expanded', 'false');
+        };
+        menu.__reposition = position;
+
+        btn.addEventListener('click', function (event) {
+            event.stopPropagation();
+            var willOpen = !menu.classList.contains('open');
+            closeAllKebabMenus();
+            if (!willOpen) return;
+
+            menu.style.position = 'fixed';
+            document.body.appendChild(menu);
+            menu.classList.add('open');
+            btn.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+            position();
+        });
+    });
+
+    function closeAllKebabMenus() {
+        document.querySelectorAll('.kebab-menu.open').forEach(function (menu) {
+            if (menu.__restore) menu.__restore();
+        });
+    }
+
+    document.addEventListener('click', closeAllKebabMenus);
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeAllKebabMenus();
+    });
+    // Un scroll pendant qu'un menu est ouvert le recale plutôt que de le fermer : sur mobile,
+    // un scroll involontaire (rebond tactile, ajustement de la barre d'adresse) fermait le menu
+    // avant même qu'on puisse taper sur son bouton « Supprimer ».
+    window.addEventListener('scroll', function () {
+        document.querySelectorAll('.kebab-menu.open').forEach(function (menu) {
+            if (menu.__reposition) menu.__reposition();
+        });
+    }, true);
+    window.addEventListener('resize', closeAllKebabMenus);
+
+    // Toasts (messages flash) : auto-disparition, fermeture manuelle.
+    document.querySelectorAll('.toast').forEach(function (toast) {
+        var dismiss = function () {
+            if (toast.classList.contains('toast-hide')) return;
+            toast.classList.add('toast-hide');
+            toast.addEventListener('animationend', function () { toast.remove(); });
+        };
+        var timer = setTimeout(dismiss, 4000);
+        var closeBtn = toast.querySelector('.toast-close');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', function () {
+                clearTimeout(timer);
+                dismiss();
+            });
+        }
+    });
+
+    // Charge utile disponible = PTAC - poids à vide (fiche véhicule).
+    var chargeInputs = document.querySelectorAll('[data-charge-input]');
+    var chargeOutput = document.getElementById('charge-utile-output');
+    if (chargeInputs.length && chargeOutput) {
+        var updateCharge = function () {
+            var ptac = parseFloat(document.getElementById('ptac_kg').value);
+            var vide = parseFloat(document.getElementById('poids_vide_kg').value);
+            if (isNaN(ptac) || isNaN(vide)) {
+                chargeOutput.value = '—';
+                return;
+            }
+            chargeOutput.value = (ptac - vide) + ' kg';
+        };
+        chargeInputs.forEach(function (input) { input.addEventListener('input', updateCharge); });
+        updateCharge();
+    }
+
+    // Champ de recherche avec suggestions par-dessus un <select> classique (ex. choix
+    // d'une tâche parmi beaucoup) : le select d'origine reste la source de vérité et le
+    // champ soumis au formulaire (masqué en CSS), l'entrée texte n'est qu'une aide de saisie.
+    // Fonction nommée (plutôt qu'inline) pour pouvoir l'appliquer aussi à des champs
+    // ajoutés dynamiquement après coup (ex. un jeu de champs par photo à l'upload).
+    function initAutocompleteField(field) {
+        var select = field.querySelector('select');
+        if (!select) return;
+
+        var options = Array.prototype.slice.call(select.options)
+            .filter(function (o) { return o.value !== ''; })
+            .map(function (o) { return { value: o.value, label: o.textContent }; });
+
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'autocomplete-input';
+        input.autocomplete = 'off';
+        input.placeholder = select.getAttribute('data-placeholder') || 'Rechercher…';
+        if (select.id) {
+            input.id = select.id;
+            select.id = select.id + '__select';
+        }
+
+        var current = select.options[select.selectedIndex];
+        input.value = (current && current.value !== '') ? current.textContent : '';
+
+        select.hidden = true;
+        select.parentNode.insertBefore(input, select);
+
+        initCombobox(input, {
+            getOptions: function () { return options; },
+            onSelect: function (opt) {
+                select.value = opt.value;
+                input.value = opt.label;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            },
+            onInput: function () {
+                if (select.value) {
+                    select.value = '';
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            },
+            onBlur: function () {
+                var current = select.options[select.selectedIndex];
+                input.value = (current && current.value !== '') ? current.textContent : '';
+            },
+            emptyText: function () { return 'Aucun résultat'; },
+        });
+    }
+
+    document.querySelectorAll('[data-autocomplete-field]').forEach(initAutocompleteField);
+
+    // Filtres à cases à cocher (multi-sélection) des pages de liste (Tâches, Pièces & coûts,
+    // Livraisons) : bouton façon <select> qui ouvre un panneau de cases à cocher. Contrairement
+    // aux <select> voisins (qui s'appliquent à chaque changement), le formulaire n'est soumis
+    // qu'à la fermeture du panneau (clic sur "Appliquer" ou en dehors) — sinon cocher plusieurs
+    // cases rechargerait la page, et donc refermerait le panneau, après chacune d'elles.
+    function initMultiSelectFilter(wrap) {
+        var btn = wrap.querySelector('.multi-select-btn');
+        var menu = wrap.querySelector('.multi-select-menu');
+        var labelEl = wrap.querySelector('[data-multi-select-label]');
+        var applyBtn = menu.querySelector('.multi-select-apply');
+        var allLabel = wrap.getAttribute('data-all-label') || '';
+        var checkboxes = Array.prototype.slice.call(menu.querySelectorAll('input[type="checkbox"]'));
+        var form = wrap.closest('form');
+        // Pas de floatMenu() ici (contrairement à initAutocompleteField) : ce panneau doit rester
+        // un descendant du <form> de filtres pour que ses cases à cocher soient bien soumises —
+        // le déplacer dans <body> les en détacherait. Positionné en CSS (position:relative sur
+        // .multi-select), pas besoin d'un calcul de position en JS.
+        var dirty = false;
+
+        function updateLabel() {
+            var checked = checkboxes.filter(function (cb) { return cb.checked; });
+            if (!checked.length) {
+                labelEl.textContent = allLabel;
+            } else if (checked.length <= 2) {
+                labelEl.textContent = checked.map(function (cb) { return cb.parentNode.textContent.trim(); }).join(', ');
+            } else {
+                labelEl.textContent = checked.length + ' sélectionnés';
+            }
+        }
+
+        function openMenu() {
+            document.querySelectorAll('.multi-select-menu.open').forEach(function (m) { m.classList.remove('open'); });
+            menu.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+        }
+
+        function closeMenu(submitIfDirty) {
+            if (!menu.classList.contains('open')) return;
+            menu.classList.remove('open');
+            btn.setAttribute('aria-expanded', 'false');
+            if (submitIfDirty && dirty && form) form.submit();
+            dirty = false;
+        }
+
+        btn.addEventListener('click', function (event) {
+            event.stopPropagation();
+            if (menu.classList.contains('open')) closeMenu(true); else openMenu();
+        });
+
+        checkboxes.forEach(function (cb) {
+            cb.addEventListener('change', function () {
+                dirty = true;
+                updateLabel();
+            });
+        });
+
+        if (applyBtn) {
+            applyBtn.addEventListener('click', function () { closeMenu(true); });
+        }
+
+        document.addEventListener('click', function (event) {
+            if (!wrap.contains(event.target)) closeMenu(true);
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') closeMenu(true);
+        });
+
+        updateLabel();
+    }
+
+    document.querySelectorAll('[data-multi-select]').forEach(initMultiSelectFilter);
+
+    // Champ "Article ou pièce liée" (livraisons) : fusionne les deux en un seul champ texte
+    // soumis comme "article". Les pièces existantes sont proposées et filtrées à la saisie
+    // (comme initAutocompleteField), mais contrairement à lui le texte tapé n'est jamais effacé
+    // au blur s'il ne correspond à aucune pièce — il sert alors d'article libre (voir
+    // livraison_save() côté serveur, qui accepte l'un ou l'autre).
+    function initPieceOrArticleField(field) {
+        var select = field.querySelector('select[name="piece_id"]');
+        var input = field.querySelector('input[name="article"]');
+        if (!select || !input) return;
+
+        var pieces = Array.prototype.slice.call(select.options)
+            .filter(function (o) { return o.value !== ''; })
+            .map(function (o) { return { value: o.value, label: o.textContent, fournisseur: o.getAttribute('data-fournisseur') || '' }; });
+
+        select.hidden = true;
+
+        initCombobox(input, {
+            getOptions: function () { return pieces; },
+            onSelect: function (piece) {
+                select.value = piece.value;
+                input.value = piece.label;
+                var fournisseurInput = field.parentNode.querySelector('input[name="fournisseur"]');
+                if (fournisseurInput && piece.fournisseur) {
+                    fournisseurInput.value = piece.fournisseur;
+                    fournisseurInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            },
+            onInput: function () {
+                // Le texte ne correspond plus à la pièce sélectionnée : redevient un article
+                // libre tant qu'une suggestion n'est pas re-choisie dans la liste.
+                var current = select.options[select.selectedIndex];
+                if (select.value && (!current || current.textContent !== input.value)) {
+                    select.value = '';
+                }
+            },
+            emptyText: function (hasAny) { return hasAny ? 'Aucune pièce ne correspond — saisie libre' : 'Aucune pièce suivie — saisie libre'; },
+        });
+    }
+
+    document.querySelectorAll('[data-piece-or-article]').forEach(initPieceOrArticleField);
+
+    // Upload de la galerie photo : un jeu de champs (phase, tâche, date, légende) par
+    // photo choisie, cloné depuis un <template> et réinitialisé pour l'autocomplete tâche.
+    var galerieUploadForm = document.getElementById('galerie-upload-form');
+    if (galerieUploadForm) {
+        var galeriePhotosInput = document.getElementById('photos');
+        var galerieItemsContainer = document.getElementById('galerie-upload-items');
+        var galerieItemTemplate = document.getElementById('galerie-upload-item-template');
+        var galerieApplyToutes = document.getElementById('galerie-apply-toutes');
+        var galerieApplyBtn = document.getElementById('galerie-apply-btn');
+
+        // Applique la valeur d'un <select> à toutes les photos du lot, y compris quand il est
+        // déguisé en combobox texte (initAutocompleteField) : il faut alors aussi resynchroniser
+        // le champ de saisie visible avec le libellé de l'option choisie.
+        function setSelectValueEverywhere(container, selectorName, value) {
+            if (value === '') return;
+            container.querySelectorAll('select[name="' + selectorName + '"]').forEach(function (sel) {
+                sel.value = value;
+                var wrap = sel.closest('[data-autocomplete-field]');
+                if (wrap) {
+                    var proxy = wrap.querySelector('.autocomplete-input');
+                    var opt = sel.options[sel.selectedIndex];
+                    if (proxy) proxy.value = (opt && opt.value !== '') ? opt.textContent : '';
+                }
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        }
+
+        // Remplace le FileList du <input type="file"> par un sous-ensemble donné : un FileList
+        // est en lecture seule, DataTransfer est le seul moyen d'en reconstruire un modifiable
+        // (nécessaire pour qu'un fichier "retiré" du lot ne soit plus réellement envoyé).
+        function syncPhotosInput(files) {
+            var dt = new DataTransfer();
+            files.forEach(function (file) { dt.items.add(file); });
+            galeriePhotosInput.files = dt.files;
+        }
+
+        function renderUploadItems(files) {
+            galerieItemsContainer.innerHTML = '';
+            files.forEach(function (file, index) {
+                var clone = galerieItemTemplate.content.cloneNode(true);
+                var thumb = clone.querySelector('.galerie-upload-item-thumb');
+                var name = clone.querySelector('.galerie-upload-item-name');
+                var removeBtn = clone.querySelector('.galerie-upload-item-remove');
+                name.textContent = file.name;
+                if (file.type.indexOf('image/') === 0) {
+                    thumb.src = URL.createObjectURL(file);
+                }
+                removeBtn.addEventListener('click', function () {
+                    var next = files.slice();
+                    next.splice(index, 1);
+                    syncPhotosInput(next);
+                    renderUploadItems(next);
+                });
+                galerieItemsContainer.appendChild(clone);
+            });
+            galerieItemsContainer.querySelectorAll('[data-autocomplete-field]').forEach(initAutocompleteField);
+            if (galerieApplyToutes) {
+                galerieApplyToutes.classList.toggle('is-active', files.length > 1);
+            }
+        }
+
+        galeriePhotosInput.addEventListener('change', function () {
+            renderUploadItems(Array.prototype.slice.call(galeriePhotosInput.files));
+        });
+
+        if (galerieApplyBtn) {
+            galerieApplyBtn.addEventListener('click', function () {
+                var phaseSelect = document.getElementById('galerie-apply-phase');
+                var taskSelect = document.getElementById('galerie-apply-task__select') || document.getElementById('galerie-apply-task');
+                setSelectValueEverywhere(galerieItemsContainer, 'phase_id[]', phaseSelect ? phaseSelect.value : '');
+                setSelectValueEverywhere(galerieItemsContainer, 'task_id[]', taskSelect ? taskSelect.value : '');
+            });
+        }
+    }
+
+    // Sélection multiple dans la galerie photo : barre d'actions groupées (compteur,
+    // suppression, annulation) qui apparaît dès qu'au moins une photo est cochée.
+    var galerieCheckboxes = Array.prototype.slice.call(document.querySelectorAll('.galerie-select-checkbox'));
+    if (galerieCheckboxes.length) {
+        var galerieBulkBar = document.getElementById('galerie-bulk-bar');
+        var galerieBulkCount = document.getElementById('galerie-bulk-count');
+        var galerieBulkForm = document.getElementById('galerie-bulk-form');
+        var galerieBulkClear = document.getElementById('galerie-bulk-clear');
+
+        var updateGalerieBulkBar = function () {
+            var checked = galerieCheckboxes.filter(function (cb) { return cb.checked; });
+            var n = checked.length;
+            galerieBulkBar.classList.toggle('is-active', n > 0);
+            galerieBulkCount.textContent = n + (n > 1 ? ' photos sélectionnées' : ' photo sélectionnée');
+            galerieBulkForm.setAttribute('data-confirm', n > 1
+                ? 'Supprimer ces ' + n + ' photos ?'
+                : 'Supprimer cette photo ?');
+        };
+
+        galerieCheckboxes.forEach(function (cb) {
+            cb.addEventListener('change', updateGalerieBulkBar);
+        });
+
+        if (galerieBulkClear) {
+            galerieBulkClear.addEventListener('click', function () {
+                galerieCheckboxes.forEach(function (cb) { cb.checked = false; });
+                updateGalerieBulkBar();
+            });
+        }
+
+        // Modifier la sélection : rejoue les ids cochés dans le popover d'édition groupée
+        // sous forme de champs cachés (les cases à cocher ne peuvent être liées qu'à un seul
+        // <form> via l'attribut form="", déjà pris par le formulaire de suppression).
+        var galerieBulkEditOpen = document.getElementById('galerie-bulk-edit-open');
+        var galerieBulkEditDialog = document.getElementById('galerie-bulk-edit');
+        var galerieBulkEditIds = document.getElementById('galerie-bulk-edit-ids');
+        if (galerieBulkEditOpen && galerieBulkEditDialog && galerieBulkEditIds) {
+            galerieBulkEditOpen.addEventListener('click', function () {
+                var checked = galerieCheckboxes.filter(function (cb) { return cb.checked; });
+                if (!checked.length) return;
+                galerieBulkEditIds.innerHTML = '';
+                checked.forEach(function (cb) {
+                    var hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = 'photo_ids[]';
+                    hidden.value = cb.value;
+                    galerieBulkEditIds.appendChild(hidden);
+                });
+                galerieBulkEditDialog.showModal();
+            });
+        }
+    }
+
+    // Visionneuse de la galerie photo (lightbox) : ouverture au clic sur une vignette,
+    // navigation précédente/suivante (boutons, flèches clavier) parmi toutes les photos.
+    var lightbox = document.getElementById('galerie-lightbox');
+    if (lightbox) {
+        var thumbs = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox]'));
+        var lbImage = lightbox.querySelector('.lightbox-image');
+        var lbPrev = lightbox.querySelector('.lightbox-prev');
+        var lbNext = lightbox.querySelector('.lightbox-next');
+        var lbIndex = 0;
+
+        var setLightboxField = function (className, value) {
+            var el = lightbox.querySelector('.' + className);
+            el.textContent = value || '';
+            el.closest('.lightbox-field').classList.toggle('is-set', !!value);
+        };
+
+        var showLightboxPhoto = function (index) {
+            if (!thumbs.length) return;
+            lbIndex = (index + thumbs.length) % thumbs.length;
+            var t = thumbs[lbIndex];
+            lbImage.src = t.getAttribute('href');
+            lbImage.alt = t.getAttribute('data-legende') || '';
+            setLightboxField('lightbox-phase', t.getAttribute('data-phase'));
+            setLightboxField('lightbox-tache', t.getAttribute('data-tache'));
+            setLightboxField('lightbox-legende', t.getAttribute('data-legende'));
+            setLightboxField('lightbox-date', t.getAttribute('data-date'));
+            var multiple = thumbs.length > 1;
+            lbPrev.style.display = multiple ? '' : 'none';
+            lbNext.style.display = multiple ? '' : 'none';
+        };
+
+        thumbs.forEach(function (thumb, index) {
+            thumb.addEventListener('click', function (event) {
+                event.preventDefault();
+                showLightboxPhoto(index);
+                lightbox.showModal();
+            });
+        });
+
+        lbPrev.addEventListener('click', function () { showLightboxPhoto(lbIndex - 1); });
+        lbNext.addEventListener('click', function () { showLightboxPhoto(lbIndex + 1); });
+        lightbox.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowLeft') showLightboxPhoto(lbIndex - 1);
+            if (event.key === 'ArrowRight') showLightboxPhoto(lbIndex + 1);
+        });
+    }
+
+    // Assistant d'onboarding (création du premier van) : découpe le formulaire en
+    // "slides" navigables au clic. Les boutons Suivant/Précédent ne font qu'afficher
+    // une section à la fois ; seuls Enregistrer et Passer soumettent réellement le
+    // formulaire (boutons reliés via l'attribut form="vehicule-form", même s'ils ne
+    // sont pas physiquement à l'intérieur de la balise <form>).
+    var onboardingSlidesRoot = document.getElementById('onboarding-slides');
+    if (onboardingSlidesRoot) {
+        var obSlides = Array.prototype.slice.call(onboardingSlidesRoot.querySelectorAll('.onboarding-slide'));
+        var obDots = Array.prototype.slice.call(document.querySelectorAll('.onboarding-dot'));
+        var obBack = document.getElementById('onboarding-back');
+        var obNext = document.getElementById('onboarding-next');
+        var obSubmit = document.getElementById('onboarding-submit');
+        var obForm = document.getElementById('vehicule-form');
+        var obIndex = 0;
+
+        // Le bouton "Suivant" ne soumet pas le formulaire (type="button"), donc il ne
+        // déclenche jamais la validation native du navigateur : on la rejoue nous-mêmes.
+        // Les slides masquées sont en display:none, donc déjà exclues de checkValidity()
+        // par le navigateur — seuls les champs de l'étape affichée comptent ici.
+        var updateOnboardingNextState = function () {
+            if (obNext) { obNext.disabled = !!obForm && !obForm.checkValidity(); }
+        };
+        if (obForm) {
+            obForm.addEventListener('input', updateOnboardingNextState);
+            obForm.addEventListener('change', updateOnboardingNextState);
+        }
+
+        var hashMatch = /^#slide-(\d+)$/.exec(window.location.hash);
+        if (hashMatch) {
+            var wanted = parseInt(hashMatch[1], 10) - 1;
+            if (wanted >= 0 && wanted < obSlides.length) { obIndex = wanted; }
+        }
+
+        var showOnboardingSlide = function (index) {
+            obIndex = Math.max(0, Math.min(index, obSlides.length - 1));
+            obSlides.forEach(function (slide, i) { slide.classList.toggle('is-active', i === obIndex); });
+            obDots.forEach(function (dot, i) {
+                dot.classList.toggle('is-active', i === obIndex);
+                dot.classList.toggle('is-done', i < obIndex);
+            });
+            var isLast = obIndex === obSlides.length - 1;
+            if (obBack) { obBack.style.visibility = obIndex === 0 ? 'hidden' : 'visible'; }
+            if (obNext) { obNext.style.display = isLast ? 'none' : ''; }
+            if (obSubmit) { obSubmit.style.display = isLast ? '' : 'none'; }
+            history.replaceState(null, '', '#slide-' + (obIndex + 1));
+            onboardingSlidesRoot.scrollTop = 0;
+            updateOnboardingNextState();
+        };
+
+        // Revérifiée ici en plus de l'état "disabled" du bouton : celui-ci ne se recalcule
+        // qu'sur les évènements input/change, ce qui laisse une fenêtre (ex. clic très rapide
+        // juste après la frappe) où il pourrait ne pas encore être à jour. Ce contrôle au clic
+        // est donc la garantie réelle, l'attribut disabled n'étant qu'un signal visuel anticipé.
+        var canLeaveCurrentSlide = function () {
+            if (obForm && !obForm.checkValidity()) {
+                obForm.reportValidity();
+                return false;
+            }
+            return true;
+        };
+
+        if (obBack) { obBack.addEventListener('click', function () { showOnboardingSlide(obIndex - 1); }); }
+        if (obNext) {
+            obNext.addEventListener('click', function () {
+                if (!canLeaveCurrentSlide()) return;
+                showOnboardingSlide(obIndex + 1);
+            });
+        }
+        obDots.forEach(function (dot, i) {
+            dot.addEventListener('click', function () {
+                if (i > obIndex && !canLeaveCurrentSlide()) return;
+                showOnboardingSlide(i);
+            });
+        });
+
+        showOnboardingSlide(obIndex);
+    }
+})();
+
+// Signets : zone de dépôt de lien + extraction auto (titre/description/illustrations) côté
+// serveur. IIFE séparée (plutôt que rattachée à celle au-dessus) car elle ne concerne que la
+// page /signets et relit elle-même le jeton CSRF, exactement comme le fait le glisser-déposer
+// de réordonnancement plus haut dans ce fichier.
+(function () {
+    'use strict';
+
+    var zone = document.getElementById('signet-dropzone');
+    if (!zone) return;
+
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+    var urlInput = document.getElementById('signet-url-input');
+    var analyseBtn = document.getElementById('signet-url-analyser');
+    var statusEl = document.getElementById('signet-status');
+    var preview = document.getElementById('signet-preview');
+    var urlHidden = document.getElementById('signet-url-hidden');
+    var titreInput = document.getElementById('signet-titre');
+    var descriptionInput = document.getElementById('signet-description');
+    var imagesWrap = document.getElementById('signet-images');
+    var siteEl = document.getElementById('signet-site');
+    var openLink = document.getElementById('signet-open-link');
+    var cancelBtn = document.getElementById('signet-cancel');
+    var bookmarkletBox = document.querySelector('.signet-bookmarklet-box');
+
+    function setStatus(text, isError) {
+        statusEl.textContent = text || '';
+        statusEl.classList.toggle('text-danger', !!isError);
+    }
+
+    // Site qui bloque la récupération automatique (échec de la requête, ou page récupérée mais
+    // vide de tout contenu exploitable — voir le flag "pauvre" de signet_parse_html(), typique
+    // d'un mur anti-robot) : plutôt que d'ouvrir un formulaire à remplir à la main avec des champs
+    // vides, on renvoie directement vers le bookmarklet, seul moyen fiable de lire la vraie page.
+    function suggererBookmarklet(raison) {
+        setStatus(raison + ' Utilise plutôt le bookmarklet « + Ajouter à Signets » depuis la page du produit.', true);
+        if (bookmarkletBox) {
+            bookmarkletBox.classList.add('is-suggested');
+            setTimeout(function () { bookmarkletBox.classList.remove('is-suggested'); }, 2600);
+        }
+    }
+
+    function renderImages(images) {
+        imagesWrap.innerHTML = '';
+        var noneLabel = document.createElement('label');
+        noneLabel.className = 'signet-image-option signet-image-none';
+        var noneInput = document.createElement('input');
+        noneInput.type = 'radio';
+        noneInput.name = 'image_url';
+        noneInput.value = '';
+        noneLabel.appendChild(noneInput);
+        noneLabel.appendChild(document.createTextNode('Aucune image'));
+        imagesWrap.appendChild(noneLabel);
+
+        (images || []).forEach(function (src, index) {
+            var label = document.createElement('label');
+            label.className = 'signet-image-option';
+            var input = document.createElement('input');
+            input.type = 'radio';
+            input.name = 'image_url';
+            input.value = src;
+            if (index === 0) input.checked = true;
+            var img = document.createElement('img');
+            img.src = src;
+            img.alt = '';
+            img.loading = 'lazy';
+            img.referrerPolicy = 'no-referrer';
+            label.appendChild(input);
+            label.appendChild(img);
+            imagesWrap.appendChild(label);
+        });
+
+        if (!images || !images.length) noneInput.checked = true;
+    }
+
+    function remplirApercu(data) {
+        setStatus('');
+        urlHidden.value = data.url || '';
+        titreInput.value = data.titre || '';
+        descriptionInput.value = data.description || '';
+        siteEl.textContent = data.site_nom || '—';
+        openLink.href = data.url || '#';
+        renderImages(data.images);
+        preview.hidden = false;
+    }
+
+    function extraireUrl(url) {
+        if (!url) return;
+        preview.hidden = true;
+        setStatus('Analyse en cours…');
+
+        var body = new URLSearchParams();
+        body.set('_csrf', csrfToken);
+        body.set('url', url);
+
+        fetch((window.APP_BASE || '') + '/signets/extraire', { method: 'POST', body: body })
+            .then(function (r) { return r.json().catch(function () { return null; }); })
+            .then(function (data) {
+                if (!data || !data.ok) {
+                    suggererBookmarklet((data && data.erreur) || "Impossible d'analyser cette page.");
+                    return;
+                }
+                if (data.pauvre) {
+                    suggererBookmarklet('Ce site bloque la récupération automatique.');
+                    return;
+                }
+                remplirApercu(data);
+            })
+            .catch(function () { suggererBookmarklet("Impossible d'analyser cette page."); });
+    }
+
+    analyseBtn.addEventListener('click', function () {
+        var url = urlInput.value.trim();
+        if (!url) { setStatus('Colle ou glisse un lien à analyser.', true); return; }
+        extraireUrl(url);
+    });
+    urlInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') { event.preventDefault(); analyseBtn.click(); }
+    });
+
+    ['dragenter', 'dragover'].forEach(function (evt) {
+        zone.addEventListener(evt, function (event) {
+            event.preventDefault();
+            zone.classList.add('is-dragover');
+        });
+    });
+    ['dragleave', 'dragend'].forEach(function (evt) {
+        zone.addEventListener(evt, function () { zone.classList.remove('is-dragover'); });
+    });
+    zone.addEventListener('drop', function (event) {
+        event.preventDefault();
+        zone.classList.remove('is-dragover');
+        var dt = event.dataTransfer;
+        var raw = (dt.getData('text/uri-list') || dt.getData('text/plain') || '').trim();
+        // text/uri-list peut contenir plusieurs lignes et des commentaires (préfixés "#") :
+        // ne garder que la première URL exploitable.
+        var url = raw.split(/\r?\n/).map(function (l) { return l.trim(); })
+            .filter(function (l) { return l && l[0] !== '#'; })[0];
+        if (!url) { setStatus('Dépose un lien (URL), pas un fichier.', true); return; }
+        urlInput.value = url;
+        extraireUrl(url);
+    });
+
+    cancelBtn.addEventListener('click', function () {
+        preview.hidden = true;
+        urlInput.value = '';
+        setStatus('');
+    });
+
+    // Retour du bookmarklet (voir signet_bookmarklet_href()) : les infos lues dans la vraie page
+    // du site tiers arrivent via le fragment d'URL (jamais envoyé au serveur), dans la même
+    // forme que la réponse de /signets/extraire — remplirApercu() ne fait donc aucune différence
+    // entre les deux origines.
+    (function () {
+        var hash = window.location.hash || '';
+        if (hash.indexOf('#signet=') !== 0) return;
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        var data;
+        try {
+            data = JSON.parse(decodeURIComponent(hash.slice('#signet='.length)));
+        } catch (e) {
+            return;
+        }
+        if (!data || !data.url) return;
+        remplirApercu(data);
+        preview.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    })();
+})();
+
+
+// Pièces & coûts : mini-zone d'analyse d'URL au-dessus du formulaire "+ Ajouter une pièce" (même
+// principe que le glisser-déposer de Signets ci-dessus, en plus compact — pas de prévisualisation
+// séparée à confirmer, elle préremplit directement les champs du vrai formulaire juste en dessous).
+// IIFE séparée (même raison que celle des Signets) : relit elle-même le jeton CSRF et ne s'active
+// que si la page contient la zone (rendue uniquement pour l'ajout, pas les popovers de
+// modification — voir views/pieces/_form.php).
+(function () {
+    'use strict';
+
+    var boxes = document.querySelectorAll('.piece-extraction-box');
+    if (!boxes.length) return;
+
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+    // Un seul champ vidé/rempli par l'utilisateur ne doit jamais être écrasé par une extraction :
+    // on ne complète que ce qui est resté vide (ou, pour le coût prévu, resté à sa valeur par
+    // défaut "0" — voir views/pieces/_form.php).
+    function remplirPieceDepuisExtraction(form, resultat) {
+        var nomInput = form.querySelector('input[name="nom"]');
+        var categorieSelect = form.querySelector('select[name="categorie_id"]');
+        var poidsInput = form.querySelector('input[name="poids_unitaire_kg"]');
+        var prixInput = form.querySelector('input[name="cout_unit_prevu"]');
+        var fournisseurInput = form.querySelector('input[name="fournisseur"]');
+
+        if (nomInput && !nomInput.value.trim() && resultat.nom) {
+            nomInput.value = resultat.nom;
+        }
+        if (categorieSelect && !categorieSelect.value && resultat.categorie_id) {
+            categorieSelect.value = String(resultat.categorie_id);
+        }
+        if (poidsInput && !poidsInput.value.trim() && resultat.poids_unitaire_kg != null) {
+            poidsInput.value = resultat.poids_unitaire_kg;
+        }
+        if (prixInput && resultat.cout_unit_prevu != null) {
+            var prixActuel = parseFloat(prixInput.value);
+            if (!prixInput.value.trim() || !prixActuel) {
+                prixInput.value = resultat.cout_unit_prevu;
+            }
+        }
+        if (fournisseurInput && !fournisseurInput.value.trim() && resultat.url) {
+            fournisseurInput.value = resultat.url;
+        }
+    }
+
+    boxes.forEach(function (box) {
+        var form = box.nextElementSibling;
+        if (!form || !form.classList.contains('piece-form')) return;
+
+        var urlInput = box.querySelector('.piece-extraction-url');
+        var analyserBtn = box.querySelector('.piece-extraction-analyser');
+        var statusEl = box.querySelector('.piece-fournisseur-status');
+        var bookmarkletBox = box.querySelector('.piece-bookmarklet-box');
+        if (!urlInput || !analyserBtn) return;
+
+        function setStatus(texte, isError) {
+            if (!statusEl) return;
+            statusEl.textContent = texte || '';
+            statusEl.classList.toggle('text-danger', !!isError);
+        }
+
+        function suggererBookmarklet(raison) {
+            setStatus(raison, true);
+            if (bookmarkletBox) {
+                bookmarkletBox.hidden = false;
+                bookmarkletBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function analyser() {
+            var url = urlInput.value.trim();
+            if (!url) { setStatus('Colle une URL de fiche produit.', true); return; }
+            setStatus('Analyse en cours…');
+
+            var body = new URLSearchParams();
+            body.set('_csrf', csrfToken);
+            body.set('url', url);
+
+            fetch((window.APP_BASE || '') + '/pieces/extraire', { method: 'POST', body: body })
+                .then(function (r) { return r.json().catch(function () { return null; }); })
+                .then(function (data) {
+                    if (!data || !data.ok) {
+                        suggererBookmarklet((data && data.erreur) || "Impossible d'analyser cette page.");
+                        return;
+                    }
+                    if (data.pauvre) {
+                        suggererBookmarklet('Ce site bloque la récupération automatique.');
+                        return;
+                    }
+                    remplirPieceDepuisExtraction(form, Object.assign({ url: data.url || url }, data));
+                    setStatus("Informations récupérées — vérifie-les avant d'enregistrer.");
+                })
+                .catch(function () { suggererBookmarklet("Impossible d'analyser cette page."); });
+        }
+
+        analyserBtn.addEventListener('click', analyser);
+        urlInput.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') { event.preventDefault(); analyser(); }
+        });
+    });
+
+    // Retour du bookmarklet (voir piece_bookmarklet_href()) : mêmes principe et format de fragment
+    // d'URL que #signet= plus haut, jamais envoyé au serveur. Ne cible que le formulaire "+
+    // Ajouter une pièce" (voir #ajouter-piece dans views/pieces/index.php) : le bookmarklet ne
+    // peut pas savoir quelle pièce existante l'utilisateur voudrait modifier.
+    (function () {
+        var hash = window.location.hash || '';
+        if (hash.indexOf('#piece-fournisseur=') !== 0) return;
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        var data;
+        try {
+            data = JSON.parse(decodeURIComponent(hash.slice('#piece-fournisseur='.length)));
+        } catch (e) {
+            return;
+        }
+        if (!data || !data.url) return;
+
+        var details = document.getElementById('ajouter-piece');
+        var form = details ? details.querySelector('.piece-form') : null;
+        var box = details ? details.querySelector('.piece-extraction-box') : null;
+        if (!form) return;
+
+        var categorieSelect = form.querySelector('select[name="categorie_id"]');
+        var categorieId = null;
+        if (categorieSelect && data.categorie) {
+            var cible = String(data.categorie).trim().toLowerCase();
+            var options = Array.prototype.slice.call(categorieSelect.options);
+            var trouvee = options.find(function (o) {
+                var texte = o.textContent.trim().toLowerCase();
+                return texte && (texte === cible || cible.indexOf(texte) !== -1 || texte.indexOf(cible) !== -1);
+            });
+            if (trouvee) categorieId = trouvee.value;
+        }
+
+        function nombreDepuisTexte(raw) {
+            if (raw == null) return null;
+            var m = String(raw).replace(/ /g, ' ').match(/(\d[\d ]*)(?:[.,](\d{1,2}))?/);
+            if (!m) return null;
+            var valeur = parseFloat(m[1].replace(/\s+/g, '') + (m[2] ? '.' + m[2] : ''));
+            return isNaN(valeur) || valeur <= 0 ? null : valeur;
+        }
+        function poidsKgDepuisTexte(raw) {
+            var valeur = nombreDepuisTexte(raw);
+            if (valeur === null) return null;
+            var estEnGrammes = /\bg\b/i.test(String(raw)) && !/\bkg\b/i.test(String(raw));
+            return estEnGrammes ? valeur / 1000 : valeur;
+        }
+
+        remplirPieceDepuisExtraction(form, {
+            url: data.url,
+            nom: data.nom,
+            categorie_id: categorieId,
+            poids_unitaire_kg: poidsKgDepuisTexte(data.poids),
+            cout_unit_prevu: nombreDepuisTexte(data.prix),
+        });
+
+        details.open = true;
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        var statusEl = box ? box.querySelector('.piece-fournisseur-status') : null;
+        if (statusEl) statusEl.textContent = "Informations récupérées depuis le bookmarklet — vérifie-les avant d'enregistrer.";
+    })();
+})();

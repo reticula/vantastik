@@ -1,0 +1,139 @@
+<div class="toolbar">
+    <h1><?= icon('shopping-cart') ?> Pièces & coûts</h1>
+</div>
+
+<div class="tabs">
+    <a href="/pieces?vue=categorie" class="<?= $vue === 'categorie' ? 'active' : '' ?>">Vue par catégorie</a>
+    <a href="/pieces?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>">Vue liste</a>
+</div>
+
+<details class="card" id="ajouter-piece">
+    <summary><strong>+ Ajouter une pièce</strong></summary>
+    <div style="margin-top:1rem">
+        <?php View::partial('pieces/_form', ['piece' => null, 'categories' => $categories, 'statuts' => $statuts, 'action' => '/pieces']); ?>
+    </div>
+</details>
+
+<form method="get" action="/pieces" class="filters">
+    <input type="hidden" name="vue" value="<?= h($vue) ?>">
+    <div class="search-field">
+        <input type="search" name="recherche" placeholder="Rechercher une pièce, fournisseur, note…" value="<?= h($recherche) ?>">
+        <button type="submit" class="search-field-btn" title="Rechercher"><?= icon('search') ?></button>
+    </div>
+    <?= multi_select_filter('categorie_id', 'Toutes les catégories', array_column($categories, 'nom', 'id'), $filtreCategories) ?>
+    <?= multi_select_filter('statut', 'Tous les statuts', array_combine(array_keys($statuts), array_keys($statuts)), $filtreStatuts) ?>
+    <?php if ($filtreCategories || $filtreStatuts || $recherche !== ''): ?>
+        <a href="/pieces?vue=<?= h($vue) ?>" class="btn btn-sm">Réinitialiser</a>
+    <?php endif; ?>
+</form>
+
+<?php if (empty($pieces)): ?>
+    <div class="card empty-state">Aucune pièce ne correspond à ces filtres.</div>
+<?php elseif ($vue === 'categorie'): ?>
+
+    <?php $sortBase = array_filter(['vue' => 'categorie', 'categorie_id' => $filtreCategories, 'statut' => $filtreStatuts, 'recherche' => $recherche]); ?>
+    <?php foreach ($groupes as $categorieNom => $piecesCategorie): ?>
+        <div class="card">
+            <h3 class="mt-0"><?= h($categorieNom) ?></h3>
+            <div class="table-scroll">
+            <table class="pieces-categorie-table">
+                <colgroup>
+                    <col style="width:19%"><col style="width:5%"><col style="width:7%">
+                    <col style="width:9%"><col style="width:9%"><col style="width:8%">
+                    <col style="width:10%"><col style="width:10%"><col style="width:5%">
+                    <col style="width:14%"><col style="width:4%">
+                </colgroup>
+                <thead>
+                <tr>
+                    <?= sort_th('Pièce / matériau', 'nom', $tri, $direction, $sortBase) ?>
+                    <th class="num">Qté</th>
+                    <?= sort_th('Poids', 'poids', $tri, $direction, $sortBase, 'num') ?>
+                    <?= sort_th('Coût prévu', 'total_prevu', $tri, $direction, $sortBase, 'num') ?>
+                    <?= sort_th('Coût réel', 'total_reel', $tri, $direction, $sortBase, 'num') ?>
+                    <th class="num">Écart</th>
+                    <th>Fournisseur</th>
+                    <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase) ?>
+                    <?= sort_th('Payé', 'paye', $tri, $direction, $sortBase) ?>
+                    <th class="notes-cell">Notes</th><th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($piecesCategorie as $p): ?>
+                    <?php View::partial('pieces/_row', ['p' => $p, 'showCategorie' => false]); ?>
+                <?php endforeach; ?>
+                </tbody>
+                <?php
+                    $totalPoidsCat = array_sum(array_column($piecesCategorie, 'poids_total'));
+                    $totalPrevuCat = array_sum(array_column($piecesCategorie, 'total_prevu'));
+                    $totalReelCat = array_sum(array_map(fn($p) => (float)($p['total_reel'] ?? 0), $piecesCategorie));
+                ?>
+                <tfoot>
+                <tr>
+                    <th colspan="2">Total</th>
+                    <th class="num"><?= rtrim(rtrim(number_format($totalPoidsCat, 2, ',', ' '), '0'), ',') ?> kg</th>
+                    <th class="num"><?= euros($totalPrevuCat) ?></th>
+                    <th class="num"><?= euros($totalReelCat) ?></th>
+                    <th class="num"><?= euros($totalReelCat - $totalPrevuCat) ?></th>
+                    <th colspan="5"></th>
+                </tr>
+                </tfoot>
+            </table>
+            </div>
+        </div>
+    <?php endforeach; ?>
+
+<?php else: ?>
+<?php $sortBase = array_filter(['vue' => 'liste', 'categorie_id' => $filtreCategories, 'statut' => $filtreStatuts, 'recherche' => $recherche]); ?>
+<div class="card">
+    <div class="table-scroll">
+    <table>
+        <thead>
+        <tr>
+            <?= sort_th('Catégorie', 'categorie', $tri, $direction, $sortBase) ?>
+            <th>Pièce / matériau</th><th class="num">Qté</th>
+            <?= sort_th('Poids', 'poids', $tri, $direction, $sortBase, 'num') ?>
+            <?= sort_th('Coût prévu', 'total_prevu', $tri, $direction, $sortBase, 'num') ?>
+            <?= sort_th('Coût réel', 'total_reel', $tri, $direction, $sortBase, 'num') ?>
+            <th class="num">Écart</th>
+            <th>Fournisseur</th>
+            <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase) ?>
+            <?= sort_th('Payé', 'paye', $tri, $direction, $sortBase) ?>
+            <th class="notes-cell">Notes</th><th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($pieces as $p): ?>
+            <?php View::partial('pieces/_row', ['p' => $p, 'showCategorie' => true]); ?>
+        <?php endforeach; ?>
+        </tbody>
+        <tfoot>
+        <tr>
+            <th colspan="3">Total</th>
+            <th class="num"><?= rtrim(rtrim(number_format((float)$totaux['poids'], 2, ',', ' '), '0'), ',') ?> kg</th>
+            <th class="num"><?= euros($totaux['prevu']) ?></th>
+            <th class="num"><?= euros($totaux['reel']) ?></th>
+            <th class="num"><?= euros((float)$totaux['reel'] - (float)$totaux['prevu']) ?></th>
+            <th colspan="5"></th>
+        </tr>
+        </tfoot>
+    </table>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php if (!empty($pieces)): ?>
+<?php foreach ($pieces as $p): ?>
+<dialog id="edit-piece-<?= $p['id'] ?>" class="popover">
+    <div class="popover-header">
+        <h3>Modifier la pièce</h3>
+        <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
+        <?php View::partial('pieces/_form', [
+            'piece' => $p, 'categories' => $categories, 'statuts' => $statuts,
+            'action' => '/pieces/' . $p['id'], 'cancelPopover' => true,
+        ]); ?>
+    </div>
+</dialog>
+<?php endforeach; ?>
+<?php endif; ?>

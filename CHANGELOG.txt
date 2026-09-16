@@ -1,0 +1,127 @@
+# Van Conversion Planner — Journal des modifications
+
+## 0.8.4 (2026-09-16)
+- Pièces & coûts : colonnes renommées "Coût prévu" / "Coût réel" (vue liste et par catégorie) ; chaque groupe de la vue par catégorie affiche désormais une ligne "Total" (poids, coût prévu, coût réel, écart).
+
+## 0.8.3 (2026-09-16)
+- Nouveau : logo de l'application (silhouette de van, suit automatiquement la couleur principale du thème) à la place de l'icône générique — barre du haut, écrans de connexion/mot de passe oublié, onboarding et aperçu de personnalisation.
+- Pièces & coûts (vue par catégorie) : colonnes triables (dont "Payé" et "Pièce / matériau"), tri par statut par défaut au sein de chaque groupe.
+- Correctif : trier depuis la "Vue liste" des pièces repassait silencieusement sur "Vue par catégorie" — les deux vues gardent maintenant leur onglet actif après un tri.
+- Onboarding : logo et nom de l'application déplacés à l'intérieur du cadre, carte positionnée à 175px du haut plutôt que centrée verticalement.
+
+## 0.8.2 (2026-09-16)
+- Nouveau : cliquer sur le nom d'une pièce, d'une tâche ou d'une livraison ouvre son édition en popover, comme c'était déjà le cas pour les phases.
+- Pièces & coûts : passer une pièce à "Payé" reprend le coût prévu comme coût réel s'il n'est pas encore renseigné (sans jamais écraser une valeur déjà saisie) ; colonnes alignées entre les groupes de la vue par catégorie ; onglets renommés "Vue par catégorie" / "Vue planning" (Tâches).
+- Phases : le champ "Ordre d'affichage" est retiré du formulaire — le glisser-déposer reste le seul moyen de réordonner.
+
+## 0.8.1 (2026-09-14)
+- Nouveau : Sécurité — "Mot de passe oublié ?" envoie un lien de réinitialisation par email (usage unique, valable 1h) ; "Se souvenir de moi" garde la connexion active 30 jours sur un ordinateur de confiance. Une réinitialisation de mot de passe déconnecte automatiquement tous les autres appareils.
+- Nouveau : édition du statut directement depuis le tableau (Tâches, Pièces & coûts, Livraisons, Phases) — un menu déroulant coloré qui enregistre au changement, sans ouvrir la fiche complète.
+- Nouveau : cliquer sur le nom d'une phase ouvre une popover listant ses tâches (statut modifiable directement), avec un lien vers la vue Tâches filtrée sur cette phase.
+- Nouveau : Pièces & coûts — vue "Par catégorie" en plus de la vue liste, comme pour la Galerie et les Signets.
+- Nouveau : Livraisons — statuts "Remb. en cours" et "Remboursé" pour suivre un retour ; passer une livraison à "Remboursé" repasse automatiquement la pièce liée en "À prévoir".
+- Tâches : la vue "Planning" devient la vue par défaut (la vue liste passe en second onglet) ; dans le Gantt, clic sur la barre = modifier les dates uniquement, clic sur le nom = édition complète (même principe que les Phases).
+- Tâches et Phases : le Gantt s'ouvre désormais centré sur la date du jour plutôt que sur le tout début de la frise.
+- Livraisons : tri par statut par défaut (comme Pièces & coûts) ; le champ "Fournisseur" devient "Suivi", avec un indice pour coller le lien de suivi de la commande.
+- Correctif : le pourcentage d'avancement à 100 % ne passe plus à la ligne dans la barre de progression.
+- Correctif : Signets — la ligne d'analyse d'URL débordait sur les écrans étroits.
+- Correctif : tableau de bord — les cartes de navigation s'affichent sur 3 colonnes sur mobile au lieu d'être tronquées.
+- Correctif : popovers d'édition de dates (Phases, Tâches) redimensionnées, elles étaient inutilement larges.
+
+## 0.8.0 (2026-09-10)
+- Nouveau : Pièces & coûts — colle l'adresse d'une fiche produit et clique "Analyser" pour préremplir automatiquement nom, catégorie, poids et coût unitaire prévu (ne complète que les champs encore vides, ne préremplit la catégorie que si elle correspond à une catégorie existante).
+- Nouveau : bookmarklet "+ Ajouter à Pièces" pour les sites qui bloquent la récupération automatique (Amazon, Leroy Merlin, Dispano…), même principe que celui des Signets.
+
+## 0.7.2 (2026-09-09)
+- Correctif : Coûts par poste — le total "Écart" du pied de tableau suit désormais la même logique de couleur que les lignes (vert/rouge selon le signe, orange si aucun poste n'est encore engagé), au lieu d'ignorer les postes non démarrés.
+- Correctif : tableau de bord — les cartes de navigation tiennent désormais sur une seule ligne, avec un sous-titre qui peut passer sur plusieurs lignes plutôt que d'être tronqué.
+
+## 0.7.1 (2026-09-09)
+- Correctif : Signets — le formulaire de modification permet désormais de remplacer l'illustration par un nouveau fichier (pas seulement de la retirer).
+
+## 0.7.0 (2026-09-09)
+- Nouveau : page "Signets" pour sauvegarder des liens web (idées, produits, tutoriels…) — dépose un lien depuis le navigateur ou colle une adresse, titre/description/illustration extraits automatiquement de la page, choix de l'illustration parmi les images proposées, classement par catégorie.
+- Nouveau : bookmarklet "+ Ajouter à Signets" pour les sites qui bloquent la récupération automatique (Leroy Merlin, Dispano…).
+
+## 0.6.1 (2026-09-08)
+- Nouveau : favicon de l'application.
+- Correctif : la date pouvait passer à la ligne dans la carte "Prochaines échéances" du tableau de bord quand le libellé était long.
+
+## 0.6.0 (2026-09-08)
+- Nouveau : les photos (véhicule et galerie) sont désormais converties automatiquement en WebP à l'envoi, avec génération d'une vignette pour la galerie — poids réduit, chargement des pages plus rapide.
+- Nouveau : les photos déjà présentes avant cette mise à jour sont converties progressivement vers WebP en tâche de fond (par lots de 5 à chaque requête), sans bloquer le chargement des pages.
+- Galerie photos : la légende n'est plus affichée sous les vignettes en vue liste (reste visible dans la visionneuse plein écran).
+- Correctif : hauteur et couleur du texte incohérentes entre les filtres (sélecteur de dates, filtres multi-sélection) sur Tâches, Pièces & coûts et Livraisons.
+
+## 0.5.4 (2026-09-07)
+- Correctif : après une mise à jour, le navigateur pouvait continuer à exécuter l'ancienne version de assets/app.js (aucun paramètre de cache dessus, contrairement à la feuille de style) — c'est ce qui empêchait les filtres multi-sélection (0.5.3) de s'ouvrir tant que le cache n'était pas vidé à la main.
+
+## 0.5.3 (2026-09-07)
+- Nouveau : filtres multi-sélection (statut, catégorie, priorité, phase) dans Tâches, Pièces & coûts et Livraisons — coche plusieurs valeurs à la fois au lieu d'un seul choix.
+- Nouveau : filtre de période sur l'échéance des tâches.
+- Galerie photos : les photos d'une phase sont désormais sous-groupées par tâche.
+- Correctif : le champ "Article ou pièce" (Livraisons) pouvait bloquer la soumission sans JavaScript après avoir choisi une pièce sans texte libre.
+- Pièces & coûts : champ "Poids unitaire" simplifié (placeholder + unité "kg" affichée, incrément à 0,1, largeur réduite).
+
+## 0.5.2 (2026-09-07)
+- Correctif : la suppression d'une catégorie déjà utilisée par défaut (Isolation, Électricité…) était systématiquement annulée au rechargement suivant ; message clair désormais quand la suppression est bloquée par des pièces liées.
+- Catégories et listes de valeurs : tri alphabétique par défaut (jusqu'à réordonner soi-même par glisser-déposer, désormais le seul moyen de le faire) ; une nouvelle entrée s'ajoute en dernière position.
+- Pièces & coûts : fournisseur affiché sans sous-domaine depuis une URL ; sélecteur d'emplacement dans le van recoloré (fond blanc décoché, couleur principale coché) ; catégorie non présélectionnée à l'ajout ; tri par statut par défaut ; le bouton Annuler ne reste plus bloqué par un champ invalide ; coût réel non renseigné affiché "—" (au lieu de 0 €, qui faussait le suivi budgétaire) ; quantité limitée à 0 minimum, incrément de 1.
+- Nouveau : passer une pièce au statut "Commandé" propose d'ajouter directement son suivi de livraison, pièce et fournisseur pré-remplis.
+- Livraisons : champs "Article" et "Pièce liée" fusionnés en un seul (recherche parmi les pièces suivies, saisie libre sinon) ; date de commande pré-remplie à la date du jour à l'ajout.
+- Tri et filtres ne se réinitialisent plus après un ajout, une modification ou une suppression (Tâches, Pièces & coûts, Livraisons).
+- Formulaires Pièces, Tâches, Phases et Livraisons réorganisés (mise en page plus dense, panneau dédié au poids et à l'emplacement dans le van).
+- Nouvelle couleur principale par défaut de l'application.
+
+## 0.5.1 (2026-09-04)
+- Correctif : débordements mobiles sur le tableau de bord et Paramètres > Personnalisation.
+- Correctif : sélecteur d'emplacement dans le van (formulaire pièce) qui ne s'affichait plus correctement.
+
+## 0.5.0 (2026-09-03)
+- Nouveau : le tableau de bord affiche la phase en cours et les prochaines échéances (retards signalés en rouge).
+- Nouveau : Tâches > vue planning filtrable par phase.
+- La charge utile (PTAC) est désormais intégrée à la carte "Répartition des masses".
+
+## 0.4.2 (2026-09-03)
+- Correctif : le contraste automatique des couleurs (boutons, onglet actif, liens) suit désormais un vrai ratio WCAG au lieu d'une simple estimation de luminosité.
+- Correctif : valeur de secours manquante pour la couleur d'accent du thème clair.
+
+## 0.4.1 (2026-09-03)
+- Correctif : couleurs par défaut du thème sombre en secours si les couleurs personnalisées ne se chargent pas.
+- Correctif : le changelog d'une mise à jour se lit désormais depuis l'archive elle-même, avant application.
+- Le journal des modifications s'affiche désormais par version repliable.
+- Mise à jour : purge automatique du cache PHP (opcache) après application.
+
+## 0.4.0 (2026-09-03)
+- Nouveau : thème sombre — bascule en un clic, mémorisée, avec repli sur la préférence système.
+- Personnalisation : couleurs séparées thème clair/sombre, chacune déduite automatiquement de l'autre tant qu'elle n'est pas modifiée manuellement.
+- Personnalisation : champ hexadécimal à côté de chaque sélecteur de couleur ; contraste du texte des boutons/liens ajusté automatiquement.
+- Correctifs d'affichage en thème sombre : graphiques et libellés de tableaux illisibles.
+- Mobile : champs courts supplémentaires côte à côte au lieu de s'empiler.
+
+## 0.3.0 (2026-09-03)
+- Nouveau : mise à jour de l'application depuis Paramètres > "Mise à jour" (dépôt d'une archive .zip, badge "MAJ disponible", données existantes toujours préservées).
+- Nouveau : journal des modifications (CHANGELOG.txt), consultable depuis le menu.
+- Nouveau : choisir une pièce liée dans Livraisons reprend automatiquement son fournisseur.
+- Nouveau : personnalisation des couleurs du site.
+
+## 0.2.0 (2026-09-03)
+- Nouveau : sélecteur de période (calendrier) pour les dates de tâches et phases.
+- Nouveau : vue "Gantt" pour les tâches et les phases.
+- Galerie photos : correctif de la visionneuse, application groupée d'une phase/tâche, modification et suppression multiples.
+- Statut d'une tâche déduit automatiquement de l'avancement (et réciproquement) ; statut d'une livraison déduit de ses dates.
+- Le champ "Payé" (Pièces & coûts) est désormais un interrupteur.
+- Livraisons : effacement de date, article facultatif et fournisseur repris si une pièce liée est choisie.
+- Corrections mobile : onglets sur une ligne, glisser-déposer tactile, menu d'actions stable au scroll, formulaires empilés avec regroupement des champs courts.
+- Correctif : débordement horizontal de la page "Coûts par poste" sur mobile.
+- Les données d'exemple ("Bertha") sont toujours à jour, quelle que soit la date de chargement.
+- Nombreux correctifs visuels (listes déroulantes, menus d'actions, espacements, tableaux).
+
+## 0.1.0 (2026-09-01)
+- Nouveau : auto-complétion en cascade Marque → Modèle → Motorisation/Gabarit sur la fiche véhicule.
+- Nouveau : champ "Gabarit" (ex. L2H1) sur la fiche véhicule.
+- Style unifié des listes déroulantes.
+- Le poids du conducteur/passager n'est plus décompté automatiquement de la charge utile affichée.
+
+## 0.0.2 (2026-09-01)
+- Version de référence, avant le suivi détaillé des changements dans ce journal.
