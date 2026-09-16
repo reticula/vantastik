@@ -3,6 +3,7 @@ vendor/
 *.log
 storage/
 *.zip
+*.xlsx
 uploads/*
 !uploads/vehicules/
 uploads/vehicules/*
