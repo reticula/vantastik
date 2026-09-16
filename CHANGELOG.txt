@@ -1,5 +1,8 @@
 # Van Conversion Planner — Journal des modifications
 
+## 0.8.5 (2026-09-16)
+- Tâches : tri par colonne dans la vue planning.
+
 ## 0.8.4 (2026-09-16)
 - Pièces & coûts : totaux par catégorie, libellés de coûts clarifiés.
 

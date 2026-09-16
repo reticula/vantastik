@@ -1,10 +1,12 @@
 <?php
 
-/** Colonnes triables de la vue liste (clé GET « tri » => expression SQL ORDER BY). */
+/** Colonnes triables des vues liste et planning (clé GET « tri » => expression SQL ORDER BY). */
 const TASK_SORT_COLUMNS = [
     'numero' => 't.numero',
+    'titre' => 't.titre',
     'poste' => 'c.nom',
     'priorite' => 'lvp.ordre',
+    'date_debut' => 't.date_debut',
     'echeance' => 't.echeance',
     'statut' => 'lvs.ordre',
     'avancement' => 't.pct_termine',
@@ -41,12 +43,26 @@ function task_index(array $params): void
     $whereSql = 'WHERE ' . implode(' AND ', $where);
 
     if ($vue === 'planning' || $vue === 'gantt') {
+        // Le regroupement par phase reste la clé de tri principale (une phase ne doit jamais se
+        // retrouver éclatée) ; $tri ne s'applique qu'à l'ordre des tâches à l'intérieur de chaque
+        // groupe, et seulement en vue planning — la vue Gantt garde un ordre fixe (date de
+        // début), plus adapté à une frise chronologique qu'un tri par colonne.
+        $sqlDirection = strtoupper($direction);
+        $orderBy = $vue === 'planning'
+            ? 'COALESCE(ph.ordre, 999), ' . ($tri === 'echeance'
+                ? "(t.echeance IS NULL), t.echeance $sqlDirection"
+                : TASK_SORT_COLUMNS[$tri] . " $sqlDirection") . ', t.ordre'
+            : 'COALESCE(ph.ordre, 999), t.ordre, t.date_debut';
+
         $sql = "SELECT t.*, ph.nom AS phase_nom, ph.ordre AS phase_ordre,
                 DATEDIFF(t.echeance, t.date_debut) AS duree_jours
             FROM tasks t
             LEFT JOIN phases ph ON ph.id = t.phase_id
+            LEFT JOIN categories c ON c.id = t.categorie_id
+            LEFT JOIN listes_valeurs lvp ON lvp.type = 'priorite' AND lvp.valeur = t.priorite
+            LEFT JOIN listes_valeurs lvs ON lvs.type = 'statut_tache' AND lvs.valeur = t.statut
             $whereSql
-            ORDER BY COALESCE(ph.ordre, 999), t.ordre, t.date_debut";
+            ORDER BY $orderBy";
         $tasks = db()->prepare($sql);
         $tasks->execute($args);
         $tasks = $tasks->fetchAll();

@@ -44,6 +44,7 @@
         <div class="card empty-state">Aucune tâche ne correspond à ces filtres.</div>
     <?php endif; ?>
 
+    <?php $sortBase = array_filter(['vue' => 'planning', 'statut' => $filtreStatuts, 'priorite' => $filtrePriorites, 'phase_id' => $filtrePhases, 'echeance_min' => $filtreEcheanceMin, 'echeance_max' => $filtreEcheanceMax, 'recherche' => $recherche]); ?>
     <?php foreach ($groups as $phaseNom => $tasksInPhase): ?>
         <div class="card">
             <h3 class="mt-0"><?= h($phaseNom) ?></h3>
@@ -51,8 +52,15 @@
             <table class="table-planning">
                 <thead>
                 <tr>
-                    <th>N°</th><th>Tâche</th><th>Priorité</th><th class="num">Début</th><th class="num">Fin</th>
-                    <th class="num">Durée</th><th class="num">Statut</th><th class="num">Avancement</th><th>Notes</th><th></th>
+                    <?= sort_th('N°', 'numero', $tri, $direction, $sortBase) ?>
+                    <?= sort_th('Tâche', 'titre', $tri, $direction, $sortBase) ?>
+                    <?= sort_th('Priorité', 'priorite', $tri, $direction, $sortBase) ?>
+                    <?= sort_th('Début', 'date_debut', $tri, $direction, $sortBase, 'num') ?>
+                    <?= sort_th('Fin', 'echeance', $tri, $direction, $sortBase, 'num') ?>
+                    <th class="num">Durée</th>
+                    <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'num') ?>
+                    <?= sort_th('Avancement', 'avancement', $tri, $direction, $sortBase, 'num') ?>
+                    <th>Notes</th><th></th>
                 </tr>
                 </thead>
                 <tbody>
