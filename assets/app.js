@@ -61,6 +61,41 @@
         scrollBox.scrollLeft = Math.max(0, today.offsetLeft - largeurVisible / 4);
     });
 
+    // Défilement horizontal des tableaux (et diagrammes de Gantt) au clic droit maintenu +
+    // déplacement de la souris, en plus du défilement tactile/molette déjà natif sur
+    // .table-scroll — pratique quand le tableau dépasse la largeur de l'écran. Le clic droit
+    // est intercepté (menu contextuel désactivé sur cette zone) plutôt que le gauche, qui reste
+    // disponible pour les interactions normales (tri des colonnes, kebabs, sélection de texte).
+    document.querySelectorAll('.table-scroll').forEach(function (scrollBox) {
+        var dragging = false;
+        var startX = 0;
+        var startScrollLeft = 0;
+
+        scrollBox.addEventListener('contextmenu', function (event) {
+            event.preventDefault();
+        });
+
+        scrollBox.addEventListener('mousedown', function (event) {
+            if (event.button !== 2) return;
+            dragging = true;
+            startX = event.clientX;
+            startScrollLeft = scrollBox.scrollLeft;
+            scrollBox.classList.add('is-panning');
+            event.preventDefault();
+        });
+
+        document.addEventListener('mousemove', function (event) {
+            if (!dragging) return;
+            scrollBox.scrollLeft = startScrollLeft - (event.clientX - startX);
+        });
+
+        document.addEventListener('mouseup', function (event) {
+            if (!dragging || event.button !== 2) return;
+            dragging = false;
+            scrollBox.classList.remove('is-panning');
+        });
+    });
+
     // Champs mot de passe : bouton pour afficher/masquer la saisie en clair.
     // Les deux icônes (oeil / oeil barré) sont rendues côté serveur ; seule leur
     // visibilité change via l'attribut aria-pressed (voir style.css).
@@ -532,7 +567,17 @@
             if (matchWidth) menu.style.width = width + 'px';
             var left = Math.min(rect.left, window.innerWidth - width - 8);
             menu.style.left = Math.max(8, left) + 'px';
-            menu.style.top = (rect.bottom + 4) + 'px';
+
+            // Bascule au-dessus du champ s'il n'y a pas assez de place en dessous (ex. champ en
+            // bas d'une popover mobile en pleine hauteur) : sinon la liste continue de s'ouvrir
+            // vers le bas et déborde sous le bas de l'écran, hors de portée — la popover elle-même
+            // empêchant de faire défiler la page derrière elle pour l'atteindre.
+            var menuHeight = menu.offsetHeight;
+            var spaceBelow = window.innerHeight - rect.bottom - 4;
+            var spaceAbove = rect.top - 4;
+            menu.style.top = (menuHeight > spaceBelow && spaceAbove > spaceBelow)
+                ? Math.max(8, rect.top - menuHeight - 4) + 'px'
+                : (rect.bottom + 4) + 'px';
         };
     }
 

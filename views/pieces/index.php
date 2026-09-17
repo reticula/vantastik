@@ -38,10 +38,10 @@
             <div class="table-scroll">
             <table class="pieces-categorie-table">
                 <colgroup>
-                    <col style="width:19%"><col style="width:5%"><col style="width:7%">
-                    <col style="width:9%"><col style="width:9%"><col style="width:8%">
-                    <col style="width:10%"><col style="width:10%"><col style="width:5%">
-                    <col style="width:14%"><col style="width:4%">
+                    <col style="width:17%"><col style="width:5%"><col style="width:8%">
+                    <col style="width:12%"><col style="width:11%"><col style="width:7%">
+                    <col style="width:11%"><col style="width:9%"><col style="width:7%">
+                    <col style="width:9%"><col style="width:4%">
                 </colgroup>
                 <thead>
                 <tr>

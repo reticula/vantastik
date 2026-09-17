@@ -1,5 +1,8 @@
 # Van Conversion Planner — Journal des modifications
 
+## 0.8.6 (2026-09-17)
+- Correctif : débordement de colonnes sur la vue par catégorie de Pièces & coûts.
+
 ## 0.8.5 (2026-09-16)
 - Tâches : tri par colonne dans la vue planning.
 

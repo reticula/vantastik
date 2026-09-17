@@ -169,12 +169,16 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
     align-items: center;
     gap: .5rem;
     font-weight: 700;
-    font-size: 24px;
+    /* Fluide : pleine taille (24px) au-delà d'environ 435px de large, réduit
+       proportionnellement à la largeur d'écran en dessous (plancher 19px) plutôt qu'un saut
+       brusque à un palier fixe — évite que le logo + nom fasse passer le burger à la ligne. */
+    font-size: clamp(19px, 5.5vw, 24px);
     text-decoration: none;
     color: #fff;
     white-space: nowrap;
+    min-width: 0;
 }
-.brand .app-logo { width: 32px; height: 32px; }
+.brand .app-logo { width: 1.333em; height: 1.333em; flex-shrink: 0; }
 
 /* Languette de repli du panneau latéral (façon Google Maps), attachée au bord du panneau. */
 .sidenav-toggle {
@@ -699,6 +703,8 @@ a.link-button:hover { color: #fff; }
 .van-schema-chart { max-width: 320px; margin: 0 auto; display: block; }
 
 .table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* Retour visuel pendant le défilement au clic droit maintenu (voir app.js). */
+.table-scroll.is-panning { cursor: grabbing; user-select: none; }
 table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .9rem; }
 th, td { padding: .55rem .65rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 th { color: var(--text-muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; }
@@ -721,8 +727,11 @@ tbody tr:hover { background: var(--border); }
 td.num, th.num { text-align: right; }
 /* Pièces & coûts, vue "par catégorie" : chaque catégorie a sa propre <table> (une carte par
    groupe), donc son propre calcul auto de largeur de colonnes — sans cette contrainte partagée,
-   les colonnes dérivent d'un groupe à l'autre selon le contenu (voir capture utilisateur). */
-.pieces-categorie-table { table-layout: fixed; }
+   les colonnes dérivent d'un groupe à l'autre selon le contenu (voir capture utilisateur).
+   min-width propre (le générique de `table` ne suffisait pas) : sinon, à son plancher, les
+   entêtes "Coût prévu"/"Coût réel"/"Écart" n'avaient pas la place de tenir sur une seule ligne
+   et se chevauchaient (capture utilisateur). */
+.pieces-categorie-table { table-layout: fixed; min-width: 1100px; }
 td.notes-cell {
     color: var(--text-muted);
     font-size: .85rem;
@@ -734,18 +743,33 @@ td.notes-cell {
 }
 
 /* Vue planning (Tâches) : une table par phase — largeurs fixes pour que les
-   colonnes restent alignées d'un groupe à l'autre, quel que soit leur contenu. */
-.table-planning { table-layout: fixed; }
-.table-planning th:nth-child(1), .table-planning td:nth-child(1) { width: 7%; }
+   colonnes restent alignées d'un groupe à l'autre, quel que soit leur contenu.
+   min-width propre (plus large que le 640px générique de `table`) : à 9% de 640px, les
+   colonnes de date (JJ/MM/AAAA) n'avaient pas la place d'être affichées sur une seule ligne
+   et débordaient sur la colonne voisine (chevauchement visible en mobile, où ce plancher
+   s'applique — voir capture utilisateur). */
+.table-planning { table-layout: fixed; min-width: 780px; }
+.table-planning th:nth-child(1), .table-planning td:nth-child(1) { width: 6%; }
 .table-planning th:nth-child(2), .table-planning td:nth-child(2) { width: 20%; white-space: normal; }
-.table-planning th:nth-child(3), .table-planning td:nth-child(3) { width: 9%; }
-.table-planning th:nth-child(4), .table-planning td:nth-child(4) { width: 9%; }
-.table-planning th:nth-child(5), .table-planning td:nth-child(5) { width: 9%; }
-.table-planning th:nth-child(6), .table-planning td:nth-child(6) { width: 7%; }
+.table-planning th:nth-child(3), .table-planning td:nth-child(3) { width: 10%; }
+.table-planning th:nth-child(4), .table-planning td:nth-child(4) { width: 11%; }
+.table-planning th:nth-child(5), .table-planning td:nth-child(5) { width: 11%; }
+.table-planning th:nth-child(6), .table-planning td:nth-child(6) { width: 6%; }
 .table-planning th:nth-child(7), .table-planning td:nth-child(7) { width: 10%; }
 .table-planning th:nth-child(8), .table-planning td:nth-child(8) { width: 10%; }
-.table-planning th:nth-child(9), .table-planning td:nth-child(9) { width: 12%; }
-.table-planning th:nth-child(10), .table-planning td:nth-child(10) { width: 7%; }
+.table-planning th:nth-child(9), .table-planning td:nth-child(9) { width: 10%; }
+.table-planning th:nth-child(10), .table-planning td:nth-child(10) { width: 6%; }
+/* Le badge-select (Statut) se dimensionnait sur son option la plus longue ("Non commencé"),
+   plus large que sa colonne : il débordait donc sur la colonne Avancement voisine (barre de
+   progression visible sous le badge — voir capture utilisateur). */
+.table-planning .statut-inline-form { display: block; max-width: 100%; }
+.table-planning .badge-select {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
 .drag-col { width: 28px; }
 .drag-handle {
@@ -1454,7 +1478,8 @@ details[open]::details-content {
 .galerie-bulk-bar {
     display: none;
     align-items: center;
-    gap: .75rem;
+    flex-wrap: wrap;
+    gap: .5rem .75rem;
     padding: .65rem 1rem;
     margin-bottom: 1.25rem;
     background: var(--surface);
