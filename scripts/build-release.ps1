@@ -16,7 +16,8 @@ $ExcludePatterns = @(
     'scripts/start-db.ps1',
     'scripts/stop-db.ps1',
     'scripts/start-server.ps1',
-    'scripts/build-release.ps1'
+    'scripts/build-release.ps1',
+    'README.md'
 )
 
 $versionLine = Select-String -Path 'src/helpers.php' -Pattern "const APP_VERSION = '([\d.]+)'"

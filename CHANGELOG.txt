@@ -1,12 +1,13 @@
 # Van Conversion Planner — Journal des modifications
 
-## 0.8.8 (2026-09-20)
+## 0.9.0 (2026-09-20)
 - Nouveau : Livraisons — une livraison peut regrouper plusieurs pièces, avec coûts et dates éditables dans le tableau.
 - Nouveau : statuts Pièces/Livraisons et Phases/Tâches désormais synchronisés automatiquement.
 - Nouveau : ajout rapide d'une tâche ou d'une pièce depuis les vues groupées ; échéances du tableau de bord éditables en popover.
 - Nouveau : Gantt — repères jour par jour et week-ends ; Signets — illustrations SVG acceptées.
 - Correctif : message d'erreur de mise à jour plus clair (archive invalide vs. pas plus récente).
 - Correctif : photos du van d'exemple qui pouvaient devenir cassées après une mise à jour.
+- Correctif : fichiers utiles au développement local (config d'IDE, scripts de démarrage, README) exclus du paquet livré.
 
 ## 0.8.6 (2026-09-17)
 - Correctif : débordement de colonnes sur la vue par catégorie de Pièces & coûts.
