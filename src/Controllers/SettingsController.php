@@ -293,9 +293,14 @@ function maj_uploader(array $params): void
     }
 
     $version = zip_peek_version($dest);
-    if (!$version || version_compare($version, APP_VERSION, '<=')) {
+    if (!$version) {
         @unlink($dest);
-        Flash::error("« {$filename} » n'est pas une mise à jour valide, ou n'est pas plus récente que la version installée (v" . APP_VERSION . ').');
+        Flash::error("« {$filename} » ne ressemble pas à une archive de mise à jour valide (version introuvable dans src/helpers.php).");
+        redirect('/parametres#maj');
+    }
+    if (version_compare($version, APP_VERSION, '<=') === true) {
+        @unlink($dest);
+        Flash::error("« {$filename} » (v{$version}) n'est pas plus récente que la version déjà installée (v" . APP_VERSION . ').');
         redirect('/parametres#maj');
     }
 

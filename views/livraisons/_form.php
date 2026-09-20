@@ -1,31 +1,41 @@
 <?php
 /** @var array|null $livraison */
 /** @var array $pieces */
+/** @var array $pieceLiees */
 /** @var array $statuts */
 /** @var string $action */
 /** @var bool $cancelPopover */
 $livraison = $livraison ?? [];
+$pieceLiees = $pieceLiees ?? [];
 $isNew = empty($livraison['id']);
 $cancelPopover = $cancelPopover ?? false;
 $uid = 'livraison-' . ($livraison['id'] ?? 'new');
+$pieceLieeIds = array_map('strval', array_column($pieceLiees, 'id'));
+$couts = array_combine(array_column($pieces, 'id'), array_column($pieces, 'cout_unit_reel'));
 ?>
 <form method="post" action="<?= h($action) ?>" class="form-grid cols-2">
     <?= Csrf::field() ?>
     <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-    <div class="field span-2" data-piece-or-article>
-        <label for="article-<?= $uid ?>">Article ou pièce</label>
-        <select name="piece_id" id="piece_id-<?= $uid ?>">
-            <option value="">— Aucune —</option>
-            <?php foreach ($pieces as $p): ?>
-                <option value="<?= $p['id'] ?>" data-fournisseur="<?= h($p['fournisseur'] ?? '') ?>" <?= (int)($livraison['piece_id'] ?? 0) === (int)$p['id'] ? 'selected' : '' ?>><?= h($p['nom']) ?></option>
+    <div class="field span-2" data-livraison-pieces data-couts="<?= h(json_encode($couts)) ?>">
+        <label>Pièces liées</label>
+        <?= multi_select_filter('piece_ids', 'Aucune pièce liée', array_combine(array_column($pieces, 'id'), array_column($pieces, 'nom')), $pieceLieeIds, false, true, 'Rechercher une pièce suivie…') ?>
+        <div class="livraison-pieces-list" data-livraison-pieces-list>
+            <?php foreach ($pieceLiees as $p): ?>
+                <div class="livraison-piece-row" data-livraison-piece-row data-piece-id="<?= $p['id'] ?>">
+                    <span class="livraison-piece-nom"><?= h($p['nom']) ?></span>
+                    <label class="livraison-piece-cout">Coût réel
+                        <input type="number" step="0.01" min="0" name="cout_reel[<?= $p['id'] ?>]" placeholder="—" value="<?= $p['cout_unit_reel'] !== null ? h((string)$p['cout_unit_reel']) : '' ?>">€
+                    </label>
+                    <button type="button" class="livraison-piece-remove" data-remove-piece="<?= $p['id'] ?>" title="Retirer cette pièce de la livraison">&times;</button>
+                </div>
             <?php endforeach; ?>
-        </select>
-        <?php /* required piloté par data-required-unless (JS) plutôt qu'un attribut required fixe :
-                 sans JS, le <select> reste visible et utilisable seul — un required figé sur
-                 l'article bloquerait alors la soumission après avoir choisi une pièce sans texte
-                 libre, avant même que la validation serveur (plus permissive) ne s'applique. */ ?>
-        <input type="text" id="article-<?= $uid ?>" name="article" data-required-unless="piece_id-<?= $uid ?>" placeholder="Rechercher une pièce suivie ou saisir un article…" value="<?= h($livraison['article'] ?? '') ?>">
-        <span class="field-hint">Choisis une pièce déjà suivie dans « Pièces & coûts », sinon saisis librement le nom de l'article.</span>
+        </div>
+        <span class="field-hint">Coche une ou plusieurs pièces suivies dans « Pièces & coûts ». Une fois appliquées, précise leur coût réel ou retire-les de cette livraison.</span>
+    </div>
+    <div class="field span-2">
+        <label for="article-<?= $uid ?>">Article</label>
+        <input type="text" id="article-<?= $uid ?>" name="article" placeholder="Rempli automatiquement depuis les pièces liées, ou saisis librement" value="<?= h($livraison['article'] ?? '') ?>">
+        <span class="field-hint">Laisse vide pour reprendre le nom des pièces liées, ou saisis librement le nom de l'article.</span>
     </div>
     <div class="field">
         <label for="fournisseur-<?= $uid ?>">Suivi</label>

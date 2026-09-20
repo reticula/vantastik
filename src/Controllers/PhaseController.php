@@ -202,6 +202,29 @@ function phase_save(?int $id): void
         db()->prepare('UPDATE phases SET nom = :nom, ordre = :ordre, statut = :statut,
                 date_debut = :date_debut, date_fin = :date_fin, notes = :notes
             WHERE id = :id')->execute($data);
+        // Couplage statut phase -> tâches (voir aussi phase_completer_si_taches_terminees(), pour
+        // le sens inverse) : une phase marquée "Terminé" entraîne toutes ses tâches, avancement
+        // compris — cohérent avec le même couplage déjà appliqué au niveau d'une tâche seule
+        // (voir task_update_statut() dans TaskController.php).
+        if ($data['statut'] === 'Terminé') {
+            db()->prepare("UPDATE tasks SET statut = 'Terminé', pct_termine = 100 WHERE phase_id = ?")->execute([$id]);
+        }
         Flash::success('Phase mise à jour.');
+    }
+}
+
+/**
+ * Sens inverse du couplage ci-dessus : si toutes les tâches d'une phase sont désormais
+ * "Terminé" (donc son avancement affiché à 100 %, voir phase_index()), la phase elle-même passe
+ * automatiquement à "Terminé". Appelé après chaque sauvegarde de tâche (voir task_save() dans
+ * TaskController.php) qui a une phase associée.
+ */
+function phase_completer_si_taches_terminees(int $phaseId): void
+{
+    $stmt = db()->prepare("SELECT COUNT(*) AS total, SUM(statut = 'Terminé') AS terminees FROM tasks WHERE phase_id = ?");
+    $stmt->execute([$phaseId]);
+    $row = $stmt->fetch();
+    if ((int)$row['total'] > 0 && (int)$row['total'] === (int)$row['terminees']) {
+        db()->prepare("UPDATE phases SET statut = 'Terminé' WHERE id = ? AND statut <> 'Terminé'")->execute([$phaseId]);
     }
 }

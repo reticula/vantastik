@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Statuts de livraison représentant une pièce en cours d'acquisition mais pas encore reçue (voir
+ * livraison_save()) : une pièce liée à une livraison dans l'un de ces statuts est marquée
+ * "Commandé" (piece_marquer_commandee() dans PieceController.php), qu'elle vienne d'être créée
+ * commandée ou simplement ajoutée après coup à une livraison déjà dans cet état.
+ */
+const LIVRAISON_STATUTS_EN_COURS = ['Commandé', 'En transit', 'En attente', 'En retard'];
+
 /** Colonnes triables du suivi des livraisons (clé GET « tri » => expression SQL ORDER BY). */
 const LIVRAISON_SORT_COLUMNS = [
     'article' => 'l.article',
@@ -47,14 +55,17 @@ function livraison_index(array $params): void
     $stmt = db()->prepare($sql);
     $stmt->execute($args);
 
-    $piecesStmt = db()->prepare('SELECT id, nom, fournisseur FROM pieces WHERE vehicule_id = ? ORDER BY nom');
+    $piecesStmt = db()->prepare('SELECT id, nom, fournisseur, cout_unit_reel FROM pieces WHERE vehicule_id = ? ORDER BY nom');
     $piecesStmt->execute([$vehiculeId]);
     $pieces = $piecesStmt->fetchAll();
 
+    $livraisons = $stmt->fetchAll();
+
     View::render('livraisons/index', [
         'pageTitle' => 'Suivi des livraisons',
-        'livraisons' => $stmt->fetchAll(),
+        'livraisons' => $livraisons,
         'pieces' => $pieces,
+        'pieceLieesParLivraison' => livraisons_pieces_map(array_column($livraisons, 'id')),
         'statuts' => listes_valeurs('statut_livraison'),
         'filtreStatuts' => $filtreStatuts,
         'recherche' => $recherche,
@@ -76,13 +87,14 @@ function livraison_edit(array $params): void
     if (!$livraison) {
         redirect('/livraisons');
     }
-    $piecesStmt = db()->prepare('SELECT id, nom, fournisseur FROM pieces WHERE vehicule_id = ? ORDER BY nom');
+    $piecesStmt = db()->prepare('SELECT id, nom, fournisseur, cout_unit_reel FROM pieces WHERE vehicule_id = ? ORDER BY nom');
     $piecesStmt->execute([current_vehicule_id()]);
 
     View::render('livraisons/edit', [
         'pageTitle' => 'Modifier une livraison',
         'livraison' => $livraison,
         'pieces' => $piecesStmt->fetchAll(),
+        'pieceLiees' => livraison_pieces($livraison['id']),
         'statuts' => listes_valeurs('statut_livraison'),
     ]);
 }
@@ -126,7 +138,7 @@ function livraison_update_statut(array $params): void
 
     $_POST = [
         'article' => $existing['article'],
-        'piece_id' => $existing['piece_id'] !== null ? (string)$existing['piece_id'] : '',
+        'piece_ids' => array_map('strval', array_column(livraison_pieces($id), 'id')),
         'fournisseur' => $existing['fournisseur'] ?? '',
         'date_commande' => $existing['date_commande'] ?? '',
         'date_livraison_prevue' => $existing['date_livraison_prevue'] ?? '',
@@ -138,10 +150,50 @@ function livraison_update_statut(array $params): void
     redirect($retour);
 }
 
+/**
+ * Ne change qu'une des trois dates d'une livraison (commande/prévue/réelle) depuis l'édition
+ * directe dans le tableau (voir date_inline_input() dans helpers.php) : même principe que
+ * livraison_update_statut(), recharge l'enregistrement existant, ne remplace que les dates, puis
+ * rappelle livraison_save() normalement. Les trois dates sont soumises ensemble (les deux non
+ * modifiées en champs cachés côté vue) pour qu'éditer une seule colonne n'efface pas les autres.
+ */
+function livraison_update_dates(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $existing = livraison_find($id);
+    if (!$existing) {
+        redirect('/livraisons');
+    }
+    // Lu avant d'écraser $_POST ci-dessous (safe_retour() lirait sinon la reconstitution de
+    // l'enregistrement plutôt que la vraie page d'origine).
+    $retour = safe_retour('/livraisons', '/livraisons');
+
+    $_POST = [
+        'article' => $existing['article'],
+        'piece_ids' => array_map('strval', array_column(livraison_pieces($id), 'id')),
+        'fournisseur' => $existing['fournisseur'] ?? '',
+        'date_commande' => post_str('date_commande'),
+        'date_livraison_prevue' => post_str('date_livraison_prevue'),
+        'date_livraison_reelle' => post_str('date_livraison_reelle'),
+        'statut' => $existing['statut'],
+        'notes' => $existing['notes'] ?? '',
+    ];
+    livraison_save($id);
+    redirect($retour);
+}
+
 function livraison_delete(array $params): void
 {
     Csrf::verifyOrFail();
-    delete_owned('livraisons', (int)$params['id'], 'Livraison supprimée.');
+    $id = (int)$params['id'];
+    // Lu avant la suppression : la ligne de jonction livraison_pieces disparaît avec elle (ON
+    // DELETE CASCADE), donc les pièces concernées ne seraient plus retrouvables après coup.
+    $pieceIds = array_column(livraison_pieces($id), 'id');
+    delete_owned('livraisons', $id, 'Livraison supprimée.');
+    foreach ($pieceIds as $pieceId) {
+        piece_resynchroniser_statut_depuis_livraisons($pieceId);
+    }
     redirect(safe_retour('/livraisons', '/livraisons'));
 }
 
@@ -150,27 +202,107 @@ function livraison_find(int $id): array|false
     return find_owned('livraisons', $id);
 }
 
+/** Pièces liées à une livraison (voir table de jonction livraison_pieces). */
+function livraison_pieces(int $livraisonId): array
+{
+    $stmt = db()->prepare('SELECT p.id, p.nom, p.cout_unit_reel FROM livraison_pieces lp
+        JOIN pieces p ON p.id = lp.piece_id WHERE lp.livraison_id = ? ORDER BY p.nom');
+    $stmt->execute([$livraisonId]);
+    return $stmt->fetchAll();
+}
+
+/**
+ * Même chose que livraison_pieces(), pour plusieurs livraisons à la fois (voir livraison_index()) :
+ * évite une requête par ligne du tableau pour pré-remplir chaque popover de modification.
+ * @param list<int> $livraisonIds
+ * @return array<int,array> pièces liées, groupées par livraison_id
+ */
+function livraisons_pieces_map(array $livraisonIds): array
+{
+    if (!$livraisonIds) {
+        return [];
+    }
+    $placeholders = implode(',', array_fill(0, count($livraisonIds), '?'));
+    $stmt = db()->prepare("SELECT lp.livraison_id, p.id, p.nom, p.cout_unit_reel
+        FROM livraison_pieces lp JOIN pieces p ON p.id = lp.piece_id
+        WHERE lp.livraison_id IN ($placeholders) ORDER BY p.nom");
+    $stmt->execute($livraisonIds);
+    $map = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $map[(int)$row['livraison_id']][] = ['id' => (int)$row['id'], 'nom' => $row['nom'], 'cout_unit_reel' => $row['cout_unit_reel']];
+    }
+    return $map;
+}
+
+/**
+ * Recalcule le statut d'une pièce à partir de ses livraisons restantes (voir livraison_delete()) :
+ * "Livré" si au moins une est livrée, "Commandé" si au moins une est encore en cours d'acquisition
+ * (voir LIVRAISON_STATUTS_EN_COURS), sinon "À prévoir" (plus aucune livraison, ou seulement des
+ * remboursées) — recalculé sur l'ensemble plutôt que rétrogradé inconditionnellement, pour ne pas
+ * faire régresser à tort une pièce qui reste liée à une autre livraison plus avancée.
+ */
+function piece_resynchroniser_statut_depuis_livraisons(int $pieceId): void
+{
+    $stmt = db()->prepare('SELECT l.statut FROM livraisons l
+        JOIN livraison_pieces lp ON lp.livraison_id = l.id
+        WHERE lp.piece_id = ?');
+    $stmt->execute([$pieceId]);
+    $statuts = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+    if (in_array('Livré', $statuts, true)) {
+        piece_marquer_livree($pieceId);
+    } elseif (array_intersect($statuts, LIVRAISON_STATUTS_EN_COURS)) {
+        piece_marquer_commandee($pieceId);
+    } else {
+        piece_marquer_a_prevoir($pieceId);
+    }
+}
+
+/** Remplace l'ensemble des pièces liées à une livraison par $pieceIds. */
+function livraison_sync_pieces(int $livraisonId, array $pieceIds): void
+{
+    db()->prepare('DELETE FROM livraison_pieces WHERE livraison_id = ?')->execute([$livraisonId]);
+    if (!$pieceIds) {
+        return;
+    }
+    $stmt = db()->prepare('INSERT INTO livraison_pieces (livraison_id, piece_id) VALUES (?, ?)');
+    foreach ($pieceIds as $pieceId) {
+        $stmt->execute([$livraisonId, $pieceId]);
+    }
+}
+
 function livraison_save(?int $id): void
 {
     $article = post_str('article');
-    $pieceId = post_int('piece_id') ?: null;
     $vehiculeId = current_vehicule_id();
-    if ((!$article && !$pieceId) || !$vehiculeId) {
-        Flash::error('Renseigne un article, ou choisis une pièce liée.');
+
+    // Ne garde que les pièces cochées qui appartiennent bien au véhicule courant, pour empêcher
+    // qu'un identifiant manipulé ne lie une livraison à la pièce d'un autre véhicule.
+    $pieceIds = array_values(array_unique(array_map('intval', (array)($_POST['piece_ids'] ?? []))));
+    if ($pieceIds && $vehiculeId) {
+        $placeholders = implode(',', array_fill(0, count($pieceIds), '?'));
+        $stmt = db()->prepare("SELECT id FROM pieces WHERE vehicule_id = ? AND id IN ($placeholders)");
+        $stmt->execute([$vehiculeId, ...$pieceIds]);
+        $pieceIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    if ((!$article && !$pieceIds) || !$vehiculeId) {
+        Flash::error('Renseigne un article, ou choisis au moins une pièce liée.');
         redirect($id ? "/livraisons/{$id}/edit" : '/livraisons');
     }
-    if (!$article && $pieceId) {
-        $pieceStmt = db()->prepare('SELECT nom FROM pieces WHERE id = ? AND vehicule_id = ?');
-        $pieceStmt->execute([$pieceId, $vehiculeId]);
-        $article = $pieceStmt->fetchColumn() ?: 'Article';
+    if (!$article && $pieceIds) {
+        $placeholders = implode(',', array_fill(0, count($pieceIds), '?'));
+        $nomsStmt = db()->prepare("SELECT nom FROM pieces WHERE id IN ($placeholders) ORDER BY nom");
+        $nomsStmt->execute($pieceIds);
+        $article = implode(', ', $nomsStmt->fetchAll(PDO::FETCH_COLUMN)) ?: 'Article';
     }
 
-    // Pour ne répercuter le passage à "Livré" sur la pièce liée (ci-dessous) que lors de la
-    // transition elle-même, pas à chaque enregistrement d'une livraison déjà livrée.
-    $ancienStatut = $id !== null ? (livraison_find($id)['statut'] ?? null) : null;
+    // Lu avant livraison_sync_pieces() ci-dessous (qui remplace les lignes de jonction) : sert à
+    // resynchroniser le statut d'une pièce retirée de cette livraison (voir plus bas), pas
+    // seulement celles qui y restent liées.
+    $previousPieceIds = $id !== null ? array_column(livraison_pieces($id), 'id') : [];
 
     $data = [
-        'piece_id' => $pieceId,
         'article' => $article,
         'fournisseur' => post_str('fournisseur'),
         'date_commande' => post_str('date_commande'),
@@ -183,31 +315,70 @@ function livraison_save(?int $id): void
     if ($id === null) {
         $data['vehicule_id'] = $vehiculeId;
         db()->prepare('INSERT INTO livraisons
-            (vehicule_id, piece_id, article, fournisseur, date_commande, date_livraison_prevue, date_livraison_reelle, statut, notes)
-            VALUES (:vehicule_id, :piece_id, :article, :fournisseur, :date_commande, :date_livraison_prevue, :date_livraison_reelle, :statut, :notes)')
+            (vehicule_id, article, fournisseur, date_commande, date_livraison_prevue, date_livraison_reelle, statut, notes)
+            VALUES (:vehicule_id, :article, :fournisseur, :date_commande, :date_livraison_prevue, :date_livraison_reelle, :statut, :notes)')
             ->execute($data);
+        $id = (int)db()->lastInsertId();
         Flash::success('Livraison ajoutée.');
     } else {
         $data['id'] = $id;
-        db()->prepare('UPDATE livraisons SET piece_id = :piece_id, article = :article, fournisseur = :fournisseur,
+        db()->prepare('UPDATE livraisons SET article = :article, fournisseur = :fournisseur,
                 date_commande = :date_commande, date_livraison_prevue = :date_livraison_prevue,
                 date_livraison_reelle = :date_livraison_reelle, statut = :statut, notes = :notes
             WHERE id = :id')->execute($data);
         Flash::success('Livraison mise à jour.');
     }
 
-    // La livraison vient de passer à "Livré" et est liée à une pièce suivie : répercute le
-    // statut sur celle-ci (voir piece_marquer_livree() dans PieceController.php) — sens inverse
-    // de la création automatique dans piece_save().
-    if ($pieceId && $data['statut'] === 'Livré' && $ancienStatut !== 'Livré') {
-        piece_marquer_livree($pieceId);
-    } elseif ($pieceId && $data['statut'] === 'Remboursé' && $ancienStatut !== 'Remboursé') {
-        // Remboursement : la pièce n'est plus en cours d'acquisition, elle redevient "à
-        // commander" plutôt que de rester figée "Commandé"/"Livré" alors qu'elle n'est plus
-        // possédée. Toast séparé (les deux s'empilent, voir Flash::set()) pour que ce changement
-        // ne passe pas inaperçu derrière le message de sauvegarde de la livraison elle-même.
-        piece_marquer_a_prevoir($pieceId);
-        Flash::success('La pièce liée a été repassée en « À prévoir » suite au remboursement.');
+    livraison_sync_pieces($id, $pieceIds);
+
+    // Pièce retirée de cette livraison (décochée) : son statut ne doit plus dépendre de celle-ci,
+    // recalculé à partir de ses autres livraisons éventuelles (voir
+    // piece_resynchroniser_statut_depuis_livraisons()) plutôt que rétrogradée sans condition.
+    foreach (array_diff($previousPieceIds, $pieceIds) as $pieceId) {
+        piece_resynchroniser_statut_depuis_livraisons($pieceId);
+    }
+
+    // Coût réel saisi pour une pièce liée (voir data-livraison-pieces dans _form.php) : met à jour
+    // directement la pièce, comme piece_save() dans PieceController.php (vide = "inconnu", pas 0€,
+    // donc ignoré ici plutôt que d'écraser un coût déjà renseigné avec du vide).
+    $coutsReels = (array)($_POST['cout_reel'] ?? []);
+    foreach ($pieceIds as $pieceId) {
+        $cout = $coutsReels[$pieceId] ?? null;
+        if ($cout === null || $cout === '') {
+            continue;
+        }
+        db()->prepare('UPDATE pieces SET cout_unit_reel = ? WHERE id = ? AND vehicule_id = ?')
+            ->execute([(float)str_replace(',', '.', (string)$cout), $pieceId, $vehiculeId]);
+    }
+
+    // La livraison est (ou vient de passer) dans un statut donné : répercute-le sur chacune des
+    // pièces liées (voir piece_marquer_livree()/piece_marquer_commandee()/piece_marquer_a_prevoir()
+    // dans PieceController.php) — sens inverse de la création automatique dans piece_save().
+    // Appliqué à chaque enregistrement (pas seulement lors de la transition de statut) pour couvrir
+    // aussi une pièce ajoutée après coup à une livraison déjà dans cet état ; les fonctions
+    // appelées sont sans effet (donc bon marché) sur une pièce déjà dans le bon statut.
+    if ($data['statut'] === 'Livré') {
+        foreach ($pieceIds as $pieceId) {
+            piece_marquer_livree($pieceId);
+        }
+    } elseif (in_array($data['statut'], LIVRAISON_STATUTS_EN_COURS, true)) {
+        foreach ($pieceIds as $pieceId) {
+            piece_marquer_commandee($pieceId);
+        }
+    } elseif ($pieceIds && in_array($data['statut'], ['Remb. en cours', 'Remboursé'], true)) {
+        // Toast séparé (les deux s'empilent, voir Flash::set()) pour que ce changement ne passe
+        // pas inaperçu derrière le message de sauvegarde de la livraison elle-même — affiché
+        // seulement si une pièce a réellement changé de statut, pas à chaque simple modification
+        // (notes, dates…) d'une livraison déjà remboursée/en cours de remboursement.
+        $changed = false;
+        foreach ($pieceIds as $pieceId) {
+            if (piece_marquer_a_prevoir($pieceId)) {
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            Flash::success('La ou les pièces liées ont été repassées en « À prévoir » suite au remboursement (en cours ou effectué).');
+        }
     }
 }
 
@@ -237,17 +408,18 @@ function livraisons_marquer_en_retard(int $vehiculeId): void
  */
 function livraison_creer_depuis_piece(int $pieceId, string $nom, ?string $fournisseur): int
 {
-    db()->prepare('INSERT INTO livraisons (vehicule_id, piece_id, article, fournisseur, date_commande, statut)
-        VALUES (:vehicule_id, :piece_id, :article, :fournisseur, :date_commande, :statut)')
+    db()->prepare('INSERT INTO livraisons (vehicule_id, article, fournisseur, date_commande, statut)
+        VALUES (:vehicule_id, :article, :fournisseur, :date_commande, :statut)')
         ->execute([
             'vehicule_id' => current_vehicule_id(),
-            'piece_id' => $pieceId,
             'article' => $nom,
             'fournisseur' => $fournisseur,
             'date_commande' => date('Y-m-d'),
             'statut' => 'Commandé',
         ]);
-    return (int)db()->lastInsertId();
+    $livraisonId = (int)db()->lastInsertId();
+    livraison_sync_pieces($livraisonId, [$pieceId]);
+    return $livraisonId;
 }
 
 /**
@@ -259,8 +431,9 @@ function livraison_creer_depuis_piece(int $pieceId, string $nom, ?string $fourni
  */
 function livraisons_marquer_livrees(int $pieceId): void
 {
-    db()->prepare("UPDATE livraisons SET statut = 'Livré',
-            date_livraison_reelle = COALESCE(date_livraison_reelle, CURDATE())
-        WHERE piece_id = ? AND statut <> 'Livré'")
+    db()->prepare("UPDATE livraisons l
+            JOIN livraison_pieces lp ON lp.livraison_id = l.id
+            SET l.statut = 'Livré', l.date_livraison_reelle = COALESCE(l.date_livraison_reelle, CURDATE())
+        WHERE lp.piece_id = ? AND l.statut <> 'Livré'")
         ->execute([$pieceId]);
 }

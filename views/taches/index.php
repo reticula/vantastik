@@ -52,30 +52,39 @@
             <table class="table-planning">
                 <thead>
                 <tr>
-                    <?= sort_th('N°', 'numero', $tri, $direction, $sortBase) ?>
+                    <?= sort_th('N°', 'numero', $tri, $direction, $sortBase, 'numero-col') ?>
                     <?= sort_th('Tâche', 'titre', $tri, $direction, $sortBase) ?>
-                    <?= sort_th('Priorité', 'priorite', $tri, $direction, $sortBase) ?>
-                    <?= sort_th('Début', 'date_debut', $tri, $direction, $sortBase, 'num') ?>
-                    <?= sort_th('Fin', 'echeance', $tri, $direction, $sortBase, 'num') ?>
-                    <th class="num">Durée</th>
-                    <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'num') ?>
+                    <?= sort_th('Priorité', 'priorite', $tri, $direction, $sortBase, 'priorite-col') ?>
+                    <?= sort_th('Début', 'date_debut', $tri, $direction, $sortBase, 'date-col') ?>
+                    <?= sort_th('Fin', 'echeance', $tri, $direction, $sortBase, 'date-col') ?>
+                    <th class="num duree-col">Durée</th>
+                    <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'num statut-col') ?>
                     <?= sort_th('Avancement', 'avancement', $tri, $direction, $sortBase, 'num') ?>
-                    <th>Notes</th><th></th>
+                    <th class="notes-cell">Notes</th><th></th>
                 </tr>
                 </thead>
                 <tbody>
                 <?php foreach ($tasksInPhase as $t): ?>
-                    <tr>
-                        <td><?= h($t['numero']) ?></td>
+                    <tr class="<?= $t['statut'] === 'Terminé' ? 'row-done' : '' ?>">
+                        <td class="numero-col"><?= h($t['numero']) ?></td>
                         <td>
                             <button type="button" class="row-nom-btn" data-open-popover="edit-task-<?= $t['id'] ?>" title="Modifier « <?= h($t['titre']) ?> »">
                                 <?= h($t['titre']) ?>
                             </button>
                         </td>
-                        <td><?= badge('priorite', $t['priorite']) ?></td>
-                        <td class="num"><?= french_date($t['date_debut']) ?></td>
-                        <td class="num"><?= french_date($t['echeance']) ?></td>
-                        <td class="num"><?= $t['duree_jours'] !== null ? (int)$t['duree_jours'] . ' j' : '—' ?></td>
+                        <td class="priorite-col"><?= badge('priorite', $t['priorite']) ?></td>
+                        <?php if ($t['statut'] === 'Terminé'): ?>
+                            <td class="date-static"><?= french_date($t['date_debut']) ?></td>
+                            <td class="date-static"><?= french_date($t['echeance']) ?></td>
+                        <?php else: ?>
+                            <td><?= date_inline_input('date_debut', $t['date_debut'], '/taches/' . $t['id'] . '/dates', [
+                                'echeance' => $t['echeance'],
+                            ]) ?></td>
+                            <td><?= date_inline_input('echeance', $t['echeance'], '/taches/' . $t['id'] . '/dates', [
+                                'date_debut' => $t['date_debut'],
+                            ]) ?></td>
+                        <?php endif; ?>
+                        <td class="num duree-col"><?= $t['duree_jours'] !== null ? (int)$t['duree_jours'] . ' j' : '—' ?></td>
                         <td class="num"><?= badge_select('statut_tache', $t['statut'], '/taches/' . $t['id'] . '/statut') ?></td>
                         <td class="num">
                             <div class="progress-track"><div class="progress-fill" style="width:<?= (int)$t['pct_termine'] ?>%"></div></div>
@@ -99,6 +108,10 @@
                 </tbody>
             </table>
             </div>
+            <?php $phaseId = (int)($tasksInPhase[0]['phase_id'] ?? 0); ?>
+            <div class="taches-phase-add">
+                <button type="button" class="btn btn-sm" data-open-popover="ajouter-tache-phase-<?= $phaseId ?>">+ Ajouter une tâche</button>
+            </div>
         </div>
         <?php foreach ($tasksInPhase as $t): ?>
         <dialog id="edit-task-<?= $t['id'] ?>" class="popover">
@@ -115,6 +128,19 @@
             </div>
         </dialog>
         <?php endforeach; ?>
+        <dialog id="ajouter-tache-phase-<?= $phaseId ?>" class="popover">
+            <div class="popover-header">
+                <h3>Ajouter une tâche — <?= h($phaseNom) ?></h3>
+                <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+            </div>
+            <div class="popover-body">
+                <?php View::partial('taches/_form', [
+                    'task' => $phaseId ? ['phase_id' => $phaseId] : null, 'statuts' => $statuts, 'priorites' => $priorites,
+                    'phases' => $phases, 'categories' => $categories,
+                    'action' => '/taches', 'cancelPopover' => true,
+                ]); ?>
+            </div>
+        </dialog>
     <?php endforeach; ?>
 
 <?php elseif ($vue === 'gantt'): ?>
@@ -168,29 +194,31 @@
         <table>
             <thead>
             <tr>
-                <?= sort_th('N°', 'numero', $tri, $direction, $sortBase) ?>
+                <?= sort_th('N°', 'numero', $tri, $direction, $sortBase, 'numero-col') ?>
                 <th>Tâche</th>
                 <?= sort_th('Poste', 'poste', $tri, $direction, $sortBase) ?>
-                <?= sort_th('Priorité', 'priorite', $tri, $direction, $sortBase) ?>
-                <?= sort_th('Échéance', 'echeance', $tri, $direction, $sortBase, 'num') ?>
+                <?= sort_th('Priorité', 'priorite', $tri, $direction, $sortBase, 'priorite-col') ?>
+                <?= sort_th('Échéance', 'echeance', $tri, $direction, $sortBase, 'date-col') ?>
                 <th class="num">Jours restants</th>
-                <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'num') ?>
+                <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'num statut-col') ?>
                 <?= sort_th('Avancement', 'avancement', $tri, $direction, $sortBase, 'num') ?>
-                <th>Notes</th><th></th>
+                <th class="notes-cell">Notes</th><th></th>
             </tr>
             </thead>
             <tbody>
             <?php foreach ($tasks as $t): ?>
                 <tr>
-                    <td><?= h($t['numero']) ?></td>
+                    <td class="numero-col"><?= h($t['numero']) ?></td>
                     <td>
                         <button type="button" class="row-nom-btn" data-open-popover="edit-task-<?= $t['id'] ?>" title="Modifier « <?= h($t['titre']) ?> »">
                             <?= h($t['titre']) ?>
                         </button>
                     </td>
                     <td><?= h($t['categorie_nom'] ?? '—') ?></td>
-                    <td><?= badge('priorite', $t['priorite']) ?></td>
-                    <td class="num"><?= french_date($t['echeance']) ?></td>
+                    <td class="priorite-col"><?= badge('priorite', $t['priorite']) ?></td>
+                    <td><?= date_inline_input('echeance', $t['echeance'], '/taches/' . $t['id'] . '/dates', [
+                        'date_debut' => $t['date_debut'],
+                    ]) ?></td>
                     <td class="num">
                         <?php if ($t['echeance'] === null): ?>
                             —

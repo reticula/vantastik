@@ -36,11 +36,11 @@
         <tr>
             <th class="drag-col"></th>
             <th>Phase</th>
-            <th>Statut</th>
+            <th class="statut-col">Statut</th>
             <th class="num">Tâches</th>
             <th>Avancement</th>
-            <th>Début</th>
-            <th>Fin</th>
+            <th class="date-col">Début</th>
+            <th class="date-col">Fin</th>
             <th>Notes</th>
             <th></th>
         </tr>
@@ -50,8 +50,15 @@
             $total = (int)$phase['nb_taches'];
             $done = (int)$phase['nb_terminees'];
             $pct = $total > 0 ? round($done / $total * 100) : 0;
+            // Même logique que les livraisons (row-livree/row-en-retard, voir livraisons/index.php
+            // et style.css) : couleur de ligne selon le statut, pour un repérage visuel rapide.
+            $rowClass = match ($phase['statut']) {
+                'Terminé' => 'row-terminee',
+                'Bloqué' => 'row-bloquee',
+                default => '',
+            };
         ?>
-            <tr data-id="<?= $phase['id'] ?>">
+            <tr data-id="<?= $phase['id'] ?>" class="<?= h($rowClass) ?>">
                 <td class="drag-handle" title="Glisser pour réordonner"><?= icon('grip-vertical') ?></td>
                 <td>
                     <button type="button" class="row-nom-btn" data-open-popover="taches-phase-<?= $phase['id'] ?>" title="Voir les tâches de cette phase">
@@ -66,8 +73,17 @@
                         <div class="progress-track"><div class="progress-fill" style="width:<?= $pct ?>%"></div></div>
                     </div>
                 </td>
-                <td><?= french_date($phase['date_debut']) ?></td>
-                <td><?= french_date($phase['date_fin']) ?></td>
+                <?php if ($phase['statut'] === 'Terminé'): ?>
+                    <td class="date-static"><?= french_date($phase['date_debut']) ?></td>
+                    <td class="date-static"><?= french_date($phase['date_fin']) ?></td>
+                <?php else: ?>
+                    <td><?= date_inline_input('date_debut', $phase['date_debut'], '/phases/' . $phase['id'] . '/dates', [
+                        'date_fin' => $phase['date_fin'],
+                    ]) ?></td>
+                    <td><?= date_inline_input('date_fin', $phase['date_fin'], '/phases/' . $phase['id'] . '/dates', [
+                        'date_debut' => $phase['date_debut'],
+                    ]) ?></td>
+                <?php endif; ?>
                 <td class="notes-cell" title="<?= h($phase['notes']) ?>"><?= h($phase['notes']) ?></td>
                 <td class="row-actions">
                     <div class="kebab">

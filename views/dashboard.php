@@ -93,10 +93,10 @@
                 <?php foreach ($prochainesEcheances as $e): ?>
                     <?php $enRetard = $e['date'] < date('Y-m-d'); ?>
                     <li class="upcoming-item<?= $enRetard ? ' upcoming-item-late' : '' ?>">
-                        <a href="<?= $e['type'] === 'tache' ? '/taches/' . $e['id'] . '/edit' : '/livraisons/' . $e['id'] . '/edit' ?>">
+                        <button type="button" class="row-nom-btn" data-open-popover="<?= $e['type'] === 'tache' ? 'edit-echeance-tache-' . $e['id'] : 'edit-echeance-livraison-' . $e['id'] ?>">
                             <?= icon($e['type'] === 'tache' ? 'list-checks' : 'package') ?>
                             <span class="upcoming-label"><?= h($e['label']) ?></span>
-                        </a>
+                        </button>
                         <span class="<?= $enRetard ? 'text-danger' : 'text-muted' ?>">
                             <?= $enRetard ? 'En retard — ' : '' ?><?= french_date($e['date']) ?>
                         </span>
@@ -108,6 +108,38 @@
         <?php endif; ?>
     </div>
 </div>
+
+<?php foreach ($prochainesEcheances as $e): ?>
+    <?php if ($e['type'] === 'tache'): ?>
+        <dialog id="edit-echeance-tache-<?= $e['id'] ?>" class="popover">
+            <div class="popover-header">
+                <h3>Modifier la tâche</h3>
+                <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+            </div>
+            <div class="popover-body">
+                <?php View::partial('taches/_form', [
+                    'task' => $echeanceTaches[$e['id']] ?? null, 'statuts' => $statutsTache, 'priorites' => $prioritesTache,
+                    'phases' => $phases, 'categories' => $categories,
+                    'action' => '/taches/' . $e['id'], 'cancelPopover' => true,
+                ]); ?>
+            </div>
+        </dialog>
+    <?php else: ?>
+        <dialog id="edit-echeance-livraison-<?= $e['id'] ?>" class="popover">
+            <div class="popover-header">
+                <h3>Modifier la livraison</h3>
+                <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+            </div>
+            <div class="popover-body">
+                <?php View::partial('livraisons/_form', [
+                    'livraison' => $echeanceLivraisons[$e['id']] ?? null, 'pieces' => $pieces,
+                    'pieceLiees' => $pieceLieesParLivraison[$e['id']] ?? [], 'statuts' => $statutsLivraison,
+                    'action' => '/livraisons/' . $e['id'], 'cancelPopover' => true,
+                ]); ?>
+            </div>
+        </dialog>
+    <?php endif; ?>
+<?php endforeach; ?>
 
 <div class="charts-grid">
     <div class="card">

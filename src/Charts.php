@@ -262,11 +262,11 @@ final class Charts
 
     /**
      * Calcule le domaine de dates (arrondi aux bornes du mois), la largeur totale de la
-     * frise, les cellules d'en-tête par mois et le marqueur "aujourd'hui", communs aux deux
-     * diagrammes de Gantt (tâches et phases).
+     * frise, les cellules d'en-tête par mois et par jour, le fond des week-ends et le marqueur
+     * "aujourd'hui", communs aux deux diagrammes de Gantt (tâches et phases).
      * @param DateTime[] $starts
      * @param DateTime[] $ends
-     * @return array{domainStart: DateTime, timelineWidth: int, months: array, todayMarker: string}
+     * @return array{domainStart: DateTime, timelineWidth: int, months: array, days: array, weekendMarkers: string, todayMarker: string}
      */
     private static function timelineMeta(array $starts, array $ends, int $dayWidth): array
     {
@@ -286,13 +286,36 @@ final class Charts
             $cursor = $cursor->modify('first day of next month');
         }
 
+        // Cellules jour par jour (numéro du jour) + fond des week-ends (samedi/dimanche, format('N')
+        // 6/7) dessiné en amont des barres — voir gantt()/ganttPhases(), où $weekendMarkers est
+        // injecté dans chaque ligne au même titre que $todayMarker.
+        $days = [];
+        $weekendMarkers = '';
+        $dayCursor = clone $domainStart;
+        while ($dayCursor <= $domainEnd) {
+            $left = $domainStart->diff($dayCursor)->days * $dayWidth;
+            $isWeekend = in_array((int)$dayCursor->format('N'), [6, 7], true);
+            $days[] = ['label' => $dayCursor->format('j'), 'left' => $left, 'isWeekend' => $isWeekend];
+            if ($isWeekend) {
+                $weekendMarkers .= sprintf('<div class="gantt-weekend" style="left:%dpx;width:%dpx"></div>', $left, $dayWidth);
+            }
+            $dayCursor = $dayCursor->modify('+1 day');
+        }
+
         $today = new DateTime('today');
         $todayLeft = ($today >= $domainStart && $today <= $domainEnd)
             ? $domainStart->diff($today)->days * $dayWidth
             : null;
         $todayMarker = $todayLeft !== null ? sprintf('<div class="gantt-today" style="left:%dpx"></div>', $todayLeft) : '';
 
-        return ['domainStart' => $domainStart, 'timelineWidth' => $timelineWidth, 'months' => $months, 'todayMarker' => $todayMarker];
+        return [
+            'domainStart' => $domainStart,
+            'timelineWidth' => $timelineWidth,
+            'months' => $months,
+            'days' => $days,
+            'weekendMarkers' => $weekendMarkers,
+            'todayMarker' => $todayMarker,
+        ];
     }
 
     /**
@@ -322,7 +345,7 @@ final class Charts
             $starts[] = new DateTime($t['date_debut'] ?: $t['echeance']);
             $ends[] = new DateTime($t['echeance'] ?: $t['date_debut']);
         }
-        ['domainStart' => $domainStart, 'timelineWidth' => $timelineWidth, 'months' => $months, 'todayMarker' => $todayMarker]
+        ['domainStart' => $domainStart, 'timelineWidth' => $timelineWidth, 'months' => $months, 'days' => $days, 'weekendMarkers' => $weekendMarkers, 'todayMarker' => $todayMarker]
             = self::timelineMeta($starts, $ends, $dayWidth);
 
         ob_start();
@@ -336,10 +359,19 @@ final class Charts
                     <?php endforeach; ?>
                 </div>
             </div>
+            <div class="gantt-row gantt-days-row">
+                <div class="gantt-label-col"></div>
+                <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px">
+                    <?= $weekendMarkers ?>
+                    <?php foreach ($days as $d): ?>
+                        <div class="gantt-day<?= $d['isWeekend'] ? ' is-weekend' : '' ?>" style="left:<?= $d['left'] ?>px;width:<?= $dayWidth ?>px"><?= h($d['label']) ?></div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
             <?php foreach ($groups as $phaseNom => $phaseTasks): ?>
                 <div class="gantt-row gantt-phase-row">
                     <div class="gantt-label-col"><?= h($phaseNom) ?></div>
-                    <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px"><?= $todayMarker ?></div>
+                    <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px"><?= $weekendMarkers . $todayMarker ?></div>
                 </div>
                 <?php foreach ($phaseTasks as $t):
                     if (!$t['date_debut'] && !$t['echeance']) {
@@ -360,7 +392,7 @@ final class Charts
                             <?= h($t['titre']) ?>
                         </div>
                         <div class="gantt-timeline gantt-timeline-clickable" style="width:<?= $timelineWidth ?>px" data-open-popover="edit-task-dates-<?= $t['id'] ?>" title="<?= h($t['titre']) ?> — <?= h($t['statut']) ?> (<?= $pct ?> %) — cliquer pour modifier la période">
-                            <?= $todayMarker ?>
+                            <?= $weekendMarkers . $todayMarker ?>
                             <div class="gantt-bar" style="left:<?= $left ?>px;width:<?= $width ?>px;--bar-track:<?= self::tint($couleur, .78) ?>;--bar-border:<?= h($couleur) ?>">
                                 <div class="gantt-bar-fill" style="width:<?= $pct ?>%;background:<?= h($couleur) ?>"></div>
                             </div>
@@ -393,7 +425,7 @@ final class Charts
             $starts[] = new DateTime($p['date_debut'] ?: $p['date_fin']);
             $ends[] = new DateTime($p['date_fin'] ?: $p['date_debut']);
         }
-        ['domainStart' => $domainStart, 'timelineWidth' => $timelineWidth, 'months' => $months, 'todayMarker' => $todayMarker]
+        ['domainStart' => $domainStart, 'timelineWidth' => $timelineWidth, 'months' => $months, 'days' => $days, 'weekendMarkers' => $weekendMarkers, 'todayMarker' => $todayMarker]
             = self::timelineMeta($starts, $ends, $dayWidth);
 
         ob_start();
@@ -404,6 +436,15 @@ final class Charts
                 <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px">
                     <?php foreach ($months as $m): ?>
                         <div class="gantt-month" style="left:<?= $m['left'] ?>px;width:<?= $m['width'] ?>px"><?= h($m['label']) ?></div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <div class="gantt-row gantt-days-row">
+                <div class="gantt-label-col"></div>
+                <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px">
+                    <?= $weekendMarkers ?>
+                    <?php foreach ($days as $d): ?>
+                        <div class="gantt-day<?= $d['isWeekend'] ? ' is-weekend' : '' ?>" style="left:<?= $d['left'] ?>px;width:<?= $dayWidth ?>px"><?= h($d['label']) ?></div>
                     <?php endforeach; ?>
                 </div>
             </div>
@@ -428,7 +469,7 @@ final class Charts
                         <?= h($p['nom']) ?>
                     </div>
                     <div class="gantt-timeline gantt-timeline-clickable" style="width:<?= $timelineWidth ?>px" data-open-popover="edit-phase-dates-<?= $p['id'] ?>" title="<?= h($p['nom']) ?> — <?= h($p['statut']) ?> (<?= $pct ?> %) — cliquer pour modifier la période">
-                        <?= $todayMarker ?>
+                        <?= $weekendMarkers . $todayMarker ?>
                         <div class="gantt-bar" style="left:<?= $left ?>px;width:<?= $width ?>px;--bar-track:<?= self::tint($couleur, .78) ?>;--bar-border:<?= h($couleur) ?>">
                             <div class="gantt-bar-fill" style="width:<?= $pct ?>%;background:<?= h($couleur) ?>"></div>
                         </div>

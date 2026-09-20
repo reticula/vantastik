@@ -235,16 +235,18 @@ function signet_bookmarklet_href(): string
                 var v = e ? (e.getAttribute('content') || '').trim() : '';
                 return v || null;
             }
+            function estSvg(src) { return /\.svg(\?|#|$)/i.test(src.split('/').pop()); }
             var titre = meta('og:title') || meta('twitter:title') || document.title || location.hostname;
             var description = meta('og:description') || meta('description') || meta('twitter:description') || '';
             var images = [];
             var og = meta('og:image') || meta('twitter:image');
-            if (og) images.push(og);
+            if (og && !estSvg(og)) images.push(og);
             var imgs = document.images;
             for (var i = 0; i < imgs.length && images.length < 24; i++) {
                 var src = imgs[i].currentSrc || imgs[i].src;
                 if (!src || images.indexOf(src) !== -1) continue;
                 if (imgs[i].naturalWidth && imgs[i].naturalWidth < 48) continue;
+                if (estSvg(src)) continue;
                 images.push(src);
             }
             var payload = { url: location.href, titre: titre, description: description, site_nom: location.hostname, images: images };
@@ -386,6 +388,13 @@ function signet_resolve_url(string $base, string $url): ?string
     return $root . '/' . implode('/', $resolved);
 }
 
+/** Vrai si l'URL pointe vers un fichier .svg (à l'extension, avant toute requête réseau). */
+function signet_is_svg_url(string $url): bool
+{
+    $path = (string)parse_url($url, PHP_URL_PATH);
+    return strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg';
+}
+
 /**
  * Extrait titre/description/nom de site/illustrations candidates du HTML d'une page — priorité
  * aux balises Open Graph (bien plus fiables qu'un simple <title>/<img>, et c'est justement ce
@@ -421,11 +430,15 @@ function signet_parse_html(string $html, string $baseUrl): array
 
     // Illustration Open Graph en tête de liste (c'est celle que le site met lui-même en avant),
     // puis les images du corps de page dans leur ordre d'apparition, en écartant les doublons.
+    // Les SVG sont écartés dès ici : le téléchargement (signet_download_image() ->
+    // signet_store_image_file()) ne sait pas les enregistrer (getimagesize() ne reconnaît pas ce
+    // format) et échouerait silencieusement une fois l'utilisateur son choix fait — autant ne pas
+    // proposer une image qui ne pourra jamais être enregistrée.
     $images = [];
     $ogImage = $meta('og:image') ?? $meta('twitter:image');
     if ($ogImage) {
         $resolved = signet_resolve_url($baseUrl, $ogImage);
-        if ($resolved) {
+        if ($resolved && !signet_is_svg_url($resolved)) {
             $images[] = $resolved;
         }
     }
@@ -434,7 +447,7 @@ function signet_parse_html(string $html, string $baseUrl): array
             break;
         }
         $resolved = signet_resolve_url($baseUrl, trim($node->nodeValue));
-        if ($resolved && !in_array($resolved, $images, true)) {
+        if ($resolved && !signet_is_svg_url($resolved) && !in_array($resolved, $images, true)) {
             $images[] = $resolved;
         }
     }

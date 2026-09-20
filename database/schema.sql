@@ -124,7 +124,6 @@ CREATE TABLE IF NOT EXISTS pieces (
 CREATE TABLE IF NOT EXISTS livraisons (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     vehicule_id INT UNSIGNED NOT NULL,
-    piece_id INT UNSIGNED NULL,
     article VARCHAR(255) NOT NULL,
     fournisseur VARCHAR(2048) NULL,
     date_commande DATE NULL,
@@ -134,9 +133,19 @@ CREATE TABLE IF NOT EXISTS livraisons (
     notes TEXT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_livraisons_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,
-    CONSTRAINT fk_livraisons_piece FOREIGN KEY (piece_id) REFERENCES pieces(id) ON DELETE SET NULL,
-    INDEX idx_livraisons_piece (piece_id)
+    CONSTRAINT fk_livraisons_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Pièces liées à une livraison (une livraison peut regrouper plusieurs pièces)
+CREATE TABLE IF NOT EXISTS livraison_pieces (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    livraison_id INT UNSIGNED NOT NULL,
+    piece_id INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_livraison_piece (livraison_id, piece_id),
+    CONSTRAINT fk_livraison_pieces_livraison FOREIGN KEY (livraison_id) REFERENCES livraisons(id) ON DELETE CASCADE,
+    CONSTRAINT fk_livraison_pieces_piece FOREIGN KEY (piece_id) REFERENCES pieces(id) ON DELETE CASCADE,
+    INDEX idx_livraison_pieces_piece (piece_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Galerie photos du chantier : chaque photo peut être liée à une phase et/ou une tâche.

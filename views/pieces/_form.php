@@ -6,35 +6,41 @@
 /** @var bool $cancelPopover */
 $piece = $piece ?? [];
 $cancelPopover = $cancelPopover ?? false;
-$uid = 'piece-' . ($piece['id'] ?? 'new');
+$isNew = empty($piece['id']);
+// Distingue les formulaires "nouvelle pièce" les uns des autres (popover d'ajout par catégorie,
+// une par catégorie affichée) : sans ça, tous partageraient l'id "piece-new" et les attributs
+// id/for des champs entreraient en collision dans le DOM (plusieurs popovers restent présents,
+// même fermées).
+$uid = !empty($piece['id']) ? 'piece-' . $piece['id']
+    : (!empty($piece['categorie_id']) ? 'piece-cat-' . $piece['categorie_id'] : 'piece-new');
 $selectedZones = array_filter(array_map('trim', explode(',', (string)($piece['zones_masse'] ?? ''))));
 ?>
-<?php if (empty($piece)): ?>
-<div class="piece-extraction-box">
-    <p class="field-hint">Colle l'URL de la fiche produit pour tenter de préremplir les infos ci dessous :</p>
-    <div class="piece-extraction-layout">
-        <div class="piece-extraction-main">
-            <div class="piece-extraction-row">
-                <input type="url" class="piece-extraction-url" placeholder="https://exemple.com/produit">
-                <button type="button" class="btn btn-sm piece-extraction-analyser">Analyser</button>
-            </div>
-            <p class="piece-fournisseur-status field-hint" aria-live="polite"></p>
-        </div>
-        <div class="piece-bookmarklet-box" hidden>
-            <p class="field-hint">Certains sites bloquent la récupération automatique (Amazon, Leroy Merlin…). Glisse ce bouton dans ta barre de favoris, puis clique dessus <strong>depuis la page du produit</strong> :</p>
-            <a href="<?= h(piece_bookmarklet_href()) ?>" class="btn btn-sm piece-bookmarklet"
-               onclick="alert('Fais glisser ce bouton dans ta barre de favoris plutôt que de cliquer dessus ici.'); return false;">
-                <?= icon('bookmark') ?> + Ajouter à Pièces
-            </a>
-        </div>
-    </div>
-</div>
-<?php endif; ?>
 <form method="post" action="<?= h($action) ?>" class="piece-form">
     <?= Csrf::field() ?>
     <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
     <div class="piece-form-body">
         <div class="piece-form-main">
+            <?php if ($isNew): ?>
+            <div class="piece-extraction-box">
+                <p class="field-hint">Colle l'URL de la fiche produit pour tenter de préremplir les infos ci dessous :</p>
+                <div class="piece-extraction-layout">
+                    <div class="piece-extraction-main">
+                        <div class="piece-extraction-row">
+                            <input type="url" class="piece-extraction-url" placeholder="https://exemple.com/produit">
+                            <button type="button" class="btn btn-sm piece-extraction-analyser">Analyser</button>
+                        </div>
+                        <p class="piece-fournisseur-status field-hint" aria-live="polite"></p>
+                    </div>
+                    <div class="piece-bookmarklet-box" hidden>
+                        <p class="field-hint">Certains sites bloquent la récupération automatique (Amazon, Leroy Merlin…). Glisse ce bouton dans ta barre de favoris, puis clique dessus <strong>depuis la page du produit</strong> :</p>
+                        <a href="<?= h(piece_bookmarklet_href()) ?>" class="btn btn-sm piece-bookmarklet"
+                           onclick="alert('Fais glisser ce bouton dans ta barre de favoris plutôt que de cliquer dessus ici.'); return false;">
+                            <?= icon('bookmark') ?> + Ajouter à Pièces
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
             <div class="field">
                 <label for="nom-<?= $uid ?>">Pièce / matériau</label>
                 <input type="text" id="nom-<?= $uid ?>" name="nom" required value="<?= h($piece['nom'] ?? '') ?>">

@@ -22,6 +22,25 @@ function demo_date(?int $offsetDays): ?string
 }
 
 /**
+ * Copie une illustration du van d'exemple depuis demo-assets/ (suivi par git, livré par les
+ * mises à jour) vers uploads/ (exclu des mises à jour, voir UPDATE_EXCLUDED_PREFIXES dans
+ * UpdateManager.php, pour ne jamais écraser une vraie photo de l'utilisateur). Sans cette copie,
+ * une nouvelle image de démo livrée par une mise à jour resterait invisible : le code référence
+ * uploads/, jamais mis à jour, tandis que demo-assets/ (bien mis à jour) n'est jamais servi
+ * directement. Rappelée à chaque chargement du van d'exemple, donc toujours à jour après une
+ * mise à jour de l'application (voir maj_appliquer() dans SettingsController.php).
+ */
+function demo_asset_copy(string $sousDossier, string $fichier): void
+{
+    $source = project_root() . "/demo-assets/{$sousDossier}/{$fichier}";
+    $destinationDir = project_root() . "/uploads/{$sousDossier}";
+    if (!is_dir($destinationDir)) {
+        mkdir($destinationDir, 0775, true);
+    }
+    copy($source, "{$destinationDir}/{$fichier}");
+}
+
+/**
  * Vocabulaire d'interface (statuts, priorités) commun à tous les véhicules.
  * Indépendant du van d'exemple : sans lui, tous les menus déroulants de
  * statut/priorité seraient vides. Idempotent (ne fait rien si déjà rempli).
@@ -155,6 +174,7 @@ function load_demo_data(PDO $pdo): array
 
     try {
         // --- Véhicule d'exemple ---
+        demo_asset_copy('vehicules', 'demo-t6.webp');
         $pdo->prepare('INSERT INTO vehicules
             (nom_van, marque, modele, motorisation, carburant, gabarit, numero_chassis, plaque_immatriculation,
              date_achat, prix_achat, ptac_kg, poids_vide_kg, photo, notes, ordre, est_exemple)
@@ -339,13 +359,13 @@ function load_demo_data(PDO $pdo): array
             ['Rondelles inox M5 (retour)', null, 'FixIt', -9, -4, -4, 'Remb. en cours', 'Mauvaise référence reçue, retour en cours de traitement'],
         ];
         $stmt = $pdo->prepare('INSERT INTO livraisons
-            (vehicule_id, piece_id, article, fournisseur, date_commande, date_livraison_prevue, date_livraison_reelle, statut, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            (vehicule_id, article, fournisseur, date_commande, date_livraison_prevue, date_livraison_reelle, statut, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        $lienStmt = $pdo->prepare('INSERT INTO livraison_pieces (livraison_id, piece_id) VALUES (?, ?)');
         foreach ($livraisons as $l) {
             [$article, $catNom, $fourn, $cmd, $prevue, $reelle, $statut, $notes] = $l;
             $stmt->execute([
                 $vehiculeId,
-                $pieceIdByCategorie[$catNom] ?? null,
                 $article,
                 $fourn,
                 demo_date($cmd),
@@ -354,6 +374,10 @@ function load_demo_data(PDO $pdo): array
                 $statut,
                 $notes,
             ]);
+            $pieceId = $pieceIdByCategorie[$catNom] ?? null;
+            if ($pieceId !== null) {
+                $lienStmt->execute([(int)$pdo->lastInsertId(), $pieceId]);
+            }
         }
 
         // --- Galerie photos ---
@@ -368,6 +392,7 @@ function load_demo_data(PDO $pdo): array
         ];
         $stmt = $pdo->prepare('INSERT INTO galerie_photos (vehicule_id, phase_id, task_id, chemin, legende, date_prise) VALUES (?, ?, ?, ?, ?, ?)');
         foreach ($photos as [$fichier, $pId, $tId, $legende, $datePriseOffset]) {
+            demo_asset_copy('galerie', $fichier);
             $stmt->execute([$vehiculeId, $pId, $tId, '/uploads/galerie/' . $fichier, $legende, demo_date($datePriseOffset)]);
         }
 
@@ -389,6 +414,7 @@ function load_demo_data(PDO $pdo): array
         $stmt = $pdo->prepare('INSERT INTO signets (vehicule_id, categorie_id, titre, url, site_nom, description, image)
             VALUES (?, ?, ?, ?, ?, ?, ?)');
         foreach ($signets as [$catNom, $titre, $url, $siteNom, $description, $image]) {
+            demo_asset_copy('signets', $image);
             $stmt->execute([$vehiculeId, $categorieId[$catNom] ?? null, $titre, $url, $siteNom, $description, '/uploads/signets/' . $image]);
         }
 

@@ -1,6 +1,6 @@
 # Demarre MariaDB (non installe comme service Windows sur cette machine).
-$mysqld = "C:\Program Files\MariaDB 12.3\bin\mysqld.exe"
-$ini = "C:\Program Files\MariaDB 12.3\data\my.ini"
+$mysqld = "C:\Program Files\MariaDB 13.0\bin\mysqld.exe"
+$ini = "C:\Program Files\MariaDB 13.0\data\my.ini"
 
 if (Get-Process mysqld -ErrorAction SilentlyContinue) {
     Write-Host "MariaDB est deja en cours d'execution."

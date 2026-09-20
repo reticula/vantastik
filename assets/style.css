@@ -726,39 +726,89 @@ tbody tr:nth-child(even) { background: var(--table-stripe); }
 tbody tr:hover { background: var(--border); }
 td.num, th.num { text-align: right; }
 /* Pièces & coûts, vue "par catégorie" : chaque catégorie a sa propre <table> (une carte par
-   groupe), donc son propre calcul auto de largeur de colonnes — sans cette contrainte partagée,
-   les colonnes dérivent d'un groupe à l'autre selon le contenu (voir capture utilisateur).
-   min-width propre (le générique de `table` ne suffisait pas) : sinon, à son plancher, les
-   entêtes "Coût prévu"/"Coût réel"/"Écart" n'avaient pas la place de tenir sur une seule ligne
-   et se chevauchaient (capture utilisateur). */
-.pieces-categorie-table { table-layout: fixed; min-width: 1100px; }
+   groupe). Layout auto (comme les autres tableaux de dates/statut) — seules Qté/Poids/Coût prévu/
+   Coût réel/Écart/Statut/Payé/Notes ont une largeur figée (.qte-col etc., voir plus bas), ce qui
+   les garde aussi identiques d'une carte de catégorie à l'autre malgré le calcul indépendant de
+   chaque <table> ; Pièce/matériau et Fournisseur restent fluides et peuvent donc différer d'une
+   catégorie à l'autre. min-width propre (le générique de `table` ne suffisait pas) : sinon, à son
+   plancher, les entêtes "Coût prévu"/"Coût réel"/"Écart" n'avaient pas la place de tenir sur une
+   seule ligne et se chevauchaient (capture utilisateur). */
+.pieces-categorie-table { min-width: 1100px; }
+.pieces-categorie-add { margin-top: .75rem; }
+.taches-phase-add { margin-top: .75rem; }
+
+/* Vue planning des tâches : les "Terminé" sont triées en dernier (voir task_index()) et
+   éclaircies/barrées ici — l'opacité réduite sur la ligne entière éclaircit uniformément le
+   texte ET les contrôles graphiques (badge, barre de progression, kebab), qui gardent sinon
+   leur couleur propre plutôt que d'être barrés comme du texte. Les dates repassent en texte
+   simple (non éditable) pour ces lignes, voir taches/index.php. */
+tr.row-done { opacity: .55; }
+tr.row-done > td { text-decoration: line-through; }
+tr.row-done .badge,
+tr.row-done .badge-select,
+tr.row-done .progress-track,
+tr.row-done .kebab { text-decoration: none; }
+/* .row-nom-btn est un <button> : les navigateurs n'y propagent pas la barre du <td> ancêtre
+   (le bouton forme sa propre boîte), donc elle doit être posée explicitement ici. */
+tr.row-done .row-nom-btn { text-decoration: line-through; }
+
+/* Suivi des livraisons : texte coloré selon le statut (voir livraisons/index.php), en plus du
+   badge déjà coloré — pour un repérage visuel plus rapide dans une longue liste. color hérite
+   naturellement dans les <td> (dont .row-nom-btn, qui a color:inherit), sauf sur les éléments à
+   couleur propre (badge, icônes) qui gardent la leur. */
+tr.row-livree { color: var(--success); }
+tr.row-en-retard { color: var(--danger); }
+/* !important : les champs date (.date-inline-input) restent éditables sur ces lignes, donc pas de
+   texte simple qui hériterait la couleur normalement — la règle générale des champs texte (voir
+   plus haut, "input:not(...)") leur fixe color/border-color avec une spécificité (4 :not()) qu'un
+   simple sélecteur de ligne ne peut pas dépasser sans la répéter à l'identique. */
+tr.row-en-retard .date-inline-input {
+    color: var(--danger) !important;
+    border-color: var(--danger) !important;
+}
+/* L'icône calendrier native est une image, pas du texte : `color` n'a aucun effet dessus, d'où ce
+   filtre colorimétrique pour la teinter en rouge — approxime --danger (#e92426), suffisant pour un
+   repère visuel. WebKit/Blink uniquement (Chrome/Edge) : Firefox n'expose pas ce pseudo-élément,
+   l'icône y reste neutre sans que ça casse quoi que ce soit. */
+tr.row-en-retard .date-inline-input::-webkit-calendar-picker-indicator {
+    filter: invert(29%) sepia(96%) saturate(1955%) hue-rotate(343deg) brightness(89%) contrast(93%);
+}
+
+/* Phases (voir phases/index.php) : même principe que les livraisons ci-dessus, sur le statut de
+   la phase plutôt que sur un retard — vert "Terminé", rouge "Bloqué". Les dates d'une phase
+   "Terminé" sont gelées en texte simple (.date-static, comme les tâches "Terminé" en vue
+   planning) ; celles d'une phase "Bloqué" restent éditables, d'où l'override !important sur
+   .date-inline-input pour cette seule classe. */
+tr.row-terminee { color: var(--success); }
+tr.row-bloquee { color: var(--danger); }
+tr.row-bloquee .date-inline-input {
+    color: var(--danger) !important;
+    border-color: var(--danger) !important;
+}
+tr.row-bloquee .date-inline-input::-webkit-calendar-picker-indicator {
+    filter: invert(29%) sepia(96%) saturate(1955%) hue-rotate(343deg) brightness(89%) contrast(93%);
+}
+
 td.notes-cell {
     color: var(--text-muted);
     font-size: .85rem;
-    max-width: 260px;
+    max-width: 160px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     cursor: default;
 }
 
-/* Vue planning (Tâches) : une table par phase — largeurs fixes pour que les
-   colonnes restent alignées d'un groupe à l'autre, quel que soit leur contenu.
-   min-width propre (plus large que le 640px générique de `table`) : à 9% de 640px, les
-   colonnes de date (JJ/MM/AAAA) n'avaient pas la place d'être affichées sur une seule ligne
-   et débordaient sur la colonne voisine (chevauchement visible en mobile, où ce plancher
-   s'applique — voir capture utilisateur). */
-.table-planning { table-layout: fixed; min-width: 780px; }
-.table-planning th:nth-child(1), .table-planning td:nth-child(1) { width: 6%; }
-.table-planning th:nth-child(2), .table-planning td:nth-child(2) { width: 20%; white-space: normal; }
-.table-planning th:nth-child(3), .table-planning td:nth-child(3) { width: 10%; }
-.table-planning th:nth-child(4), .table-planning td:nth-child(4) { width: 11%; }
-.table-planning th:nth-child(5), .table-planning td:nth-child(5) { width: 11%; }
-.table-planning th:nth-child(6), .table-planning td:nth-child(6) { width: 6%; }
-.table-planning th:nth-child(7), .table-planning td:nth-child(7) { width: 10%; }
-.table-planning th:nth-child(8), .table-planning td:nth-child(8) { width: 10%; }
-.table-planning th:nth-child(9), .table-planning td:nth-child(9) { width: 10%; }
-.table-planning th:nth-child(10), .table-planning td:nth-child(10) { width: 6%; }
+/* Vue planning (Tâches) : une table par phase. Layout auto (pas fixed) comme les autres tableaux
+   de dates — N°/Priorité/Début/Fin/Durée/Statut/Notes ont une largeur figée (.numero-col/
+   .priorite-col/.date-col/.duree-col/.statut-col/.notes-cell, voir plus haut), Tâche/Avancement/
+   actions restent fluides. min-width : somme des colonnes figées (65+95+128+128+65+140+160=781px)
+   + marge pour Tâche/Avancement/actions — sous ce seuil, le tableau se met à rétrécir CES colonnes
+   figées en dessous de leur largeur voulue plutôt que de passer en défilement horizontal (constaté
+   avec 780px : le badge-select Statut, forcé à 100% de sa cellule ci-dessous, se retrouvait
+   tronqué à "E." — voir capture utilisateur). Au-delà, .table-scroll prend le relais. */
+.table-planning { min-width: 1080px; }
+.table-planning td:nth-child(2) { white-space: normal; }
 /* Le badge-select (Statut) se dimensionnait sur son option la plus longue ("Non commencé"),
    plus large que sa colonne : il débordait donc sur la colonne Avancement voisine (barre de
    progression visible sous le badge — voir capture utilisateur). */
@@ -811,6 +861,82 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
 }
 .badge-select:hover { background-color: color-mix(in srgb, var(--badge-color, var(--text-muted)) 24%, var(--surface)); }
 .badge-select:focus-visible { outline: 2px solid color-mix(in srgb, var(--badge-color, var(--primary)) 45%, transparent); outline-offset: 1px; }
+
+/* Édition directe d'une date dans un tableau (voir date_inline_input() dans helpers.php) : discret
+   comme le texte qu'il remplace tant qu'on ne l'utilise pas, bordé seulement au survol/focus. */
+.date-inline-form { display: inline-block; }
+.date-inline-input {
+    /* Largeur fixe plutôt que la taille intrinsèque du contrôle natif (~143px dans Chrome) : juste
+       assez pour "jj/mm/aaaa" + l'icône calendrier sans jamais tronquer un segment de la date
+       (vérifié visuellement — les métriques scrollWidth/clientWidth du contrôle natif ne reflètent
+       pas un dépassement interne, donc pas fiables ici). */
+    width: 120px;
+    padding: .2rem .4rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    font-size: inherit;
+    font-family: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+.date-inline-input:hover { border-color: var(--border); background: var(--surface); }
+.date-inline-input:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 40%, transparent); outline-offset: 1px; }
+/* Les colonnes de dates voisines (Livraisons : Commandé/Prévu/Livré — Phases/Tâches : Début/Fin)
+   héritaient du padding de cellule générique (.65rem de chaque côté, voir `th, td` plus haut), ce
+   qui isolait les <input type="date"> loin les uns des autres alors qu'ils se lisent comme un
+   groupe. Resserré à 4px de chaque côté (8px entre deux colonnes adjacentes) sans toucher au
+   padding des autres colonnes du même tableau. */
+td:has(> .date-inline-form), td.date-static { padding-left: 4px; padding-right: 4px; }
+
+/* Date figée (livraison reçue/remboursée, tâche terminée — voir $datesFigees dans
+   livraisons/index.php et le statut "Terminé" dans taches/index.php) : simple texte sans input,
+   donc sans son padding/bordure internes. Un padding-left plus grand que les cellules éditables
+   voisines alignerait bien le texte (voir le x de départ d'un <input type="date">, mesuré), mais
+   agrandirait aussi l'espace visible avec la colonne précédente — d'où un espacement non uniforme
+   entre colonnes de dates selon que la ligne est figée ou non (retour utilisateur). text-indent
+   décale le texte SANS toucher au padding de la cellule (donc sans changer l'espace entre
+   colonnes), pour un alignement identique à espacement égal. */
+.date-static { text-indent: 12.5px; }
+
+/* Colonne de date à largeur fixe (voir sort_th(..., 'date-col') / <th class="date-col"> dans
+   livraisons/index.php, phases/index.php et taches/index.php) : en table-layout auto (par défaut,
+   conservé ici — les autres colonnes du même tableau restent fluides/dimensionnées par leur
+   contenu), un <table width:100%> plus large que son contenu répartit quand même l'espace en trop
+   entre TOUTES les colonnes, y compris celles dont une cellule a déjà une largeur CSS propre
+   (constaté : les colonnes de dates s'élargissaient à l'agrandissement de la fenêtre alors que
+   l'<input type="date"> qu'elles contiennent reste, lui, à largeur fixe). max-width sur le <th>
+   fait exception à cette règle : Chrome ne dépasse jamais le plafond qu'il donne à la colonne et
+   redistribue l'espace en trop ailleurs — aux colonnes voisines réellement fluides (Notes en
+   priorité, qui a le plus de marge). Posé seulement sur le <th> (pas sur chaque <td>) : la largeur
+   d'une colonne HTML est partagée par toutes ses cellules, donc un seul endroit suffit. */
+th.date-col { width: 128px; max-width: 128px; }
+/* Même technique pour Statut (le <select> badge-select se redimensionne selon le libellé le plus
+   long qu'IL propose, 112-117px mesurés selon le tableau — 140px couvre les deux vocabulaires avec
+   marge) et Notes (déjà tronqué en ellipsis côté <td>, voir td.notes-cell ci-dessus ; il ne
+   manquait que la même contrainte côté <th> pour que la colonne elle-même cesse de s'élargir). */
+th.statut-col { width: 140px; max-width: 140px; }
+th.notes-cell { width: 160px; max-width: 160px; }
+/* Même technique pour le reste des colonnes courtes/numériques identifiées au fil des retours
+   (Livraisons : Retard/Délai — Tâches : N°/Priorité/Durée — Pièces & coûts : Qté/Poids/Coûts/
+   Écart/Payé), chacune capée sur son propre contenu le plus large mesuré + marge.
+   Contrairement à .date-col/.statut-col (un <input>/<select> ne rétrécit jamais sous son propre
+   contenu), ces colonnes n'ont que du texte normal : sous contrainte d'espace, le tableau les
+   réduit quand même en dessous de leur `width` en repliant leur texte sur deux lignes ("T-" /
+   "003") plutôt que de les respecter comme un plancher (constaté — voir capture utilisateur).
+   white-space:nowrap l'empêche, et la classe doit donc être posée sur le <td> en plus du <th>
+   (une seule cellule en nowrap ne suffit pas si les autres du même tableau, elles, replient). */
+.retard-col { width: 70px; max-width: 70px; white-space: nowrap; }
+.delai-col { width: 60px; max-width: 60px; white-space: nowrap; }
+.numero-col { width: 65px; max-width: 65px; white-space: nowrap; }
+.priorite-col { width: 95px; max-width: 95px; white-space: nowrap; }
+.duree-col { width: 65px; max-width: 65px; white-space: nowrap; }
+.qte-col { width: 55px; max-width: 55px; white-space: nowrap; }
+.poids-col { width: 80px; max-width: 80px; white-space: nowrap; }
+.cout-prevu-col { width: 100px; max-width: 100px; white-space: nowrap; }
+.cout-reel-col { width: 95px; max-width: 95px; white-space: nowrap; }
+.ecart-col { width: 95px; max-width: 95px; white-space: nowrap; }
+.paye-col { width: 50px; max-width: 50px; white-space: nowrap; }
 
 /* Nom de phase cliquable (tableau + libellé du Gantt) : garde l'apparence d'un simple <strong>,
    seul le curseur/soulignement au survol trahit qu'il ouvre la popover des tâches de la phase. */
@@ -1162,9 +1288,15 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
 .autocomplete-option:hover, .autocomplete-option.active { background: var(--bg); }
 
 /* Filtre multi-sélection des pages de liste (voir multi_select_filter() et
-   initMultiSelectFilter()) : bouton façon <select>, panneau de cases à cocher en
-   .autocomplete-menu (position/ouverture partagées avec les champs de recherche). */
+   initMultiSelectFilter()) : déclencheur — bouton façon <select> pour un filtre de liste, champ de
+   recherche façon combobox pour une sélection dans un formulaire ($searchable, ex. pièces d'une
+   livraison) — panneau de cases à cocher en .autocomplete-menu. */
 .multi-select { position: relative; display: inline-block; }
+/* Contrairement au bouton (largeur au contenu, jamais plus de 220px), le champ de recherche doit
+   occuper toute la largeur de son champ de formulaire, comme les autres champs texte du même
+   .form-grid. */
+.multi-select-searchable { display: block; width: 100%; }
+.multi-select-input { height: 2.3rem; font-size: .88rem; }
 .multi-select-btn {
     display: inline-flex;
     align-items: center;
@@ -1208,6 +1340,7 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
     overflow: hidden;
 }
 .multi-select-menu.open { display: flex; }
+.multi-select-searchable .multi-select-menu { width: 100%; }
 .multi-select-options { overflow-y: auto; min-height: 0; padding: .35rem; }
 .multi-select-option {
     display: flex;
@@ -1221,6 +1354,10 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
 }
 .multi-select-option:hover { background: var(--bg); }
 .multi-select-option input[type="checkbox"] { flex-shrink: 0; width: auto; }
+/* [hidden] (posé par initMultiSelectFilter() pour la recherche) doit l'emporter sur le
+   display:flex ci-dessus, à spécificité égale sans ce sélecteur plus précis. */
+.multi-select-option[hidden] { display: none; }
+.multi-select-empty { padding: .5rem .65rem; font-size: .85rem; color: var(--text-muted); }
 .multi-select-apply {
     display: flex;
     flex-shrink: 0;
@@ -1229,6 +1366,50 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
     margin: 0 .35rem .35rem;
 }
 .autocomplete-empty { padding: .5rem .65rem; font-size: .85rem; color: var(--text-muted); }
+
+/* Pièces liées d'une livraison (voir multi_select_filter($autoSubmit=false) et
+   initLivraisonPiecesField() dans app.js) : une ligne par pièce cochée, sous le menu. */
+.livraison-pieces-list { display: flex; flex-direction: column; gap: .4rem; margin-top: .5rem; }
+.livraison-piece-row {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .4rem .6rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+}
+.livraison-piece-nom { flex: 1; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.livraison-piece-cout {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .78rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.livraison-piece-cout input {
+    width: 6rem;
+    height: 2rem;
+    padding: .3rem .5rem;
+    font-size: .85rem;
+}
+.livraison-piece-remove {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    line-height: 1;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.livraison-piece-remove:hover { background: var(--bg); color: var(--danger); }
 .vehicule-photo-preview {
     width: 160px;
     height: 100px;
@@ -1297,7 +1478,7 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
     font-size: .92rem;
 }
 .upcoming-item:last-child { border-bottom: none; }
-.upcoming-item a {
+.upcoming-item a, .upcoming-item .row-nom-btn {
     display: inline-flex;
     align-items: center;
     gap: .5rem;
@@ -1305,8 +1486,8 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
     text-decoration: none;
     min-width: 0;
 }
-.upcoming-item a:hover { color: var(--primary-accent); }
-.upcoming-item a .icon { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-muted); }
+.upcoming-item a:hover, .upcoming-item .row-nom-btn:hover { color: var(--primary-accent); text-decoration: none; }
+.upcoming-item a .icon, .upcoming-item .row-nom-btn .icon { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-muted); }
 .upcoming-item > span { flex-shrink: 0; white-space: nowrap; }
 .upcoming-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .upcoming-item-late .upcoming-label { color: var(--danger); }
@@ -1595,8 +1776,9 @@ details[open]::details-content {
 }
 
 /* Auto-complétion depuis une fiche produit (formulaire pièce, ajout uniquement) : même principe
-   statut/bookmarklet que Signets ci-dessus, mais en mini-zone au-dessus du formulaire plutôt qu'en
-   section dédiée de page — elle ne fait que préremplir les champs réels juste en dessous. */
+   statut/bookmarklet que Signets ci-dessus, mais en mini-zone au-dessus du champ "Pièce / matériau"
+   (dans la colonne principale du formulaire) plutôt qu'en section dédiée de page — elle ne fait que
+   préremplir les champs réels juste en dessous. */
 .piece-extraction-box {
     margin-bottom: 1rem;
     padding-bottom: 1rem;
@@ -2075,6 +2257,24 @@ dialog.popover[open] { display: flex; flex-direction: column; }
     padding: .4rem .5rem;
     box-sizing: border-box;
 }
+.gantt-days-row .gantt-timeline { height: 20px; }
+.gantt-days-row .gantt-label-col { height: 20px; }
+.gantt-day {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .68rem;
+    color: var(--text-muted);
+    border-right: 1px solid var(--border);
+    box-sizing: border-box;
+}
+/* Fond des week-ends volontairement discret (mélange léger avec --text plutôt que --bg brut,
+   déjà utilisé pour les lignes de phase) : reste visible sans dominer sur les deux thèmes. */
+.gantt-day.is-weekend { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); font-weight: 600; }
+.gantt-weekend { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--text) 5%, transparent); }
 .gantt-today { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--danger); z-index: 1; }
 .gantt-bar {
     position: absolute;

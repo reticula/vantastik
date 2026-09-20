@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.8.6';
+const APP_VERSION = '0.8.7';
 
 function h(?string $value): string
 {
@@ -875,6 +875,37 @@ function badge_select(string $type, string $valeur, string $action): string
     );
 }
 
+/**
+ * Variante date de badge_select() : un <input type="date"> qui se soumet seul au changement, pour
+ * corriger une date directement dans un tableau sans ouvrir la fiche complète. $action doit
+ * pointer vers un contrôleur dédié qui recharge l'enregistrement existant et ne remplace que la
+ * ou les dates avant de rappeler sa fonction de sauvegarde habituelle (voir phase_update_dates(),
+ * task_update_dates(), livraison_update_dates()) — mêmes garanties que badge_select().
+ * $autresChamps reprend les autres champs date attendus par cette action (ex. phase_update_dates()
+ * remplace date_debut ET date_fin ensemble) en champs cachés avec leur valeur actuelle inchangée,
+ * pour qu'éditer une seule colonne du tableau n'efface pas l'autre date faute d'avoir été soumise.
+ * @param array<string,?string> $autresChamps name => valeur actuelle, hors $champ lui-même
+ */
+function date_inline_input(string $champ, ?string $valeur, string $action, array $autresChamps = []): string
+{
+    $hidden = '';
+    foreach ($autresChamps as $name => $autreValeur) {
+        $hidden .= sprintf('<input type="hidden" name="%s" value="%s">', h($name), h($autreValeur));
+    }
+    return sprintf(
+        '<form method="post" action="%s" class="date-inline-form">%s%s' .
+        '<input type="hidden" name="_retour" value="%s">' .
+        '<input type="date" name="%s" value="%s" class="date-inline-input" onchange="this.form.submit()">' .
+        '</form>',
+        h($action),
+        Csrf::field(),
+        $hidden,
+        h(current_path_with_query()),
+        h($champ),
+        h($valeur)
+    );
+}
+
 /** Génère un <th> triable : lien qui bascule tri/direction en conservant les autres paramètres GET. */
 function sort_th(string $label, string $key, string $currentTri, string $currentDirection, array $baseParams, string $class = ''): string
 {
@@ -899,8 +930,18 @@ function sort_th(string $label, string $key, string $currentTri, string $current
  * comme les <select> voisins du même formulaire (voir initMultiSelectFilter() dans app.js).
  * @param array<int|string,string> $options value => libellé affiché
  * @param list<string> $selected valeurs cochées (comparaison en chaîne)
+ * @param bool $autoSubmit false pour un usage dans un formulaire POST classique (ex. sélection de
+ *        pièces d'une livraison) : "Appliquer"/fermeture du panneau ne soumettent alors plus le
+ *        formulaire tout seul, ils déclenchent juste l'évènement "multiselect:apply" (voir
+ *        initMultiSelectFilter() dans app.js).
+ * @param bool $searchable remplace le bouton déclencheur par un champ de saisie façon combobox
+ *        (voir initCombobox() dans app.js) : cliquer/le mettre au point ouvre le panneau, taper
+ *        filtre les options affichées en direct (ex. sélection de pièces parmi une longue liste) —
+ *        les cases cochées restent indépendantes de ce texte, purement un filtre d'affichage. Voir
+ *        initMultiSelectFilter() dans app.js.
+ * @param string $searchPlaceholder texte du champ quand $searchable est vrai.
  */
-function multi_select_filter(string $name, string $allLabel, array $options, array $selected): string
+function multi_select_filter(string $name, string $allLabel, array $options, array $selected, bool $autoSubmit = true, bool $searchable = false, string $searchPlaceholder = 'Rechercher…'): string
 {
     $selected = array_map('strval', $selected);
     $selectedLabels = [];
@@ -918,11 +959,18 @@ function multi_select_filter(string $name, string $allLabel, array $options, arr
     }
     ob_start();
     ?>
-    <div class="multi-select" data-multi-select data-all-label="<?= h($allLabel) ?>">
-        <button type="button" class="multi-select-btn" aria-haspopup="true" aria-expanded="false">
-            <span data-multi-select-label><?= h($buttonLabel) ?></span>
-            <?= icon('chevron-down') ?>
-        </button>
+    <div class="multi-select<?= $searchable ? ' multi-select-searchable' : '' ?>" data-multi-select data-all-label="<?= h($allLabel) ?>" <?= $autoSubmit ? '' : 'data-auto-submit="0"' ?>>
+        <?php if ($searchable): ?>
+            <div class="combobox-control">
+                <input type="text" class="multi-select-input" placeholder="<?= h($searchPlaceholder) ?>" autocomplete="off" aria-haspopup="true" aria-expanded="false">
+                <span class="combobox-chevron"><?= icon('chevron-down') ?></span>
+            </div>
+        <?php else: ?>
+            <button type="button" class="multi-select-btn" aria-haspopup="true" aria-expanded="false">
+                <span data-multi-select-label><?= h($buttonLabel) ?></span>
+                <?= icon('chevron-down') ?>
+            </button>
+        <?php endif; ?>
         <div class="autocomplete-menu multi-select-menu">
             <div class="multi-select-options">
                 <?php foreach ($options as $value => $label): ?>
@@ -931,6 +979,7 @@ function multi_select_filter(string $name, string $allLabel, array $options, arr
                         <?= h($label) ?>
                     </label>
                 <?php endforeach; ?>
+                <div class="multi-select-empty" hidden>Aucun résultat</div>
             </div>
             <button type="button" class="btn btn-sm multi-select-apply">Appliquer</button>
         </div>

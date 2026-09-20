@@ -3,8 +3,11 @@
 /** @var bool $showCategorie Affiche la colonne Catégorie (vue liste) ou non (déjà dans l'en-tête du groupe, vue par catégorie). */
 $showCategorie = $showCategorie ?? true;
 $ecart = $p['total_reel'] !== null ? (float)$p['total_reel'] - (float)($p['total_prevu'] ?? 0) : null;
+// Même code couleur que les livraisons "Livré" (voir livraisons/index.php et .row-livree dans
+// style.css) : une pièce reçue ne doit plus attirer l'œil comme celles encore à suivre.
+$rowClass = $p['statut'] === 'Livré' ? 'row-livree' : '';
 ?>
-<tr>
+<tr class="<?= $rowClass ?>">
     <?php if ($showCategorie): ?>
         <td><?= h($p['categorie_nom']) ?></td>
     <?php endif; ?>
@@ -13,23 +16,23 @@ $ecart = $p['total_reel'] !== null ? (float)$p['total_reel'] - (float)($p['total
             <?= h($p['nom']) ?>
         </button>
     </td>
-    <td class="num"><?= rtrim(rtrim(number_format((float)$p['quantite'], 2, ',', ' '), '0'), ',') ?></td>
-    <td class="num">
+    <td class="num qte-col"><?= rtrim(rtrim(number_format((float)$p['quantite'], 2, ',', ' '), '0'), ',') ?></td>
+    <td class="num poids-col">
         <?php if ((float)$p['poids_total'] > 0): ?>
             <?= rtrim(rtrim(number_format((float)$p['poids_total'], 2, ',', ' '), '0'), ',') ?> kg
         <?php else: ?>
             <span class="text-muted">—</span>
         <?php endif; ?>
     </td>
-    <td class="num"><?= euros($p['total_prevu']) ?></td>
-    <td class="num">
+    <td class="num cout-prevu-col"><?= euros($p['total_prevu']) ?></td>
+    <td class="num cout-reel-col">
         <?php if ($p['total_reel'] === null): ?>
             <span class="text-muted" title="Coût réel non renseigné (pièce pas encore achetée)">—</span>
         <?php else: ?>
             <?= euros($p['total_reel']) ?>
         <?php endif; ?>
     </td>
-    <td class="num" <?= $ecart !== null ? 'style="color:' . ($ecart > 0 ? 'var(--danger)' : ($ecart < 0 ? 'var(--success)' : 'inherit')) . '"' : '' ?>>
+    <td class="num ecart-col" <?= $ecart !== null ? 'style="color:' . ($ecart > 0 ? 'var(--danger)' : ($ecart < 0 ? 'var(--success)' : 'inherit')) . '"' : '' ?>>
         <?php if ($ecart === null): ?>
             <span class="text-muted">—</span>
         <?php else: ?>
@@ -38,7 +41,7 @@ $ecart = $p['total_reel'] !== null ? (float)$p['total_reel'] - (float)($p['total
     </td>
     <td><?= fournisseur_display($p['fournisseur']) ?></td>
     <td><?= badge_select('statut_piece', $p['statut'], '/pieces/' . $p['id'] . '/statut') ?></td>
-    <td><?= $p['paye'] ? icon('check-circle', 'icon-success') : icon('x-circle', 'icon-muted') ?></td>
+    <td class="paye-col"><?= $p['paye'] ? icon('check-circle', 'icon-success') : icon('x-circle', 'icon-muted') ?></td>
     <td class="notes-cell" title="<?= h($p['notes']) ?>"><?= h($p['notes']) ?></td>
     <td class="row-actions">
         <div class="kebab">

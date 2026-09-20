@@ -48,8 +48,11 @@ function task_index(array $params): void
         // groupe, et seulement en vue planning — la vue Gantt garde un ordre fixe (date de
         // début), plus adapté à une frise chronologique qu'un tri par colonne.
         $sqlDirection = strtoupper($direction);
+        // Vue planning : les tâches "Terminé" passent toujours en dernier dans leur phase (grisées
+        // et barrées à l'affichage, voir taches/index.php), quel que soit le tri choisi sur les
+        // autres colonnes.
         $orderBy = $vue === 'planning'
-            ? 'COALESCE(ph.ordre, 999), ' . ($tri === 'echeance'
+            ? "COALESCE(ph.ordre, 999), (t.statut = 'Terminé'), " . ($tri === 'echeance'
                 ? "(t.echeance IS NULL), t.echeance $sqlDirection"
                 : TASK_SORT_COLUMNS[$tri] . " $sqlDirection") . ', t.ordre'
             : 'COALESCE(ph.ordre, 999), t.ordre, t.date_debut';
@@ -279,5 +282,12 @@ function task_save(?int $id): void
                 date_debut = :date_debut, echeance = :echeance, notes = :notes
             WHERE id = :id')->execute($data);
         Flash::success('Tâche mise à jour.');
+    }
+
+    // Sens inverse du couplage phase -> tâches (voir phase_save() dans PhaseController.php) :
+    // si cette sauvegarde vient de terminer la dernière tâche en attente de sa phase, la phase
+    // passe elle-même automatiquement à "Terminé".
+    if ($data['phase_id'] !== null) {
+        phase_completer_si_taches_terminees($data['phase_id']);
     }
 }

@@ -76,6 +76,7 @@ $router->get('/livraisons', 'livraison_index');
 $router->post('/livraisons', 'livraison_create');
 $router->get('/livraisons/{id}/edit', 'livraison_edit');
 $router->post('/livraisons/{id}/statut', 'livraison_update_statut');
+$router->post('/livraisons/{id}/dates', 'livraison_update_dates');
 $router->post('/livraisons/{id}', 'livraison_update');
 $router->post('/livraisons/{id}/delete', 'livraison_delete');
 

@@ -154,6 +154,39 @@ function dashboard_index(array $params): void
     usort($prochainesEcheances, fn($a, $b) => $a['date'] <=> $b['date']);
     $prochainesEcheances = array_slice($prochainesEcheances, 0, 6);
 
+    // Chaque échéance s'édite dans une popover au clic (voir taches/index.php et
+    // livraisons/index.php pour le même principe) : on prépare ici les mêmes données que ces
+    // pages fournissent à taches/_form et livraisons/_form, mais seulement pour les quelques
+    // tâches/livraisons affichées, pas la liste entière.
+    $echeanceTacheIds = array_column(array_filter($prochainesEcheances, fn($e) => $e['type'] === 'tache'), 'id');
+    $echeanceLivraisonIds = array_column(array_filter($prochainesEcheances, fn($e) => $e['type'] === 'livraison'), 'id');
+
+    $echeanceTaches = [];
+    if ($echeanceTacheIds) {
+        $placeholders = implode(',', array_fill(0, count($echeanceTacheIds), '?'));
+        $stmt = $pdo->prepare("SELECT * FROM tasks WHERE id IN ($placeholders)");
+        $stmt->execute($echeanceTacheIds);
+        foreach ($stmt->fetchAll() as $t) {
+            $echeanceTaches[(int)$t['id']] = $t;
+        }
+    }
+
+    $echeanceLivraisons = [];
+    if ($echeanceLivraisonIds) {
+        $placeholders = implode(',', array_fill(0, count($echeanceLivraisonIds), '?'));
+        $stmt = $pdo->prepare("SELECT * FROM livraisons WHERE id IN ($placeholders)");
+        $stmt->execute($echeanceLivraisonIds);
+        foreach ($stmt->fetchAll() as $l) {
+            $echeanceLivraisons[(int)$l['id']] = $l;
+        }
+    }
+
+    $phasesStmt = $pdo->prepare('SELECT id, nom FROM phases WHERE vehicule_id = ? ORDER BY ordre');
+    $phasesStmt->execute([$vehiculeId]);
+    $categoriesStmt = $pdo->query('SELECT id, nom FROM categories ORDER BY ordre');
+    $piecesStmt = $pdo->prepare('SELECT id, nom, fournisseur, cout_unit_reel FROM pieces WHERE vehicule_id = ? ORDER BY nom');
+    $piecesStmt->execute([$vehiculeId]);
+
     View::render('dashboard', [
         'pageTitle' => 'Tableau de bord',
         'vehicule' => $vehicule,
@@ -175,5 +208,14 @@ function dashboard_index(array $params): void
         'phaseSuivante' => $phaseSuivante,
         'phaseTachesProgress' => $phaseTachesProgress,
         'prochainesEcheances' => $prochainesEcheances,
+        'echeanceTaches' => $echeanceTaches,
+        'echeanceLivraisons' => $echeanceLivraisons,
+        'statutsTache' => listes_valeurs('statut_tache'),
+        'prioritesTache' => listes_valeurs('priorite'),
+        'phases' => $phasesStmt->fetchAll(),
+        'categories' => $categoriesStmt->fetchAll(),
+        'statutsLivraison' => listes_valeurs('statut_livraison'),
+        'pieces' => $piecesStmt->fetchAll(),
+        'pieceLieesParLivraison' => livraisons_pieces_map($echeanceLivraisonIds),
     ]);
 }

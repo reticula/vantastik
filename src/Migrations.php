@@ -104,6 +104,40 @@ function ensure_galerie_photos_webp(PDO $pdo): void
 }
 
 /**
+ * Crée la table livraison_pieces (voir LivraisonController.php) pour les installations déjà en
+ * place : une livraison ne pouvait référencer qu'une seule pièce via la colonne livraisons.piece_id
+ * (FK simple) ; cette table de jonction permet désormais d'en lier plusieurs. Les associations
+ * existantes sont reprises depuis piece_id avant que la colonne ne soit supprimée, pour ne rien
+ * perdre. INSERT IGNORE + vérification de la colonne rendent la fonction sans effet une fois migrée.
+ */
+function ensure_livraison_pieces_table(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS livraison_pieces (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        livraison_id INT UNSIGNED NOT NULL,
+        piece_id INT UNSIGNED NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_livraison_piece (livraison_id, piece_id),
+        CONSTRAINT fk_livraison_pieces_livraison FOREIGN KEY (livraison_id) REFERENCES livraisons(id) ON DELETE CASCADE,
+        CONSTRAINT fk_livraison_pieces_piece FOREIGN KEY (piece_id) REFERENCES pieces(id) ON DELETE CASCADE,
+        INDEX idx_livraison_pieces_piece (piece_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'livraisons' AND COLUMN_NAME = 'piece_id'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        return;
+    }
+
+    $pdo->exec('INSERT IGNORE INTO livraison_pieces (livraison_id, piece_id)
+        SELECT id, piece_id FROM livraisons WHERE piece_id IS NOT NULL');
+    $pdo->exec('ALTER TABLE livraisons DROP FOREIGN KEY fk_livraisons_piece');
+    $pdo->exec('ALTER TABLE livraisons DROP INDEX idx_livraisons_piece');
+    $pdo->exec('ALTER TABLE livraisons DROP COLUMN piece_id');
+}
+
+/**
  * Crée la table signets (voir SignetController.php) pour les installations déjà en place :
  * contrairement à database/schema.sql (qui ne sert qu'aux nouvelles installations), c'est le
  * seul moyen pour une table entièrement nouvelle d'apparaître sur un site existant. CREATE TABLE

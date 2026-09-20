@@ -840,8 +840,19 @@
                     renderMenu();
                     maybeAutoSubmit();
                 } else {
-                    viewMonth = new Date();
+                    // "Aujourd'hui" sélectionne directement la période du jour (début = fin =
+                    // aujourd'hui) plutôt que de se contenter d'amener le calendrier sur le mois
+                    // courant — cohérent avec le clic sur un jour, qui referme le menu et
+                    // soumet dès que les deux bornes sont posées.
+                    var todayDate = new Date();
+                    todayDate.setHours(0, 0, 0, 0);
+                    rangeStart = todayDate;
+                    rangeEnd = todayDate;
+                    viewMonth = todayDate;
+                    updateDisplay();
                     renderMenu();
+                    closeMenu();
+                    maybeAutoSubmit();
                 }
                 return;
             }
@@ -1307,18 +1318,27 @@
     document.querySelectorAll('[data-autocomplete-field]').forEach(initAutocompleteField);
 
     // Filtres à cases à cocher (multi-sélection) des pages de liste (Tâches, Pièces & coûts,
-    // Livraisons) : bouton façon <select> qui ouvre un panneau de cases à cocher. Contrairement
-    // aux <select> voisins (qui s'appliquent à chaque changement), le formulaire n'est soumis
-    // qu'à la fermeture du panneau (clic sur "Appliquer" ou en dehors) — sinon cocher plusieurs
-    // cases rechargerait la page, et donc refermerait le panneau, après chacune d'elles.
+    // Livraisons), et sélection de pièces d'une livraison : un déclencheur — bouton façon <select>
+    // pour les filtres, champ de recherche façon combobox pour les pièces (voir
+    // multi_select_filter($searchable)) — ouvre un panneau de cases à cocher. Contrairement aux
+    // <select> voisins (qui s'appliquent à chaque changement), le formulaire n'est soumis qu'à la
+    // fermeture du panneau (clic sur "Appliquer" ou en dehors) — sinon cocher plusieurs cases
+    // rechargerait la page, et donc refermerait le panneau, après chacune d'elles.
     function initMultiSelectFilter(wrap) {
         var btn = wrap.querySelector('.multi-select-btn');
+        var searchInput = wrap.querySelector('.multi-select-input');
+        var trigger = btn || searchInput;
         var menu = wrap.querySelector('.multi-select-menu');
         var labelEl = wrap.querySelector('[data-multi-select-label]');
         var applyBtn = menu.querySelector('.multi-select-apply');
         var allLabel = wrap.getAttribute('data-all-label') || '';
         var checkboxes = Array.prototype.slice.call(menu.querySelectorAll('input[type="checkbox"]'));
+        var options = Array.prototype.slice.call(menu.querySelectorAll('.multi-select-option'));
+        var emptyEl = menu.querySelector('.multi-select-empty');
         var form = wrap.closest('form');
+        // false pour un usage hors filtre de liste (voir multi_select_filter()) : la fermeture du
+        // panneau ne doit alors pas soumettre le formulaire, seulement notifier le changement.
+        var autoSubmit = wrap.getAttribute('data-auto-submit') !== '0';
         // Pas de floatMenu() ici (contrairement à initAutocompleteField) : ce panneau doit rester
         // un descendant du <form> de filtres pour que ses cases à cocher soient bien soumises —
         // le déplacer dans <body> les en détacherait. Positionné en CSS (position:relative sur
@@ -1326,6 +1346,10 @@
         var dirty = false;
 
         function updateLabel() {
+            // Absent pour le déclencheur en champ de recherche (searchInput) : la sélection y est
+            // reflétée par la liste de pièces sous le panneau (voir initLivraisonPiecesField()),
+            // pas par le texte du champ, qui reste un simple filtre d'affichage.
+            if (!labelEl) return;
             var checked = checkboxes.filter(function (cb) { return cb.checked; });
             if (!checked.length) {
                 labelEl.textContent = allLabel;
@@ -1336,24 +1360,62 @@
             }
         }
 
+        // Insensible aux accents (ex. "fenetre" doit retrouver "Fenêtre latérale") : diacritiques
+        // décomposés puis retirés plutôt qu'une table de correspondance figée.
+        function normalize(text) {
+            return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        }
+
+        function filterOptions() {
+            if (!searchInput) return;
+            var query = normalize(searchInput.value.trim());
+            var visible = 0;
+            options.forEach(function (opt) {
+                var match = !query || normalize(opt.textContent).indexOf(query) !== -1;
+                opt.hidden = !match;
+                if (match) visible++;
+            });
+            if (emptyEl) emptyEl.hidden = visible > 0;
+        }
+
         function openMenu() {
             document.querySelectorAll('.multi-select-menu.open').forEach(function (m) { m.classList.remove('open'); });
             menu.classList.add('open');
-            btn.setAttribute('aria-expanded', 'true');
+            trigger.setAttribute('aria-expanded', 'true');
+            if (searchInput) filterOptions();
         }
 
         function closeMenu(submitIfDirty) {
             if (!menu.classList.contains('open')) return;
             menu.classList.remove('open');
-            btn.setAttribute('aria-expanded', 'false');
-            if (submitIfDirty && dirty && form) form.submit();
+            trigger.setAttribute('aria-expanded', 'false');
+            if (searchInput) searchInput.value = '';
+            if (dirty) wrap.dispatchEvent(new CustomEvent('multiselect:apply', { bubbles: true }));
+            if (submitIfDirty && dirty && autoSubmit && form) form.submit();
             dirty = false;
         }
 
-        btn.addEventListener('click', function (event) {
-            event.stopPropagation();
-            if (menu.classList.contains('open')) closeMenu(true); else openMenu();
-        });
+        if (btn) {
+            btn.addEventListener('click', function (event) {
+                event.stopPropagation();
+                if (menu.classList.contains('open')) closeMenu(true); else openMenu();
+            });
+        }
+
+        if (searchInput) {
+            // Ouvre la liste complète au clic/focus (comme initCombobox()), pas seulement ce qui
+            // correspond au texte déjà affiché — la fermeture, elle, ne se fait que sur clic
+            // extérieur/Échap/"Appliquer" (pas au blur, qui se déclenche aussi en cochant une case
+            // du panneau, ce qui le refermerait avant que le clic n'atteigne la case).
+            searchInput.addEventListener('focus', openMenu);
+            searchInput.addEventListener('input', filterOptions);
+            // Empêche la soumission native du formulaire (le champ de recherche est un simple
+            // filtre d'affichage, pas une valeur soumise) — Escape reste propagé au document pour
+            // fermer le panneau comme les autres touches.
+            searchInput.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') event.preventDefault();
+            });
+        }
 
         checkboxes.forEach(function (cb) {
             cb.addEventListener('change', function () {
@@ -1378,46 +1440,72 @@
 
     document.querySelectorAll('[data-multi-select]').forEach(initMultiSelectFilter);
 
-    // Champ "Article ou pièce liée" (livraisons) : fusionne les deux en un seul champ texte
-    // soumis comme "article". Les pièces existantes sont proposées et filtrées à la saisie
-    // (comme initAutocompleteField), mais contrairement à lui le texte tapé n'est jamais effacé
-    // au blur s'il ne correspond à aucune pièce — il sert alors d'article libre (voir
-    // livraison_save() côté serveur, qui accepte l'un ou l'autre).
-    function initPieceOrArticleField(field) {
-        var select = field.querySelector('select[name="piece_id"]');
-        var input = field.querySelector('input[name="article"]');
-        if (!select || !input) return;
+    // Pièces liées d'une livraison (formulaire d'ajout/modification) : le multi-select ci-dessus
+    // (data-multi-select, data-auto-submit="0") coche les pièces, et cette fonction matérialise
+    // chaque pièce cochée en une ligne (nom + coût réel + retrait) sous le menu, une fois le
+    // panneau appliqué/fermé — voir multiselect:apply, déclenché par initMultiSelectFilter().
+    function initLivraisonPiecesField(field) {
+        var list = field.querySelector('[data-livraison-pieces-list]');
+        if (!list) return;
+        var couts = {};
+        try { couts = JSON.parse(field.getAttribute('data-couts') || '{}'); } catch (e) { /* ignore */ }
 
-        var pieces = Array.prototype.slice.call(select.options)
-            .filter(function (o) { return o.value !== ''; })
-            .map(function (o) { return { value: o.value, label: o.textContent, fournisseur: o.getAttribute('data-fournisseur') || '' }; });
+        function checkboxes() {
+            return Array.prototype.slice.call(field.querySelectorAll('input[name="piece_ids[]"]'));
+        }
 
-        select.hidden = true;
+        function rowFor(id) {
+            return list.querySelector('[data-piece-id="' + id + '"]');
+        }
 
-        initCombobox(input, {
-            getOptions: function () { return pieces; },
-            onSelect: function (piece) {
-                select.value = piece.value;
-                input.value = piece.label;
-                var fournisseurInput = field.parentNode.querySelector('input[name="fournisseur"]');
-                if (fournisseurInput && piece.fournisseur) {
-                    fournisseurInput.value = piece.fournisseur;
-                    fournisseurInput.dispatchEvent(new Event('input', { bubbles: true }));
+        function wireRemove(row) {
+            var removeBtn = row.querySelector('[data-remove-piece]');
+            removeBtn.addEventListener('click', function () { removePiece(removeBtn.getAttribute('data-remove-piece')); });
+        }
+
+        function addRow(id, nom) {
+            if (rowFor(id)) return;
+            var row = document.createElement('div');
+            row.className = 'livraison-piece-row';
+            row.setAttribute('data-livraison-piece-row', '');
+            row.setAttribute('data-piece-id', id);
+            row.innerHTML = '<span class="livraison-piece-nom"></span>' +
+                '<label class="livraison-piece-cout">Coût réel' +
+                '<input type="number" step="0.01" min="0" name="cout_reel[' + id + ']" placeholder="—">€</label>' +
+                '<button type="button" class="livraison-piece-remove" data-remove-piece="' + id + '" title="Retirer cette pièce de la livraison">&times;</button>';
+            row.querySelector('.livraison-piece-nom').textContent = nom;
+            var cout = couts[id];
+            if (cout !== undefined && cout !== null) row.querySelector('input').value = cout;
+            list.appendChild(row);
+            wireRemove(row);
+        }
+
+        function removePiece(id) {
+            var row = rowFor(id);
+            if (row) row.remove();
+            var cb = checkboxes().filter(function (c) { return c.value === String(id); })[0];
+            if (cb && cb.checked) {
+                cb.checked = false;
+                cb.dispatchEvent(new Event('change'));
+            }
+        }
+
+        function sync() {
+            checkboxes().forEach(function (cb) {
+                if (cb.checked) {
+                    addRow(cb.value, cb.parentNode.textContent.trim());
+                } else {
+                    var row = rowFor(cb.value);
+                    if (row) row.remove();
                 }
-            },
-            onInput: function () {
-                // Le texte ne correspond plus à la pièce sélectionnée : redevient un article
-                // libre tant qu'une suggestion n'est pas re-choisie dans la liste.
-                var current = select.options[select.selectedIndex];
-                if (select.value && (!current || current.textContent !== input.value)) {
-                    select.value = '';
-                }
-            },
-            emptyText: function (hasAny) { return hasAny ? 'Aucune pièce ne correspond — saisie libre' : 'Aucune pièce suivie — saisie libre'; },
-        });
+            });
+        }
+
+        Array.prototype.slice.call(list.querySelectorAll('[data-livraison-piece-row]')).forEach(wireRemove);
+        field.addEventListener('multiselect:apply', sync);
     }
 
-    document.querySelectorAll('[data-piece-or-article]').forEach(initPieceOrArticleField);
+    document.querySelectorAll('[data-livraison-pieces]').forEach(initLivraisonPiecesField);
 
     // Upload de la galerie photo : un jeu de champs (phase, tâche, date, légende) par
     // photo choisie, cloné depuis un <template> et réinitialisé pour l'autocomplete tâche.
@@ -1843,10 +1931,104 @@
     })();
 })();
 
+// Signets : conversion des illustrations SVG en WebP avant envoi. Le champ "image_fichier" (voir
+// signets/_form.php) accepte les SVG, mais aucun n'est jamais stocké tel quel côté serveur : le
+// format autorise <script>, des gestionnaires d'événements et des entités XML externes, et cette
+// appli n'embarque aucune dépendance (Imagick, rsvg...) capable de le nettoyer ou de le rastériser
+// correctement côté PHP (voir signet_store_image_file()). Le navigateur, lui, sait déjà rendre un
+// SVG sans exécuter son contenu dès qu'il est chargé comme <img> ("image context" : ni script, ni
+// ressource externe) — on s'en sert pour le rastériser via <canvas> et obtenir un WebP, qui
+// repart ensuite dans le pipeline normal comme n'importe quel autre fichier envoyé.
+(function () {
+    'use strict';
 
-// Pièces & coûts : mini-zone d'analyse d'URL au-dessus du formulaire "+ Ajouter une pièce" (même
-// principe que le glisser-déposer de Signets ci-dessus, en plus compact — pas de prévisualisation
-// séparée à confirmer, elle préremplit directement les champs du vrai formulaire juste en dessous).
+    var inputs = document.querySelectorAll('input[name="image_fichier"]');
+    if (!inputs.length) return;
+
+    function estSvg(file) {
+        return file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
+    }
+
+    // Résolution plafonnée : le serveur régénère de toute façon sa propre vignette réduite à
+    // partir de ce fichier (voir IMAGE_THUMB_MAX_DIM), pas besoin de conserver le SVG à une
+    // résolution arbitrairement grande.
+    var RASTER_MAX_DIM = 1600;
+
+    function rasteriserEnWebp(file) {
+        return new Promise(function (resolve, reject) {
+            var url = URL.createObjectURL(file);
+            var img = new Image();
+            img.onload = function () {
+                var largeur = img.naturalWidth || 512;
+                var hauteur = img.naturalHeight || 512;
+                var plusGrand = Math.max(largeur, hauteur);
+                if (plusGrand > RASTER_MAX_DIM) {
+                    var ratio = RASTER_MAX_DIM / plusGrand;
+                    largeur = Math.max(1, Math.round(largeur * ratio));
+                    hauteur = Math.max(1, Math.round(hauteur * ratio));
+                }
+                var canvas = document.createElement('canvas');
+                canvas.width = largeur;
+                canvas.height = hauteur;
+                canvas.getContext('2d').drawImage(img, 0, 0, largeur, hauteur);
+                URL.revokeObjectURL(url);
+                canvas.toBlob(function (blob) {
+                    if (!blob) { reject(new Error('conversion')); return; }
+                    // Repli sur PNG si le navigateur ne sait pas encoder de WebP via canvas
+                    // (Safari ancien) : le serveur le reconvertira lui-même en WebP à l'enregistrement.
+                    var ext = blob.type === 'image/webp' ? 'webp' : 'png';
+                    resolve(new File([blob], 'illustration.' + ext, { type: blob.type }));
+                }, 'image/webp', 0.9);
+            };
+            img.onerror = function () {
+                URL.revokeObjectURL(url);
+                reject(new Error('svg'));
+            };
+            img.src = url;
+        });
+    }
+
+    inputs.forEach(function (input) {
+        var form = input.form;
+        if (!form) return;
+        var hint = form.querySelector('.field-hint');
+        var hintTexteInitial = hint ? hint.textContent : '';
+
+        form.addEventListener('submit', function (event) {
+            var file = input.files[0];
+            if (!file || !estSvg(file)) return;
+
+            event.preventDefault();
+            var submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
+            rasteriserEnWebp(file).then(function (converti) {
+                var dt = new DataTransfer();
+                dt.items.add(converti);
+                input.files = dt.files;
+                // form.submit() (contrairement à requestSubmit()) ne redéclenche pas
+                // l'évènement "submit" : pas de boucle avec ce même gestionnaire.
+                form.submit();
+            }).catch(function () {
+                if (submitBtn) submitBtn.disabled = false;
+                if (hint) {
+                    hint.textContent = "Ce SVG n'a pas pu être converti, réessaie avec un autre fichier.";
+                    hint.classList.add('text-danger');
+                    setTimeout(function () {
+                        hint.textContent = hintTexteInitial;
+                        hint.classList.remove('text-danger');
+                    }, 4000);
+                }
+            });
+        });
+    });
+})();
+
+
+// Pièces & coûts : mini-zone d'analyse d'URL au-dessus du champ "Pièce / matériau" du formulaire "+
+// Ajouter une pièce" (même principe que le glisser-déposer de Signets ci-dessus, en plus compact —
+// pas de prévisualisation séparée à confirmer, elle préremplit directement les champs du vrai
+// formulaire juste en dessous).
 // IIFE séparée (même raison que celle des Signets) : relit elle-même le jeton CSRF et ne s'active
 // que si la page contient la zone (rendue uniquement pour l'ajout, pas les popovers de
 // modification — voir views/pieces/_form.php).
@@ -1890,8 +2072,8 @@
     }
 
     boxes.forEach(function (box) {
-        var form = box.nextElementSibling;
-        if (!form || !form.classList.contains('piece-form')) return;
+        var form = box.closest('.piece-form');
+        if (!form) return;
 
         var urlInput = box.querySelector('.piece-extraction-url');
         var analyserBtn = box.querySelector('.piece-extraction-analyser');

@@ -33,27 +33,22 @@
 
     <?php $sortBase = array_filter(['vue' => 'categorie', 'categorie_id' => $filtreCategories, 'statut' => $filtreStatuts, 'recherche' => $recherche]); ?>
     <?php foreach ($groupes as $categorieNom => $piecesCategorie): ?>
+        <?php $categorieId = (int)$piecesCategorie[0]['categorie_id']; ?>
         <div class="card">
             <h3 class="mt-0"><?= h($categorieNom) ?></h3>
             <div class="table-scroll">
             <table class="pieces-categorie-table">
-                <colgroup>
-                    <col style="width:17%"><col style="width:5%"><col style="width:8%">
-                    <col style="width:12%"><col style="width:11%"><col style="width:7%">
-                    <col style="width:11%"><col style="width:9%"><col style="width:7%">
-                    <col style="width:9%"><col style="width:4%">
-                </colgroup>
                 <thead>
                 <tr>
                     <?= sort_th('Pièce / matériau', 'nom', $tri, $direction, $sortBase) ?>
-                    <th class="num">Qté</th>
-                    <?= sort_th('Poids', 'poids', $tri, $direction, $sortBase, 'num') ?>
-                    <?= sort_th('Coût prévu', 'total_prevu', $tri, $direction, $sortBase, 'num') ?>
-                    <?= sort_th('Coût réel', 'total_reel', $tri, $direction, $sortBase, 'num') ?>
-                    <th class="num">Écart</th>
+                    <th class="num qte-col">Qté</th>
+                    <?= sort_th('Poids', 'poids', $tri, $direction, $sortBase, 'num poids-col') ?>
+                    <?= sort_th('Coût prévu', 'total_prevu', $tri, $direction, $sortBase, 'num cout-prevu-col') ?>
+                    <?= sort_th('Coût réel', 'total_reel', $tri, $direction, $sortBase, 'num cout-reel-col') ?>
+                    <th class="num ecart-col">Écart</th>
                     <th>Fournisseur</th>
-                    <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase) ?>
-                    <?= sort_th('Payé', 'paye', $tri, $direction, $sortBase) ?>
+                    <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'statut-col') ?>
+                    <?= sort_th('Payé', 'paye', $tri, $direction, $sortBase, 'paye-col') ?>
                     <th class="notes-cell">Notes</th><th></th>
                 </tr>
                 </thead>
@@ -70,14 +65,17 @@
                 <tfoot>
                 <tr>
                     <th colspan="2">Total</th>
-                    <th class="num"><?= rtrim(rtrim(number_format($totalPoidsCat, 2, ',', ' '), '0'), ',') ?> kg</th>
-                    <th class="num"><?= euros($totalPrevuCat) ?></th>
-                    <th class="num"><?= euros($totalReelCat) ?></th>
-                    <th class="num"><?= euros($totalReelCat - $totalPrevuCat) ?></th>
+                    <th class="num poids-col"><?= rtrim(rtrim(number_format($totalPoidsCat, 2, ',', ' '), '0'), ',') ?> kg</th>
+                    <th class="num cout-prevu-col"><?= euros($totalPrevuCat) ?></th>
+                    <th class="num cout-reel-col"><?= euros($totalReelCat) ?></th>
+                    <th class="num ecart-col"><?= euros($totalReelCat - $totalPrevuCat) ?></th>
                     <th colspan="5"></th>
                 </tr>
                 </tfoot>
             </table>
+            </div>
+            <div class="pieces-categorie-add">
+                <button type="button" class="btn btn-sm" data-open-popover="ajouter-piece-cat-<?= $categorieId ?>">+ Ajouter une pièce</button>
             </div>
         </div>
     <?php endforeach; ?>
@@ -90,14 +88,14 @@
         <thead>
         <tr>
             <?= sort_th('Catégorie', 'categorie', $tri, $direction, $sortBase) ?>
-            <th>Pièce / matériau</th><th class="num">Qté</th>
-            <?= sort_th('Poids', 'poids', $tri, $direction, $sortBase, 'num') ?>
-            <?= sort_th('Coût prévu', 'total_prevu', $tri, $direction, $sortBase, 'num') ?>
-            <?= sort_th('Coût réel', 'total_reel', $tri, $direction, $sortBase, 'num') ?>
-            <th class="num">Écart</th>
+            <th>Pièce / matériau</th><th class="num qte-col">Qté</th>
+            <?= sort_th('Poids', 'poids', $tri, $direction, $sortBase, 'num poids-col') ?>
+            <?= sort_th('Coût prévu', 'total_prevu', $tri, $direction, $sortBase, 'num cout-prevu-col') ?>
+            <?= sort_th('Coût réel', 'total_reel', $tri, $direction, $sortBase, 'num cout-reel-col') ?>
+            <th class="num ecart-col">Écart</th>
             <th>Fournisseur</th>
-            <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase) ?>
-            <?= sort_th('Payé', 'paye', $tri, $direction, $sortBase) ?>
+            <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'statut-col') ?>
+            <?= sort_th('Payé', 'paye', $tri, $direction, $sortBase, 'paye-col') ?>
             <th class="notes-cell">Notes</th><th></th>
         </tr>
         </thead>
@@ -109,10 +107,10 @@
         <tfoot>
         <tr>
             <th colspan="3">Total</th>
-            <th class="num"><?= rtrim(rtrim(number_format((float)$totaux['poids'], 2, ',', ' '), '0'), ',') ?> kg</th>
-            <th class="num"><?= euros($totaux['prevu']) ?></th>
-            <th class="num"><?= euros($totaux['reel']) ?></th>
-            <th class="num"><?= euros((float)$totaux['reel'] - (float)$totaux['prevu']) ?></th>
+            <th class="num poids-col"><?= rtrim(rtrim(number_format((float)$totaux['poids'], 2, ',', ' '), '0'), ',') ?> kg</th>
+            <th class="num cout-prevu-col"><?= euros($totaux['prevu']) ?></th>
+            <th class="num cout-reel-col"><?= euros($totaux['reel']) ?></th>
+            <th class="num ecart-col"><?= euros((float)$totaux['reel'] - (float)$totaux['prevu']) ?></th>
             <th colspan="5"></th>
         </tr>
         </tfoot>
@@ -135,5 +133,23 @@
         ]); ?>
     </div>
 </dialog>
+<?php endforeach; ?>
+<?php endif; ?>
+
+<?php if ($vue === 'categorie'): ?>
+<?php foreach ($groupes as $piecesCategorie): ?>
+    <?php $categorieId = (int)$piecesCategorie[0]['categorie_id']; ?>
+    <dialog id="ajouter-piece-cat-<?= $categorieId ?>" class="popover">
+        <div class="popover-header">
+            <h3>Ajouter une pièce</h3>
+            <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+        </div>
+        <div class="popover-body">
+            <?php View::partial('pieces/_form', [
+                'piece' => ['categorie_id' => $categorieId], 'categories' => $categories, 'statuts' => $statuts,
+                'action' => '/pieces', 'cancelPopover' => true,
+            ]); ?>
+        </div>
+    </dialog>
 <?php endforeach; ?>
 <?php endif; ?>

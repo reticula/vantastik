@@ -253,27 +253,46 @@ function piece_save(?int $id, ?array $existing = null): int
 }
 
 /**
- * Marque une pièce "Livré" quand la livraison qui lui est liée vient de l'être (voir
+ * Marque une pièce "Livré" quand la livraison qui lui est liée est (ou vient d'être) "Livré" (voir
  * livraison_save() dans LivraisonController.php) — mise à jour directe plutôt que via
  * piece_save(), pour ne pas redéclencher la création automatique d'une livraison ci-dessus (qui
  * ne réagit qu'à une transition vers "Commandé", pas vers "Livré", mais autant rester explicite).
- * La clause WHERE statut <> 'Livré' rend l'appel sans effet si la pièce l'est déjà.
+ * La clause WHERE statut <> 'Livré' rend l'appel sans effet si la pièce l'est déjà ; le booléen
+ * retourné (a-t-elle été modifiée ?) permet à l'appelant de n'afficher un message que si quelque
+ * chose a réellement changé.
  */
-function piece_marquer_livree(int $pieceId): void
+function piece_marquer_livree(int $pieceId): bool
 {
-    db()->prepare("UPDATE pieces SET statut = 'Livré' WHERE id = ? AND statut <> 'Livré'")
-        ->execute([$pieceId]);
+    $stmt = db()->prepare("UPDATE pieces SET statut = 'Livré' WHERE id = ? AND statut <> 'Livré'");
+    $stmt->execute([$pieceId]);
+    return $stmt->rowCount() > 0;
 }
 
 /**
- * Repasse une pièce "À prévoir" quand la livraison qui lui est liée vient d'être remboursée (voir
- * livraison_save() dans LivraisonController.php) : la pièce n'est plus possédée, autant refléter
- * qu'elle reste à commander plutôt que de la laisser affichée "Commandé"/"Livré" à tort.
+ * Repasse une pièce "À prévoir" quand la livraison qui lui est liée est (ou vient d'être)
+ * remboursée (voir livraison_save() dans LivraisonController.php) : la pièce n'est plus possédée,
+ * autant refléter qu'elle reste à commander plutôt que de la laisser affichée "Commandé"/"Livré" à
+ * tort.
  */
-function piece_marquer_a_prevoir(int $pieceId): void
+function piece_marquer_a_prevoir(int $pieceId): bool
 {
-    db()->prepare("UPDATE pieces SET statut = 'À prévoir' WHERE id = ? AND statut <> 'À prévoir'")
-        ->execute([$pieceId]);
+    $stmt = db()->prepare("UPDATE pieces SET statut = 'À prévoir' WHERE id = ? AND statut <> 'À prévoir'");
+    $stmt->execute([$pieceId]);
+    return $stmt->rowCount() > 0;
+}
+
+/**
+ * Marque une pièce "Commandé" quand une livraison qui lui est liée est (ou vient de passer) dans
+ * un statut "en cours d'acquisition" (voir LIVRAISON_STATUTS_EN_COURS et livraison_save() dans
+ * LivraisonController.php) — sens inverse de la création automatique dans piece_save() : là, une
+ * pièce passée "Commandé" crée sa livraison ; ici, une pièce simplement liée à une livraison déjà
+ * commandée (ex. ajoutée après coup à une livraison existante) reflète le même statut.
+ */
+function piece_marquer_commandee(int $pieceId): bool
+{
+    $stmt = db()->prepare("UPDATE pieces SET statut = 'Commandé' WHERE id = ? AND statut <> 'Commandé'");
+    $stmt->execute([$pieceId]);
+    return $stmt->rowCount() > 0;
 }
 
 /* --------------------------------------------------------------------------------------------
