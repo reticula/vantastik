@@ -1170,7 +1170,7 @@ th.notes-cell { width: 160px; max-width: 160px; }
 .vf-page-side table { min-width: 0; table-layout: fixed; font-size: .78rem; }
 .vf-page-side th, .vf-page-side td { padding: .4rem .25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vf-page-side th.date-col { width: 74px; }
-.vf-page-side th:nth-child(2) { width: 50px; }
+.vf-page-side th:nth-child(2) { width: 68px; } /* assez large pour "999 999" sans troncature */
 .vf-page-side th:last-child, .vf-page-side td.row-actions { width: 30px; padding: .3rem .15rem; overflow: visible; }
 .vf-page-side .btn-icon { padding: .25rem .3rem; }
 /* Titre "Suivi du kilométrage" dans le toolbar, aligné avec la colonne latérale en dessous

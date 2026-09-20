@@ -1,5 +1,8 @@
 # Van Conversion Planner — Journal des modifications
 
+## 0.9.2 (2026-09-20)
+- Correctif : courbe de kilométrage — lissage revu (interpolation monotone) pour ne plus déformer la courbe sur des relevés très inégalement espacés.
+
 ## 0.9.1 (2026-09-20)
 - Nouveau : tableau de bord — plusieurs phases en cours affichées en parallèle (au lieu d'une seule).
 - Nouveau : Véhicule — notes optionnelles sur les relevés de kilométrage.

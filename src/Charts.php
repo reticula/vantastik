@@ -364,9 +364,15 @@ final class Charts
     }
 
     /**
-     * Chemin SVG lissé (spline de Catmull-Rom convertie en courbes de Bézier cubiques, tension
-     * standard) passant par tous les points fournis — utilisé par mileageLine() pour une courbe
-     * arrondie plutôt qu'une ligne brisée.
+     * Chemin SVG lissé (interpolation cubique monotone de Fritsch-Carlson, convertie en courbes
+     * de Bézier) passant par tous les points fournis — utilisé par mileageLine() pour une courbe
+     * arrondie plutôt qu'une ligne brisée. Contrairement à un Catmull-Rom classique (tangente
+     * calculée sur les points voisins, sans egard à la pente locale), la méthode de Fritsch-Carlson
+     * ramène la tangente à zéro à chaque extremum local et la limite sinon pour ne jamais dépasser
+     * les valeurs des deux points du segment : avec des relevés très inégalement espacés (ex. deux
+     * relevés proches suivis d'un long trou), un Catmull-Rom classique fait "boucler" ou "bosseler"
+     * la courbe au-delà des points ; ici, chaque segment reste borné entre ses deux points. Suppose
+     * les points triés par abscisse strictement croissante (relevés triés par date).
      * @param array<int, array{0:float,1:float}> $points
      */
     private static function smoothPath(array $points): string
@@ -379,22 +385,48 @@ final class Charts
         if ($n === 2) {
             return $d . sprintf(' L%.1f,%.1f', $points[1][0], $points[1][1]);
         }
+
+        // Pentes de chaque segment (sécante) et tangente initiale à chaque point : moyenne des
+        // deux sécantes voisines, ou la sécante elle-même aux extrémités.
+        $pentes = [];
         for ($i = 0; $i < $n - 1; $i++) {
-            $p0 = $points[max(0, $i - 1)];
+            $dx = max(1e-6, $points[$i + 1][0] - $points[$i][0]);
+            $pentes[] = ($points[$i + 1][1] - $points[$i][1]) / $dx;
+        }
+        $tangentes = [$pentes[0]];
+        for ($i = 1; $i < $n - 1; $i++) {
+            // Sécantes de signe opposé : $i est un minimum/maximum local, la tangente doit être
+            // nulle pour que la courbe s'y aplatisse plutôt que de le dépasser.
+            $tangentes[] = $pentes[$i - 1] * $pentes[$i] <= 0 ? 0.0 : ($pentes[$i - 1] + $pentes[$i]) / 2;
+        }
+        $tangentes[] = $pentes[$n - 2];
+
+        // Limitation de Fritsch-Carlson : ramène chaque tangente à au plus 3x la sécante du
+        // segment, seule garantie que la courbe ne dépasse pas les points aux deux bouts du segment.
+        for ($i = 0; $i < $n - 1; $i++) {
+            if ($pentes[$i] === 0.0) {
+                $tangentes[$i] = 0.0;
+                $tangentes[$i + 1] = 0.0;
+                continue;
+            }
+            $alpha = $tangentes[$i] / $pentes[$i];
+            $beta = $tangentes[$i + 1] / $pentes[$i];
+            $normeCarree = $alpha ** 2 + $beta ** 2;
+            if ($normeCarree > 9) {
+                $tau = 3 / sqrt($normeCarree);
+                $tangentes[$i] = $tau * $alpha * $pentes[$i];
+                $tangentes[$i + 1] = $tau * $beta * $pentes[$i];
+            }
+        }
+
+        for ($i = 0; $i < $n - 1; $i++) {
             $p1 = $points[$i];
             $p2 = $points[$i + 1];
-            $p3 = $points[min($n - 1, $i + 2)];
-            $cp1x = $p1[0] + ($p2[0] - $p0[0]) / 6;
-            $cp1y = $p1[1] + ($p2[1] - $p0[1]) / 6;
-            $cp2x = $p2[0] - ($p3[0] - $p1[0]) / 6;
-            $cp2y = $p2[1] - ($p3[1] - $p1[1]) / 6;
-            // Avec des relevés espacés de façon très inégale (ex. plusieurs relevés le même mois
-            // puis un trou de plusieurs mois), la tangente calculée sur les points voisins peut
-            // dépasser le segment courant et faire rebrousser chemin la courbe (un "looping"
-            // visuel) : on borne les points de contrôle à l'intervalle [p1x, p2x], les abscisses
-            // étant toujours croissantes (relevés triés par date).
-            $cp1x = min(max($cp1x, $p1[0]), $p2[0]);
-            $cp2x = min(max($cp2x, $p1[0]), $p2[0]);
+            $dx = ($p2[0] - $p1[0]) / 3;
+            $cp1x = $p1[0] + $dx;
+            $cp1y = $p1[1] + $tangentes[$i] * $dx;
+            $cp2x = $p2[0] - $dx;
+            $cp2y = $p2[1] - $tangentes[$i + 1] * $dx;
             $d .= sprintf(' C%.1f,%.1f %.1f,%.1f %.1f,%.1f', $cp1x, $cp1y, $cp2x, $cp2y, $p2[0], $p2[1]);
         }
         return $d;
