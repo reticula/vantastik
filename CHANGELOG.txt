@@ -1,6 +1,6 @@
 # Van Conversion Planner — Journal des modifications
 
-## 0.8.7 (2026-09-20)
+## 0.8.8 (2026-09-20)
 - Nouveau : Livraisons — une livraison peut regrouper plusieurs pièces, avec coûts et dates éditables dans le tableau.
 - Nouveau : statuts Pièces/Livraisons et Phases/Tâches désormais synchronisés automatiquement.
 - Nouveau : ajout rapide d'une tâche ou d'une pièce depuis les vues groupées ; échéances du tableau de bord éditables en popover.
