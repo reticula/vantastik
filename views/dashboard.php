@@ -63,17 +63,21 @@
 
 <div class="dashboard-focus-grid">
     <div class="card">
-        <h3 class="mt-0">Phase en cours</h3>
-        <?php if ($phaseEnCours): ?>
-            <div class="phase-current-name"><?= h($phaseEnCours['nom']) ?></div>
-            <div class="text-muted"><?= french_date($phaseEnCours['date_debut']) ?> → <?= french_date($phaseEnCours['date_fin']) ?></div>
-            <?php if ($phaseTachesProgress): ?>
-                <div class="capacity-bar" style="margin-top:.6rem">
-                    <div class="capacity-fill" style="width:<?= round($phaseTachesProgress['termine'] / $phaseTachesProgress['total'] * 100) ?>%"></div>
-                </div>
-                <div class="text-muted" style="margin-top:.3rem"><?= $phaseTachesProgress['termine'] ?>/<?= $phaseTachesProgress['total'] ?> tâches terminées</div>
-            <?php endif; ?>
-            <a href="/taches?vue=planning&phase_id=<?= (int)$phaseEnCours['id'] ?>" class="btn btn-sm" style="margin-top:.75rem">Voir toutes les tâches de cette phase</a>
+        <h3 class="mt-0"><?= count($phasesEnCours) > 1 ? 'Phases en cours' : 'Phase en cours' ?></h3>
+        <?php if ($phasesEnCours): ?>
+            <?php foreach ($phasesEnCours as $i => $phase): ?>
+                <a href="/taches?vue=planning&phase_id=<?= (int)$phase['id'] ?>" class="phase-current-block<?= $i > 0 ? ' phase-current-block-sep' : '' ?>" title="Voir toutes les tâches de cette phase">
+                    <div class="phase-current-name"><?= h($phase['nom']) ?></div>
+                    <div class="text-muted"><?= french_date($phase['date_debut']) ?> → <?= french_date($phase['date_fin']) ?></div>
+                    <?php $progress = $phaseTachesProgressParPhase[$phase['id']] ?? null; ?>
+                    <?php if ($progress): ?>
+                        <div class="capacity-bar" style="margin-top:.6rem">
+                            <div class="capacity-fill" style="width:<?= round($progress['termine'] / $progress['total'] * 100) ?>%"></div>
+                        </div>
+                        <div class="text-muted" style="margin-top:.3rem"><?= $progress['termine'] ?>/<?= $progress['total'] ?> tâches terminées</div>
+                    <?php endif; ?>
+                </a>
+            <?php endforeach; ?>
         <?php elseif ($phaseSuivante): ?>
             <p class="text-muted">Aucune phase en cours actuellement.</p>
             <div class="text-muted">Prochaine phase :</div>
@@ -162,10 +166,13 @@
             <?php
                 $pctUtilise = $chargeUtileDisponible > 0 ? round($poidsAjoute / $chargeUtileDisponible * 100) : 100;
                 $depasse = $margeRestante !== null && $margeRestante < 0;
+                // Alerte progressive : orange aux 3/4 de la charge utile, rouge quand il ne reste
+                // plus que 10 % (90 % utilisés) ou en cas de dépassement.
+                $classeBarre = $depasse || $pctUtilise >= 90 ? 'capacity-fill-danger' : ($pctUtilise >= 75 ? 'capacity-fill-warning' : '');
             ?>
             <h4>Charge utile (PTAC)</h4>
             <div class="capacity-bar">
-                <div class="capacity-fill <?= $depasse ? 'capacity-fill-danger' : '' ?>" style="width:<?= min(100, $pctUtilise) ?>%"></div>
+                <div class="capacity-fill <?= $classeBarre ?>" style="width:<?= min(100, $pctUtilise) ?>%"></div>
             </div>
             <div class="capacity-legend">
                 <span><strong><?= number_format($poidsAjoute, 1, ',', ' ') ?> kg</strong> ajoutés</span>

@@ -103,26 +103,31 @@ function dashboard_index(array $params): void
 
     $margeRestante = $chargeUtileDisponible !== null ? $chargeUtileDisponible - $poidsAjoute : null;
 
-    // Phase en cours (ou, à défaut, la prochaine à venir) — donne un repère "où en est-on ?"
-    // que le statut agrégé des tâches ne montre pas.
-    $phaseEnCoursStmt = $pdo->prepare("SELECT * FROM phases WHERE vehicule_id = ? AND statut = 'En cours' ORDER BY ordre ASC LIMIT 1");
-    $phaseEnCoursStmt->execute([$vehiculeId]);
-    $phaseEnCours = $phaseEnCoursStmt->fetch() ?: null;
+    // Phase(s) en cours (ou, à défaut, la prochaine à venir) — donne un repère "où en est-on ?"
+    // que le statut agrégé des tâches ne montre pas. Plusieurs phases peuvent être menées en
+    // parallèle (ex. carrosserie et électricité en même temps) : on les affiche toutes plutôt que
+    // de n'en retenir qu'une arbitrairement.
+    $phasesEnCoursStmt = $pdo->prepare("SELECT * FROM phases WHERE vehicule_id = ? AND statut = 'En cours' ORDER BY ordre ASC");
+    $phasesEnCoursStmt->execute([$vehiculeId]);
+    $phasesEnCours = $phasesEnCoursStmt->fetchAll();
 
     $phaseSuivante = null;
-    if (!$phaseEnCours) {
+    if (!$phasesEnCours) {
         $phaseSuivanteStmt = $pdo->prepare("SELECT * FROM phases WHERE vehicule_id = ? AND statut = 'Non commencé' ORDER BY ordre ASC LIMIT 1");
         $phaseSuivanteStmt->execute([$vehiculeId]);
         $phaseSuivante = $phaseSuivanteStmt->fetch() ?: null;
     }
 
-    $phaseTachesProgress = null;
-    if ($phaseEnCours) {
-        $ptStmt = $pdo->prepare("SELECT COUNT(*) AS total, SUM(statut = 'Terminé') AS termine FROM tasks WHERE phase_id = ?");
-        $ptStmt->execute([$phaseEnCours['id']]);
-        $pt = $ptStmt->fetch();
-        if ((int)$pt['total'] > 0) {
-            $phaseTachesProgress = ['total' => (int)$pt['total'], 'termine' => (int)$pt['termine']];
+    $phaseTachesProgressParPhase = [];
+    if ($phasesEnCours) {
+        $placeholders = implode(',', array_fill(0, count($phasesEnCours), '?'));
+        $ptStmt = $pdo->prepare("SELECT phase_id, COUNT(*) AS total, SUM(statut = 'Terminé') AS termine
+            FROM tasks WHERE phase_id IN ($placeholders) GROUP BY phase_id");
+        $ptStmt->execute(array_column($phasesEnCours, 'id'));
+        foreach ($ptStmt->fetchAll() as $pt) {
+            if ((int)$pt['total'] > 0) {
+                $phaseTachesProgressParPhase[(int)$pt['phase_id']] = ['total' => (int)$pt['total'], 'termine' => (int)$pt['termine']];
+            }
         }
     }
 
@@ -216,9 +221,9 @@ function dashboard_index(array $params): void
         'chargeUtileDisponible' => $chargeUtileDisponible,
         'margeRestante' => $margeRestante,
         'repartitionZones' => $repartitionZones,
-        'phaseEnCours' => $phaseEnCours,
+        'phasesEnCours' => $phasesEnCours,
         'phaseSuivante' => $phaseSuivante,
-        'phaseTachesProgress' => $phaseTachesProgress,
+        'phaseTachesProgressParPhase' => $phaseTachesProgressParPhase,
         'prochainesEcheances' => $prochainesEcheances,
         'echeanceTaches' => $echeanceTaches,
         'echeanceLivraisons' => $echeanceLivraisons,

@@ -1,5 +1,11 @@
 # Van Conversion Planner — Journal des modifications
 
+## 0.9.1 (2026-09-20)
+- Nouveau : tableau de bord — plusieurs phases en cours affichées en parallèle (au lieu d'une seule).
+- Nouveau : Véhicule — notes optionnelles sur les relevés de kilométrage.
+- Amélioration : charge utile (PTAC) — alerte progressive (orange puis rouge) avant le dépassement.
+- Correctif : courbe de kilométrage — tracé qui pouvait rebrousser chemin avec des relevés espacés de façon inégale.
+
 ## 0.9.0 (2026-09-20)
 - Nouveau : Véhicule — suivi du kilométrage (relevés datés, courbe et projection à un an sur le tableau de bord).
 - Nouveau : Livraisons — une livraison peut regrouper plusieurs pièces, avec coûts et dates éditables dans le tableau.

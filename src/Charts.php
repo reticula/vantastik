@@ -137,7 +137,7 @@ final class Charts
         ?array $projection,
         ?string $dateAchat = null,
         int $width = 640,
-        int $height = 280
+        int $height = 210
     ): string {
         if (count($historique) < 2) {
             return sprintf(
@@ -147,9 +147,9 @@ final class Charts
             );
         }
 
-        $padLeft = 14;
-        $padRight = 14;
-        $padTop = 24;
+        $padLeft = 6;
+        $padRight = 6;
+        $padTop = 16;
         $padBottom = 16;
         $plotWidth = $width - $padLeft - $padRight;
         $plotHeight = $height - $padTop - $padBottom;
@@ -166,10 +166,12 @@ final class Charts
         }
         // Échelle bornée à l'amplitude réelle des valeurs (pas à zéro) : avec un kilométrage qui
         // se compte en dizaines de milliers, une échelle démarrant à 0 écraserait toute variation
-        // visible dans la courbe.
+        // visible dans la courbe. La marge au-dessus du maximum reste juste assez large pour la
+        // légende du dernier point (voir plus bas) — trop large, elle laisse un grand vide en haut
+        // du graphique avant que la courbe n'y arrive.
         $kmSpanBrut = max(1.0, max($kmValeurs) - min($kmValeurs));
         $kmMin = max(0.0, min($kmValeurs) - $kmSpanBrut * 0.12);
-        $kmMax = max($kmValeurs) + $kmSpanBrut * 0.22;
+        $kmMax = max($kmValeurs) + $kmSpanBrut * 0.1;
         $kmSpan = max(1.0, $kmMax - $kmMin);
 
         $posX = fn (DateTime $d): float => $padLeft + ($dateDebut->diff($d)->days / $totalJours) * $plotWidth;
@@ -228,7 +230,7 @@ final class Charts
                     $plotHeight
                 );
                 $svg .= sprintf(
-                    '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="4 3" />',
+                    '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#93c5fd" stroke-width="1" stroke-dasharray="2 3" />',
                     $xAchat,
                     $padTop,
                     $xAchat,
@@ -386,6 +388,13 @@ final class Charts
             $cp1y = $p1[1] + ($p2[1] - $p0[1]) / 6;
             $cp2x = $p2[0] - ($p3[0] - $p1[0]) / 6;
             $cp2y = $p2[1] - ($p3[1] - $p1[1]) / 6;
+            // Avec des relevés espacés de façon très inégale (ex. plusieurs relevés le même mois
+            // puis un trou de plusieurs mois), la tangente calculée sur les points voisins peut
+            // dépasser le segment courant et faire rebrousser chemin la courbe (un "looping"
+            // visuel) : on borne les points de contrôle à l'intervalle [p1x, p2x], les abscisses
+            // étant toujours croissantes (relevés triés par date).
+            $cp1x = min(max($cp1x, $p1[0]), $p2[0]);
+            $cp2x = min(max($cp2x, $p1[0]), $p2[0]);
             $d .= sprintf(' C%.1f,%.1f %.1f,%.1f %.1f,%.1f', $cp1x, $cp1y, $cp2x, $cp2y, $p2[0], $p2[1]);
         }
         return $d;

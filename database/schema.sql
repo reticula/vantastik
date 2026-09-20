@@ -196,6 +196,7 @@ CREATE TABLE IF NOT EXISTS kilometrages (
     vehicule_id INT UNSIGNED NOT NULL,
     date_releve DATE NOT NULL,
     kilometrage INT UNSIGNED NOT NULL,
+    notes VARCHAR(255) NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_kilometrages_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,
     INDEX idx_kilometrages_vehicule_date (vehicule_id, date_releve)

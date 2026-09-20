@@ -176,6 +176,7 @@ function ensure_kilometrages_table(PDO $pdo): void
         vehicule_id INT UNSIGNED NOT NULL,
         date_releve DATE NOT NULL,
         kilometrage INT UNSIGNED NOT NULL,
+        notes VARCHAR(255) NULL,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT fk_kilometrages_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,
         INDEX idx_kilometrages_vehicule_date (vehicule_id, date_releve)
@@ -184,8 +185,8 @@ function ensure_kilometrages_table(PDO $pdo): void
     $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kilometrages' AND COLUMN_NAME = 'notes'");
     $stmt->execute();
-    if ($stmt->fetch()) {
-        $pdo->exec('ALTER TABLE kilometrages DROP COLUMN notes');
+    if (!$stmt->fetch()) {
+        $pdo->exec('ALTER TABLE kilometrages ADD COLUMN notes VARCHAR(255) NULL AFTER kilometrage');
     }
 }
 

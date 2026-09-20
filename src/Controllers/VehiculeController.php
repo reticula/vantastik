@@ -189,7 +189,7 @@ function vehicule_edit(array $params): void
         'carburants' => CARBURANTS,
         'marques' => vehicule_marques_options($vehicule['marque'] ?? null),
         'vehiculeCatalog' => VEHICULE_CATALOG,
-        'kilometrages' => kilometrage_liste((int)$vehicule['id']),
+        'kilometrages' => kilometrage_avec_achat(kilometrage_liste((int)$vehicule['id']), $vehicule),
     ]);
 }
 
@@ -481,9 +481,11 @@ function kilometrage_liste(int $vehiculeId): array
  * fiche véhicule), s'il est renseigné : ce point sert de départ à la courbe et à la projection
  * (voir dashboard_index()) même quand un seul relevé manuel a été saisi depuis, plutôt que d'exiger
  * deux relevés manuels avant de pouvoir tracer quoi que ce soit. Ignoré s'il coïncide avec un
- * relevé manuel déjà présent à la même date (pas de doublon sur le graphique).
- * @param array<int, array{date_releve:string, kilometrage:int|string}> $kilometrages trié par date croissante
- * @return array<int, array{date_releve:string, kilometrage:int|string}> trié par date croissante
+ * relevé manuel déjà présent à la même date (pas de doublon). Réutilisée telle quelle pour la
+ * liste des relevés de la fiche véhicule (voir vehicule_edit()) : le point synthétique y est
+ * distingué des relevés manuels par 'id' => null (grisé, non modifiable dans la vue).
+ * @param array<int, array{id?:int, date_releve:string, kilometrage:int|string, notes?:?string}> $kilometrages trié par date croissante
+ * @return array<int, array{id?:int|null, date_releve:string, kilometrage:int|string, notes?:?string}> trié par date croissante
  */
 function kilometrage_avec_achat(array $kilometrages, array $vehicule): array
 {
@@ -496,7 +498,12 @@ function kilometrage_avec_achat(array $kilometrages, array $vehicule): array
         }
     }
 
-    $kilometrages[] = ['date_releve' => $vehicule['date_achat'], 'kilometrage' => (int)$vehicule['kilometrage_achat']];
+    $kilometrages[] = [
+        'id' => null,
+        'date_releve' => $vehicule['date_achat'],
+        'kilometrage' => (int)$vehicule['kilometrage_achat'],
+        'notes' => 'achat',
+    ];
     usort($kilometrages, fn($a, $b) => $a['date_releve'] <=> $b['date_releve']);
     return $kilometrages;
 }
@@ -527,12 +534,13 @@ function kilometrage_create(array $params): void
         redirect($retour);
     }
 
-    db()->prepare('INSERT INTO kilometrages (vehicule_id, date_releve, kilometrage)
-        VALUES (:vehicule_id, :date_releve, :kilometrage)')
+    db()->prepare('INSERT INTO kilometrages (vehicule_id, date_releve, kilometrage, notes)
+        VALUES (:vehicule_id, :date_releve, :kilometrage, :notes)')
         ->execute([
             'vehicule_id' => $vehiculeId,
             'date_releve' => $dateReleve,
             'kilometrage' => $kilometrage,
+            'notes' => post_str('notes'),
         ]);
     Flash::success('Relevé ajouté.');
     redirect($retour);

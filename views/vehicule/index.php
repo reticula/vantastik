@@ -176,6 +176,10 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                 <input type="number" id="km-kilometrage" name="kilometrage" min="0" required>
             </div>
         </div>
+        <div class="field">
+            <label for="km-notes">Notes <span class="field-hint">(optionnel)</span></label>
+            <input type="text" id="km-notes" name="notes" maxlength="255">
+        </div>
         <div class="form-actions">
             <button type="submit" class="btn btn-primary btn-sm">Ajouter le relevé</button>
         </div>
@@ -187,17 +191,21 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
         <div class="card">
         <div class="table-scroll">
         <table>
-            <thead><tr><th class="date-col">Date</th><th>Km</th><th></th></tr></thead>
+            <thead><tr><th class="date-col">Date</th><th>Km</th><th>Notes</th><th></th></tr></thead>
             <tbody>
             <?php foreach (array_reverse($kilometrages) as $k): ?>
-                <tr>
+                <?php $estAchat = ($k['id'] ?? null) === null; ?>
+                <tr<?= $estAchat ? ' class="text-muted"' : '' ?>>
                     <td><?= french_date($k['date_releve']) ?></td>
                     <td><?= number_format((float)$k['kilometrage'], 0, ',', ' ') ?></td>
+                    <td class="text-muted"><?= h($k['notes'] ?? '') ?></td>
                     <td class="row-actions">
+                        <?php if (!$estAchat): ?>
                         <form method="post" action="/kilometrage/<?= $k['id'] ?>/delete" data-confirm="Supprimer ce relevé du <?= french_date($k['date_releve']) ?> ?">
                             <?= Csrf::field() ?>
                             <button type="submit" class="btn btn-sm btn-icon" title="Supprimer ce relevé"><?= icon('x') ?></button>
                         </form>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>
