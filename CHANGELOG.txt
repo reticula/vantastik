@@ -1,6 +1,7 @@
 # Van Conversion Planner — Journal des modifications
 
 ## 0.9.0 (2026-09-20)
+- Nouveau : Véhicule — suivi du kilométrage (relevés datés, courbe et projection à un an sur le tableau de bord).
 - Nouveau : Livraisons — une livraison peut regrouper plusieurs pièces, avec coûts et dates éditables dans le tableau.
 - Nouveau : statuts Pièces/Livraisons et Phases/Tâches désormais synchronisés automatiquement.
 - Nouveau : ajout rapide d'une tâche ou d'une pièce depuis les vues groupées ; échéances du tableau de bord éditables en popover.

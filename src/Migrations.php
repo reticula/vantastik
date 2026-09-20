@@ -164,6 +164,32 @@ function ensure_signets_table(PDO $pdo): void
 }
 
 /**
+ * Crée la table kilometrages (voir VehiculeController.php) pour les installations déjà en place :
+ * contrairement à database/schema.sql (qui ne sert qu'aux nouvelles installations), c'est le seul
+ * moyen pour une table entièrement nouvelle d'apparaître sur un site existant. CREATE TABLE IF NOT
+ * EXISTS la rend sans effet une fois en place.
+ */
+function ensure_kilometrages_table(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kilometrages (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        vehicule_id INT UNSIGNED NOT NULL,
+        date_releve DATE NOT NULL,
+        kilometrage INT UNSIGNED NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_kilometrages_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,
+        INDEX idx_kilometrages_vehicule_date (vehicule_id, date_releve)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kilometrages' AND COLUMN_NAME = 'notes'");
+    $stmt->execute();
+    if ($stmt->fetch()) {
+        $pdo->exec('ALTER TABLE kilometrages DROP COLUMN notes');
+    }
+}
+
+/**
  * Même conversion que ensure_galerie_photos_webp(), pour la photo de couverture des véhicules
  * (voir VehiculeController::vehicule_photo_handle()) — sans vignette, cette photo n'est jamais
  * affichée en liste.

@@ -189,6 +189,7 @@ function vehicule_edit(array $params): void
         'carburants' => CARBURANTS,
         'marques' => vehicule_marques_options($vehicule['marque'] ?? null),
         'vehiculeCatalog' => VEHICULE_CATALOG,
+        'kilometrages' => kilometrage_liste((int)$vehicule['id']),
     ]);
 }
 
@@ -449,4 +450,152 @@ function vehicule_decode_vin(array $params): void
     header('Content-Type: application/json');
     $result = vin_decode((string)($_GET['vin'] ?? ''));
     echo json_encode($result ?? new stdClass());
+}
+
+/* --------------------------------------------------------------------------------------------
+ * Suivi du kilométrage : relevés date + valeur, affichés sur la fiche véhicule et utilisés par
+ * le tableau de bord pour tracer l'évolution et projeter le kilométrage à un an (voir
+ * kilometrage_projection() et dashboard_index()). Ajoutés/supprimés depuis la fiche d'un véhicule
+ * précis (URL /vehicule/{id}/...), pas depuis le véhicule actuellement actif en session :
+ * contrairement à find_owned() (phases, pièces…), on vérifie donc juste que la ligne existe, pas
+ * qu'elle appartient au véhicule courant.
+ * ------------------------------------------------------------------------------------------ */
+
+function kilometrage_find(int $id): array|false
+{
+    $stmt = db()->prepare('SELECT * FROM kilometrages WHERE id = ?');
+    $stmt->execute([$id]);
+    return $stmt->fetch();
+}
+
+/** Relevés d'un véhicule, du plus ancien au plus récent (ordre attendu par Charts::mileageLine()). */
+function kilometrage_liste(int $vehiculeId): array
+{
+    $stmt = db()->prepare('SELECT * FROM kilometrages WHERE vehicule_id = ? ORDER BY date_releve ASC, id ASC');
+    $stmt->execute([$vehiculeId]);
+    return $stmt->fetchAll();
+}
+
+/**
+ * Relevés d'un véhicule complétés du kilométrage à l'achat (date_achat + kilometrage_achat de la
+ * fiche véhicule), s'il est renseigné : ce point sert de départ à la courbe et à la projection
+ * (voir dashboard_index()) même quand un seul relevé manuel a été saisi depuis, plutôt que d'exiger
+ * deux relevés manuels avant de pouvoir tracer quoi que ce soit. Ignoré s'il coïncide avec un
+ * relevé manuel déjà présent à la même date (pas de doublon sur le graphique).
+ * @param array<int, array{date_releve:string, kilometrage:int|string}> $kilometrages trié par date croissante
+ * @return array<int, array{date_releve:string, kilometrage:int|string}> trié par date croissante
+ */
+function kilometrage_avec_achat(array $kilometrages, array $vehicule): array
+{
+    if (empty($vehicule['date_achat']) || $vehicule['kilometrage_achat'] === null) {
+        return $kilometrages;
+    }
+    foreach ($kilometrages as $k) {
+        if ($k['date_releve'] === $vehicule['date_achat']) {
+            return $kilometrages;
+        }
+    }
+
+    $kilometrages[] = ['date_releve' => $vehicule['date_achat'], 'kilometrage' => (int)$vehicule['kilometrage_achat']];
+    usort($kilometrages, fn($a, $b) => $a['date_releve'] <=> $b['date_releve']);
+    return $kilometrages;
+}
+
+function kilometrage_create(array $params): void
+{
+    Csrf::verifyOrFail();
+    $vehiculeId = (int)$params['id'];
+    if (!vehicule_find($vehiculeId)) {
+        redirect('/');
+    }
+
+    $retour = '/vehicule/' . $vehiculeId . '/edit';
+    $dateReleve = post_str('date_releve');
+    $kilometrage = post_int('kilometrage', -1);
+
+    $dt = $dateReleve ? DateTime::createFromFormat('Y-m-d', $dateReleve) : false;
+    if (!$dateReleve || !$dt || $dt->format('Y-m-d') !== $dateReleve) {
+        Flash::error("La date du relevé n'est pas une date valide.");
+        redirect($retour);
+    }
+    if ($dateReleve > date('Y-m-d')) {
+        Flash::error('La date du relevé ne peut pas être dans le futur.');
+        redirect($retour);
+    }
+    if ($kilometrage < 0) {
+        Flash::error('Le kilométrage doit être un nombre positif.');
+        redirect($retour);
+    }
+
+    db()->prepare('INSERT INTO kilometrages (vehicule_id, date_releve, kilometrage)
+        VALUES (:vehicule_id, :date_releve, :kilometrage)')
+        ->execute([
+            'vehicule_id' => $vehiculeId,
+            'date_releve' => $dateReleve,
+            'kilometrage' => $kilometrage,
+        ]);
+    Flash::success('Relevé ajouté.');
+    redirect($retour);
+}
+
+function kilometrage_delete(array $params): void
+{
+    Csrf::verifyOrFail();
+    $releve = kilometrage_find((int)$params['id']);
+    if ($releve) {
+        db()->prepare('DELETE FROM kilometrages WHERE id = ?')->execute([$releve['id']]);
+        Flash::success('Relevé supprimé.');
+    }
+    redirect($releve ? '/vehicule/' . $releve['vehicule_id'] . '/edit' : '/');
+}
+
+/**
+ * Projection du kilométrage à un an par régression linéaire (moindres carrés) sur les relevés
+ * fournis. Retourne null s'il n'y a pas au moins deux points ou si la tendance n'est pas
+ * croissante (rien de pertinent à projeter). $points doit être trié par date croissante ; à
+ * l'appelant d'exclure au préalable les relevés antérieurs à la date d'achat (voir
+ * dashboard_index()), qui reflètent l'historique du véhicule chez un précédent propriétaire
+ * plutôt que l'usage actuel.
+ *
+ * @param array<int, array{date_releve:string, kilometrage:int|string}> $points
+ * @return array{depart: array{date:string,km:int}, cible: array{date:string,km:int}, km_par_an:int}|null
+ */
+function kilometrage_projection(array $points): ?array
+{
+    $n = count($points);
+    if ($n < 2) {
+        return null;
+    }
+
+    $premiereDate = new DateTime($points[0]['date_releve']);
+    $sommeX = 0.0;
+    $sommeY = 0.0;
+    $sommeXY = 0.0;
+    $sommeXX = 0.0;
+    foreach ($points as $p) {
+        $x = (float)$premiereDate->diff(new DateTime($p['date_releve']))->days;
+        $y = (float)$p['kilometrage'];
+        $sommeX += $x;
+        $sommeY += $y;
+        $sommeXY += $x * $y;
+        $sommeXX += $x * $x;
+    }
+
+    $denominateur = $n * $sommeXX - $sommeX * $sommeX;
+    if ($denominateur <= 0.0) {
+        return null; // Tous les relevés à la même date : pas de pente calculable.
+    }
+    $pente = ($n * $sommeXY - $sommeX * $sommeY) / $denominateur; // km/jour
+    if ($pente <= 0) {
+        return null; // Kilométrage non croissant sur la période : rien de pertinent à projeter.
+    }
+
+    $dernier = $points[$n - 1];
+    $dateCible = (new DateTime($dernier['date_releve']))->modify('+1 year');
+
+    return [
+        'depart' => ['date' => $dernier['date_releve'], 'km' => (int)$dernier['kilometrage']],
+        'cible' => ['date' => $dateCible->format('Y-m-d'), 'km' => (int)round($dernier['kilometrage'] + $pente * 365)],
+        'km_par_an' => (int)round($pente * 365),
+    ];
 }

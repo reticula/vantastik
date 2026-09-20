@@ -1231,6 +1231,50 @@
     }, true);
     window.addEventListener('resize', closeAllKebabMenus);
 
+    // Courbe de kilométrage (Charts::mileageLine()) : clic sur un point (cercle visible ou son
+    // cercle invisible plus large, voir .chart-point) affiche une infobulle km + date, centrée
+    // au-dessus du point cliqué (coordonnées écran du point, pas celles du clic : peu importe où
+    // dans la zone de clic élargie l'utilisateur a tapé).
+    var chartPointTooltip = null;
+    function closeChartPointTooltip() {
+        if (chartPointTooltip) chartPointTooltip.classList.remove('open');
+    }
+    document.addEventListener('click', function (event) {
+        var point = event.target.closest('.chart-point');
+        if (!point) {
+            closeChartPointTooltip();
+            return;
+        }
+        event.stopPropagation();
+
+        if (!chartPointTooltip) {
+            chartPointTooltip = document.createElement('div');
+            chartPointTooltip.className = 'chart-point-tooltip';
+            document.body.appendChild(chartPointTooltip);
+        }
+        var note = point.getAttribute('data-note');
+        chartPointTooltip.innerHTML = '<strong>' + point.getAttribute('data-km') + '</strong>' +
+            (note ? '<span>' + note + '</span>' : '') +
+            '<span>' + point.getAttribute('data-date') + '</span>';
+        chartPointTooltip.classList.add('open');
+
+        var rect = point.getBoundingClientRect();
+        var pointCenterX = rect.left + rect.width / 2;
+        var pointCenterY = rect.top + rect.height / 2;
+        var left = pointCenterX - chartPointTooltip.offsetWidth / 2;
+        var top = pointCenterY - chartPointTooltip.offsetHeight - 10;
+        if (top < 4) top = pointCenterY + 14;
+        left = Math.min(left, window.innerWidth - chartPointTooltip.offsetWidth - 4);
+        left = Math.max(left, 4);
+        chartPointTooltip.style.left = left + 'px';
+        chartPointTooltip.style.top = top + 'px';
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeChartPointTooltip();
+    });
+    window.addEventListener('scroll', closeChartPointTooltip, true);
+    window.addEventListener('resize', closeChartPointTooltip);
+
     // Toasts (messages flash) : auto-disparition, fermeture manuelle.
     document.querySelectorAll('.toast').forEach(function (toast) {
         var dismiss = function () {

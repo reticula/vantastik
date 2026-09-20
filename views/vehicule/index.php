@@ -12,10 +12,15 @@ window.VEHICULE_CATALOG = <?= json_encode($vehiculeCatalog) ?>;
 window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
 </script>
 
-<div class="toolbar">
+<div class="toolbar<?= !empty($vehicule) ? ' toolbar-split' : '' ?>">
     <h1><?= icon('van') ?> <?= empty($vehicule) ? 'Ajouter un véhicule' : 'Modifier le véhicule' ?></h1>
+    <?php if (!empty($vehicule)): ?>
+        <h1><?= icon('gauge') ?> Suivi du kilométrage</h1>
+    <?php endif; ?>
 </div>
 
+<div class="vf-page-wrap<?= !empty($vehicule) ? ' vf-page-split' : '' ?>">
+<div class="<?= !empty($vehicule) ? 'vf-page-main' : '' ?>">
 <form method="post" action="<?= h($action) ?>" class="vehicule-form" id="vehicule-form" enctype="multipart/form-data">
     <?= Csrf::field() ?>
 
@@ -132,28 +137,78 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
             </div>
         </div>
     </div>
+</form>
 
+<div class="vehicule-form">
     <hr class="vf-divider">
 
     <div class="field">
         <label for="notes">Notes</label>
-        <textarea id="notes" name="notes"><?= h($vehicule['notes'] ?? '') ?></textarea>
+        <textarea id="notes" name="notes" form="vehicule-form"><?= h($vehicule['notes'] ?? '') ?></textarea>
     </div>
 
-    <hr class="vf-divider">
-
-    <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <div class="form-actions form-actions-float">
+        <button type="submit" form="vehicule-form" class="btn btn-primary btn-lg">Enregistrer</button>
         <?php if (!empty($vehicule)): ?>
-            <a href="/" class="btn">Retour au tableau de bord</a>
+            <a href="/" class="btn btn-lg">Retour au tableau de bord</a>
             <?php if ($peutSupprimer): ?>
-                <button type="button" class="btn btn-danger" style="margin-left:auto" data-open-popover="confirm-delete-vehicule">Supprimer ce véhicule</button>
+                <button type="button" class="btn btn-danger btn-lg" style="margin-left:auto" data-open-popover="confirm-delete-vehicule">Supprimer ce véhicule</button>
             <?php endif; ?>
         <?php else: ?>
-            <a href="/" class="btn">Annuler</a>
+            <a href="/" class="btn btn-lg">Annuler</a>
         <?php endif; ?>
     </div>
-</form>
+</div>
+
+</div>
+<?php if (!empty($vehicule)): ?>
+<div class="vf-page-side">
+    <form method="post" action="/vehicule/<?= $vehicule['id'] ?>/kilometrage" class="vf-col">
+        <?= Csrf::field() ?>
+        <div class="vf-inline-2">
+            <div class="field">
+                <label for="km-date_releve">Date</label>
+                <input type="date" id="km-date_releve" name="date_releve" required
+                       max="<?= h(date('Y-m-d')) ?>" value="<?= h(date('Y-m-d')) ?>">
+            </div>
+            <div class="field">
+                <label for="km-kilometrage">Kilométrage</label>
+                <input type="number" id="km-kilometrage" name="kilometrage" min="0" required>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Ajouter le relevé</button>
+        </div>
+    </form>
+
+    <?php if (empty($kilometrages)): ?>
+        <p class="text-muted">Aucun relevé pour l'instant.</p>
+    <?php else: ?>
+        <div class="card">
+        <div class="table-scroll">
+        <table>
+            <thead><tr><th class="date-col">Date</th><th>Km</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach (array_reverse($kilometrages) as $k): ?>
+                <tr>
+                    <td><?= french_date($k['date_releve']) ?></td>
+                    <td><?= number_format((float)$k['kilometrage'], 0, ',', ' ') ?></td>
+                    <td class="row-actions">
+                        <form method="post" action="/kilometrage/<?= $k['id'] ?>/delete" data-confirm="Supprimer ce relevé du <?= french_date($k['date_releve']) ?> ?">
+                            <?= Csrf::field() ?>
+                            <button type="submit" class="btn btn-sm btn-icon" title="Supprimer ce relevé"><?= icon('x') ?></button>
+                        </form>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        </div>
+        </div>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
+</div>
 
 <?php if (!empty($vehicule) && $peutSupprimer): ?>
 <form id="delete-vehicule-form" method="post" action="/vehicule/<?= (int)$vehicule['id'] ?>/delete">

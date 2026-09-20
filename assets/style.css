@@ -668,6 +668,26 @@ a.link-button:hover { color: #fff; }
 .chart-svg .chart-text { fill: var(--text); }
 .chart-svg .chart-text-muted { fill: var(--text-muted); }
 
+/* Courbe de kilométrage (Charts::mileageLine()) : points cliquables, infobulle date + km
+   affichée par assets/app.js au clic (voir chart-point-tooltip). */
+.chart-svg .chart-point { cursor: pointer; }
+.chart-point-tooltip {
+    position: fixed;
+    z-index: 40;
+    background: #2563eb;
+    color: #fff;
+    padding: .4rem .65rem;
+    border-radius: 6px;
+    font-size: .8rem;
+    text-align: center;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .25);
+    display: none;
+}
+.chart-point-tooltip.open { display: block; }
+.chart-point-tooltip strong { display: block; font-weight: 700; }
+.chart-point-tooltip span { display: block; font-size: .72rem; opacity: .85; margin-top: .1rem; }
+
 .couts-layout { display: grid; grid-template-columns: 1fr; align-items: start; gap: 1.25rem; }
 @media (min-width: 700px) {
     .couts-layout { grid-template-columns: 1fr 2fr; }
@@ -1037,6 +1057,7 @@ th.notes-cell { width: 160px; max-width: 160px; }
 .btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, white); }
 .btn-danger:hover { background: color-mix(in srgb, var(--danger) 12%, white); }
 .btn-sm { padding: .3rem .6rem; font-size: .8rem; }
+.btn-lg { padding: .8rem 1.4rem; font-size: 1rem; }
 .btn-icon { padding: .4rem .55rem; }
 
 .form-grid {
@@ -1137,6 +1158,54 @@ th.notes-cell { width: 160px; max-width: 160px; }
 .vf-three-col > .vf-col:not(:first-child) { border-left: 1px solid var(--border); padding-left: 2rem; }
 .vf-inline-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
 .vf-divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+/* Fiche véhicule : formulaire principal (3/4) à gauche, suivi du kilométrage (1/4) à droite,
+   sur toute la hauteur de la page plutôt qu'en bloc empilé sous le formulaire. */
+.vf-page-split { display: grid; grid-template-columns: 3fr 1fr; gap: 0 2rem; align-items: start; }
+.vf-page-side { border-left: 1px solid var(--border); padding-left: 2rem; display: flex; flex-direction: column; gap: .85rem; }
+/* Tableau des relevés de kilométrage : la colonne latérale (1/4 de page) est plus étroite que le
+   min-width habituel des tableaux (voir règle `table` plus haut) — largeurs de colonnes resserrées
+   et texte tronqué plutôt qu'un défilement horizontal pour un tableau aussi court. */
+.vf-page-side .card { padding: .5rem .65rem; }
+.vf-page-side .table-scroll { overflow-x: hidden; }
+.vf-page-side table { min-width: 0; table-layout: fixed; font-size: .78rem; }
+.vf-page-side th, .vf-page-side td { padding: .4rem .25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vf-page-side th.date-col { width: 74px; }
+.vf-page-side th:last-child, .vf-page-side td.row-actions { width: 30px; padding: .3rem .15rem; overflow: visible; }
+.vf-page-side .btn-icon { padding: .25rem .3rem; }
+/* Titre "Suivi du kilométrage" dans le toolbar, aligné avec la colonne latérale en dessous
+   (même grille 3/4-1/4 que .vf-page-split, même padding-left que .vf-page-side) plutôt que
+   collé à droite du toolbar ou décalé par rapport aux champs du formulaire. */
+.toolbar-split { display: grid; grid-template-columns: 3fr 1fr; gap: 0 2rem; }
+.toolbar-split h1:last-child { padding-left: 2rem; }
+/* Fiche véhicule : réserve la hauteur de la barre flottante (.form-actions-float, position:
+   fixed) en bas de page pour qu'elle ne recouvre jamais le bas du formulaire ou de la colonne
+   kilométrage. */
+.vf-page-wrap { padding-bottom: 88px; }
+/* Enregistrer / Retour / Supprimer : barre flottante toujours visible en bas d'écran (position:
+   fixed, pas sticky : reste visible même en haut de page), sur toute la largeur de la zone de
+   contenu — décalée de la largeur du menu latéral comme .sidenav-toggle. */
+.form-actions-float {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--bg) 85%, white 15%);
+    border-top: 1px solid var(--border);
+    padding: 1rem 2rem;
+    margin-top: 0;
+    box-shadow: 0 -6px 16px -10px rgba(0, 0, 0, .25);
+}
+@media (min-width: 900px) {
+    .form-actions-float { left: var(--sidenav-width); }
+    html.sidenav-collapsed .form-actions-float { left: 0; }
+}
+@media (max-width: 1100px) {
+    .vf-page-split { grid-template-columns: 1fr; gap: 1.5rem; }
+    .vf-page-side { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+    .toolbar-split { grid-template-columns: 1fr; gap: .25rem; }
+    .toolbar-split h1:last-child { padding-left: 0; }
+}
 @media (max-width: 900px) {
     .vf-identite-row { grid-template-columns: 1fr; }
     .vf-three-col { grid-template-columns: 1fr; gap: 1.5rem; }

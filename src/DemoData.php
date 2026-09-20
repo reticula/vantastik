@@ -135,6 +135,7 @@ function demo_vehicule_counts(PDO $pdo): array
         'livraisons' => $count('livraisons'),
         'photos' => $count('galerie_photos'),
         'signets' => $count('signets'),
+        'kilometrages' => $count('kilometrages'),
     ];
 }
 
@@ -177,8 +178,9 @@ function load_demo_data(PDO $pdo): array
         demo_asset_copy('vehicules', 'demo-t6.webp');
         $pdo->prepare('INSERT INTO vehicules
             (nom_van, marque, modele, motorisation, carburant, gabarit, numero_chassis, plaque_immatriculation,
-             date_achat, prix_achat, ptac_kg, poids_vide_kg, photo, notes, ordre, est_exemple)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)')
+             date_premiere_immatriculation, date_achat, prix_achat, kilometrage_achat, ptac_kg, poids_vide_kg,
+             photo, notes, ordre, est_exemple)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)')
             ->execute([
                 'Bertha (exemple)',
                 'Volkswagen',
@@ -188,8 +190,10 @@ function load_demo_data(PDO $pdo): array
                 'L2H1',
                 'WV1ZZZ7HZBH000001',
                 'AB-123-CD',
-                demo_date(-25),
+                demo_date(-820),
+                demo_date(-370),
                 18500.0,
+                35000,
                 3080,
                 2150,
                 '/uploads/vehicules/demo-t6.webp',
@@ -418,6 +422,33 @@ function load_demo_data(PDO $pdo): array
             $stmt->execute([$vehiculeId, $categorieId[$catNom] ?? null, $titre, $url, $siteNom, $description, '/uploads/signets/' . $image]);
         }
 
+        // --- Suivi du kilométrage ---
+        // Le point de départ de la courbe au jour de l'achat (-370) vient du kilometrage_achat
+        // déjà renseigné sur le véhicule (voir kilometrage_avec_achat()), pas d'un relevé manuel
+        // ici. Les relevés à -700/-550/-420 sont antérieurs à la date d'achat : historique du
+        // précédent propriétaire (véhicule mis en circulation à -820) repris depuis le carnet
+        // d'entretien, volontairement exclus de la projection annuelle (voir
+        // kilometrage_projection() dans VehiculeController.php, appelée depuis dashboard_index()
+        // sur les seuls relevés postérieurs ou égaux à date_achat) mais affichés sur la courbe du
+        // tableau de bord (voir Charts::mileageLine()).
+        $kilometrages = [
+            [-700, 12000],
+            [-550, 22000],
+            [-420, 31000],
+            [-340, 36200],
+            [-300, 37100],
+            [-250, 38300],
+            [-200, 39400],
+            [-150, 40300],
+            [-100, 41100],
+            [-50, 41800],
+            [-10, 42300],
+        ];
+        $stmt = $pdo->prepare('INSERT INTO kilometrages (vehicule_id, date_releve, kilometrage) VALUES (?, ?, ?)');
+        foreach ($kilometrages as [$offset, $km]) {
+            $stmt->execute([$vehiculeId, demo_date($offset), $km]);
+        }
+
         // --- Prévision ROI ---
         $pdo->prepare('INSERT INTO roi_hypotheses (vehicule_id, valeur_revente_estimee, mois_possession, notes) VALUES (?, ?, ?, ?)')
             ->execute([
@@ -456,6 +487,7 @@ function load_demo_data(PDO $pdo): array
             'livraisons' => count($livraisons),
             'photos' => count($photos),
             'signets' => count($signets),
+            'kilometrages' => count($kilometrages),
         ];
     } catch (Throwable $e) {
         $pdo->rollBack();

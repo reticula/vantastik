@@ -180,6 +180,21 @@
         <p class="field-hint">Le poids du conducteur est déjà compté dans le poids à vide. Pense à ajouter
             <?= number_format(POIDS_PASSAGER_KG, 0) ?> kg en moyenne par passager transporté en plus.</p>
     </div>
+    <div class="card" style="grid-column:1 / -1">
+        <h3 class="mt-0">Évolution du kilométrage</h3>
+        <?= Charts::mileageLine($kilometragesGraphique, $projectionKilometrage, $vehicule['date_achat'] ?? null) ?>
+        <?php if ($projectionKilometrage): ?>
+            <p class="field-hint">
+                Projection à un an (<?= number_format($projectionKilometrage['km_par_an'], 0, ',', ' ') ?> km/an
+                en moyenne depuis <?= !empty($vehicule['date_achat']) ? "l'achat" : 'le premier relevé' ?>) :
+                environ <strong><?= number_format($projectionKilometrage['cible']['km'], 0, ',', ' ') ?> km</strong>
+                au <?= french_date($projectionKilometrage['cible']['date']) ?>.
+            </p>
+        <?php elseif (count($kilometragesGraphique) >= 2): ?>
+            <p class="field-hint">Pas assez de relevés après la date d'achat pour calculer une projection fiable.</p>
+        <?php endif; ?>
+        <a href="/vehicule/<?= !empty($vehicule) ? (int)$vehicule['id'] . '/edit' : 'nouveau' ?>" class="btn btn-sm" style="margin-top:.5rem">Gérer les relevés</a>
+    </div>
 </div>
 
 <h2>Navigation</h2>

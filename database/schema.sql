@@ -189,6 +189,18 @@ CREATE TABLE IF NOT EXISTS signets (
     INDEX idx_signets_categorie (categorie_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Relevés de kilométrage (un ou plusieurs par véhicule, pour suivre l'évolution dans le temps
+-- et projeter le kilométrage annuel sur le dashboard — voir Charts::mileageLine()).
+CREATE TABLE IF NOT EXISTS kilometrages (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    vehicule_id INT UNSIGNED NOT NULL,
+    date_releve DATE NOT NULL,
+    kilometrage INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_kilometrages_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,
+    INDEX idx_kilometrages_vehicule_date (vehicule_id, date_releve)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Hypothèses de revente (une ligne par véhicule)
 CREATE TABLE IF NOT EXISTS roi_hypotheses (
     vehicule_id INT UNSIGNED NOT NULL PRIMARY KEY,

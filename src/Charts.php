@@ -124,6 +124,274 @@ final class Charts
     }
 
     /**
+     * Courbe d'évolution du kilométrage, avec segment en pointillés pour la projection à un an
+     * (voir kilometrage_projection() dans VehiculeController.php). $historique doit être trié
+     * par date croissante et contenir au moins deux relevés pour qu'une ligne soit tracée. La
+     * période antérieure à $dateAchat (si renseignée), exclue de la projection, est grisée avec
+     * une limite en pointillés pour la distinguer du reste de la courbe.
+     * @param array<int, array{date_releve:string, kilometrage:int|string}> $historique
+     * @param array{depart: array{date:string,km:int}, cible: array{date:string,km:int}}|null $projection
+     */
+    public static function mileageLine(
+        array $historique,
+        ?array $projection,
+        ?string $dateAchat = null,
+        int $width = 640,
+        int $height = 280
+    ): string {
+        if (count($historique) < 2) {
+            return sprintf(
+                '<svg class="chart-svg" viewBox="0 0 %d 60" xmlns="http://www.w3.org/2000/svg" role="img">' .
+                '<text x="0" y="30" font-size="11" class="chart-text-muted">Ajoute au moins deux relevés pour visualiser l\'évolution du kilométrage.</text></svg>',
+                $width
+            );
+        }
+
+        $padLeft = 14;
+        $padRight = 14;
+        $padTop = 24;
+        $padBottom = 16;
+        $plotWidth = $width - $padLeft - $padRight;
+        $plotHeight = $height - $padTop - $padBottom;
+
+        $dateDebut = new DateTime($historique[0]['date_releve']);
+        $dateFin = $projection
+            ? new DateTime($projection['cible']['date'])
+            : new DateTime($historique[count($historique) - 1]['date_releve']);
+        $totalJours = max(1, $dateDebut->diff($dateFin)->days);
+
+        $kmValeurs = array_map('floatval', array_column($historique, 'kilometrage'));
+        if ($projection) {
+            $kmValeurs[] = (float)$projection['cible']['km'];
+        }
+        // Échelle bornée à l'amplitude réelle des valeurs (pas à zéro) : avec un kilométrage qui
+        // se compte en dizaines de milliers, une échelle démarrant à 0 écraserait toute variation
+        // visible dans la courbe.
+        $kmSpanBrut = max(1.0, max($kmValeurs) - min($kmValeurs));
+        $kmMin = max(0.0, min($kmValeurs) - $kmSpanBrut * 0.12);
+        $kmMax = max($kmValeurs) + $kmSpanBrut * 0.22;
+        $kmSpan = max(1.0, $kmMax - $kmMin);
+
+        $posX = fn (DateTime $d): float => $padLeft + ($dateDebut->diff($d)->days / $totalJours) * $plotWidth;
+        $posY = fn (float $km): float => $padTop + $plotHeight - (($km - $kmMin) / $kmSpan) * $plotHeight;
+
+        $svg = sprintf('<svg class="chart-svg" viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg" role="img">', $width, $height);
+
+        // Repères horizontaux tous les 10 000 km, en arrière-plan.
+        $premierRepere = (int)(ceil($kmMin / 10000) * 10000);
+        for ($kmRepere = $premierRepere; $kmRepere <= $kmMax; $kmRepere += 10000) {
+            $svg .= sprintf(
+                '<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#e2e8f0" stroke-width=".5" />',
+                $padLeft,
+                $posY((float)$kmRepere),
+                $width - $padRight,
+                $posY((float)$kmRepere)
+            );
+        }
+
+        // Repères verticaux : un trait pointillé par mois (jusqu'à un historique raisonnable,
+        // au-delà ce serait juste du bruit visuel), un trait plein par année.
+        $diffMois = $dateDebut->diff($dateFin);
+        $nbMois = $diffMois->y * 12 + $diffMois->m;
+        $afficherMois = $nbMois <= 60;
+        $curseur = (clone $dateDebut)->modify('first day of this month');
+        if ($curseur < $dateDebut) {
+            $curseur->modify('first day of next month');
+        }
+        while ($curseur <= $dateFin) {
+            $estDebutAnnee = $curseur->format('n') === '1';
+            if ($estDebutAnnee || $afficherMois) {
+                $x = $posX($curseur);
+                $svg .= sprintf(
+                    '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#e2e8f0" stroke-width=".5"%s />',
+                    $x,
+                    $padTop,
+                    $x,
+                    $padTop + $plotHeight,
+                    $estDebutAnnee ? '' : ' stroke-dasharray="2 3"'
+                );
+            }
+            $curseur->modify('first day of next month');
+        }
+
+        // Période antérieure à l'achat (précédent propriétaire, exclue de la projection) :
+        // bande grisée + limite en pointillés.
+        if ($dateAchat !== null) {
+            $dtAchat = new DateTime($dateAchat);
+            if ($dtAchat > $dateDebut && $dtAchat <= $dateFin) {
+                $xAchat = $posX($dtAchat);
+                $svg .= sprintf(
+                    '<rect x="%.1f" y="%d" width="%.1f" height="%d" fill="#2563eb" opacity=".06" />',
+                    $padLeft,
+                    $padTop,
+                    $xAchat - $padLeft,
+                    $plotHeight
+                );
+                $svg .= sprintf(
+                    '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="4 3" />',
+                    $xAchat,
+                    $padTop,
+                    $xAchat,
+                    $padTop + $plotHeight
+                );
+                $svg .= sprintf(
+                    '<text x="%.1f" y="%d" font-size="6" text-anchor="middle" fill="#60a5fa">achat</text>',
+                    $xAchat,
+                    $height - 3
+                );
+            }
+        }
+
+        // Courbe lissée (spline de Catmull-Rom, voir smoothPath()) reliant les relevés existants.
+        $pointsHistorique = array_map(
+            fn ($p) => [$posX(new DateTime($p['date_releve'])), $posY((float)$p['kilometrage'])],
+            $historique
+        );
+        $svg .= sprintf(
+            '<path d="%s" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />',
+            self::smoothPath($pointsHistorique)
+        );
+
+        // Points cliquables (voir .chart-point dans assets/app.js) : la valeur ne s'affiche en
+        // permanence que pour le relevé à l'achat, le dernier enregistré et la projection
+        // (ci-dessous) — les autres restent consultables via l'infobulle au clic.
+        $dernierIndex = count($historique) - 1;
+        foreach ($pointsHistorique as $i => [$x, $y]) {
+            $kmFormate = number_format((float)$historique[$i]['kilometrage'], 0, ',', ' ');
+            $svg .= sprintf(
+                '<circle cx="%.1f" cy="%.1f" r="2.5" fill="#fff" stroke="#2563eb" stroke-width="1.5" class="chart-point"' .
+                ' data-date="%s" data-km="%s km" tabindex="0" />' .
+                '<circle cx="%.1f" cy="%.1f" r="9" fill="transparent" class="chart-point" data-date="%s" data-km="%s km" />',
+                $x,
+                $y,
+                h(french_date($historique[$i]['date_releve'])),
+                $kmFormate,
+                $x,
+                $y,
+                h(french_date($historique[$i]['date_releve'])),
+                $kmFormate
+            );
+
+            $estAchat = $dateAchat !== null && $historique[$i]['date_releve'] === $dateAchat;
+            if ($estAchat || $i === $dernierIndex) {
+                $ancre = $i === 0 ? 'start' : ($i === $dernierIndex ? 'end' : 'middle');
+                $svg .= sprintf(
+                    '<text x="%.1f" y="%.1f" font-size="5" text-anchor="%s" font-weight="700" class="chart-text">%s km</text>',
+                    $x,
+                    max((float)($padTop - 4), $y - 9),
+                    $ancre,
+                    $kmFormate
+                );
+            }
+        }
+
+        // Segment de projection, en pointillés, du dernier relevé pris en compte jusqu'au
+        // kilométrage cible à un an.
+        if ($projection) {
+            $xDepart = $posX(new DateTime($projection['depart']['date']));
+            $yDepart = $posY((float)$projection['depart']['km']);
+            $xCible = $posX(new DateTime($projection['cible']['date']));
+            $yCible = $posY((float)$projection['cible']['km']);
+            $svg .= sprintf(
+                '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5" opacity=".6" />',
+                $xDepart,
+                $yDepart,
+                $xCible,
+                $yCible
+            );
+            $kmCibleFormate = number_format($projection['cible']['km'], 0, ',', ' ');
+            $svg .= sprintf(
+                '<circle cx="%.1f" cy="%.1f" r="2.5" fill="#fff" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="2 2" class="chart-point"' .
+                ' data-date="%s" data-km="%s km" data-note="(projection)" tabindex="0" />' .
+                '<circle cx="%.1f" cy="%.1f" r="9" fill="transparent" class="chart-point" data-date="%s" data-km="%s km" data-note="(projection)" />',
+                $xCible,
+                $yCible,
+                h(french_date($projection['cible']['date'])),
+                $kmCibleFormate,
+                $xCible,
+                $yCible,
+                h(french_date($projection['cible']['date'])),
+                $kmCibleFormate
+            );
+            $svg .= sprintf(
+                '<text x="%.1f" y="%.1f" font-size="5" text-anchor="end" font-weight="700" class="chart-text">%s km</text>',
+                min((float)($width - $padRight), $xCible),
+                max((float)($padTop - 4), $yCible - 9),
+                $kmCibleFormate
+            );
+        }
+
+        // Repère "aujourd'hui" (si dans le domaine affiché).
+        $aujourdhui = new DateTime('today');
+        if ($aujourdhui >= $dateDebut && $aujourdhui <= $dateFin) {
+            $xAujourdhui = $posX($aujourdhui);
+            $svg .= sprintf(
+                '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 3" />',
+                $xAujourdhui,
+                $padTop,
+                $xAujourdhui,
+                $padTop + $plotHeight
+            );
+            $svg .= sprintf(
+                '<text x="%.1f" y="%d" font-size="6" text-anchor="middle" fill="#94a3b8">aujourd\'hui</text>',
+                $xAujourdhui,
+                $height - 3
+            );
+        }
+
+        // Repères d'années sous l'axe (uniquement l'année, une fois par an) — la première,
+        // éventuellement incomplète, est ancrée au début réel du domaine plutôt qu'au 1er
+        // janvier ; ancrage adapté aux deux repères d'extrémité pour ne pas déborder du cadre.
+        $anneesListe = range((int)$dateDebut->format('Y'), (int)$dateFin->format('Y'));
+        $nbAnnees = count($anneesListe);
+        foreach ($anneesListe as $i => $annee) {
+            $dateRepere = max($dateDebut, new DateTime($annee . '-01-01'));
+            $x = $posX($dateRepere);
+            $ancre = $i === 0 ? 'start' : ($i === $nbAnnees - 1 ? 'end' : 'middle');
+            $svg .= sprintf(
+                '<text x="%.1f" y="%d" font-size="6" text-anchor="%s" class="chart-text-muted">%d</text>',
+                $x,
+                $height - 3,
+                $ancre,
+                $annee
+            );
+        }
+
+        $svg .= '</svg>';
+        return $svg;
+    }
+
+    /**
+     * Chemin SVG lissé (spline de Catmull-Rom convertie en courbes de Bézier cubiques, tension
+     * standard) passant par tous les points fournis — utilisé par mileageLine() pour une courbe
+     * arrondie plutôt qu'une ligne brisée.
+     * @param array<int, array{0:float,1:float}> $points
+     */
+    private static function smoothPath(array $points): string
+    {
+        $n = count($points);
+        if ($n < 2) {
+            return '';
+        }
+        $d = sprintf('M%.1f,%.1f', $points[0][0], $points[0][1]);
+        if ($n === 2) {
+            return $d . sprintf(' L%.1f,%.1f', $points[1][0], $points[1][1]);
+        }
+        for ($i = 0; $i < $n - 1; $i++) {
+            $p0 = $points[max(0, $i - 1)];
+            $p1 = $points[$i];
+            $p2 = $points[$i + 1];
+            $p3 = $points[min($n - 1, $i + 2)];
+            $cp1x = $p1[0] + ($p2[0] - $p0[0]) / 6;
+            $cp1y = $p1[1] + ($p2[1] - $p0[1]) / 6;
+            $cp2x = $p2[0] - ($p3[0] - $p1[0]) / 6;
+            $cp2y = $p2[1] - ($p3[1] - $p1[1]) / 6;
+            $d .= sprintf(' C%.1f,%.1f %.1f,%.1f %.1f,%.1f', $cp1x, $cp1y, $cp2x, $cp2y, $p2[0], $p2[1]);
+        }
+        return $d;
+    }
+
+    /**
      * Schéma du van avec le poids réparti affiché sur chaque zone (mêmes coordonnées
      * que van_schema_picker(), pour rester visuellement identique au sélecteur du formulaire),
      * complété par les totaux par rangée (avant/arrière) et par colonne (gauche/centre/droite).

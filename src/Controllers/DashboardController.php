@@ -181,6 +181,18 @@ function dashboard_index(array $params): void
         }
     }
 
+    // Suivi du kilométrage : la courbe part du kilométrage à l'achat (voir kilometrage_avec_achat())
+    // quand il est renseigné, complété des relevés manuels. La projection à un an (voir
+    // kilometrage_projection()) ne s'appuie que sur les points postérieurs ou égaux à la date
+    // d'achat — des relevés antérieurs reflètent l'usage d'un précédent propriétaire, pas le
+    // rythme actuel.
+    $kilometrages = kilometrage_liste($vehiculeId);
+    $kilometragesGraphique = kilometrage_avec_achat($kilometrages, $vehicule);
+    $kilometragesPourProjection = !empty($vehicule['date_achat'])
+        ? array_values(array_filter($kilometragesGraphique, fn($k) => $k['date_releve'] >= $vehicule['date_achat']))
+        : $kilometragesGraphique;
+    $projectionKilometrage = kilometrage_projection($kilometragesPourProjection);
+
     $phasesStmt = $pdo->prepare('SELECT id, nom FROM phases WHERE vehicule_id = ? ORDER BY ordre');
     $phasesStmt->execute([$vehiculeId]);
     $categoriesStmt = $pdo->query('SELECT id, nom FROM categories ORDER BY ordre');
@@ -217,5 +229,8 @@ function dashboard_index(array $params): void
         'statutsLivraison' => listes_valeurs('statut_livraison'),
         'pieces' => $piecesStmt->fetchAll(),
         'pieceLieesParLivraison' => livraisons_pieces_map($echeanceLivraisonIds),
+        'kilometrages' => $kilometrages,
+        'kilometragesGraphique' => $kilometragesGraphique,
+        'projectionKilometrage' => $projectionKilometrage,
     ]);
 }
