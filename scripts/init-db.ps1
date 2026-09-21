@@ -3,7 +3,13 @@
 # ou installe avec MariaDB (adapter $MysqlBin si besoin).
 
 $ProjectRoot = Split-Path $PSScriptRoot -Parent
-$MysqlBin = "C:\Program Files\MariaDB 12.3\bin\mysql.exe"
+$installDir = Get-ChildItem "C:\Program Files" -Directory -Filter "MariaDB*" -ErrorAction SilentlyContinue |
+    Sort-Object Name -Descending | Select-Object -First 1
+if (-not $installDir) {
+    Write-Error "Aucune installation MariaDB trouvee sous C:\Program Files."
+    exit 1
+}
+$MysqlBin = Join-Path $installDir.FullName "bin\mysql.exe"
 
 function Get-EnvValue($name) {
     $line = Get-Content "$ProjectRoot\.env" | Where-Object { $_ -match "^$name=" }
