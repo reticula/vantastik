@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.9.3';
+const APP_VERSION = '0.9.4';
 
 function h(?string $value): string
 {
@@ -317,24 +317,29 @@ function icon(string $name, string $class = ''): string
 }
 
 /**
- * Logo de l'application : variante du favicon (assets/favicon.svg, resté inchangé) avec les
- * roues recolorées en #181918 (--text) au lieu du vert foncé d'origine. Rendu en SVG inline
- * (plutôt qu'un <img> vers le fichier statique) pour que la carrosserie suive la couleur
- * principale du thème (fill="currentColor" + .app-logo { color: var(--primary) } dans
- * style.css) : elle change donc automatiquement avec le thème clair/sombre ou une
- * personnalisation de couleur. Dimensionné en em comme .icon pour s'intégrer aux mêmes
- * emplacements (barre du haut, écrans de connexion, onboarding).
+ * Logo de l'application (assets/logo.svg — illustration fournie par l'utilisateur). Le fichier
+ * reste la source éditable (carrosserie en var(--primary, ...) / var(--primary-dark, ...), vitrage
+ * en var(--bg, ...), avec repli hex dans son propre <style>/fill — le blanc, les gris et le noir
+ * du dessin restent volontairement figés, pas de var() dessus). Lu et réinjecté inline dans le
+ * HTML plutôt que chargé via <img src="..."> : un <img> ouvre un contexte de rendu isolé qui n'a
+ * jamais accès aux variables CSS de la page (var(--primary) n'y résoudrait vers rien), donc pas
+ * moyen de suivre le thème clair/sombre ni une personnalisation de couleur (Paramètres >
+ * Personnalisation) sans que son contenu fasse partie du DOM de la page. Mis en cache en mémoire
+ * (static) : app_logo() est appelée plusieurs fois sur certaines pages (ex. aperçu clair/sombre
+ * dans Paramètres), pas la peine de relire le fichier à chaque fois. Les id= du fichier source
+ * sont retirés pour éviter des doublons dans le DOM si le logo apparaît plusieurs fois sur une
+ * même page.
  */
 function app_logo(string $class = ''): string
 {
+    static $source = null;
+    if ($source === null) {
+        $svg = file_get_contents(project_root() . '/assets/logo.svg');
+        $source = $svg !== false ? preg_replace('/\sid="[^"]*"/', '', $svg) : '';
+    }
+
     $classes = trim('app-logo ' . $class);
-    return sprintf(
-        '<svg class="%s" viewBox="0 0 640 640" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">'
-        . '<path d="M96 456C96 458.7 96.1 461.4 96.4 464C100.4 508.9 138.1 544 184 544C229.9 544 267.6 508.9 271.6 464C271.8 461.4 272 458.7 272 456C272 407.4 232.6 368 184 368C135.4 368 96 407.4 96 456ZM224 456C224 478.1 206.1 496 184 496C161.9 496 144 478.1 144 456C144 433.9 161.9 416 184 416C206.1 416 224 433.9 224 456ZM368 456C368 458.7 368.1 461.4 368.4 464C372.4 508.9 410.1 544 456 544C501.9 544 539.6 508.9 543.6 464C543.8 461.4 544 458.7 544 456C544 407.4 504.6 368 456 368C407.4 368 368 407.4 368 456ZM496 456C496 478.1 478.1 496 456 496C433.9 496 416 478.1 416 456C416 433.9 433.9 416 456 416C478.1 416 496 433.9 496 456Z" fill="#181918"/>'
-        . '<path d="M32 192C32 156.7 60.7 128 96 128H464C484.1 128 503.1 137.5 515.2 153.6L595.2 260.3C603.5 271.4 608 284.9 608 298.7V400C608 435.3 579.3 464 544 464H543.6C543.8 461.4 544 458.7 544 456C544 407.4 504.6 368 456 368C407.4 368 368 407.4 368 456C368 458.7 368.1 461.4 368.4 464H271.7C271.9 461.4 272.1 458.7 272.1 456C272.1 407.4 232.7 368 184.1 368C135.5 368 96.1 407.4 96.1 456C96.1 458.7 96.2 461.4 96.5 464H96.1C60.8 464 32.1 435.3 32.1 400L32 192ZM464 192H416V288H536L464 192Z" fill="currentColor"/>'
-        . '</svg>',
-        h($classes)
-    );
+    return (string)preg_replace('/<svg\b/', '<svg class="' . h($classes) . '" aria-hidden="true" focusable="false"', $source, 1);
 }
 
 /**

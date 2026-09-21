@@ -68,17 +68,18 @@ a { color: var(--primary-accent); }
 .icon-success { color: var(--success); }
 .icon-muted { color: var(--text-muted); }
 
-/* Logo de l'appli (voir app_logo() dans helpers.php) : mêmes règles de dimensionnement que
-   .icon (1em, donc piloté par le font-size du contexte) pour s'intégrer aux mêmes
-   emplacements. Couleur de la carrosserie pilotée par currentColor : suit la couleur
-   principale du thème (clair/sombre ou personnalisation) au lieu d'être figée. */
+/* Logo de l'appli (voir app_logo() dans helpers.php, assets/logo.svg) : hauteur pilotée par le
+   font-size du contexte comme .icon, largeur en auto pour respecter les proportions non carrées
+   du fichier (~1.5:1, contrairement à l'ancien logo carré) sans le déformer. Couleurs pilotées par
+   var(--primary)/var(--bg)/var(--text)/... directement dans le <style>/fill du fichier SVG (pas
+   currentColor ici, plusieurs couleurs à suivre indépendamment) : pas de `color` à poser côté
+   .app-logo, chaque partie du dessin suit déjà la variable qui la concerne. */
 .app-logo {
-    width: 1em;
     height: 1em;
+    width: auto;
     display: inline-block;
     vertical-align: -0.15em;
     flex-shrink: 0;
-    color: var(--primary);
 }
 
 select {
@@ -178,7 +179,7 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
     white-space: nowrap;
     min-width: 0;
 }
-.brand .app-logo { width: 1.333em; height: 1.333em; flex-shrink: 0; }
+.brand .app-logo { height: 1.333em; width: auto; flex-shrink: 0; }
 
 /* Languette de repli du panneau latéral (façon Google Maps), attachée au bord du panneau. */
 .sidenav-toggle {
