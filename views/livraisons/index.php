@@ -62,7 +62,7 @@
             $datesFigees = in_array($l['statut'], ['Livré', 'Remboursé', 'Remb. en cours'], true);
         ?>
             <tr class="<?= h($rowClass) ?>"<?= $rowStyle !== '' ? ' style="' . $rowStyle . '"' : '' ?>>
-                <td>
+                <td class="article-cell">
                     <button type="button" class="row-nom-btn" data-open-popover="edit-livraison-<?= $l['id'] ?>" title="Modifier « <?= h($l['article']) ?> »">
                         <?= h($l['article']) ?>
                     </button>

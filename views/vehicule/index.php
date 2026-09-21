@@ -13,7 +13,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
 </script>
 
 <div class="toolbar<?= !empty($vehicule) ? ' toolbar-split' : '' ?>">
-    <h1><?= icon('van') ?> <?= empty($vehicule) ? 'Ajouter un véhicule' : 'Modifier le véhicule' ?></h1>
+    <h1><?= icon('van') ?> <?= empty($vehicule) ? 'Ajouter un véhicule' : 'Le profil de ' . h($vehicule['nom_van'] ?: $vehicule['marque'] ?: 'ce véhicule') ?></h1>
     <?php if (!empty($vehicule)): ?>
         <h1><?= icon('gauge') ?> Suivi du kilométrage</h1>
     <?php endif; ?>

@@ -271,8 +271,26 @@ function livraison_sync_pieces(int $livraisonId, array $pieceIds): void
     }
 }
 
+/**
+ * Complète le coût réel des pièces liées à une livraison qui vient d'être créée : si une pièce
+ * n'a pas encore de coût réel renseigné, reprend son coût prévu comme valeur de départ (même
+ * logique que le toggle "payé" côté client, voir assets/app.js) plutôt que de le laisser inconnu
+ * alors qu'une livraison est désormais en cours.
+ */
+function livraison_completer_couts_reels(array $pieceIds): void
+{
+    if (!$pieceIds) {
+        return;
+    }
+    $placeholders = implode(',', array_fill(0, count($pieceIds), '?'));
+    db()->prepare("UPDATE pieces SET cout_unit_reel = cout_unit_prevu
+            WHERE id IN ($placeholders) AND cout_unit_reel IS NULL")
+        ->execute($pieceIds);
+}
+
 function livraison_save(?int $id): void
 {
+    $estCreation = $id === null;
     $article = post_str('article');
     $vehiculeId = current_vehicule_id();
 
@@ -351,6 +369,12 @@ function livraison_save(?int $id): void
             ->execute([(float)str_replace(',', '.', (string)$cout), $pieceId, $vehiculeId]);
     }
 
+    // Livraison qui vient d'être créée : les pièces liées sans coût réel encore renseigné
+    // reprennent leur coût prévu (voir livraison_completer_couts_reels() ci-dessus).
+    if ($estCreation) {
+        livraison_completer_couts_reels($pieceIds);
+    }
+
     // La livraison est (ou vient de passer) dans un statut donné : répercute-le sur chacune des
     // pièces liées (voir piece_marquer_livree()/piece_marquer_commandee()/piece_marquer_a_prevoir()
     // dans PieceController.php) — sens inverse de la création automatique dans piece_save().
@@ -419,6 +443,7 @@ function livraison_creer_depuis_piece(int $pieceId, string $nom, ?string $fourni
         ]);
     $livraisonId = (int)db()->lastInsertId();
     livraison_sync_pieces($livraisonId, [$pieceId]);
+    livraison_completer_couts_reels([$pieceId]);
     return $livraisonId;
 }
 

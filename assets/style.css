@@ -819,6 +819,17 @@ td.notes-cell {
     cursor: default;
 }
 
+/* Livraisons : article long tenu sur une seule ligne, tronqué en ellipsis (le nom complet reste
+   accessible via le title du bouton, voir livraisons/index.php). */
+td.article-cell { max-width: 260px; }
+td.article-cell .row-nom-btn {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* Vue planning (Tâches) : une table par phase. Layout auto (pas fixed) comme les autres tableaux
    de dates — N°/Priorité/Début/Fin/Durée/Statut/Notes ont une largeur figée (.numero-col/
    .priorite-col/.date-col/.duree-col/.statut-col/.notes-cell, voir plus haut), Tâche/Avancement/

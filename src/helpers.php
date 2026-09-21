@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.9.2';
+const APP_VERSION = '0.9.3';
 
 function h(?string $value): string
 {

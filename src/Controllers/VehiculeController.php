@@ -181,7 +181,7 @@ function vehicule_edit(array $params): void
     $totalVehicules = (int)db()->query('SELECT COUNT(*) AS c FROM vehicules')->fetch()['c'];
 
     View::render('vehicule/index', [
-        'pageTitle' => 'Modifier le véhicule',
+        'pageTitle' => 'Le profil de ' . ($vehicule['nom_van'] ?: $vehicule['marque'] ?: 'ce véhicule'),
         'vehicule' => $vehicule,
         'action' => '/vehicule/' . $vehicule['id'],
         'peutSupprimer' => true,
