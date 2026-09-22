@@ -269,7 +269,7 @@ ob_start();
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Installation — Van Conversion Planner</title>
+<title>Installation — <?= h(APP_NAME) ?></title>
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -279,7 +279,7 @@ ob_start();
 <body>
 <div class="login-wrap">
     <div class="card install-card">
-        <h1 class="login-brand"><?= app_logo() ?> Van Conversion Planner</h1>
+        <h1 class="login-brand"><?= app_logo('vertical') ?></h1>
 
         <?php if ($success): ?>
             <div class="install-success">

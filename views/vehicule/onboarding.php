@@ -15,8 +15,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
 <div class="onboarding-shell">
     <div class="onboarding-card">
         <div class="onboarding-brand">
-            <span class="onboarding-brand-icon"><?= app_logo() ?></span>
-            <span class="onboarding-brand-name">Van Conversion Planner</span>
+            <?= app_logo('vertical') ?>
         </div>
 
         <ol class="onboarding-progress" id="onboarding-progress">

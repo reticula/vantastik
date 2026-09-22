@@ -136,7 +136,7 @@
                         </div>
                         <div class="theme-preview-card" data-preview-mode="light">
                             <div class="theme-preview-topbar">
-                                <span class="brand"><?= app_logo() ?> Van Conversion Planner</span>
+                                <span class="brand"><?= app_logo('horizontal') ?></span>
                             </div>
                             <div class="card mb-0">
                                 <div class="theme-preview-row">
@@ -180,7 +180,7 @@
                         </div>
                         <div class="theme-preview-card" data-preview-mode="dark">
                             <div class="theme-preview-topbar">
-                                <span class="brand"><?= app_logo() ?> Van Conversion Planner</span>
+                                <span class="brand"><?= app_logo('horizontal') ?></span>
                             </div>
                             <div class="card mb-0">
                                 <div class="theme-preview-row">

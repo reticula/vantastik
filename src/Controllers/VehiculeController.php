@@ -139,7 +139,7 @@ function vehicule_new_show(array $params): void
 
     if ($aucunVehicule) {
         View::render('vehicule/onboarding', [
-            'pageTitle' => 'Bienvenue — Van Conversion Planner',
+            'pageTitle' => 'Bienvenue — ' . APP_NAME,
             'layout' => 'layout-onboarding',
             'action' => '/vehicule/nouveau',
             'demoDataExists' => demo_vehicule_exists($pdo),

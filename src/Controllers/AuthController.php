@@ -74,9 +74,10 @@ function auth_forgot_password_submit(array $params): void
         $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
         $link = $scheme . '://' . $host . base_path() . '/reinitialiser-mot-de-passe?token=' . urlencode($token);
 
-        Mailer::send($adminEmail, 'Réinitialisation de ton mot de passe — Van Conversion Planner', <<<TXT
+        $appName = APP_NAME;
+        Mailer::send($adminEmail, "Réinitialisation de ton mot de passe — $appName", <<<TXT
 Une demande de réinitialisation de mot de passe a été effectuée pour ton compte
-Van Conversion Planner.
+$appName.
 
 Pour choisir un nouveau mot de passe, ouvre ce lien (valable 1 heure) :
 $link

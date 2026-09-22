@@ -1,4 +1,7 @@
-# Van Conversion Planner — Journal des modifications
+# Vantastik — Journal des modifications
+
+## 0.9.5 (2026-09-22)
+- Nouveau : l'application s'appelle désormais Vantastik — nouveau logo (variantes horizontale et verticale, couleurs suivant le thème), nom mis à jour partout (titres de page, emails).
 
 ## 0.9.4 (2026-09-22)
 - Nouveau : nouveau logo de l'application.

@@ -4,7 +4,7 @@ $sent = $sent ?? false;
 ?>
 <div class="login-wrap">
     <div class="card login-card">
-        <h1 class="login-brand"><?= app_logo() ?> Van Conversion Planner</h1>
+        <h1 class="login-brand"><?= app_logo('vertical') ?></h1>
         <?php if ($sent): ?>
             <div class="login-inline-message login-inline-success">
                 <?= icon('check-circle') ?>

@@ -41,7 +41,7 @@ $navItems = [
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="<?= h(Csrf::token()) ?>">
-<title><?= h($pageTitle ?? 'Van Conversion Planner') ?></title>
+<title><?= h($pageTitle ?? APP_NAME) ?></title>
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,7 +86,7 @@ $navItems = [
 <body>
 <div class="app-shell">
     <header class="topbar">
-        <a class="brand" href="/"><?= app_logo() ?> Van Conversion Planner</a>
+        <a class="brand" href="/"><?= app_logo('horizontal') ?></a>
 
         <?php if (Auth::check()): ?>
         <div class="topbar-actions">

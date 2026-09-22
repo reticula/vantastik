@@ -168,18 +168,19 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
 .brand {
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
-    font-weight: 700;
-    /* Fluide : pleine taille (24px) au-delà d'environ 435px de large, réduit
-       proportionnellement à la largeur d'écran en dessous (plancher 19px) plutôt qu'un saut
-       brusque à un palier fixe — évite que le logo + nom fasse passer le burger à la ligne. */
-    font-size: clamp(19px, 5.5vw, 24px);
     text-decoration: none;
-    color: #fff;
-    white-space: nowrap;
     min-width: 0;
+    /* Fluide : pleine taille au-delà d'environ 435px de large, réduit proportionnellement à la
+       largeur d'écran en dessous (plancher 19px) plutôt qu'un saut brusque à un palier fixe —
+       évite que le logo fasse passer le burger à la ligne. Plus de texte séparé ici à
+       dimensionner en <a> : la signature fait partie du logo horizontal (voir
+       assets/logo-horizontal.svg et app_logo('horizontal') dans helpers.php). */
+    font-size: clamp(19px, 5.5vw, 24px);
 }
-.brand .app-logo { height: 1.333em; width: auto; flex-shrink: 0; }
+/* Hauteur plus faible qu'un logo carré/vertical : le format horizontal est ~6x plus large que
+   haut (icône + signature côte à côte), une hauteur pareille à celle d'un logo vertical le
+   rendrait bien trop large pour la barre du haut. */
+.brand .app-logo { height: 1.8em; width: auto; flex-shrink: 0; }
 
 /* Languette de repli du panneau latéral (façon Google Maps), attachée au bord du panneau. */
 .sidenav-toggle {
@@ -2057,8 +2058,13 @@ dialog.popover.popover-sm { max-width: 340px; }
     padding: 1rem;
 }
 .login-card { width: 100%; max-width: 360px; }
-.login-card h1 { text-align: center; margin-bottom: 1rem; }
-.login-brand { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+.login-card h1 { text-align: center; margin-bottom: 1.25rem; }
+/* Logo vertical (icône + nom "Vantastik" + signature, voir app_logo('vertical') dans
+   helpers.php) : plus de texte séparé à côté depuis qu'il porte lui-même le nom et la
+   signature — hauteur fixe plutôt qu'em, pour rester indépendante du fallback h1 du
+   navigateur. */
+.login-brand { display: flex; align-items: center; justify-content: center; }
+.login-brand .app-logo { height: 100px; width: auto; }
 
 .login-inline-message {
     display: flex;
@@ -2150,20 +2156,11 @@ dialog.popover[open] { display: flex; flex-direction: column; }
     flex-direction: column;
     max-height: calc(100vh - 4rem);
 }
-.onboarding-brand {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: .6rem;
-    font-weight: 700;
-    font-size: 2.5rem;
-    color: var(--text);
-    text-align: center;
-    margin-bottom: 1.25rem;
-}
-.onboarding-brand-icon { display: flex; }
-.onboarding-brand .icon, .onboarding-brand .app-logo { font-size: 3.5rem; }
+/* Logo vertical (icône + nom "Vantastik" + signature, voir app_logo('vertical') dans
+   helpers.php) : seul contenu du bloc depuis qu'il porte lui-même le nom et la signature,
+   plus de texte séparé à dimensionner ici. */
+.onboarding-brand { display: flex; justify-content: center; margin-bottom: 1.25rem; }
+.onboarding-brand .app-logo { height: 140px; width: auto; }
 
 .onboarding-progress {
     display: flex;
@@ -2237,8 +2234,7 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 .onboarding-footer-nav { display: flex; gap: .6rem; }
 
 @media (max-width: 560px) {
-    .onboarding-brand { font-size: 1.75rem; }
-    .onboarding-brand .icon, .onboarding-brand .app-logo { font-size: 2.5rem; }
+    .onboarding-brand .app-logo { height: 90px; }
     .onboarding-card { padding: 1.5rem 1.25rem 1.25rem; }
     .onboarding-footer { flex-direction: column-reverse; align-items: stretch; }
     .onboarding-footer-nav { justify-content: flex-end; }

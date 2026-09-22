@@ -1,4 +1,6 @@
-# Suivi aménagement van
+# Vantastik
+
+*Planifie. Aménage. Roule.*
 
 Application web PHP / MariaDB **multi-véhicules** pour piloter l'aménagement
 d'un ou plusieurs vans : phases de chantier, tâches, budget (pièces & coûts),

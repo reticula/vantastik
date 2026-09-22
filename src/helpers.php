@@ -1,7 +1,14 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.9.4';
+const APP_VERSION = '0.9.5';
+
+/**
+ * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
+ * plutôt qu'en image (le logo lui-même porte désormais le nom et la signature, voir
+ * assets/logo-vertical.svg et app_logo() plus bas).
+ */
+const APP_NAME = 'Vantastik';
 
 function h(?string $value): string
 {
@@ -317,29 +324,67 @@ function icon(string $name, string $class = ''): string
 }
 
 /**
- * Logo de l'application (assets/logo.svg — illustration fournie par l'utilisateur). Le fichier
- * reste la source éditable (carrosserie en var(--primary, ...) / var(--primary-dark, ...), vitrage
- * en var(--bg, ...), avec repli hex dans son propre <style>/fill — le blanc, les gris et le noir
- * du dessin restent volontairement figés, pas de var() dessus). Lu et réinjecté inline dans le
- * HTML plutôt que chargé via <img src="..."> : un <img> ouvre un contexte de rendu isolé qui n'a
- * jamais accès aux variables CSS de la page (var(--primary) n'y résoudrait vers rien), donc pas
- * moyen de suivre le thème clair/sombre ni une personnalisation de couleur (Paramètres >
- * Personnalisation) sans que son contenu fasse partie du DOM de la page. Mis en cache en mémoire
- * (static) : app_logo() est appelée plusieurs fois sur certaines pages (ex. aperçu clair/sombre
- * dans Paramètres), pas la peine de relire le fichier à chaque fois. Les id= du fichier source
- * sont retirés pour éviter des doublons dans le DOM si le logo apparaît plusieurs fois sur une
- * même page.
+ * Couleurs du logo pilotées par le thème (voir app_logo() plus bas), en repli sur leur valeur
+ * d'origine : hex d'origine dans le SVG => nom de la variable CSS à utiliser à la place.
+ * Volontairement en dehors du fichier SVG lui-même (contrairement à un premier essai) : les
+ * fichiers sources (assets/logo-horizontal.svg, assets/logo-vertical.svg) sont retouchés à la
+ * main dans un logiciel de dessin vectoriel, qui ne comprend pas var(...) et réécrit tout le
+ * <style> à l'export — un fill: var(--primary, ...) écrit dans le fichier ne survit donc pas au
+ * prochain aller-retour (constaté : réexporté à nouveau, les classes concernées disparaissaient
+ * purement et simplement, tout le dessin retombait en noir par défaut). En substituant plutôt
+ * ces couleurs après coup, au chargement du fichier, les .svg peuvent rester des fichiers
+ * normaux, réexportables à volonté sans rien casser ; seule la couleur affichée doit rester
+ * strictement identique à celle du fichier d'origine (id, forme, tout le reste) pour que la
+ * substitution retrouve les bonnes valeurs après une future retouche.
  */
-function app_logo(string $class = ''): string
+const APP_LOGO_THEME_COLORS = [
+    '#a4d1b6' => '--primary',       // Carrosserie + signature : couleur principale personnalisable.
+    '#415449' => '--primary-dark',  // Ombrage de la carrosserie : dérivé de la couleur principale.
+    '#f2f0eb' => '--bg',            // Vitrage : couleur de fond personnalisable.
+    // Nom "Vantastik" (logo vertical) : gris quasi noir figé à l'origine, mais c'est ici le texte
+    // principal du logo (pas un simple détail d'icône comme les autres gris/noirs du dessin,
+    // volontairement non touchés) — sur --surface (carte de connexion...), illisible en thème
+    // sombre s'il restait figé en noir. var(--text) suit le thème comme prévu pour du texte.
+    '#191919' => '--text',
+];
+
+/**
+ * Logo de l'application — deux fichiers sources (assets/logo-horizontal.svg : icône + signature,
+ * pour les espaces larges et bas comme la barre du haut ; assets/logo-vertical.svg : icône + nom
+ * "Vantastik" + signature empilés, pour les espaces plus étroits et hauts comme les écrans de
+ * connexion/onboarding — le nom et la signature font donc partie du dessin, pas la peine de les
+ * répéter en texte à côté). Les couleurs personnalisables (voir APP_LOGO_THEME_COLORS ci-dessus)
+ * sont substituées après lecture du fichier, jamais écrites dans le fichier lui-même. Lu et
+ * réinjecté inline dans le HTML plutôt que chargé via <img src="..."> : un <img> ouvre un
+ * contexte de rendu isolé qui n'a jamais accès aux variables CSS de la page (var(--primary) n'y
+ * résoudrait vers rien), donc pas moyen de suivre le thème clair/sombre ni une personnalisation
+ * de couleur (Paramètres > Personnalisation) sans que son contenu fasse partie du DOM de la page.
+ * Mis en cache en mémoire (static, par variante) : app_logo() est appelée plusieurs fois sur
+ * certaines pages (ex. aperçu clair/sombre dans Paramètres), pas la peine de relire/retraiter le
+ * fichier à chaque fois. Les id= du fichier source sont retirés pour éviter des doublons dans le
+ * DOM si le logo apparaît plusieurs fois sur une même page.
+ */
+function app_logo(string $variant = 'horizontal', string $class = ''): string
 {
-    static $source = null;
-    if ($source === null) {
-        $svg = file_get_contents(project_root() . '/assets/logo.svg');
-        $source = $svg !== false ? preg_replace('/\sid="[^"]*"/', '', $svg) : '';
+    static $sources = [];
+    if (!isset($sources[$variant])) {
+        $file = in_array($variant, ['horizontal', 'vertical'], true) ? $variant : 'horizontal';
+        $svg = file_get_contents(project_root() . "/assets/logo-$file.svg");
+        if ($svg !== false) {
+            $svg = preg_replace('/\sid="[^"]*"/', '', $svg);
+            foreach (APP_LOGO_THEME_COLORS as $hex => $var) {
+                $svg = (string)preg_replace(
+                    '/' . preg_quote($hex, '/') . '/i',
+                    "var($var, $hex)",
+                    $svg
+                );
+            }
+        }
+        $sources[$variant] = $svg !== false ? $svg : '';
     }
 
     $classes = trim('app-logo ' . $class);
-    return (string)preg_replace('/<svg\b/', '<svg class="' . h($classes) . '" aria-hidden="true" focusable="false"', $source, 1);
+    return (string)preg_replace('/<svg\b/', '<svg class="' . h($classes) . '" aria-hidden="true" focusable="false"', $sources[$variant], 1);
 }
 
 /**

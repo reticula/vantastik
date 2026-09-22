@@ -13,7 +13,7 @@ final class Mailer
     {
         $from = (string)getenv('ADMIN_EMAIL');
         $headers = [
-            'From: Van Conversion Planner <' . $from . '>',
+            'From: ' . APP_NAME . ' <' . $from . '>',
             'Content-Type: text/plain; charset=utf-8',
         ];
 
