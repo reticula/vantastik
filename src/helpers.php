@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.10.0';
+const APP_VERSION = '0.11.0';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -313,6 +313,14 @@ function icon(string $name, string $class = ''): string
         'bookmark' => '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />',
         'external-link' => '<path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />',
         'gauge' => '<path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" />',
+        'wrench' => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" />',
+        'zap' => '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />',
+        'wind' => '<path d="M12.8 19.6A2 2 0 1 0 14 16H2" /><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" /><path d="M9.8 4.4A2 2 0 1 1 11 8H2" />',
+        'plus' => '<path d="M5 12h14" /><path d="M12 5v14" />',
+        'cable' => '<path d="M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z" /><path d="M17 21v-2" /><path d="M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10" /><path d="M21 21v-2" /><path d="M3 5V3" /><path d="M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z" /><path d="M7 5V3" />',
+        'plug-zap' => '<path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z" /><path d="m2 22 3-3" /><path d="M7.5 13.5 10 11" /><path d="M10.5 16.5 13 14" /><path d="m18 3-4 4h6l-4 4" />',
+        'battery-charging' => '<path d="m11 7-3 5h4l-3 5" /><path d="M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935" /><path d="M22 14v-4" /><path d="M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936" />',
+        'diameter' => '<circle cx="19" cy="19" r="2" /><circle cx="5" cy="5" r="2" /><path d="M6.48 3.66a10 10 0 0 1 13.86 13.86" /><path d="m6.41 6.41 11.18 11.18" /><path d="M3.66 6.48a10 10 0 0 0 13.86 13.86" />',
         'weight' => '<circle cx="12" cy="5" r="3" /><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" />',
     ];
     $inner = $paths[$name] ?? '';
@@ -1006,7 +1014,7 @@ function poids_exclu_inline_toggle(bool $exclu, string $action): string
         '<form method="post" action="%s" class="poids-inline-form">%s' .
         '<input type="hidden" name="_retour" value="%s">' .
         '<label class="toggle-switch" title="Exclure cette pièce du suivi de poids">' .
-        '<input type="checkbox" name="poids_exclu" value="1" %s onchange="this.form.submit()">' .
+        '<input type="checkbox" name="poids_exclu" value="1" class="poids-exclu-toggle" %s onchange="this.form.submit()">' .
         '<span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>' .
         '</label></form>',
         h($action),
@@ -1017,7 +1025,7 @@ function poids_exclu_inline_toggle(bool $exclu, string $action): string
 }
 
 /** Génère un <th> triable : lien qui bascule tri/direction en conservant les autres paramètres GET. */
-function sort_th(string $label, string $key, string $currentTri, string $currentDirection, array $baseParams, string $class = ''): string
+function sort_th(string $label, string $key, string $currentTri, string $currentDirection, array $baseParams, string $class = '', string $title = ''): string
 {
     $active = $currentTri === $key;
     $nextDirection = ($active && $currentDirection === 'asc') ? 'desc' : 'asc';
@@ -1025,8 +1033,9 @@ function sort_th(string $label, string $key, string $currentTri, string $current
     $arrow = $active ? ($currentDirection === 'asc' ? ' ▲' : ' ▼') : '';
     $classes = trim('sortable' . ($active ? ' active' : '') . ($class !== '' ? " $class" : ''));
     return sprintf(
-        '<th class="%s"><a href="?%s">%s%s</a></th>',
+        '<th class="%s"%s><a href="?%s">%s%s</a></th>',
         h($classes),
+        $title !== '' ? ' title="' . h($title) . '"' : '',
         h(http_build_query($params)),
         h($label),
         $arrow
@@ -1235,18 +1244,21 @@ function zones_masse_labels(): array
 /**
  * URL qui bascule une zone dans le filtre de la page Répartition des masses : l'ajoute si absente
  * du filtre actuel, la retire sinon — voir Charts::vanSchemaWeights() ($zoneLinks, un clic par
- * zone du schéma) et masses_index() ($filtreZones, qui revalide de toute façon les ids reçus via
- * ce même paramètre GET).
+ * zone du schéma) et masses_index() ($filtreZones, lu via get_filter_values('zones')). Soumis en
+ * "zones[]" comme le multi_select_filter() voisin (voir masses/index.php) pour que schéma et
+ * multi-select filtrent et s'affichent de façon identique. $autresParams (tri/direction/recherche
+ * en pratique) est reporté tel quel pour ne pas les perdre en cliquant une zone du schéma.
  * @param array<int,string> $filtreActuel ids de zone actuellement filtrés
+ * @param array<string,string> $autresParams autres paramètres GET à conserver
  */
-function zone_filter_href(string $zoneId, array $filtreActuel): string
+function zone_filter_href(string $zoneId, array $filtreActuel, array $autresParams = []): string
 {
     $nouveauFiltre = in_array($zoneId, $filtreActuel, true)
         ? array_values(array_diff($filtreActuel, [$zoneId]))
         : array_merge($filtreActuel, [$zoneId]);
-    $params = ['onglet' => 'repartition'];
+    $params = ['onglet' => 'repartition'] + $autresParams;
     if ($nouveauFiltre) {
-        $params['zones'] = implode(',', $nouveauFiltre);
+        $params['zones'] = $nouveauFiltre;
     }
     return '?' . http_build_query($params);
 }

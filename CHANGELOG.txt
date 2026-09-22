@@ -1,5 +1,14 @@
 # Vantastik — Journal des modifications
 
+## 0.11.0 (2026-09-22)
+- Nouveau : Répartition des masses — tri par catégorie ou poids (unitaire/total) sur les tableaux, en plus du tri par poids par défaut.
+- Nouveau : Répartition des masses — filtres par catégorie et par zone disponibles en multi-select (comme les autres pages), avec un champ de recherche par nom/fournisseur/note ; le schéma du van reste cliquable et filtre exactement la même chose.
+- Nouveau : Répartition des masses — poids total affiché quand plusieurs emplacements sont sélectionnés dans le filtre.
+- Correctif : Répartition des masses — la position de défilement n'était plus conservée lors d'une modification rapide du poids ou de l'exclusion directement dans un tableau.
+- Correctif : Répartition des masses — espacement entre les blocs aligné sur le reste de l'application (doublé par erreur) ; colonnes des tableaux désormais alignées entre elles en mode filtré par emplacement ; la flèche de tri de "Poids total" débordait sur la colonne "Zone(s)".
+- Correctif : Répartition des masses — zones sélectionnées dans le schéma du van plus visibles (contour et halo dans la couleur d'accent du thème plutôt qu'un bleu proche de celui du remplissage).
+- Correctif : Pièces & coûts — colonnes désormais alignées entre les catégories (vue par catégorie) ; icônes de suppression harmonisées (Livraisons, Véhicule).
+
 ## 0.10.0 (2026-09-22)
 - Nouveau : page "Répartition des masses" — détail du poids par zone, tri par poids, pièces à compléter (poids/zone manquant) ou exclues du calcul.
 

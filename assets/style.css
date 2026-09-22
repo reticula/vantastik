@@ -754,14 +754,33 @@ tbody tr:nth-child(even) { background: var(--table-stripe); }
 tbody tr:hover { background: var(--border); }
 td.num, th.num { text-align: right; }
 /* Pièces & coûts, vue "par catégorie" : chaque catégorie a sa propre <table> (une carte par
-   groupe). Layout auto (comme les autres tableaux de dates/statut) — seules Qté/Poids/Coût prévu/
-   Coût réel/Écart/Statut/Payé/Notes ont une largeur figée (.qte-col etc., voir plus bas), ce qui
-   les garde aussi identiques d'une carte de catégorie à l'autre malgré le calcul indépendant de
-   chaque <table> ; Pièce/matériau et Fournisseur restent fluides et peuvent donc différer d'une
-   catégorie à l'autre. min-width propre (le générique de `table` ne suffisait pas) : sinon, à son
-   plancher, les entêtes "Coût prévu"/"Coût réel"/"Écart" n'avaient pas la place de tenir sur une
-   seule ligne et se chevauchaient (capture utilisateur). */
-.pieces-categorie-table { min-width: 1100px; }
+   groupe). Layout auto (comme les autres tableaux de dates/statut), mais TOUTES les colonnes ont
+   désormais une largeur figée (.qte-col etc. plus bas, + .nom-col/.fournisseur-col/.actions-col
+   ci-dessous) — Pièce/matériau et Fournisseur étaient initialement laissées fluides, mais chaque
+   <table> calculant alors sa largeur indépendamment selon son propre contenu le plus long, les
+   colonnes ne s'alignaient plus d'une carte de catégorie à l'autre (retour utilisateur). min-width
+   = somme exacte des colonnes figées (200+55+86+100+95+95+110+140+50+160+44) ; propre au sélecteur
+   (le générique de `table` ne suffisait pas) : sinon, à son plancher, les entêtes "Coût prévu"/
+   "Coût réel"/"Écart" n'avaient pas la place de tenir sur une seule ligne et se chevauchaient
+   (capture utilisateur). */
+.pieces-categorie-table { min-width: 1135px; }
+.pieces-categorie-table th.nom-col { width: 200px; max-width: 200px; }
+.pieces-categorie-table th.fournisseur-col { width: 110px; max-width: 110px; }
+.pieces-categorie-table th.actions-col { width: 44px; max-width: 44px; }
+.pieces-categorie-table td.nom-col { max-width: 200px; }
+.pieces-categorie-table td.nom-col .row-nom-btn {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pieces-categorie-table td.fournisseur-col {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .pieces-categorie-add { margin-top: .75rem; }
 .taches-phase-add { margin-top: .75rem; }
 
@@ -1219,7 +1238,6 @@ th.notes-cell { width: 160px; max-width: 160px; }
    !important : la règle générique `.field input:not(...)` a une spécificité plus élevée
    (plus de :not()) et écraserait sinon la police à chasse fixe. */
 .field input.input-mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace !important; letter-spacing: .12em; }
-.vf-divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
 /* Fiche véhicule : formulaire principal (3/4) à gauche, suivi du kilométrage (1/4) à droite,
    sur toute la hauteur de la page plutôt qu'en bloc empilé sous le formulaire. */
 .vf-page-split { display: grid; grid-template-columns: 3fr 1fr; gap: 0 2rem; align-items: start; }
@@ -1571,6 +1589,7 @@ th.notes-cell { width: 160px; max-width: 160px; }
     cursor: pointer;
 }
 .livraison-piece-remove:hover { background: var(--bg); color: var(--danger); }
+.livraison-piece-remove .icon { width: 15px; height: 15px; }
 /* Pas de hauteur fixe ni d'object-fit: cover — la photo s'affiche à son ratio d'origine,
    sans recadrage, seulement limitée en largeur par la colonne. */
 .vehicule-photo-preview {
@@ -1692,17 +1711,46 @@ th.notes-cell { width: 160px; max-width: 160px; }
        même repère top que .sidenav (voir plus haut), sous la barre du haut collante. */
     .masses-schema-col { position: sticky; top: calc(var(--topbar-height) + 1rem); }
 }
-.masses-list-col { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+/* Pas de gap ici : chaque enfant (.filters, .card) porte déjà sa propre margin-bottom, comme sur
+   les autres pages — un gap en plus doublait l'espacement entre les blocs de cette colonne. */
+.masses-list-col { min-width: 0; }
+/* .filters a par défaut 1rem (voir plus haut) — 1.25rem ici pour rester cohérent avec l'espacement
+   des .card qui suivent (même valeur partout dans cette colonne, comme sur les autres pages). */
+.masses-list-col > .filters { margin-bottom: 1.25rem; }
 .masses-zone-header { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
 .masses-zone-total { font-weight: 700; white-space: nowrap; }
+/* Poussé à droite de la barre de filtre (marge auto dans le flex .filters) : Réinitialiser reste
+   juste après le multi-select "Zones" (à gauche), pendant que le total s'aligne à droite. */
+.masses-filtre-total { font-weight: 700; white-space: nowrap; margin-left: auto; }
 /* Tableaux de la page Répartition des masses : le seuil de 640px de la règle `table` de base (utile
    ailleurs pour des tableaux à beaucoup de colonnes fixes) forçait ici un ascenseur horizontal alors
    que le contenu réel tient plus étroit — surtout une fois Zone(s) autorisée à passer à la ligne
    (.zone-col) plutôt que de pousser la largeur totale du tableau. */
 .masses-table { min-width: 0; }
 .zone-col { white-space: normal; max-width: 220px; }
-/* Zones cliquables du schéma (voir Charts::vanSchemaWeights(), $zoneLinks) : le contour de sélection
-   est déjà posé en SVG (stroke inline, voir le PHP) — CSS ne gère ici que le survol/focus clavier. */
+/* .poids-col (86px, voir plus haut) suffit à "Poids"/"Part" mais pas à "Poids total" + la flèche de
+   tri (voir sort_th() dans helpers.php) : le texte, en nowrap, débordait sur "Zone(s)" à sa droite. */
+.poids-total-col { width: 116px; max-width: 116px; }
+/* Détail par zone filtrée : plusieurs tableaux distincts (un par zone) qui doivent aligner leurs
+   colonnes entre eux — un <table> livré à lui-même dimensionne "Pièce"/"Catégorie" selon son propre
+   contenu, ce qui les décale d'un tableau à l'autre. table-layout:fixed + une largeur figée sur
+   Catégorie (les autres colonnes ont déjà .qte-col/.poids-input-col/.poids-col) rend "Pièce" (seule
+   colonne restée libre) uniforme d'un tableau à l'autre, puisqu'ils partagent la même largeur de
+   conteneur. */
+/* min-width figé (pas juste sur la colonne "Pièce") : table-layout:fixed répartit la largeur selon
+   les colonnes figées (Catégorie/Qté/Poids unitaire/Part) sans jamais dépasser celle du conteneur
+   — un min-width sur la seule cellule "Pièce" est ignoré par l'algorithme, elle s'écrasait donc à
+   presque 0 (chevauchement de texte) dès le conteneur trop étroit. Avec un min-width sur la table
+   elle-même couvrant les 4 colonnes figées + une largeur correcte pour "Pièce", c'est .table-scroll
+   qui prend le relais avec un ascenseur horizontal, comme conçu pour les tableaux plus larges que
+   l'écran (voir plus haut). */
+.masses-zone-card .masses-table { table-layout: fixed; min-width: 551px; }
+.masses-zone-card .categorie-col { width: 150px; max-width: 150px; }
+/* Zones cliquables du schéma (voir Charts::vanSchemaWeights(), $zoneLinks) : contour de sélection
+   posé en SVG (stroke inline bleu, voir le PHP) — --primary (couleur du thème) le rendait par
+   endroits moins visible qu'un bleu fixe selon le thème actif, donc pas repris ici ; la vraie
+   marque de sélection est la pastille à coche blanche ajoutée au-dessus du poids (voir le PHP),
+   peu susceptible de se fondre dans le remplissage quel que soit le thème. */
 .van-schema-zone-link { cursor: pointer; }
 .van-schema-zone-link:hover rect { stroke: var(--primary); }
 .van-schema-zone-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

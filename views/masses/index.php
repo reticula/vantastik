@@ -1,6 +1,10 @@
 <?php
 /** @var array $vehicule */
 /** @var string $onglet */
+/** @var string $tri */
+/** @var string $direction */
+/** @var string $recherche */
+/** @var array<int,int> $filtreCategories */
 /** @var array<int,string> $filtreZones */
 /** @var array<string, array{zone: array, pieces: array, total: float}> $zonesDetail */
 /** @var array $piecesPoidsConnu */
@@ -27,17 +31,34 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
 <?php if ($onglet === 'repartition'): ?>
 
 <?php
-    // Liens de bascule du filtre, un par zone du schéma (voir zone_filter_href() dans helpers.php)
-    // et pièces réellement affichées dans cette passe (pour les popovers d'édition en bas de page) :
-    // celles des zones filtrées (dédupliquées — une pièce répartie sur plusieurs zones filtrées ne
-    // doit pas ouvrir deux popovers de même id) si un filtre est actif, toute la liste plate sinon.
+    // Deux commandes équivalentes pour le même filtre de zone (voir zone_filter_href() dans
+    // helpers.php) : le schéma (clic cumulatif) et le multi-select "Zones" du formulaire ci-dessous,
+    // toutes deux soumises comme "zones[]" pour rester en phase, filtrer et s'afficher pareil.
+    // $piecesAffichees réunit les pièces réellement affichées dans cette passe (pour les popovers
+    // d'édition en bas de page) : celles des zones filtrées (dédupliquées — une pièce répartie sur
+    // plusieurs zones filtrées ne doit pas ouvrir deux popovers de même id) si un filtre est actif,
+    // toute la liste plate sinon.
+    $sortParams = ['tri' => $tri, 'direction' => $direction];
+    $autresFiltres = array_filter(['recherche' => $recherche !== '' ? $recherche : null]);
+    if ($filtreCategories) {
+        $autresFiltres['categorie_id'] = $filtreCategories;
+    }
+    $zoneLinkParams = $sortParams + $autresFiltres;
     $zoneLinks = [];
     foreach (ZONES_MASSE as $zone) {
-        $zoneLinks[$zone['id']] = zone_filter_href($zone['id'], $filtreZones);
+        $zoneLinks[$zone['id']] = zone_filter_href($zone['id'], $filtreZones, $zoneLinkParams);
     }
     $piecesAffichees = $filtreZones
         ? array_values(array_column(array_merge(...array_map(fn($zid) => $zonesDetail[$zid]['pieces'] ?? [], $filtreZones)), null, 'id'))
         : $piecesPoidsConnu;
+    $sortBase = array_filter(['onglet' => $onglet] + $autresFiltres);
+    if ($filtreZones) {
+        $sortBase['zones'] = $filtreZones;
+    }
+    $poidsTotalFiltre = $filtreZones
+        ? array_sum(array_map(fn($zid) => $zonesDetail[$zid]['total'], $filtreZones))
+        : 0.0;
+    $resetHref = '?' . http_build_query(array_filter(['onglet' => 'repartition'] + $sortParams));
 ?>
 
 <div class="masses-layout">
@@ -71,11 +92,25 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
     </div>
 
     <div class="masses-list-col">
-        <?php if ($filtreZones): ?>
-            <div class="filters">
-                <span>Filtré sur : <strong><?= h(implode(', ', array_map(fn($z) => $zoneLabels[$z] ?? $z, $filtreZones))) ?></strong></span>
-                <a href="?onglet=repartition" class="btn btn-sm">Réinitialiser</a>
+        <form method="get" action="?onglet=repartition" class="filters">
+            <input type="hidden" name="onglet" value="repartition">
+            <input type="hidden" name="tri" value="<?= h($tri) ?>">
+            <input type="hidden" name="direction" value="<?= h($direction) ?>">
+            <div class="search-field">
+                <input type="search" name="recherche" placeholder="Rechercher une pièce pesée, fournisseur, note…" value="<?= h($recherche) ?>">
+                <button type="submit" class="search-field-btn" title="Rechercher"><?= icon('search') ?></button>
             </div>
+            <?= multi_select_filter('categorie_id', 'Toutes les catégories', array_column($categories, 'nom', 'id'), $filtreCategories) ?>
+            <?= multi_select_filter('zones', 'Toutes les zones', $zoneLabels, $filtreZones) ?>
+            <?php if ($filtreZones || $filtreCategories || $recherche !== ''): ?>
+                <a href="<?= h($resetHref) ?>" class="btn btn-sm">Réinitialiser</a>
+            <?php endif; ?>
+            <?php if (count($filtreZones) > 1): ?>
+                <span class="masses-filtre-total">Total : <?= $poidsAffiche($poidsTotalFiltre) ?? '0 kg' ?></span>
+            <?php endif; ?>
+        </form>
+
+        <?php if ($filtreZones): ?>
             <?php foreach ($filtreZones as $zoneId): $zd = $zonesDetail[$zoneId]; ?>
                 <div class="card masses-zone-card">
                     <div class="masses-zone-header">
@@ -90,10 +125,10 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
                             <thead>
                             <tr>
                                 <th>Pièce</th>
-                                <th>Catégorie</th>
+                                <?= sort_th('Catégorie', 'categorie', $tri, $direction, $sortBase, 'categorie-col') ?>
                                 <th class="num qte-col">Qté</th>
-                                <th class="num poids-input-col">Poids unitaire</th>
-                                <th class="num poids-col" title="Part du poids de cette pièce attribuée à cette zone">Part</th>
+                                <?= sort_th('Poids unitaire', 'poids_unitaire', $tri, $direction, $sortBase, 'num poids-input-col') ?>
+                                <?= sort_th('Part', 'poids_total', $tri, $direction, $sortBase, 'num poids-col', 'Part du poids de cette pièce attribuée à cette zone') ?>
                             </tr>
                             </thead>
                             <tbody>
@@ -119,7 +154,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
         <?php else: ?>
             <div class="card">
                 <h3 class="mt-0">Toutes les pièces pesées</h3>
-                <p class="field-hint">Triées du plus lourd au plus léger. Clique une ou plusieurs zones du schéma pour filtrer et regrouper par emplacement.</p>
+                <p class="field-hint">Triée du plus lourd au plus léger par défaut — clique une colonne pour changer le tri, ou une ou plusieurs zones du schéma pour filtrer et regrouper par emplacement.</p>
                 <?php if (empty($piecesPoidsConnu)): ?>
                     <p class="text-muted">Aucune pièce avec un poids renseigné pour l'instant.</p>
                 <?php else: ?>
@@ -128,10 +163,10 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
                         <thead>
                         <tr>
                             <th>Pièce</th>
-                            <th>Catégorie</th>
+                            <?= sort_th('Catégorie', 'categorie', $tri, $direction, $sortBase) ?>
                             <th class="num qte-col">Qté</th>
-                            <th class="num poids-input-col">Poids unitaire</th>
-                            <th class="num poids-col">Poids total</th>
+                            <?= sort_th('Poids unitaire', 'poids_unitaire', $tri, $direction, $sortBase, 'num poids-input-col') ?>
+                            <?= sort_th('Poids total', 'poids_total', $tri, $direction, $sortBase, 'num poids-col poids-total-col') ?>
                             <th class="zone-col">Zone(s)</th>
                         </tr>
                         </thead>

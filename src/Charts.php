@@ -485,6 +485,17 @@ final class Charts
                 $zone['y'] + $zone['h'] / 2 + 7,
                 $poids > 0 ? number_format($poids, 1, ',', ' ') . ' kg' : '—'
             );
+            if ($selectionnee) {
+                // Pastille + coche au-dessus du poids : le contour bleu seul (voir stroke ci-dessus)
+                // se distinguait trop peu du remplissage, lui aussi bleu, une fois la zone chargée.
+                $cx = $zone['x'] + $zone['w'] / 2;
+                $cy = $zone['y'] + 24;
+                $svg .= sprintf('<circle cx="%.1f" cy="%.1f" r="11" fill="#2563eb" />', $cx, $cy);
+                $svg .= sprintf(
+                    '<path d="M%.1f,%.1f L%.1f,%.1f L%.1f,%.1f" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />',
+                    $cx - 5, $cy, $cx - 1.5, $cy + 3.5, $cx + 5.5, $cy - 4.5
+                );
+            }
             $svg .= $lien !== null ? '</a>' : '</g>';
         }
         $svg .= '</g>';

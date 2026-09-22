@@ -22,11 +22,12 @@
         // Formulaires "classiques" (bouton Enregistrer/Supprimer, Entrée dans un champ...).
         document.addEventListener('submit', saveScroll, true);
 
-        // Champs à soumission automatique au changement (statut, date inline — voir
-        // badge_select()/date-inline-input dans helpers.php) : appellent form.submit()
-        // directement, ce qui ne déclenche PAS l'évènement "submit" écouté ci-dessus.
+        // Champs à soumission automatique au changement (statut, date inline, poids/exclusion
+        // inline sur la page Répartition des masses — voir badge_select()/date-inline-input/
+        // poids_inline_input()/poids_exclu_inline_toggle() dans helpers.php) : appellent
+        // form.submit() directement, ce qui ne déclenche PAS l'évènement "submit" écouté ci-dessus.
         document.addEventListener('change', function (event) {
-            if (event.target.matches && event.target.matches('.badge-select, .date-inline-input')) {
+            if (event.target.matches && event.target.matches('.badge-select, .date-inline-input, .poids-inline-input, .poids-exclu-toggle')) {
                 saveScroll();
             }
         }, true);
@@ -1556,7 +1557,8 @@
             row.innerHTML = '<span class="livraison-piece-nom"></span>' +
                 '<label class="livraison-piece-cout">Coût réel' +
                 '<input type="number" step="0.01" min="0" name="cout_reel[' + id + ']" placeholder="—">€</label>' +
-                '<button type="button" class="livraison-piece-remove" data-remove-piece="' + id + '" title="Retirer cette pièce de la livraison">&times;</button>';
+                '<button type="button" class="livraison-piece-remove" data-remove-piece="' + id + '" title="Retirer cette pièce de la livraison" aria-label="Retirer cette pièce de la livraison">' +
+                    '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>';
             row.querySelector('.livraison-piece-nom').textContent = nom;
             var cout = couts[id];
             if (cout !== undefined && cout !== null) row.querySelector('input').value = cout;

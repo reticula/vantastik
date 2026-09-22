@@ -9,6 +9,47 @@
 
 const MASSES_ONGLETS = ['repartition', 'a-completer', 'exclues'];
 
+/** Colonnes triables du détail par poids (onglet Répartition — liste plate et détail par zone). */
+const MASSES_SORT_COLUMNS = ['categorie', 'poids_unitaire', 'poids_total'];
+
+/**
+ * Sous-chaîne insensible à la casse ET aux accents (ex. "fenetre" doit retrouver "Fenêtre
+ * latérale"), pour la recherche de masses_index() — table de correspondance explicite plutôt que
+ * iconv(…//TRANSLIT…) : sur ce PHP (Windows), TRANSLIT ajoute des caractères parasites au lieu de
+ * les retirer (ex. "ê" → "^e", "é" → "'e"), ce qui cassait toute comparaison.
+ */
+function masses_normalise_texte(string $s): string
+{
+    static $accents = [
+        'à' => 'a', 'â' => 'a', 'ä' => 'a', 'á' => 'a',
+        'ç' => 'c',
+        'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+        'î' => 'i', 'ï' => 'i',
+        'ô' => 'o', 'ö' => 'o',
+        'ù' => 'u', 'û' => 'u', 'ü' => 'u',
+        'ÿ' => 'y', 'œ' => 'oe', 'æ' => 'ae',
+    ];
+    return strtr(mb_strtolower(trim($s), 'UTF-8'), $accents);
+}
+
+/**
+ * Compare deux pièces selon la colonne de tri demandée, pour masses_index() — $poidsTotal permet
+ * de trier sur le poids total (liste plate) ou sur la part attribuée à une zone (détail par zone),
+ * selon l'appelant. Pièce homonyme laissée en dernier recours pour un ordre stable.
+ */
+function masses_compare_pieces(array $a, array $b, string $tri, string $direction, float $poidsTotalA, float $poidsTotalB): int
+{
+    $cmp = match ($tri) {
+        'categorie' => strcasecmp((string)$a['categorie_nom'], (string)$b['categorie_nom']),
+        'poids_unitaire' => ((float)$a['poids_unitaire_kg']) <=> ((float)$b['poids_unitaire_kg']),
+        default => $poidsTotalA <=> $poidsTotalB,
+    };
+    if ($cmp === 0) {
+        $cmp = strcasecmp((string)$a['nom'], (string)$b['nom']);
+    }
+    return $direction === 'asc' ? $cmp : -$cmp;
+}
+
 function masses_index(array $params): void
 {
     $pdo = db();
@@ -21,12 +62,31 @@ function masses_index(array $params): void
     $ongletDemande = (string)($_GET['onglet'] ?? 'repartition');
     $onglet = in_array($ongletDemande, MASSES_ONGLETS, true) ? $ongletDemande : 'repartition';
 
-    // Filtre par zone (onglet Répartition) : le schéma agit comme un sélecteur cumulatif, chaque
-    // clic ajoute ou retire une zone (voir zone_filter_href() dans helpers.php) — sans filtre, la
-    // liste reste plate et triée par poids ; avec un filtre, elle se regroupe par zone (voir plus
-    // bas), uniquement sur les zones sélectionnées.
-    $filtreZonesDemande = array_filter(explode(',', (string)($_GET['zones'] ?? '')));
-    $filtreZones = array_values(array_intersect($filtreZonesDemande, zones_masse_ids()));
+    // Filtre par zone (onglet Répartition) : deux commandes équivalentes pour le même filtre — le
+    // schéma (sélecteur cumulatif, un clic ajoute ou retire une zone, voir zone_filter_href() dans
+    // helpers.php) et le multi-select "Zones" du formulaire ci-dessous (voir multi_select_filter()),
+    // toutes deux soumises comme "zones[]" pour rester en phase. Sans filtre, la liste reste plate et
+    // triée par poids ; avec un filtre, elle se regroupe par zone (voir plus bas).
+    $filtreZones = array_values(array_intersect(get_filter_values('zones'), zones_masse_ids()));
+
+    // Recherche texte (onglet Répartition uniquement, comme le champ de /pieces) : nom, fournisseur
+    // ou notes, sous-chaîne insensible à la casse et aux accents — appliquée à $piecesActives avant
+    // les calculs ci-dessous (liste plate, détail par zone), jamais au schéma/charge utile
+    // (repartition_zones_masse() et poids_ajoute_total() interrogent la base indépendamment,
+    // toujours sur l'ensemble réel).
+    $recherche = trim((string)($_GET['recherche'] ?? ''));
+
+    // Filtre par catégorie (onglet Répartition uniquement, comme le champ de /pieces) — même
+    // principe que le filtre de zone ci-dessus : multi-select, appliqué à $piecesActives.
+    $filtreCategories = get_filter_int_values('categorie_id');
+
+    // Tri du détail par poids (liste plate et détail par zone) : par défaut du plus lourd au plus
+    // léger (poids_total, desc), comme avant l'ajout du tri — cliquer une colonne l'inverse (voir
+    // sort_th() dans helpers.php).
+    $triDemande = (string)($_GET['tri'] ?? '');
+    $tri = in_array($triDemande, MASSES_SORT_COLUMNS, true) ? $triDemande : 'poids_total';
+    $directionDemandee = (string)($_GET['direction'] ?? '');
+    $direction = in_array($directionDemandee, ['asc', 'desc'], true) ? $directionDemandee : ($tri === 'poids_total' ? 'desc' : 'asc');
 
     $piecesStmt = $pdo->prepare('SELECT p.*, c.nom AS categorie_nom
         FROM pieces p
@@ -46,6 +106,22 @@ function masses_index(array $params): void
         }
     }
 
+    if ($filtreCategories) {
+        $piecesActives = array_values(array_filter($piecesActives, fn($p) => in_array((int)$p['categorie_id'], $filtreCategories, true)));
+    }
+
+    if ($recherche !== '') {
+        $needle = masses_normalise_texte($recherche);
+        $piecesActives = array_values(array_filter($piecesActives, function ($p) use ($needle) {
+            foreach (['nom', 'fournisseur', 'notes'] as $champ) {
+                if (!empty($p[$champ]) && str_contains(masses_normalise_texte((string)$p[$champ]), $needle)) {
+                    return true;
+                }
+            }
+            return false;
+        }));
+    }
+
     $piecesACompleter = array_values(array_filter($piecesActives, function ($p) {
         $sansPoids = $p['poids_unitaire_kg'] === null || (float)$p['poids_unitaire_kg'] <= 0;
         $sansZone = $p['zones_masse'] === null || trim((string)$p['zones_masse']) === '';
@@ -62,7 +138,7 @@ function masses_index(array $params): void
         $p['poids_total_piece'] = (float)$p['quantite'] * (float)$p['poids_unitaire_kg'];
     }
     unset($p);
-    usort($piecesPoidsConnu, fn($a, $b) => $b['poids_total_piece'] <=> $a['poids_total_piece']);
+    usort($piecesPoidsConnu, fn($a, $b) => masses_compare_pieces($a, $b, $tri, $direction, $a['poids_total_piece'], $b['poids_total_piece']));
 
     // Détail par zone (ordre du schéma, voir ZONES_MASSE) : seules les pièces avec poids ET zone
     // renseignés y figurent — les autres sont à traiter dans l'onglet "À compléter" avant de
@@ -91,7 +167,7 @@ function masses_index(array $params): void
         }
     }
     foreach ($zonesDetail as &$zd) {
-        usort($zd['pieces'], fn($a, $b) => $b['poids_zone'] <=> $a['poids_zone']);
+        usort($zd['pieces'], fn($a, $b) => masses_compare_pieces($a, $b, $tri, $direction, $a['poids_zone'], $b['poids_zone']));
     }
     unset($zd);
 
@@ -104,6 +180,10 @@ function masses_index(array $params): void
         'pageTitle' => 'Répartition des masses',
         'vehicule' => $vehicule,
         'onglet' => $onglet,
+        'tri' => $tri,
+        'direction' => $direction,
+        'recherche' => $recherche,
+        'filtreCategories' => $filtreCategories,
         'filtreZones' => $filtreZones,
         'zonesDetail' => $zonesDetail,
         'piecesPoidsConnu' => $piecesPoidsConnu,

@@ -26,7 +26,7 @@ $couts = array_combine(array_column($pieces, 'id'), array_column($pieces, 'cout_
                     <label class="livraison-piece-cout">Coût réel
                         <input type="number" step="0.01" min="0" name="cout_reel[<?= $p['id'] ?>]" placeholder="—" value="<?= $p['cout_unit_reel'] !== null ? h((string)$p['cout_unit_reel']) : '' ?>">€
                     </label>
-                    <button type="button" class="livraison-piece-remove" data-remove-piece="<?= $p['id'] ?>" title="Retirer cette pièce de la livraison">&times;</button>
+                    <button type="button" class="livraison-piece-remove" data-remove-piece="<?= $p['id'] ?>" title="Retirer cette pièce de la livraison" aria-label="Retirer cette pièce de la livraison"><?= icon('trash-2') ?></button>
                 </div>
             <?php endforeach; ?>
         </div>

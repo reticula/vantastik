@@ -24,7 +24,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
 <form method="post" action="<?= h($action) ?>" class="vehicule-form" id="vehicule-form" enctype="multipart/form-data">
     <?= Csrf::field() ?>
 
-    <div class="vf-identite-row">
+    <div class="card vf-identite-row">
         <div class="field">
             <label for="photo">Photo du véhicule</label>
             <?php if (!empty($vehicule['photo'])): ?>
@@ -84,9 +84,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
         </div>
     </div>
 
-    <hr class="vf-divider">
-
-    <div class="vf-three-col">
+    <div class="card vf-three-col">
         <div class="vf-col">
             <h3 class="mt-0">Identification</h3>
             <div class="field">
@@ -164,8 +162,6 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
         </div>
     </div>
 
-    <hr class="vf-divider">
-
     <div class="form-actions">
         <button type="submit" class="btn btn-primary btn-lg">Enregistrer</button>
         <?php if (!empty($vehicule)): ?>
@@ -222,7 +218,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                         <?php if (!$estAchat): ?>
                         <form method="post" action="/kilometrage/<?= $k['id'] ?>/delete" data-confirm="Supprimer ce relevé du <?= french_date($k['date_releve']) ?> ?">
                             <?= Csrf::field() ?>
-                            <button type="submit" class="btn btn-sm btn-icon" title="Supprimer ce relevé"><?= icon('x') ?></button>
+                            <button type="submit" class="btn btn-sm btn-icon" title="Supprimer ce relevé" aria-label="Supprimer ce relevé"><?= icon('trash-2') ?></button>
                         </form>
                         <?php endif; ?>
                     </td>

@@ -11,7 +11,7 @@ $rowClass = $p['statut'] === 'Livré' ? 'row-livree' : '';
     <?php if ($showCategorie): ?>
         <td><?= h($p['categorie_nom']) ?></td>
     <?php endif; ?>
-    <td>
+    <td class="<?= $showCategorie ? '' : 'nom-col' ?>">
         <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="Modifier « <?= h($p['nom']) ?> »">
             <?= h($p['nom']) ?>
         </button>
@@ -39,11 +39,11 @@ $rowClass = $p['statut'] === 'Livré' ? 'row-livree' : '';
             <?= $ecart > 0 ? '+' : '' ?><?= euros($ecart) ?>
         <?php endif; ?>
     </td>
-    <td><?= fournisseur_display($p['fournisseur']) ?></td>
+    <td class="<?= $showCategorie ? '' : 'fournisseur-col' ?>"><?= fournisseur_display($p['fournisseur']) ?></td>
     <td><?= badge_select('statut_piece', $p['statut'], '/pieces/' . $p['id'] . '/statut') ?></td>
     <td class="paye-col"><?= $p['paye'] ? icon('check-circle', 'icon-success') : icon('x-circle', 'icon-muted') ?></td>
     <td class="notes-cell" title="<?= h($p['notes']) ?>"><?= h($p['notes']) ?></td>
-    <td class="row-actions">
+    <td class="row-actions <?= $showCategorie ? '' : 'actions-col' ?>">
         <div class="kebab">
             <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="Actions"><?= icon('more-vertical') ?></button>
             <div class="kebab-menu">

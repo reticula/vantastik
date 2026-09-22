@@ -40,16 +40,16 @@
             <table class="pieces-categorie-table">
                 <thead>
                 <tr>
-                    <?= sort_th('Pièce / matériau', 'nom', $tri, $direction, $sortBase) ?>
+                    <?= sort_th('Pièce / matériau', 'nom', $tri, $direction, $sortBase, 'nom-col') ?>
                     <th class="num qte-col">Qté</th>
                     <?= sort_th('Poids', 'poids', $tri, $direction, $sortBase, 'num poids-col') ?>
                     <?= sort_th('Coût prévu', 'total_prevu', $tri, $direction, $sortBase, 'num cout-prevu-col') ?>
                     <?= sort_th('Coût réel', 'total_reel', $tri, $direction, $sortBase, 'num cout-reel-col') ?>
                     <th class="num ecart-col">Écart</th>
-                    <th>Fournisseur</th>
+                    <th class="fournisseur-col">Fournisseur</th>
                     <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'statut-col') ?>
                     <?= sort_th('Payé', 'paye', $tri, $direction, $sortBase, 'paye-col') ?>
-                    <th class="notes-cell">Notes</th><th></th>
+                    <th class="notes-cell">Notes</th><th class="actions-col"></th>
                 </tr>
                 </thead>
                 <tbody>
