@@ -1,5 +1,8 @@
 # Vantastik — Journal des modifications
 
+## 0.12.0 (2026-09-22)
+- Nouveau : page Outils — 8 calculateurs d'aide à l'aménagement, groupés par thématique : Électricité (W ↔ A, section de câble + fusible, bilan énergétique, capacité de batterie, panneaux solaires), Masses (charge utile restante), Gaz & aération (aérations VASP NF EN 721, surface ↔ diamètre). Résultats calculés en direct, saisies mémorisées sur l'appareil. Résultats indicatifs, à vérifier avec les notices fabricants et la réglementation.
+
 ## 0.11.0 (2026-09-22)
 - Nouveau : Répartition des masses — tri par catégorie ou poids (unitaire/total) sur les tableaux, en plus du tri par poids par défaut.
 - Nouveau : Répartition des masses — filtres par catégorie et par zone disponibles en multi-select (comme les autres pages), avec un champ de recherche par nom/fournisseur/note ; le schéma du van reste cliquable et filtre exactement la même chose.

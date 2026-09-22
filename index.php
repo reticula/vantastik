@@ -29,6 +29,7 @@ require_once __DIR__ . '/src/Controllers/TaskController.php';
 require_once __DIR__ . '/src/Controllers/PieceController.php';
 require_once __DIR__ . '/src/Controllers/LivraisonController.php';
 require_once __DIR__ . '/src/Controllers/MassesController.php';
+require_once __DIR__ . '/src/Controllers/OutilsController.php';
 require_once __DIR__ . '/src/Controllers/GalerieController.php';
 require_once __DIR__ . '/src/Controllers/SignetController.php';
 require_once __DIR__ . '/src/Controllers/CoutsController.php';
@@ -84,6 +85,8 @@ $router->post('/livraisons/{id}', 'livraison_update');
 $router->post('/livraisons/{id}/delete', 'livraison_delete');
 
 $router->get('/repartition-masses', 'masses_index');
+
+$router->get('/outils', 'outils_index');
 
 $router->get('/galerie', 'galerie_index');
 $router->post('/galerie', 'galerie_upload');

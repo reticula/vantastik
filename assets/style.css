@@ -2630,3 +2630,115 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 }
 .theme-preview-topbar .brand { font-size: 17px; }
 .theme-preview-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+
+/* Page Outils (views/outils/index.php, calculs dans assets/outils.js) : onglets-ancres par
+   thématique (collés sous la barre du haut au défilement), puis une grille de vignettes de
+   taille identique par thématique — hauteur fixée par min-height + sous-titre limité à 3 lignes,
+   pour que les vignettes restent alignées d'une thématique à l'autre. Chaque vignette ouvre son
+   calculateur dans une popover (.popover-outil). */
+.outils-intro { max-width: 70ch; margin: 0 0 1rem; }
+.outils-tabs {
+    position: sticky;
+    top: var(--topbar-height);
+    z-index: 5;
+    background: var(--bg);
+    margin-bottom: 1.25rem;
+}
+.outils-tabs a { display: inline-flex; align-items: center; gap: .4rem; }
+.outils-section { margin-bottom: 1.75rem; scroll-margin-top: calc(var(--topbar-height) + 3.5rem); }
+.outils-section-title { display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem; }
+.outils-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 1rem;
+}
+.outils-grid .card { margin-bottom: 0; min-width: 0; }
+.outil-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .45rem;
+    min-height: 13rem;
+}
+.outil-tile-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+    color: var(--primary-accent);
+    margin-bottom: .2rem;
+}
+.outil-tile-icon .icon { width: 1.35rem; height: 1.35rem; }
+.outil-tile-title { margin: 0; font-size: 1rem; }
+.outil-tile-sub {
+    margin: 0;
+    font-size: .85rem;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.outil-tile-btn { margin-top: auto; }
+dialog.popover.popover-md { max-width: 640px; }
+.outil-popover-title { display: flex; align-items: center; gap: .5rem; }
+.outil { display: flex; flex-direction: column; gap: .85rem; }
+.outil > p { margin: 0; }
+.outil-result {
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+    padding: .7rem .9rem;
+}
+.outil-result-label { font-size: .78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
+.outil-result-value { font-size: 1.4rem; font-weight: 700; }
+.outil-result-detail { font-size: .85rem; color: var(--text-muted); }
+.outil-result-detail:empty { display: none; }
+.outil-result.is-ok { border-left-color: var(--success); }
+.outil-result.is-ok .outil-result-value { color: var(--success); }
+.outil-result.is-warn { border-left-color: #b45309; }
+.outil-result.is-warn .outil-result-value { color: #b45309; }
+.outil-result.is-danger { border-left-color: var(--danger); }
+.outil-result.is-danger .outil-result-value { color: var(--danger); }
+.outils-result-pair { display: grid; grid-template-columns: 1fr; gap: .85rem; }
+@container (min-width: 520px) {
+    .outils-result-pair { grid-template-columns: 1fr 1fr; }
+}
+.outil .form-actions { margin-top: 0; }
+/* Action en forme de lien dans un libellé ("Reprendre le bilan") — pas .link-button, réservé à
+   la barre du haut (texte blanc translucide, survol rouge). */
+.outil-link {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-size: .78rem;
+    color: var(--primary-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.outil-link:hover { text-decoration-thickness: 2px; }
+.outil-link:focus-visible { outline: 2px solid var(--primary-accent); outline-offset: 2px; border-radius: 3px; }
+.outil-table { min-width: 560px; }
+.outil-table th, .outil-table td { padding: .35rem .4rem; }
+.outil-table input, .outil-table select {
+    width: 100%;
+    min-width: 0;
+    padding: .35rem .45rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+.outil-table td.num input { text-align: right; min-width: 4.5rem; }
+.outil-table td:first-child input { min-width: 11rem; }

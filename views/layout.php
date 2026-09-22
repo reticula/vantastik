@@ -35,6 +35,7 @@ $navItems = [
     '/signets' => ['Signets', 'bookmark'],
     '/couts-par-poste' => ['Coûts par poste', 'euro'],
     '/roi' => ['Prévision ROI', 'trending-up'],
+    '/outils' => ['Outils', 'wrench'],
 ];
 ?><!doctype html>
 <html lang="fr">
