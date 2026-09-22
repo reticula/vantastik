@@ -1066,6 +1066,7 @@ th.notes-cell { width: 160px; max-width: 160px; }
     font-size: .9rem;
     font-weight: 600;
     line-height: 1.2;
+    white-space: nowrap;
 }
 .btn:hover { background: var(--bg); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -1612,7 +1613,7 @@ th.notes-cell { width: 160px; max-width: 160px; }
     font-size: .85rem;
 }
 .text-danger { color: var(--danger); }
-.form-actions { display: flex; gap: .6rem; margin-top: .25rem; }
+.form-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .25rem; }
 
 /* Pas de display:flex ici : un <td> flex n'est plus toujours centré par le vertical-align:middle
    hérité de la règle th/td de base (décalage visible avec le menu kebab, seul contenu de cette
