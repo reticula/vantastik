@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.9.7 (2026-09-22)
+- Nouveau : la position de défilement est conservée après une modification rapide (statut, date...) sur un tableau.
+- Fiche véhicule : plaque d'immatriculation stylée, photo affichée sans recadrage, mise en page retouchée.
+
 ## 0.9.6 (2026-09-22)
 - Nouveau : l'application s'appelle désormais Vantastik — nouveau logo (variantes horizontale et verticale, couleurs suivant le thème), nom mis à jour partout (titres de page, emails).
 - Correctif : fiche véhicule (mobile) — titre "Suivi du kilométrage" repositionné juste au-dessus de son formulaire au lieu de rester collé en haut de page.

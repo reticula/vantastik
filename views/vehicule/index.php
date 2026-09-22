@@ -24,7 +24,6 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
 <form method="post" action="<?= h($action) ?>" class="vehicule-form" id="vehicule-form" enctype="multipart/form-data">
     <?= Csrf::field() ?>
 
-    <h3 class="mt-0">Identité</h3>
     <div class="vf-identite-row">
         <div class="field">
             <label for="photo">Photo du véhicule</label>
@@ -56,23 +55,31 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                 <input type="text" id="modele" name="modele" placeholder="ex. Transporter T6" value="<?= h($vehicule['modele'] ?? '') ?>">
             </div>
         </div>
-        <div class="vf-col">
-            <div class="field" data-autocomplete-field>
-                <label for="gabarit">Gabarit <span class="field-hint">longueur/hauteur</span></label>
-                <input type="text" id="gabarit" name="gabarit" placeholder="ex. L2H2" value="<?= h($vehicule['gabarit'] ?? '') ?>">
+        <div class="vf-gabarit-notes-pair">
+            <div class="vf-col">
+                <div class="field" data-autocomplete-field>
+                    <label for="gabarit">Gabarit <span class="field-hint">longueur/hauteur</span></label>
+                    <input type="text" id="gabarit" name="gabarit" placeholder="ex. L2H2" value="<?= h($vehicule['gabarit'] ?? '') ?>">
+                </div>
+                <div class="field" data-autocomplete-field>
+                    <label for="motorisation">Motorisation</label>
+                    <input type="text" id="motorisation" name="motorisation" placeholder="ex. 2.0 TDI 150 ch" value="<?= h($vehicule['motorisation'] ?? '') ?>">
+                </div>
+                <div class="field">
+                    <label for="carburant">Carburant</label>
+                    <select id="carburant" name="carburant">
+                        <option value="">—</option>
+                        <?php foreach ($carburants as $c): ?>
+                            <option value="<?= h($c) ?>" <?= ($vehicule['carburant'] ?? '') === $c ? 'selected' : '' ?>><?= h($c) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
             </div>
-            <div class="field" data-autocomplete-field>
-                <label for="motorisation">Motorisation</label>
-                <input type="text" id="motorisation" name="motorisation" placeholder="ex. 2.0 TDI 150 ch" value="<?= h($vehicule['motorisation'] ?? '') ?>">
-            </div>
-            <div class="field">
-                <label for="carburant">Carburant</label>
-                <select id="carburant" name="carburant">
-                    <option value="">—</option>
-                    <?php foreach ($carburants as $c): ?>
-                        <option value="<?= h($c) ?>" <?= ($vehicule['carburant'] ?? '') === $c ? 'selected' : '' ?>><?= h($c) ?></option>
-                    <?php endforeach; ?>
-                </select>
+            <div class="vf-col">
+                <div class="field vf-notes-field">
+                    <label for="notes">Notes</label>
+                    <textarea id="notes" name="notes"><?= h($vehicule['notes'] ?? '') ?></textarea>
+                </div>
             </div>
         </div>
     </div>
@@ -84,24 +91,44 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
             <h3 class="mt-0">Identification</h3>
             <div class="field">
                 <label for="numero_chassis">Numéro de châssis (VIN)</label>
-                <input type="text" id="numero_chassis" name="numero_chassis" maxlength="17" style="text-transform:uppercase"
+                <input type="text" id="numero_chassis" name="numero_chassis" maxlength="17" class="input-mono" style="text-transform:uppercase"
                        pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" title="17 caractères, lettres et chiffres, sans I, O ni Q"
                        placeholder="17 caractères" value="<?= h($vehicule['numero_chassis'] ?? '') ?>">
-                <span class="field-hint" id="vin-hint">Décodage local (pays / constructeur), sans aucun service externe.</span>
+                <span class="field-hint" id="vin-hint"></span>
             </div>
-            <div class="vf-inline-2">
-                <div class="field">
-                    <label for="plaque_immatriculation">Plaque</label>
-                    <input type="text" id="plaque_immatriculation" name="plaque_immatriculation" placeholder="AA-123-AA"
+            <div class="vf-plaque-date-row">
+            <div class="field">
+                <label for="plaque_immatriculation">Plaque</label>
+                <div class="plaque-wrap">
+                    <span class="plaque-band plaque-band-left" aria-hidden="true">
+                        <svg viewBox="0 0 167.47 401.24" xmlns="http://www.w3.org/2000/svg">
+                            <path fill="#005ace" d="M20.6,0h146.87v401.24H20.6c-11.37,0-20.6-9.23-20.6-20.6V20.6C0,9.23,9.23,0,20.6,0Z"/>
+                            <path fill="#ffde00" d="M84.05,49.66l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.15c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.15c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M56.22,58.17l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.15c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.15c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M111.88,58.17l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.15c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.15c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M27.82,101.48l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.14c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.14c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M140.28,101.48l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.14c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.14c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M35.97,77.25l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.14c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.14c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M132.13,77.25l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.14c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.14c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M84.05,161.72l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.15c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.15c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M56.22,155.14l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.14c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.14c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M111.88,155.14l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.14c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.14c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M35.97,133.28l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.14c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.14c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#ffde00" d="M132.13,133.28l1.86,3.77c.05.1.15.18.27.19l4.16.6c.29.04.4.4.19.6l-3.02,2.93c-.08.08-.12.2-.1.31l.72,4.14c.05.29-.25.51-.51.37l-3.72-1.96c-.1-.05-.23-.05-.33,0l-3.72,1.96c-.26.14-.56-.08-.51-.37l.72-4.14c.02-.11-.02-.23-.1-.31l-3.02-2.93c-.21-.2-.09-.56.19-.6l4.16-.6c.11-.02.21-.09.27-.19l1.86-3.77c.13-.26.5-.26.63,0Z"/>
+                            <path fill="#fff" d="M63.11,292.14h41.26v11.44h-27.55v22.11h25.66v11.25h-25.66v33.34h-13.71v-78.15Z"/>
+                        </svg>
+                    </span>
+                    <input type="text" id="plaque_immatriculation" name="plaque_immatriculation" class="plaque-input" placeholder="AA-123-BB"
                            pattern="[A-Za-z]{2}[\s\-]?[0-9]{3}[\s\-]?[A-Za-z]{2}" title="Format SIV, ex. AB-123-CD"
                            value="<?= h($vehicule['plaque_immatriculation'] ?? '') ?>">
-                    <span class="field-hint">Format SIV (ex. AB-123-CD) — saisie manuelle, données SIV non publiques.</span>
+                    <span class="plaque-band plaque-band-right" aria-hidden="true"></span>
                 </div>
-                <div class="field">
-                    <label for="date_premiere_immatriculation">1re mise en circulation</label>
-                    <input type="date" id="date_premiere_immatriculation" name="date_premiere_immatriculation"
-                           max="<?= h(date('Y-m-d')) ?>" value="<?= h($vehicule['date_premiere_immatriculation'] ?? '') ?>">
-                </div>
+            </div>
+            <div class="field">
+                <label for="date_premiere_immatriculation">1re mise en circulation</label>
+                <input type="date" id="date_premiere_immatriculation" name="date_premiere_immatriculation"
+                       max="<?= h(date('Y-m-d')) ?>" value="<?= h($vehicule['date_premiere_immatriculation'] ?? '') ?>">
+            </div>
             </div>
         </div>
         <div class="vf-col">
@@ -121,8 +148,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
             </div>
         </div>
         <div class="vf-col">
-            <h3 class="mt-0 mb-0">Poids & charge utile</h3>
-            <p class="field-hint mt-0">Utile pour ne pas dépasser le PTAC une fois l'aménagement terminé.</p>
+            <h3 class="mt-0">Poids & charge utile</h3>
             <div class="field">
                 <label for="ptac_kg">PTAC (kg) <span class="field-hint">poids total autorisé en charge, carte grise case F.2</span></label>
                 <input type="number" id="ptac_kg" name="ptac_kg" data-charge-input value="<?= h((string)($vehicule['ptac_kg'] ?? '')) ?>">
@@ -137,20 +163,12 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
             </div>
         </div>
     </div>
-</form>
 
-<div class="vehicule-form">
     <hr class="vf-divider">
 
-    <div class="field">
-        <label for="notes">Notes</label>
-        <textarea id="notes" name="notes" form="vehicule-form"><?= h($vehicule['notes'] ?? '') ?></textarea>
-    </div>
-
-    <div class="form-actions form-actions-float">
-        <button type="submit" form="vehicule-form" class="btn btn-primary btn-lg">Enregistrer</button>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">Enregistrer</button>
         <?php if (!empty($vehicule)): ?>
-            <a href="/" class="btn btn-lg">Retour au tableau de bord</a>
             <?php if ($peutSupprimer): ?>
                 <button type="button" class="btn btn-danger btn-lg" style="margin-left:auto" data-open-popover="confirm-delete-vehicule">Supprimer ce véhicule</button>
             <?php endif; ?>
@@ -158,7 +176,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
             <a href="/" class="btn btn-lg">Annuler</a>
         <?php endif; ?>
     </div>
-</div>
+</form>
 
 </div>
 <?php if (!empty($vehicule)): ?>

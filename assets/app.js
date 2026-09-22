@@ -1,6 +1,46 @@
 (function () {
     'use strict';
 
+    // Restaure la position de défilement après une action qui recharge la page (modification
+    // d'une entrée, changement de statut/date inline...) : par défaut le navigateur revient en
+    // haut à chaque rechargement complet (POST-redirect-GET côté serveur, pas de navigation
+    // SPA), ce qui est pénible en pleine série de modifications sur un même tableau/catégorie.
+    // Mémorisée juste avant l'action, restaurée au chargement seulement si on retombe sur la
+    // même URL (chemin + query — ex. filtres/tri conservés via le champ _retour des formulaires
+    // d'édition), donc jamais après un changement de filtre ou une vraie navigation ailleurs.
+    (function () {
+        var KEY_PREFIX = 'scrollPos:';
+
+        function scrollKey() {
+            return KEY_PREFIX + location.pathname + location.search;
+        }
+
+        function saveScroll() {
+            try { sessionStorage.setItem(scrollKey(), String(window.scrollY)); } catch (e) {}
+        }
+
+        // Formulaires "classiques" (bouton Enregistrer/Supprimer, Entrée dans un champ...).
+        document.addEventListener('submit', saveScroll, true);
+
+        // Champs à soumission automatique au changement (statut, date inline — voir
+        // badge_select()/date-inline-input dans helpers.php) : appellent form.submit()
+        // directement, ce qui ne déclenche PAS l'évènement "submit" écouté ci-dessus.
+        document.addEventListener('change', function (event) {
+            if (event.target.matches && event.target.matches('.badge-select, .date-inline-input')) {
+                saveScroll();
+            }
+        }, true);
+
+        try {
+            var saved = sessionStorage.getItem(scrollKey());
+            if (saved !== null) {
+                sessionStorage.removeItem(scrollKey());
+                var y = parseInt(saved, 10);
+                if (!isNaN(y)) window.scrollTo(0, y);
+            }
+        } catch (e) {}
+    })();
+
     // Confirmation par saisie du mot exact (ex. suppression d'un véhicule) : le bouton de
     // validation reste désactivé tant que le texte tapé ne correspond pas au mot attendu.
     function resetConfirmWord(scope) {

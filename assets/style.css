@@ -1167,16 +1167,39 @@ th.notes-cell { width: 160px; max-width: 160px; }
 .van-location-inline .van-schema { flex-shrink: 0; }
 
 .vehicule-form h3 { margin-top: 0; }
+/* Colonne Gabarit/Motorisation/Carburant deux fois plus étroite que ses voisines (valeurs
+   toujours courtes, ex. "L2H2", "Diesel") : rétrécir la piste de grille elle-même (plutôt que
+   les champs à l'intérieur) évite de désaligner le chevron des champs avec suggestions
+   (.combobox-chevron, positionné par rapport à son wrapper pleine largeur).
+   align-items: start (pas stretch) : la hauteur de la photo varie maintenant selon son ratio
+   d'origine (plus de recadrage fixe) et ne doit pas dicter la hauteur des autres colonnes. */
 .vf-identite-row {
     display: grid;
-    grid-template-columns: 200px 1fr 1fr;
+    grid-template-columns: 200px 1fr 1.5fr;
     gap: 1.5rem;
     align-items: start;
 }
 .vf-col { display: flex; flex-direction: column; gap: .85rem; }
+/* Paire Gabarit/Motorisation/Carburant + Notes : sous-grille isolée du reste de la ligne
+   Identité, avec son propre align-items: stretch, pour que la hauteur du champ Notes suive
+   uniquement celle de ces 3 champs (et non celle, variable, de la colonne Photo). Même ratio
+   0.5fr/1fr que l'ancienne 3e/4e colonne pour garder les largeurs identiques. */
+.vf-gabarit-notes-pair { display: grid; grid-template-columns: 0.5fr 1fr; gap: 1.5rem; align-items: stretch; }
+.vf-notes-field { flex: 1; }
+.vf-notes-field textarea { height: 100%; }
 .vf-three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 2rem; }
 .vf-three-col > .vf-col:not(:first-child) { border-left: 1px solid var(--border); padding-left: 2rem; }
 .vf-inline-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+/* Plaque + date de 1re mise en circulation sur la même ligne : la plaque garde sa largeur
+   fixe (voir .plaque-input), la date prend le reste de la largeur disponible. */
+.vf-plaque-date-row { display: flex; gap: 1rem; align-items: flex-start; }
+.vf-plaque-date-row > .field:first-child { flex: 0 0 auto; }
+.vf-plaque-date-row > .field:last-child { flex: 1; min-width: 0; }
+/* Numéro de châssis (VIN) : police à chasse fixe, comme pour du code, pour distinguer plus
+   facilement les caractères ambigus (0/O, 1/I) dans une suite de 17 caractères.
+   !important : la règle générique `.field input:not(...)` a une spécificité plus élevée
+   (plus de :not()) et écraserait sinon la police à chasse fixe. */
+.field input.input-mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace !important; letter-spacing: .12em; }
 .vf-divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
 /* Fiche véhicule : formulaire principal (3/4) à gauche, suivi du kilométrage (1/4) à droite,
    sur toute la hauteur de la page plutôt qu'en bloc empilé sous le formulaire. */
@@ -1203,29 +1226,6 @@ th.notes-cell { width: 160px; max-width: 160px; }
    page, loin de son contenu réel plus bas. On bascule alors sur une copie du titre posée directement
    en tête de .vf-page-side, juste au-dessus de son formulaire. */
 .vf-side-title-mobile { display: none; }
-/* Fiche véhicule : réserve la hauteur de la barre flottante (.form-actions-float, position:
-   fixed) en bas de page pour qu'elle ne recouvre jamais le bas du formulaire ou de la colonne
-   kilométrage. */
-.vf-page-wrap { padding-bottom: 88px; }
-/* Enregistrer / Retour / Supprimer : barre flottante toujours visible en bas d'écran (position:
-   fixed, pas sticky : reste visible même en haut de page), sur toute la largeur de la zone de
-   contenu — décalée de la largeur du menu latéral comme .sidenav-toggle. */
-.form-actions-float {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 10;
-    background: color-mix(in srgb, var(--bg) 85%, white 15%);
-    border-top: 1px solid var(--border);
-    padding: 1rem 2rem;
-    margin-top: 0;
-    box-shadow: 0 -6px 16px -10px rgba(0, 0, 0, .25);
-}
-@media (min-width: 900px) {
-    .form-actions-float { left: var(--sidenav-width); }
-    html.sidenav-collapsed .form-actions-float { left: 0; }
-}
 @media (max-width: 1100px) {
     .vf-page-split { grid-template-columns: 1fr; gap: 1.5rem; }
     .vf-page-side { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 1.5rem; }
@@ -1235,6 +1235,7 @@ th.notes-cell { width: 160px; max-width: 160px; }
 }
 @media (max-width: 900px) {
     .vf-identite-row { grid-template-columns: 1fr; }
+    .vf-gabarit-notes-pair { grid-template-columns: 1fr; }
     .vf-three-col { grid-template-columns: 1fr; gap: 1.5rem; }
     .vf-three-col > .vf-col:not(:first-child) { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 1.5rem; }
 }
@@ -1291,6 +1292,45 @@ th.notes-cell { width: 160px; max-width: 160px; }
 .input-with-suffix .input-poids { flex: 1 1 auto; min-width: 0; max-width: 8rem; }
 .field input[type="file"] { padding: .4rem; border: 1px dashed var(--border); background: var(--bg); }
 .field input[type="checkbox"] { width: auto; flex-shrink: 0; }
+
+/* Champ Plaque d'immatriculation stylé comme une vraie plaque SIV française : bande "F"/étoiles
+   (logo officiel) à gauche, aplat bleu à droite, fond blanc et texte noir en gras quel que soit
+   le thème (clair/sombre) — une plaque a une seule apparence dans la réalité, elle ne doit pas
+   suivre le thème de l'appli. */
+.plaque-wrap {
+    display: inline-flex;
+    align-items: stretch;
+    width: fit-content;
+    max-width: 100%;
+    border: 2px solid #16171a;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+}
+.plaque-band { flex-shrink: 0; width: 16px; background: #005ace; }
+.plaque-band-left svg { display: block; width: 100%; height: 100%; }
+/* !important : la règle générique `.field input:not(...)` (padding/border/background/couleur/
+   taille de police) a une spécificité plus élevée (plus de :not()) et écraserait sinon
+   l'apparence "plaque" voulue ici. */
+.field input.plaque-input {
+    border: none !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: #14151a !important;
+    font-family: "Arial Narrow", Arial, sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 1.7rem !important;
+    letter-spacing: -.02em;
+    text-transform: uppercase;
+    text-align: center;
+    padding: .3rem .15rem !important;
+    min-width: 0;
+    width: 140px !important;
+    flex: 0 0 auto;
+}
+.field input.plaque-input::placeholder { color: #9a9a9a; opacity: 1; }
+.field input.plaque-input:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
 
 .field-checkbox label {
     display: flex;
@@ -1506,14 +1546,16 @@ th.notes-cell { width: 160px; max-width: 160px; }
     cursor: pointer;
 }
 .livraison-piece-remove:hover { background: var(--bg); color: var(--danger); }
+/* Pas de hauteur fixe ni d'object-fit: cover — la photo s'affiche à son ratio d'origine,
+   sans recadrage, seulement limitée en largeur par la colonne. */
 .vehicule-photo-preview {
-    width: 160px;
-    height: 100px;
+    width: 100%;
+    max-width: 220px;
     border-radius: var(--radius);
     overflow: hidden;
     border: 1px solid var(--border);
 }
-.vehicule-photo-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vehicule-photo-preview img { width: 100%; height: auto; display: block; }
 .text-link-danger {
     display: inline-flex;
     align-items: center;
