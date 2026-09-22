@@ -170,12 +170,13 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
     align-items: center;
     text-decoration: none;
     min-width: 0;
-    /* Fluide : pleine taille au-delà d'environ 435px de large, réduit proportionnellement à la
-       largeur d'écran en dessous (plancher 19px) plutôt qu'un saut brusque à un palier fixe —
-       évite que le logo fasse passer le burger à la ligne. Plus de texte séparé ici à
-       dimensionner en <a> : la signature fait partie du logo horizontal (voir
-       assets/logo-horizontal.svg et app_logo('horizontal') dans helpers.php). */
-    font-size: clamp(19px, 5.5vw, 24px);
+    /* Fluide : pleine taille au-delà de 480px de large, réduit proportionnellement à la largeur
+       d'écran en dessous (plancher 14px) plutôt qu'un saut brusque à un palier fixe — le logo
+       horizontal est très large (~8.5:1, signature comprise), donc le coefficient vw est calé
+       pour ne jamais déborder sur le plus étroit des mobiles et faire passer le burger à la
+       ligne. Plus de texte séparé ici à dimensionner en <a> : la signature fait partie du logo
+       horizontal (voir assets/logo-horizontal.svg et app_logo('horizontal') dans helpers.php). */
+    font-size: clamp(14px, 5vw, 24px);
 }
 /* Hauteur plus faible qu'un logo carré/vertical : le format horizontal est ~6x plus large que
    haut (icône + signature côte à côte), une hauteur pareille à celle d'un logo vertical le
@@ -556,6 +557,11 @@ a.link-button:hover { color: #fff; }
 
     .sidenav-toggle { left: var(--sidenav-width); }
     html.sidenav-collapsed .sidenav-toggle { left: 0; }
+
+    /* Pages invité (connexion, mot de passe oublié, installation…) : pas de panneau latéral,
+       donc pas de colonne à lui réserver — sinon le contenu (ex. carte de connexion centrée)
+       se retrouve décalé vers la droite au lieu d'être centré sur la largeur de l'écran. */
+    .app-shell-guest { grid-template-columns: 1fr; grid-template-areas: "topbar" "content"; }
 }
 
 .toast-container {
@@ -2057,14 +2063,14 @@ dialog.popover.popover-sm { max-width: 340px; }
     justify-content: center;
     padding: 1rem;
 }
-.login-card { width: 100%; max-width: 360px; }
+.login-card { width: 100%; max-width: 360px; margin-bottom: 0; }
 .login-card h1 { text-align: center; margin-bottom: 1.25rem; }
 /* Logo vertical (icône + nom "Vantastik" + signature, voir app_logo('vertical') dans
    helpers.php) : plus de texte séparé à côté depuis qu'il porte lui-même le nom et la
    signature — hauteur fixe plutôt qu'em, pour rester indépendante du fallback h1 du
    navigateur. */
 .login-brand { display: flex; align-items: center; justify-content: center; }
-.login-brand .app-logo { height: 100px; width: auto; }
+.login-brand .app-logo { height: 120px; width: auto; }
 
 .login-inline-message {
     display: flex;

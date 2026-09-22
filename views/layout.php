@@ -84,7 +84,8 @@ $navItems = [
 </script>
 </head>
 <body>
-<div class="app-shell">
+<div class="app-shell <?= Auth::check() ? '' : 'app-shell-guest' ?>">
+    <?php if ($currentPath !== '/login'): ?>
     <header class="topbar">
         <a class="brand" href="/"><?= app_logo('horizontal') ?></a>
 
@@ -118,6 +119,7 @@ $navItems = [
         </button>
         <?php endif; ?>
     </header>
+    <?php endif; ?>
 
     <?php if (Auth::check()): ?>
     <div class="sidenav-backdrop" id="sidenav-backdrop"></div>

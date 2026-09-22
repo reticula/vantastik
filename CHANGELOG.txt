@@ -1,10 +1,7 @@
 # Vantastik — Journal des modifications
 
-## 0.9.5 (2026-09-22)
+## 0.9.6 (2026-09-22)
 - Nouveau : l'application s'appelle désormais Vantastik — nouveau logo (variantes horizontale et verticale, couleurs suivant le thème), nom mis à jour partout (titres de page, emails).
-
-## 0.9.4 (2026-09-22)
-- Nouveau : nouveau logo de l'application.
 
 ## 0.9.3 (2026-09-21)
 - Livraisons : le coût réel d'une pièce reprend le coût prévu à la création ; colonne "Article" sur une ligne (infobulle si tronqué).
