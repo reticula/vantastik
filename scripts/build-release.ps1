@@ -26,7 +26,7 @@ if (-not $versionLine) {
     exit 1
 }
 $version = $versionLine.Matches[0].Groups[1].Value
-$out = "van-conversion-planner-v$version.zip"
+$out = "vantastik-v$version.zip"
 
 $allFiles = git ls-files
 $files = $allFiles | Where-Object {
