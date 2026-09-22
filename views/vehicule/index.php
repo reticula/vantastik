@@ -15,7 +15,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
 <div class="toolbar<?= !empty($vehicule) ? ' toolbar-split' : '' ?>">
     <h1><?= icon('van') ?> <?= empty($vehicule) ? 'Ajouter un véhicule' : 'Le profil de ' . h($vehicule['nom_van'] ?: $vehicule['marque'] ?: 'ce véhicule') ?></h1>
     <?php if (!empty($vehicule)): ?>
-        <h1><?= icon('gauge') ?> Suivi du kilométrage</h1>
+        <h1 class="vf-side-title-desktop"><?= icon('gauge') ?> Suivi du kilométrage</h1>
     <?php endif; ?>
 </div>
 
@@ -163,6 +163,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
 </div>
 <?php if (!empty($vehicule)): ?>
 <div class="vf-page-side">
+    <h1 class="vf-side-title-mobile"><?= icon('gauge') ?> Suivi du kilométrage</h1>
     <form method="post" action="/vehicule/<?= $vehicule['id'] ?>/kilometrage" class="vf-col">
         <?= Csrf::field() ?>
         <div class="vf-inline-2">

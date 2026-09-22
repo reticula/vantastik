@@ -1197,6 +1197,11 @@ th.notes-cell { width: 160px; max-width: 160px; }
    collé à droite du toolbar ou décalé par rapport aux champs du formulaire. */
 .toolbar-split { display: grid; grid-template-columns: 3fr 1fr; gap: 0 2rem; }
 .toolbar-split h1:last-child { padding-left: 2rem; }
+/* En dessous de 1100px, .vf-page-split repasse en 1 colonne (formulaire puis kilométrage empilés) :
+   le titre du toolbar (aligné sur la colonne latérale en desktop) se retrouverait collé en haut de
+   page, loin de son contenu réel plus bas. On bascule alors sur une copie du titre posée directement
+   en tête de .vf-page-side, juste au-dessus de son formulaire. */
+.vf-side-title-mobile { display: none; }
 /* Fiche véhicule : réserve la hauteur de la barre flottante (.form-actions-float, position:
    fixed) en bas de page pour qu'elle ne recouvre jamais le bas du formulaire ou de la colonne
    kilométrage. */
@@ -1224,7 +1229,8 @@ th.notes-cell { width: 160px; max-width: 160px; }
     .vf-page-split { grid-template-columns: 1fr; gap: 1.5rem; }
     .vf-page-side { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 1.5rem; }
     .toolbar-split { grid-template-columns: 1fr; gap: .25rem; }
-    .toolbar-split h1:last-child { padding-left: 0; }
+    .vf-side-title-desktop { display: none; }
+    .vf-side-title-mobile { display: block; }
 }
 @media (max-width: 900px) {
     .vf-identite-row { grid-template-columns: 1fr; }
