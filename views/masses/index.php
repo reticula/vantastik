@@ -1,0 +1,301 @@
+<?php
+/** @var array $vehicule */
+/** @var string $onglet */
+/** @var array<int,string> $filtreZones */
+/** @var array<string, array{zone: array, pieces: array, total: float}> $zonesDetail */
+/** @var array $piecesPoidsConnu */
+/** @var array $piecesACompleter */
+/** @var array $piecesExclues */
+/** @var array<string,float> $repartitionZones */
+/** @var float $poidsAjoute */
+/** @var int|null $chargeUtileDisponible */
+/** @var float|null $margeRestante */
+
+$zoneLabels = zones_masse_labels();
+$poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_format($v, 2, ',', ' '), '0'), ',') . ' kg' : null;
+?>
+<div class="toolbar">
+    <h1><?= icon('weight') ?> Répartition des masses</h1>
+</div>
+
+<div class="tabs">
+    <a href="?onglet=repartition" class="<?= $onglet === 'repartition' ? 'active' : '' ?>">Répartition par zone</a>
+    <a href="?onglet=a-completer" class="<?= $onglet === 'a-completer' ? 'active' : '' ?>">À compléter<?= $piecesACompleter ? ' (' . count($piecesACompleter) . ')' : '' ?></a>
+    <a href="?onglet=exclues" class="<?= $onglet === 'exclues' ? 'active' : '' ?>">Exclues<?= $piecesExclues ? ' (' . count($piecesExclues) . ')' : '' ?></a>
+</div>
+
+<?php if ($onglet === 'repartition'): ?>
+
+<?php
+    // Liens de bascule du filtre, un par zone du schéma (voir zone_filter_href() dans helpers.php)
+    // et pièces réellement affichées dans cette passe (pour les popovers d'édition en bas de page) :
+    // celles des zones filtrées (dédupliquées — une pièce répartie sur plusieurs zones filtrées ne
+    // doit pas ouvrir deux popovers de même id) si un filtre est actif, toute la liste plate sinon.
+    $zoneLinks = [];
+    foreach (ZONES_MASSE as $zone) {
+        $zoneLinks[$zone['id']] = zone_filter_href($zone['id'], $filtreZones);
+    }
+    $piecesAffichees = $filtreZones
+        ? array_values(array_column(array_merge(...array_map(fn($zid) => $zonesDetail[$zid]['pieces'] ?? [], $filtreZones)), null, 'id'))
+        : $piecesPoidsConnu;
+?>
+
+<div class="masses-layout">
+    <div class="card masses-schema-col">
+        <h3 class="mt-0">Schéma du van</h3>
+        <?= Charts::vanSchemaWeights($repartitionZones, $filtreZones, $zoneLinks) ?>
+        <?php if ($chargeUtileDisponible !== null): ?>
+            <?php
+                $pctUtilise = $chargeUtileDisponible > 0 ? round($poidsAjoute / $chargeUtileDisponible * 100) : 100;
+                $depasse = $margeRestante !== null && $margeRestante < 0;
+                $classeBarre = $depasse || $pctUtilise >= 90 ? 'capacity-fill-danger' : ($pctUtilise >= 75 ? 'capacity-fill-warning' : '');
+            ?>
+            <h4>Charge utile (PTAC)</h4>
+            <div class="capacity-bar">
+                <div class="capacity-fill <?= $classeBarre ?>" style="width:<?= min(100, $pctUtilise) ?>%"></div>
+            </div>
+            <div class="capacity-legend">
+                <span><strong><?= number_format($poidsAjoute, 1, ',', ' ') ?> kg</strong> ajoutés</span>
+                <span class="<?= $depasse ? 'text-danger' : 'text-muted' ?>">
+                    <?= $depasse
+                        ? 'Dépassement de ' . number_format(abs($margeRestante), 1, ',', ' ') . ' kg'
+                        : number_format($margeRestante, 1, ',', ' ') . ' kg restants' ?>
+                </span>
+                <span class="text-muted"><?= $chargeUtileDisponible ?> kg disponibles</span>
+            </div>
+        <?php else: ?>
+            <p class="field-hint">Renseigne le PTAC et le poids à vide sur la fiche véhicule pour afficher la charge utile disponible.</p>
+        <?php endif; ?>
+        <p class="field-hint">Le poids du conducteur est déjà compté dans le poids à vide. Pense à ajouter
+            <?= number_format(POIDS_PASSAGER_KG, 0) ?> kg en moyenne par passager transporté en plus.</p>
+    </div>
+
+    <div class="masses-list-col">
+        <?php if ($filtreZones): ?>
+            <div class="filters">
+                <span>Filtré sur : <strong><?= h(implode(', ', array_map(fn($z) => $zoneLabels[$z] ?? $z, $filtreZones))) ?></strong></span>
+                <a href="?onglet=repartition" class="btn btn-sm">Réinitialiser</a>
+            </div>
+            <?php foreach ($filtreZones as $zoneId): $zd = $zonesDetail[$zoneId]; ?>
+                <div class="card masses-zone-card">
+                    <div class="masses-zone-header">
+                        <h3 class="mt-0"><?= h($zd['zone']['label']) ?></h3>
+                        <span class="masses-zone-total"><?= $poidsAffiche($zd['total']) ?? '0 kg' ?></span>
+                    </div>
+                    <?php if (empty($zd['pieces'])): ?>
+                        <p class="text-muted">Aucune pièce assignée à cette zone.</p>
+                    <?php else: ?>
+                        <div class="table-scroll">
+                        <table class="masses-table">
+                            <thead>
+                            <tr>
+                                <th>Pièce</th>
+                                <th>Catégorie</th>
+                                <th class="num qte-col">Qté</th>
+                                <th class="num poids-input-col">Poids unitaire</th>
+                                <th class="num poids-col" title="Part du poids de cette pièce attribuée à cette zone">Part</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($zd['pieces'] as $p): ?>
+                                <tr>
+                                    <td>
+                                        <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="Modifier « <?= h($p['nom']) ?> »">
+                                            <?= h($p['nom']) ?>
+                                        </button>
+                                    </td>
+                                    <td><?= h($p['categorie_nom']) ?></td>
+                                    <td class="num qte-col"><?= rtrim(rtrim(number_format((float)$p['quantite'], 2, ',', ' '), '0'), ',') ?></td>
+                                    <td class="num poids-input-col"><?= poids_inline_input((float)$p['poids_unitaire_kg'], '/pieces/' . $p['id'] . '/poids') ?></td>
+                                    <td class="num poids-col"><?= $poidsAffiche($p['poids_zone']) ?? '—' ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <div class="card">
+                <h3 class="mt-0">Toutes les pièces pesées</h3>
+                <p class="field-hint">Triées du plus lourd au plus léger. Clique une ou plusieurs zones du schéma pour filtrer et regrouper par emplacement.</p>
+                <?php if (empty($piecesPoidsConnu)): ?>
+                    <p class="text-muted">Aucune pièce avec un poids renseigné pour l'instant.</p>
+                <?php else: ?>
+                    <div class="table-scroll">
+                    <table class="masses-table">
+                        <thead>
+                        <tr>
+                            <th>Pièce</th>
+                            <th>Catégorie</th>
+                            <th class="num qte-col">Qté</th>
+                            <th class="num poids-input-col">Poids unitaire</th>
+                            <th class="num poids-col">Poids total</th>
+                            <th class="zone-col">Zone(s)</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($piecesPoidsConnu as $p): ?>
+                            <?php $zoneIds = array_filter(array_map('trim', explode(',', (string)($p['zones_masse'] ?? '')))); ?>
+                            <tr>
+                                <td>
+                                    <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="Modifier « <?= h($p['nom']) ?> »">
+                                        <?= h($p['nom']) ?>
+                                    </button>
+                                </td>
+                                <td><?= h($p['categorie_nom']) ?></td>
+                                <td class="num qte-col"><?= rtrim(rtrim(number_format((float)$p['quantite'], 2, ',', ' '), '0'), ',') ?></td>
+                                <td class="num poids-input-col"><?= poids_inline_input((float)$p['poids_unitaire_kg'], '/pieces/' . $p['id'] . '/poids') ?></td>
+                                <td class="num poids-col"><?= $poidsAffiche($p['poids_total_piece']) ?? '—' ?></td>
+                                <td class="zone-col">
+                                    <?php if ($zoneIds): ?>
+                                        <?= h(implode(', ', array_map(fn($z) => $zoneLabels[$z] ?? $z, $zoneIds))) ?>
+                                    <?php else: ?>
+                                        <span class="text-muted">—</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<?php foreach ($piecesAffichees as $p): ?>
+    <dialog id="edit-piece-<?= $p['id'] ?>" class="popover">
+        <div class="popover-header">
+            <h3>Modifier la pièce</h3>
+            <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+        </div>
+        <div class="popover-body">
+            <?php View::partial('pieces/_form', [
+                'piece' => $p, 'categories' => $categories, 'statuts' => $statuts,
+                'action' => '/pieces/' . $p['id'], 'cancelPopover' => true,
+            ]); ?>
+        </div>
+    </dialog>
+<?php endforeach; ?>
+
+<?php elseif ($onglet === 'a-completer'): ?>
+
+<?php if (empty($piecesACompleter)): ?>
+    <div class="card empty-state">Toutes les pièces suivies au poids ont un poids et une zone renseignés. 👍</div>
+<?php else: ?>
+    <div class="card">
+        <p class="field-hint">Renseigne le poids et la zone de chaque pièce pour qu'elle apparaisse dans la répartition — ou exclus-la si son poids n'a pas de sens à suivre (consommable, outillage, documentation…).</p>
+        <div class="table-scroll">
+        <table class="masses-table">
+            <thead>
+            <tr>
+                <th>Pièce</th>
+                <th>Catégorie</th>
+                <th class="num qte-col">Qté</th>
+                <th class="num poids-input-col">Poids unitaire</th>
+                <th class="zone-col">Zone(s)</th>
+                <th>Statut</th>
+                <th>Exclure</th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($piecesACompleter as $p): ?>
+                <?php $zoneIds = array_filter(array_map('trim', explode(',', (string)($p['zones_masse'] ?? '')))); ?>
+                <tr>
+                    <td>
+                        <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="Modifier « <?= h($p['nom']) ?> »">
+                            <?= h($p['nom']) ?>
+                        </button>
+                    </td>
+                    <td><?= h($p['categorie_nom']) ?></td>
+                    <td class="num qte-col"><?= rtrim(rtrim(number_format((float)$p['quantite'], 2, ',', ' '), '0'), ',') ?></td>
+                    <td class="num poids-input-col"><?= poids_inline_input($p['poids_unitaire_kg'] !== null ? (float)$p['poids_unitaire_kg'] : null, '/pieces/' . $p['id'] . '/poids') ?></td>
+                    <td class="zone-col">
+                        <?php if ($zoneIds): ?>
+                            <?= h(implode(', ', array_map(fn($z) => $zoneLabels[$z] ?? $z, $zoneIds))) ?>
+                        <?php else: ?>
+                            <button type="button" class="link-button" data-open-popover="edit-piece-<?= $p['id'] ?>">— zone manquante —</button>
+                        <?php endif; ?>
+                    </td>
+                    <td><?= h($p['statut']) ?></td>
+                    <td><?= poids_exclu_inline_toggle(false, '/pieces/' . $p['id'] . '/poids-exclu') ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <?php foreach ($piecesACompleter as $p): ?>
+        <dialog id="edit-piece-<?= $p['id'] ?>" class="popover">
+            <div class="popover-header">
+                <h3>Modifier la pièce</h3>
+                <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+            </div>
+            <div class="popover-body">
+                <?php View::partial('pieces/_form', [
+                    'piece' => $p, 'categories' => $categories, 'statuts' => $statuts,
+                    'action' => '/pieces/' . $p['id'], 'cancelPopover' => true,
+                ]); ?>
+            </div>
+        </dialog>
+    <?php endforeach; ?>
+<?php endif; ?>
+
+<?php else: ?>
+
+<?php if (empty($piecesExclues)): ?>
+    <div class="card empty-state">Aucune pièce exclue du suivi de poids.</div>
+<?php else: ?>
+    <div class="card">
+        <p class="field-hint">Ces pièces ne comptent ni dans le poids ajouté, ni dans la charge utile, ni dans la répartition par zone. Décoche pour les réintégrer au suivi.</p>
+        <div class="table-scroll">
+        <table class="masses-table">
+            <thead>
+            <tr>
+                <th>Pièce</th>
+                <th>Catégorie</th>
+                <th class="num qte-col">Qté</th>
+                <th class="num poids-col">Poids</th>
+                <th>Exclue</th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($piecesExclues as $p): ?>
+                <tr>
+                    <td>
+                        <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="Modifier « <?= h($p['nom']) ?> »">
+                            <?= h($p['nom']) ?>
+                        </button>
+                    </td>
+                    <td><?= h($p['categorie_nom']) ?></td>
+                    <td class="num qte-col"><?= rtrim(rtrim(number_format((float)$p['quantite'], 2, ',', ' '), '0'), ',') ?></td>
+                    <td class="num poids-col"><?= $poidsAffiche($p['poids_unitaire_kg'] !== null ? (float)$p['poids_unitaire_kg'] : null) ?? '—' ?></td>
+                    <td><?= poids_exclu_inline_toggle(true, '/pieces/' . $p['id'] . '/poids-exclu') ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <?php foreach ($piecesExclues as $p): ?>
+        <dialog id="edit-piece-<?= $p['id'] ?>" class="popover">
+            <div class="popover-header">
+                <h3>Modifier la pièce</h3>
+                <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+            </div>
+            <div class="popover-body">
+                <?php View::partial('pieces/_form', [
+                    'piece' => $p, 'categories' => $categories, 'statuts' => $statuts,
+                    'action' => '/pieces/' . $p['id'], 'cancelPopover' => true,
+                ]); ?>
+            </div>
+        </dialog>
+    <?php endforeach; ?>
+<?php endif; ?>
+
+<?php endif; ?>

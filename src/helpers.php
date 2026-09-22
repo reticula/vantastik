@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.9.7';
+const APP_VERSION = '0.10.0';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -313,6 +313,7 @@ function icon(string $name, string $class = ''): string
         'bookmark' => '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />',
         'external-link' => '<path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />',
         'gauge' => '<path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" />',
+        'weight' => '<circle cx="12" cy="5" r="3" /><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" />',
     ];
     $inner = $paths[$name] ?? '';
     $classes = trim('icon ' . $class);
@@ -453,13 +454,27 @@ function current_path_with_query(): string
 
 /**
  * Valide une URL de "retour" postée en champ caché (_retour) avant de l'utiliser comme cible
- * de redirection : doit rester un chemin relatif commençant par $prefix, jamais une URL absolue
- * ou protocol-relative, pour ne pas ouvrir de redirection arbitraire via un champ de formulaire.
+ * de redirection : doit rester un chemin relatif commençant par l'un de $prefix (une seule chaîne
+ * dans la plupart des cas ; un tableau pour une action éditable depuis plusieurs pages — ex. le
+ * poids d'une pièce, modifiable aussi bien depuis /pieces que /repartition-masses), jamais une URL
+ * absolue ou protocol-relative, pour ne pas ouvrir de redirection arbitraire via un champ de formulaire.
+ * @param string|array<int,string> $prefix
  */
-function safe_retour(string $prefix, string $fallback): string
+function safe_retour(string|array $prefix, string $fallback): string
 {
     $retour = post_str('_retour');
-    if ($retour === null || !str_starts_with($retour, $prefix) || str_starts_with($retour, '//')) {
+    if ($retour === null || str_starts_with($retour, '//')) {
+        return $fallback;
+    }
+    $prefixes = is_array($prefix) ? $prefix : [$prefix];
+    $matchPrefix = false;
+    foreach ($prefixes as $p) {
+        if (str_starts_with($retour, $p)) {
+            $matchPrefix = true;
+            break;
+        }
+    }
+    if (!$matchPrefix) {
         return $fallback;
     }
     if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $retour)) {
@@ -957,6 +972,50 @@ function date_inline_input(string $champ, ?string $valeur, string $action, array
     );
 }
 
+/**
+ * Variante poids de date_inline_input() : un <input type="number"> (kg) qui se soumet seul au
+ * changement, pour ajuster le poids unitaire d'une pièce directement dans un tableau (page
+ * Répartition des masses) sans ouvrir la fiche complète. $action doit pointer vers
+ * piece_update_poids(), qui recharge la pièce existante et ne remplace que ce champ.
+ */
+function poids_inline_input(?float $valeur, string $action): string
+{
+    $affiche = $valeur !== null ? rtrim(rtrim(number_format($valeur, 2, '.', ''), '0'), '.') : '';
+    return sprintf(
+        '<form method="post" action="%s" class="poids-inline-form">%s' .
+        '<input type="hidden" name="_retour" value="%s">' .
+        '<div class="input-with-suffix">' .
+        '<input type="number" step="0.1" min="0" name="poids_unitaire_kg" class="input-poids poids-inline-input" placeholder="—" value="%s" onchange="this.form.submit()">' .
+        '<span class="input-suffix">kg</span>' .
+        '</div></form>',
+        h($action),
+        Csrf::field(),
+        h(current_path_with_query()),
+        h($affiche)
+    );
+}
+
+/**
+ * Case à cocher "Exclure du suivi de poids" qui se soumet seule au changement (même principe que
+ * badge_select()/date_inline_input()) : $action doit pointer vers piece_update_poids_exclu(), qui
+ * recharge la pièce existante et ne remplace que ce champ.
+ */
+function poids_exclu_inline_toggle(bool $exclu, string $action): string
+{
+    return sprintf(
+        '<form method="post" action="%s" class="poids-inline-form">%s' .
+        '<input type="hidden" name="_retour" value="%s">' .
+        '<label class="toggle-switch" title="Exclure cette pièce du suivi de poids">' .
+        '<input type="checkbox" name="poids_exclu" value="1" %s onchange="this.form.submit()">' .
+        '<span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>' .
+        '</label></form>',
+        h($action),
+        Csrf::field(),
+        h(current_path_with_query()),
+        $exclu ? 'checked' : ''
+    );
+}
+
 /** Génère un <th> triable : lien qui bascule tri/direction en conservant les autres paramètres GET. */
 function sort_th(string $label, string $key, string $currentTri, string $currentDirection, array $baseParams, string $class = ''): string
 {
@@ -1120,6 +1179,17 @@ function vehicule_label(array $v): string
 const POIDS_PASSAGER_KG = 75.0;
 
 /**
+ * Catégories dont les pièces n'ont typiquement pas vocation à être pesées (consommables,
+ * documentation, entretien courant, outillage...) : le schéma d'emplacement (voir
+ * van_schema_picker()) est grisé par défaut dans le formulaire pièce tant que l'une d'elles reste
+ * sélectionnée — purement indicatif (juste pointer-events, voir van-schema-picker-disabled dans
+ * app.js), n'empêche jamais d'enregistrer un poids/zone si besoin.
+ */
+const CATEGORIES_SANS_POIDS_PAR_DEFAUT = [
+    'Consommable', 'Documentation', 'Entretien', 'Mécanique', 'Outillage', 'Tests', 'Planification',
+];
+
+/**
  * Grille des zones de répartition des masses dans le van (3 colonnes gauche/centre/droite
  * x 4 rangées avant→arrière), vue de dessus. Coordonnées calquées sur le schéma van.svg
  * (viewBox 0 0 332 620), partagées par le sélecteur du formulaire et le graphique du
@@ -1156,12 +1226,88 @@ function zones_masse_ids(): array
     return array_column(ZONES_MASSE, 'id');
 }
 
+/** Libellé de zone (ex. "Avant gauche") indexé par id, pour l'affichage. */
+function zones_masse_labels(): array
+{
+    return array_column(ZONES_MASSE, 'label', 'id');
+}
+
+/**
+ * URL qui bascule une zone dans le filtre de la page Répartition des masses : l'ajoute si absente
+ * du filtre actuel, la retire sinon — voir Charts::vanSchemaWeights() ($zoneLinks, un clic par
+ * zone du schéma) et masses_index() ($filtreZones, qui revalide de toute façon les ids reçus via
+ * ce même paramètre GET).
+ * @param array<int,string> $filtreActuel ids de zone actuellement filtrés
+ */
+function zone_filter_href(string $zoneId, array $filtreActuel): string
+{
+    $nouveauFiltre = in_array($zoneId, $filtreActuel, true)
+        ? array_values(array_diff($filtreActuel, [$zoneId]))
+        : array_merge($filtreActuel, [$zoneId]);
+    $params = ['onglet' => 'repartition'];
+    if ($nouveauFiltre) {
+        $params['zones'] = implode(',', $nouveauFiltre);
+    }
+    return '?' . http_build_query($params);
+}
+
+/**
+ * Poids total ajouté par les pièces (quantité x poids unitaire), en kg, pour un véhicule — les
+ * pièces marquées poids_exclu (consommables, outillage, documentation...) n'y comptent pas, au
+ * même titre qu'une pièce sans poids renseigné. Utilisé par le dashboard et par la page
+ * Répartition des masses pour la barre de charge utile (voir charge_utile_disponible()).
+ */
+function poids_ajoute_total(int $vehiculeId): float
+{
+    $stmt = db()->prepare('SELECT COALESCE(SUM(quantite * poids_unitaire_kg), 0) AS poids
+        FROM pieces WHERE vehicule_id = ? AND poids_exclu = 0');
+    $stmt->execute([$vehiculeId]);
+    return (float)$stmt->fetch()['poids'];
+}
+
+/** Charge utile disponible (PTAC - poids à vide) en kg, ou null si l'un des deux n'est pas renseigné. */
+function charge_utile_disponible(array $vehicule): ?int
+{
+    return (!empty($vehicule['ptac_kg']) && !empty($vehicule['poids_vide_kg']))
+        ? (int)$vehicule['ptac_kg'] - (int)$vehicule['poids_vide_kg']
+        : null;
+}
+
+/**
+ * Répartition du poids par zone du van (voir ZONES_MASSE), en kg, pour un véhicule : pièces non
+ * exclues du suivi de poids, avec un poids unitaire et au moins une zone renseignés — le poids
+ * d'une pièce cochée sur plusieurs zones est réparti également entre elles. Indexé par id de
+ * zone, toutes les zones présentes (à 0 si aucune pièce). Utilisé par le schéma du dashboard et
+ * par la page Répartition des masses (voir Charts::vanSchemaWeights()).
+ * @return array<string,float>
+ */
+function repartition_zones_masse(int $vehiculeId): array
+{
+    $stmt = db()->prepare("SELECT quantite, poids_unitaire_kg, zones_masse
+        FROM pieces WHERE vehicule_id = ? AND poids_exclu = 0 AND zones_masse IS NOT NULL AND poids_unitaire_kg IS NOT NULL");
+    $stmt->execute([$vehiculeId]);
+    $zones = array_fill_keys(zones_masse_ids(), 0.0);
+    foreach ($stmt->fetchAll() as $row) {
+        $zoneIds = array_filter(explode(',', (string)$row['zones_masse']));
+        if (empty($zoneIds)) {
+            continue;
+        }
+        $poidsParZone = (float)$row['quantite'] * (float)$row['poids_unitaire_kg'] / count($zoneIds);
+        foreach ($zoneIds as $zoneId) {
+            if (isset($zones[$zoneId])) {
+                $zones[$zoneId] += $poidsParZone;
+            }
+        }
+    }
+    return $zones;
+}
+
 /** Rendu du sélecteur interactif de zones (cases à cocher superposées au schéma du van), pour le formulaire pièce. */
-function van_schema_picker(array $selectedZones): string
+function van_schema_picker(array $selectedZones, bool $disabled = false): string
 {
     ob_start();
     ?>
-    <div class="van-schema van-schema-picker">
+    <div class="van-schema van-schema-picker<?= $disabled ? ' van-schema-picker-disabled' : '' ?>">
         <svg viewBox="0 0 332 620" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><?= van_schema_shell() ?></svg>
         <?php foreach (ZONES_MASSE as $zone): ?>
             <label class="van-schema-zone-label"

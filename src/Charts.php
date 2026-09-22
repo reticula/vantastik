@@ -436,9 +436,15 @@ final class Charts
      * Schéma du van avec le poids réparti affiché sur chaque zone (mêmes coordonnées
      * que van_schema_picker(), pour rester visuellement identique au sélecteur du formulaire),
      * complété par les totaux par rangée (avant/arrière) et par colonne (gauche/centre/droite).
+     * $zoneLinks (optionnel) rend chaque zone cliquable — voir zone_filter_href() dans helpers.php,
+     * utilisé par la page Répartition des masses pour filtrer la liste par zone ; $selectedZoneIds
+     * grossit le contour des zones actuellement filtrées. Sans lien (usage dashboard), le schéma
+     * reste un simple affichage, comme avant.
      * @param array<string,float> $repartitionZones poids en kg indexé par id de zone (ex. 'G1')
+     * @param array<int,string> $selectedZoneIds ids de zone actuellement filtrées, à mettre en évidence
+     * @param array<string,string> $zoneLinks URL de bascule du filtre, indexée par id de zone
      */
-    public static function vanSchemaWeights(array $repartitionZones): string
+    public static function vanSchemaWeights(array $repartitionZones, array $selectedZoneIds = [], array $zoneLinks = []): string
     {
         $maxPoids = max(1.0, ...array_values($repartitionZones));
         $leftMargin = 100;
@@ -457,14 +463,21 @@ final class Charts
             $fill = $poids > 0
                 ? sprintf('rgba(37, 99, 235, %.2f)', 0.15 + $intensite * 0.55)
                 : '#f5f5f5';
+            $selectionnee = in_array($zone['id'], $selectedZoneIds, true);
+            $lien = $zoneLinks[$zone['id']] ?? null;
 
+            $svg .= $lien !== null
+                ? sprintf('<a href="%s" class="van-schema-zone-link%s" aria-label="Filtrer sur %s">', h($lien), $selectionnee ? ' is-selected' : '', h($zone['label']))
+                : '<g>';
             $svg .= sprintf(
-                '<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="%s" stroke="#cbd5e1" stroke-width="1" />',
+                '<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="%s" />',
                 $zone['x'],
                 $zone['y'],
                 $zone['w'],
                 $zone['h'],
-                $fill
+                $fill,
+                $selectionnee ? '#2563eb' : '#cbd5e1',
+                $selectionnee ? '3' : '1'
             );
             $svg .= sprintf(
                 '<text x="%d" y="%d" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">%s</text>',
@@ -472,6 +485,7 @@ final class Charts
                 $zone['y'] + $zone['h'] / 2 + 7,
                 $poids > 0 ? number_format($poids, 1, ',', ' ') . ' kg' : '—'
             );
+            $svg .= $lien !== null ? '</a>' : '</g>';
         }
         $svg .= '</g>';
 

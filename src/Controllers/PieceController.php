@@ -126,7 +126,37 @@ function piece_update(array $params): void
         redirect('/pieces');
     }
     piece_save($id, $existing);
-    redirect(safe_retour('/pieces', '/pieces'));
+    // Le formulaire complet (popover "Modifier") est aussi ouvert depuis /repartition-masses (les
+    // trois onglets y ouvrent la même popover que /pieces pour assigner une zone) : les deux
+    // préfixes sont acceptés pour renvoyer sur la bonne page.
+    redirect(safe_retour(['/pieces', '/repartition-masses'], '/pieces'));
+}
+
+/**
+ * Reconstruit un tableau $_POST complet à partir d'une pièce déjà enregistrée, pour les actions
+ * d'édition rapide (statut, poids, exclusion du suivi de poids) qui ne doivent modifier qu'un
+ * seul champ sans passer par le formulaire complet — piece_save() lit tout depuis $_POST, donc
+ * chaque champ non concerné doit y réapparaître inchangé pour ne pas être écrasé.
+ */
+function piece_post_from_existing(array $existing): array
+{
+    return [
+        'nom' => $existing['nom'],
+        'categorie_id' => (string)$existing['categorie_id'],
+        'quantite' => (string)$existing['quantite'],
+        'cout_unit_prevu' => (string)$existing['cout_unit_prevu'],
+        'cout_unit_reel' => $existing['cout_unit_reel'] !== null ? (string)$existing['cout_unit_reel'] : '',
+        'poids_unitaire_kg' => $existing['poids_unitaire_kg'] !== null ? (string)$existing['poids_unitaire_kg'] : '',
+        'zones_masse' => $existing['zones_masse'] !== null && $existing['zones_masse'] !== ''
+            ? explode(',', $existing['zones_masse']) : [],
+        // Inversé : le formulaire pièce présente un toggle "actif" (voir pieces/_form.php),
+        // coché quand la pièce N'EST PAS exclue du suivi de poids.
+        'poids_actif' => $existing['poids_exclu'] ? '' : '1',
+        'fournisseur' => $existing['fournisseur'] ?? '',
+        'statut' => $existing['statut'],
+        'paye' => $existing['paye'] ? '1' : '',
+        'notes' => $existing['notes'] ?? '',
+    ];
 }
 
 /**
@@ -146,20 +176,55 @@ function piece_update_statut(array $params): void
     // Lu avant d'écraser $_POST ci-dessous (safe_retour()/post_str() liraient sinon la
     // reconstitution de l'enregistrement plutôt que la vraie page d'origine).
     $retour = safe_retour('/pieces', '/pieces');
-    $_POST = [
-        'nom' => $existing['nom'],
-        'categorie_id' => (string)$existing['categorie_id'],
-        'quantite' => (string)$existing['quantite'],
-        'cout_unit_prevu' => (string)$existing['cout_unit_prevu'],
-        'cout_unit_reel' => $existing['cout_unit_reel'] !== null ? (string)$existing['cout_unit_reel'] : '',
-        'poids_unitaire_kg' => $existing['poids_unitaire_kg'] !== null ? (string)$existing['poids_unitaire_kg'] : '',
-        'zones_masse' => $existing['zones_masse'] !== null && $existing['zones_masse'] !== ''
-            ? explode(',', $existing['zones_masse']) : [],
-        'fournisseur' => $existing['fournisseur'] ?? '',
-        'statut' => post_str('statut', $existing['statut']),
-        'paye' => $existing['paye'] ? '1' : '',
-        'notes' => $existing['notes'] ?? '',
-    ];
+    $nouveauStatut = post_str('statut', $existing['statut']);
+    $_POST = piece_post_from_existing($existing);
+    $_POST['statut'] = $nouveauStatut;
+    piece_save($id, $existing);
+    redirect($retour);
+}
+
+/**
+ * Change uniquement le poids unitaire d'une pièce depuis le champ intégré au tableau (voir
+ * poids_inline_input() dans helpers.php, utilisé par la page Répartition des masses) — même
+ * principe que piece_update_statut().
+ */
+function piece_update_poids(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $existing = piece_find($id);
+    if (!$existing) {
+        redirect('/pieces');
+    }
+    // Modifiable depuis /pieces (colonne Poids) comme depuis /repartition-masses (détail par zone,
+    // onglet "À compléter") : les deux préfixes sont acceptés pour renvoyer sur la bonne page.
+    $retour = safe_retour(['/pieces', '/repartition-masses'], '/pieces');
+    $nouveauPoids = post_str('poids_unitaire_kg') ?? '';
+    $_POST = piece_post_from_existing($existing);
+    $_POST['poids_unitaire_kg'] = $nouveauPoids;
+    piece_save($id, $existing);
+    redirect($retour);
+}
+
+/**
+ * Change uniquement l'exclusion du suivi de poids d'une pièce depuis la case à cocher intégrée au
+ * tableau (voir poids_exclu_inline_toggle() dans helpers.php, utilisé par la page Répartition des
+ * masses) — même principe que piece_update_statut().
+ */
+function piece_update_poids_exclu(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $existing = piece_find($id);
+    if (!$existing) {
+        redirect('/pieces');
+    }
+    $retour = safe_retour(['/pieces', '/repartition-masses'], '/pieces');
+    $exclu = post_bool('poids_exclu');
+    $_POST = piece_post_from_existing($existing);
+    // Traduit vers le champ attendu par piece_save() (voir piece_post_from_existing()) : cette
+    // case à cocher garde son sens "exclu" propre à la page Répartition des masses, inversé ici.
+    $_POST['poids_actif'] = $exclu ? '' : '1';
     piece_save($id, $existing);
     redirect($retour);
 }
@@ -206,6 +271,9 @@ function piece_save(?int $id, ?array $existing = null): int
         'cout_unit_reel' => $coutUnitReel,
         'poids_unitaire_kg' => post_str('poids_unitaire_kg') !== null ? post_float('poids_unitaire_kg', 0) : null,
         'zones_masse' => $zones ? implode(',', $zones) : null,
+        // 'poids_actif' (pas 'poids_exclu') : nom du champ tel que posté par le toggle du
+        // formulaire pièce (voir views/pieces/_form.php) — coché veut dire "suivi actif".
+        'poids_exclu' => post_bool('poids_actif') ? 0 : 1,
         'fournisseur' => post_str('fournisseur'),
         'statut' => post_str('statut', 'À prévoir'),
         'paye' => post_bool('paye') ? 1 : 0,
@@ -215,8 +283,8 @@ function piece_save(?int $id, ?array $existing = null): int
     if ($id === null) {
         $data['vehicule_id'] = $vehiculeId;
         db()->prepare('INSERT INTO pieces
-            (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, cout_unit_reel, poids_unitaire_kg, zones_masse, fournisseur, statut, paye, notes)
-            VALUES (:vehicule_id, :categorie_id, :nom, :quantite, :cout_unit_prevu, :cout_unit_reel, :poids_unitaire_kg, :zones_masse, :fournisseur, :statut, :paye, :notes)')
+            (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, cout_unit_reel, poids_unitaire_kg, zones_masse, poids_exclu, fournisseur, statut, paye, notes)
+            VALUES (:vehicule_id, :categorie_id, :nom, :quantite, :cout_unit_prevu, :cout_unit_reel, :poids_unitaire_kg, :zones_masse, :poids_exclu, :fournisseur, :statut, :paye, :notes)')
             ->execute($data);
         $savedId = (int)db()->lastInsertId();
         $message = 'Pièce ajoutée.';
@@ -224,7 +292,7 @@ function piece_save(?int $id, ?array $existing = null): int
         $data['id'] = $id;
         db()->prepare('UPDATE pieces SET categorie_id = :categorie_id, nom = :nom, quantite = :quantite,
                 cout_unit_prevu = :cout_unit_prevu, cout_unit_reel = :cout_unit_reel,
-                poids_unitaire_kg = :poids_unitaire_kg, zones_masse = :zones_masse,
+                poids_unitaire_kg = :poids_unitaire_kg, zones_masse = :zones_masse, poids_exclu = :poids_exclu,
                 fournisseur = :fournisseur, statut = :statut, paye = :paye, notes = :notes
             WHERE id = :id')->execute($data);
         $savedId = $id;

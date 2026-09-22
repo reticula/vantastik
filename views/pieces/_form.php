@@ -14,6 +14,17 @@ $isNew = empty($piece['id']);
 $uid = !empty($piece['id']) ? 'piece-' . $piece['id']
     : (!empty($piece['categorie_id']) ? 'piece-cat-' . $piece['categorie_id'] : 'piece-new');
 $selectedZones = array_filter(array_map('trim', explode(',', (string)($piece['zones_masse'] ?? ''))));
+
+// Poids actif par défaut (voir CATEGORIES_SANS_POIDS_PAR_DEFAUT dans helpers.php) : pour une
+// pièce déjà enregistrée, l'état sauvegardé (poids_exclu) prévaut toujours — une catégorie
+// "sans poids" changée après coup ne doit pas réinitialiser un poids déjà saisi à l'ouverture du
+// formulaire. Pour une nouvelle pièce (y compris pré-catégorisée via "+ Ajouter" depuis une
+// catégorie précise), la catégorie sélectionnée suggère l'état de départ ; app.js réajuste ensuite
+// ce même défaut si l'utilisateur change de catégorie, et le toggle reste modifiable dans tous les cas.
+$categorieNomsById = array_column($categories, 'nom', 'id');
+$categorieNomActuelle = $categorieNomsById[(int)($piece['categorie_id'] ?? 0)] ?? null;
+$categorieSansPoids = $categorieNomActuelle !== null && in_array($categorieNomActuelle, CATEGORIES_SANS_POIDS_PAR_DEFAUT, true);
+$poidsActif = $isNew ? !$categorieSansPoids : empty($piece['poids_exclu']);
 ?>
 <form method="post" action="<?= h($action) ?>" class="piece-form">
     <?= Csrf::field() ?>
@@ -51,7 +62,7 @@ $selectedZones = array_filter(array_map('trim', explode(',', (string)($piece['zo
                 <select id="categorie_id-<?= $uid ?>" name="categorie_id" required>
                     <option value="" disabled <?= empty($piece['categorie_id']) ? 'selected' : '' ?>>— Aucune —</option>
                     <?php foreach ($categories as $c): ?>
-                        <option value="<?= $c['id'] ?>" <?= (int)($piece['categorie_id'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= h($c['nom']) ?></option>
+                        <option value="<?= $c['id'] ?>" data-sans-poids="<?= in_array($c['nom'], CATEGORIES_SANS_POIDS_PAR_DEFAUT, true) ? '1' : '0' ?>" <?= (int)($piece['categorie_id'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= h($c['nom']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -96,14 +107,22 @@ $selectedZones = array_filter(array_map('trim', explode(',', (string)($piece['zo
             <div class="van-location-layout <?= $cancelPopover ? '' : 'van-location-inline' ?>">
                 <div class="van-location-fields">
                     <div class="field">
-                        <div class="input-with-suffix">
-                            <input type="number" step="0.1" min="0" class="input-poids" id="poids_unitaire_kg-<?= $uid ?>" name="poids_unitaire_kg" placeholder="Poids unitaire" value="<?= h((string)($piece['poids_unitaire_kg'] ?? '')) ?>">
-                            <span class="input-suffix">kg</span>
+                        <div class="poids-field-row">
+                            <label class="toggle-switch" title="Suivre le poids et l'emplacement de cette pièce">
+                                <input type="checkbox" id="poids_actif-<?= $uid ?>" name="poids_actif" value="1" aria-label="Suivre le poids de cette pièce" <?= $poidsActif ? 'checked' : '' ?>>
+                                <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                            </label>
+                            <div class="input-with-suffix">
+                                <input type="number" step="0.1" min="0" class="input-poids" id="poids_unitaire_kg-<?= $uid ?>" name="poids_unitaire_kg" placeholder="Poids unitaire" value="<?= h($poidsActif ? (string)($piece['poids_unitaire_kg'] ?? '') : '0') ?>" <?= $poidsActif ? '' : 'disabled' ?>>
+                                <span class="input-suffix">kg</span>
+                            </div>
                         </div>
                     </div>
+                </div>
+                <div class="van-location-schema">
+                    <?= van_schema_picker($selectedZones, !$poidsActif) ?>
                     <span class="field-hint">Coche une ou plusieurs zones (vu de dessus) ; si plusieurs sont cochées, le poids est réparti également entre elles.</span>
                 </div>
-                <?= van_schema_picker($selectedZones) ?>
             </div>
         </div>
     </div>

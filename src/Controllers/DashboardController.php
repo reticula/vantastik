@@ -76,31 +76,9 @@ function dashboard_index(array $params): void
     $coutsStmt->execute([$vehiculeId]);
     $coutsParPoste = $coutsStmt->fetchAll();
 
-    $poidsStmt = $pdo->prepare('SELECT COALESCE(SUM(quantite * poids_unitaire_kg), 0) AS poids FROM pieces WHERE vehicule_id = ?');
-    $poidsStmt->execute([$vehiculeId]);
-    $poidsAjoute = (float)$poidsStmt->fetch()['poids'];
-
-    $chargeUtileDisponible = (!empty($vehicule['ptac_kg']) && !empty($vehicule['poids_vide_kg']))
-        ? (int)$vehicule['ptac_kg'] - (int)$vehicule['poids_vide_kg']
-        : null;
-
-    $repartitionStmt = $pdo->prepare("SELECT quantite, poids_unitaire_kg, zones_masse
-        FROM pieces WHERE vehicule_id = ? AND zones_masse IS NOT NULL AND poids_unitaire_kg IS NOT NULL");
-    $repartitionStmt->execute([$vehiculeId]);
-    $repartitionZones = array_fill_keys(zones_masse_ids(), 0.0);
-    foreach ($repartitionStmt->fetchAll() as $row) {
-        $zones = array_filter(explode(',', (string)$row['zones_masse']));
-        if (empty($zones)) {
-            continue;
-        }
-        $poidsParZone = (float)$row['quantite'] * (float)$row['poids_unitaire_kg'] / count($zones);
-        foreach ($zones as $zoneId) {
-            if (isset($repartitionZones[$zoneId])) {
-                $repartitionZones[$zoneId] += $poidsParZone;
-            }
-        }
-    }
-
+    $poidsAjoute = poids_ajoute_total($vehiculeId);
+    $chargeUtileDisponible = charge_utile_disponible($vehicule);
+    $repartitionZones = repartition_zones_masse($vehiculeId);
     $margeRestante = $chargeUtileDisponible !== null ? $chargeUtileDisponible - $poidsAjoute : null;
 
     // Phase(s) en cours (ou, à défaut, la prochaine à venir) — donne un repère "où en est-on ?"

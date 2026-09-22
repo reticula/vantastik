@@ -51,6 +51,23 @@ function ensure_pieces_cout_reel_nullable(PDO $pdo): void
 }
 
 /**
+ * Ajoute pieces.poids_exclu : certaines pièces (consommables, outillage, documentation...) n'ont
+ * pas vocation à être pesées — ce marqueur les sort du suivi de poids (page Répartition des
+ * masses, total "poids ajouté" du dashboard) sans qu'il faille les supprimer ni les forcer à
+ * renseigner un poids qui n'a pas de sens pour elles. Absent des installations antérieures à
+ * cette fonctionnalité.
+ */
+function ensure_pieces_poids_exclu_column(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pieces' AND COLUMN_NAME = 'poids_exclu'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec("ALTER TABLE pieces ADD COLUMN poids_exclu TINYINT(1) NOT NULL DEFAULT 0 AFTER zones_masse");
+    }
+}
+
+/**
  * Convertit en WebP les photos de galerie encore en JPEG/PNG, et génère la vignette manquante
  * pour toute photo qui n'en a pas encore — que ce soit une photo tout juste convertie ci-dessus,
  * ou une photo déjà en WebP fournie avant l'ajout des vignettes (ex. photos d'exemple). Par

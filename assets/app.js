@@ -2272,3 +2272,48 @@
         if (statusEl) statusEl.textContent = "Informations récupérées depuis le bookmarklet — vérifie-les avant d'enregistrer.";
     })();
 })();
+
+// Pièces & coûts : le toggle "poids_actif" (voir views/pieces/_form.php) active/désactive
+// ensemble le champ poids et le schéma d'emplacement — désactivé, le champ est grisé, non
+// modifiable et remis à 0 (exclu du suivi de poids côté serveur, voir piece_save()), et le
+// schéma grisé (visuellement non cliquable, mais ses zones déjà cochées restent soumises telles
+// quelles : pas l'attribut HTML disabled, pour ne jamais en perdre au changement de catégorie).
+// La catégorie ne fait que suggérer un état de départ au changement (consommable, outillage,
+// documentation... voir CATEGORIES_SANS_POIDS_PAR_DEFAUT dans helpers.php, qui marque chaque
+// <option> via data-sans-poids) : le toggle reste ensuite librement modifiable dans tous les cas.
+// Tous les formulaires pièce (page /pieces et popovers, y compris ceux de /repartition-masses)
+// sont déjà présents dans le DOM au chargement — même dans une <dialog> fermée — donc un seul
+// passage à l'initialisation suffit à couvrir la page entière.
+(function () {
+    'use strict';
+
+    function appliquerEtatActif(form, actif) {
+        var poidsInput = form.querySelector('input[name="poids_unitaire_kg"]');
+        var schema = form.querySelector('.van-schema-picker');
+        if (poidsInput) {
+            poidsInput.disabled = !actif;
+            if (!actif) poidsInput.value = '0';
+        }
+        if (schema) schema.classList.toggle('van-schema-picker-disabled', !actif);
+    }
+
+    document.querySelectorAll('.piece-form').forEach(function (form) {
+        var toggle = form.querySelector('input[name="poids_actif"]');
+        var select = form.querySelector('select[name="categorie_id"]');
+        if (!toggle) return;
+
+        appliquerEtatActif(form, toggle.checked);
+
+        toggle.addEventListener('change', function () {
+            appliquerEtatActif(form, toggle.checked);
+        });
+
+        if (select) {
+            select.addEventListener('change', function () {
+                var option = select.options[select.selectedIndex];
+                toggle.checked = !(option && option.dataset.sansPoids === '1');
+                appliquerEtatActif(form, toggle.checked);
+            });
+        }
+    });
+})();

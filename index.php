@@ -28,6 +28,7 @@ require_once __DIR__ . '/src/Controllers/PhaseController.php';
 require_once __DIR__ . '/src/Controllers/TaskController.php';
 require_once __DIR__ . '/src/Controllers/PieceController.php';
 require_once __DIR__ . '/src/Controllers/LivraisonController.php';
+require_once __DIR__ . '/src/Controllers/MassesController.php';
 require_once __DIR__ . '/src/Controllers/GalerieController.php';
 require_once __DIR__ . '/src/Controllers/SignetController.php';
 require_once __DIR__ . '/src/Controllers/CoutsController.php';
@@ -69,6 +70,8 @@ $router->post('/pieces/extraire', 'piece_extraire');
 $router->post('/pieces', 'piece_create');
 $router->get('/pieces/{id}/edit', 'piece_edit');
 $router->post('/pieces/{id}/statut', 'piece_update_statut');
+$router->post('/pieces/{id}/poids', 'piece_update_poids');
+$router->post('/pieces/{id}/poids-exclu', 'piece_update_poids_exclu');
 $router->post('/pieces/{id}', 'piece_update');
 $router->post('/pieces/{id}/delete', 'piece_delete');
 
@@ -79,6 +82,8 @@ $router->post('/livraisons/{id}/statut', 'livraison_update_statut');
 $router->post('/livraisons/{id}/dates', 'livraison_update_dates');
 $router->post('/livraisons/{id}', 'livraison_update');
 $router->post('/livraisons/{id}/delete', 'livraison_delete');
+
+$router->get('/repartition-masses', 'masses_index');
 
 $router->get('/galerie', 'galerie_index');
 $router->post('/galerie', 'galerie_upload');

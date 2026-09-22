@@ -30,6 +30,7 @@ $navItems = [
     '/taches' => ['Tâches', 'list-checks'],
     '/pieces' => ['Pièces & coûts', 'shopping-cart'],
     '/livraisons' => ['Livraisons', 'package'],
+    '/repartition-masses' => ['Répartition des masses', 'weight'],
     '/galerie' => ['Galerie photos', 'image'],
     '/signets' => ['Signets', 'bookmark'],
     '/couts-par-poste' => ['Coûts par poste', 'euro'],

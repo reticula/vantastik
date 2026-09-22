@@ -186,6 +186,7 @@
         <?php endif; ?>
         <p class="field-hint">Le poids du conducteur est déjà compté dans le poids à vide. Pense à ajouter
             <?= number_format(POIDS_PASSAGER_KG, 0) ?> kg en moyenne par passager transporté en plus.</p>
+        <a href="/repartition-masses" class="btn btn-sm" style="margin-top:.5rem">Voir le détail par zone</a>
     </div>
     <div class="card" style="grid-column:1 / -1">
         <h3 class="mt-0">Évolution du kilométrage</h3>
@@ -211,6 +212,7 @@
     <a class="kpi" style="text-decoration:none;color:inherit" href="/taches"><?= icon('list-checks') ?> <strong>Tâches</strong><br><span class="text-muted kpi-sub">Planning et liste quotidienne</span></a>
     <a class="kpi" style="text-decoration:none;color:inherit" href="/pieces"><?= icon('shopping-cart') ?> <strong>Pièces & coûts</strong><br><span class="text-muted kpi-sub">Budget, dépense et achats</span></a>
     <a class="kpi" style="text-decoration:none;color:inherit" href="/livraisons"><?= icon('package') ?> <strong>Livraisons</strong><br><span class="text-muted kpi-sub">Commandes et retards</span></a>
+    <a class="kpi" style="text-decoration:none;color:inherit" href="/repartition-masses"><?= icon('weight') ?> <strong>Répartition des masses</strong><br><span class="text-muted kpi-sub">Détail du poids par zone</span></a>
     <a class="kpi" style="text-decoration:none;color:inherit" href="/galerie"><?= icon('image') ?> <strong>Galerie photos</strong><br><span class="text-muted kpi-sub">Suivi visuel du chantier</span></a>
     <a class="kpi" style="text-decoration:none;color:inherit" href="/signets"><?= icon('bookmark') ?> <strong>Signets</strong><br><span class="text-muted kpi-sub">Idées et produits repérés en ligne</span></a>
     <a class="kpi" style="text-decoration:none;color:inherit" href="/couts-par-poste"><?= icon('euro') ?> <strong>Coûts par poste</strong><br><span class="text-muted kpi-sub">Répartition du budget</span></a>

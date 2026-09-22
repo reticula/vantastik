@@ -1,5 +1,8 @@
 # Vantastik — Journal des modifications
 
+## 0.10.0 (2026-09-22)
+- Nouveau : page "Répartition des masses" — détail du poids par zone, tri par poids, pièces à compléter (poids/zone manquant) ou exclues du calcul.
+
 ## 0.9.7 (2026-09-22)
 - Nouveau : la position de défilement est conservée après une modification rapide (statut, date...) sur un tableau.
 - Fiche véhicule : plaque d'immatriculation stylée, photo affichée sans recadrage, mise en page retouchée.
