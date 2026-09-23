@@ -113,26 +113,20 @@ function dashboard_index(array $params): void
     }
 
     // Prochaines échéances : tâches et livraisons non terminées les plus proches dans le temps,
-    // fusionnées et triées ensemble (les compteurs du haut disent "combien", pas "lesquelles").
-    // Les échéances à venir passent avant celles en retard (ORDER BY (date < aujourd'hui) ASC,
-    // repris à l'identique dans le tri PHP ci-dessous) : un simple tri par date pure ferait
-    // toujours remonter les plus en retard en premier (dates les plus petites), au point de
-    // masquer complètement toute échéance à venir dès qu'il y a plus de 6 éléments en retard —
-    // vidant le widget de son utilité ("prochaines" échéances) au profit d'un pur inventaire de
-    // retard. À nombre égal de créneaux, celles en retard remplissent le reste, les plus
-    // anciennes en premier.
-    $today = date('Y-m-d');
+    // fusionnées et triées ensemble par simple ordre chronologique (les compteurs du haut disent
+    // "combien", pas "lesquelles") — une échéance en retard reste une échéance plus ancienne que
+    // les autres, donc en tête de liste, pas un cas à part.
     $prochainesTachesStmt = $pdo->prepare("SELECT id, titre, echeance, statut FROM tasks
         WHERE vehicule_id = ? AND echeance IS NOT NULL AND statut != 'Terminé'
-        ORDER BY (echeance < ?) ASC, echeance ASC LIMIT 6");
-    $prochainesTachesStmt->execute([$vehiculeId, $today]);
+        ORDER BY echeance ASC LIMIT 6");
+    $prochainesTachesStmt->execute([$vehiculeId]);
 
     // Une livraison remboursée (en cours ou effectuée) n'a plus d'échéance active à surveiller.
     $prochainesLivraisonsStmt = $pdo->prepare("SELECT id, article, date_livraison_prevue, statut FROM livraisons
         WHERE vehicule_id = ? AND date_livraison_prevue IS NOT NULL
             AND statut NOT IN ('Livré', 'Remboursé', 'Remb. en cours')
-        ORDER BY (date_livraison_prevue < ?) ASC, date_livraison_prevue ASC LIMIT 6");
-    $prochainesLivraisonsStmt->execute([$vehiculeId, $today]);
+        ORDER BY date_livraison_prevue ASC LIMIT 6");
+    $prochainesLivraisonsStmt->execute([$vehiculeId]);
 
     $prochainesEcheances = [];
     foreach ($prochainesTachesStmt->fetchAll() as $t) {
@@ -147,7 +141,7 @@ function dashboard_index(array $params): void
             'date' => $l['date_livraison_prevue'], 'statut' => $l['statut'],
         ];
     }
-    usort($prochainesEcheances, fn($a, $b) => [$a['date'] < $today, $a['date']] <=> [$b['date'] < $today, $b['date']]);
+    usort($prochainesEcheances, fn($a, $b) => $a['date'] <=> $b['date']);
     $prochainesEcheances = array_slice($prochainesEcheances, 0, 6);
 
     // Chaque échéance s'édite dans une popover au clic (voir taches/index.php et
