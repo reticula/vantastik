@@ -1,5 +1,12 @@
 # Vantastik — Journal des modifications
 
+## 0.12.1 (2026-09-23)
+- Nouveau : Tâches — alerte d'échéance proche (bannière avec "Me rappeler plus tard" / "Désactiver l'alerte"), activable par tâche.
+- Amélioration : Tâches — lignes en retard mises en évidence en rouge (vues planning et liste), comme Livraisons.
+- Amélioration : fiche véhicule — regroupement des champs sous "Caractéristiques", VIN affiché en plus grand.
+- Correctif : tableau de bord — les livraisons remboursées n'apparaissent plus dans "Prochaines échéances" ni dans le compteur "Livraisons en attente".
+- Correctif : van d'exemple — statut de la phase "Planification" et nombre d'échéances en retard ajustés pour un scénario de démonstration cohérent.
+
 ## 0.12.0 (2026-09-22)
 - Nouveau : page Outils — 8 calculateurs d'aide à l'aménagement, groupés par thématique : Électricité (W ↔ A, section de câble + fusible, bilan énergétique, capacité de batterie, panneaux solaires), Masses (charge utile restante), Gaz & aération (aérations VASP NF EN 721, surface ↔ diamètre). Résultats calculés en direct, saisies mémorisées sur l'appareil. Résultats indicatifs, à vérifier avec les notices fabricants et la réglementation.
 

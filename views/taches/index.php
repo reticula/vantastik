@@ -64,8 +64,16 @@
                 </tr>
                 </thead>
                 <tbody>
-                <?php foreach ($tasksInPhase as $t): ?>
-                    <tr class="<?= $t['statut'] === 'Terminé' ? 'row-done' : '' ?>">
+                <?php foreach ($tasksInPhase as $t):
+                    // Même logique que les livraisons (row-livree/row-en-retard, voir livraisons/index.php) :
+                    // rouge "en retard" (échéance dépassée, pas encore terminée), grisée/barrée "Terminé".
+                    $rowClass = match (true) {
+                        $t['statut'] === 'Terminé' => 'row-done',
+                        $t['echeance'] !== null && $t['echeance'] < date('Y-m-d') => 'row-en-retard',
+                        default => '',
+                    };
+                ?>
+                    <tr class="<?= h($rowClass) ?>">
                         <td class="numero-col"><?= h($t['numero']) ?></td>
                         <td>
                             <button type="button" class="row-nom-btn" data-open-popover="edit-task-<?= $t['id'] ?>" title="Modifier « <?= h($t['titre']) ?> »">
@@ -206,8 +214,13 @@
             </tr>
             </thead>
             <tbody>
-            <?php foreach ($tasks as $t): ?>
-                <tr>
+            <?php foreach ($tasks as $t):
+                // Même logique que la vue planning ci-dessus / les livraisons (row-en-retard, voir
+                // livraisons/index.php) : rouge dès que l'échéance est dépassée sans que la tâche
+                // soit terminée.
+                $rowClass = ($t['echeance'] !== null && $t['statut'] !== 'Terminé' && $t['echeance'] < date('Y-m-d')) ? 'row-en-retard' : '';
+            ?>
+                <tr class="<?= h($rowClass) ?>">
                     <td class="numero-col"><?= h($t['numero']) ?></td>
                     <td>
                         <button type="button" class="row-nom-btn" data-open-popover="edit-task-<?= $t['id'] ?>" title="Modifier « <?= h($t['titre']) ?> »">
@@ -226,7 +239,7 @@
                             <span class="text-muted">-</span>
                         <?php else: ?>
                             <?php $jr = (int)$t['jours_restants']; ?>
-                            <span class="<?= $jr < 0 ? 'text-muted' : '' ?>" style="<?= $jr < 0 ? 'color:var(--danger)' : '' ?>"><?= $jr ?> j</span>
+                            <?= $jr ?> j
                         <?php endif; ?>
                     </td>
                     <td class="num"><?= badge_select('statut_tache', $t['statut'], '/taches/' . $t['id'] . '/statut') ?></td>

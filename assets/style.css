@@ -619,6 +619,27 @@ a.link-button:hover { color: #fff; }
     to { opacity: 0; transform: translateY(12px); }
 }
 
+/* Bannière d'alerte d'échéance proche (voir taches_alertes_actives() dans helpers.php et
+   views/layout.php) : une entrée par tâche, en haut de chaque page tant que l'alerte correspond
+   aux critères — volontairement en tête de <main>, pas en toast (qui disparaît tout seul), pour
+   rester visible jusqu'à une action explicite de l'utilisateur. */
+.alerte-echeance-banner { display: flex; flex-direction: column; gap: .6rem; margin-bottom: 1.25rem; }
+.alerte-echeance-item {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+    border-radius: var(--radius);
+    padding: .75rem 1rem;
+    flex-wrap: wrap;
+}
+.alerte-echeance-icon { color: var(--danger); flex-shrink: 0; display: flex; }
+.alerte-echeance-text { display: flex; flex-direction: column; flex: 1; min-width: 200px; }
+.alerte-echeance-text span { font-size: .85rem; color: var(--text-muted); }
+.alerte-echeance-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.alerte-echeance-actions form { display: contents; }
+
 .card {
     container-type: inline-size;
     background: var(--surface);
@@ -1149,6 +1170,11 @@ th.notes-cell { width: 160px; max-width: 160px; }
 @container (min-width: 560px) {
     .field-trio { grid-template-columns: repeat(3, 1fr); }
 }
+/* Variante à 4 champs égaux (phase/poste/priorité/statut, taches/_form.php) : même grille que
+   .field-trio, une colonne de plus. */
+@container (min-width: 560px) {
+    .field-trio.cols-4 { grid-template-columns: repeat(4, 1fr); }
+}
 
 /* Regroupe quantité, coûts prévu/réel et l'interrupteur payé sur une même ligne — même principe
    que .field-trio (container query), avec un palier intermédiaire à 2 colonnes. Le dernier champ
@@ -1191,6 +1217,11 @@ th.notes-cell { width: 160px; max-width: 160px; }
    champ poids plutôt qu'en dessous avec son propre libellé — le titre du toggle (tooltip) suffit,
    pas la peine d'un texte permanent pour une case secondaire. */
 .poids-field-row { display: flex; align-items: center; gap: .6rem; }
+/* Bascule "Alerte avant échéance" (voir taches/_form.php), dans son propre champ à côté de
+   Période — même hauteur de ligne que les <select>/<input> voisins grâce à min-height plutôt
+   qu'un simple line-height, le toggle étant plus bas que le texte d'un champ standard. */
+.field-alerte-toggle { display: flex; align-items: center; gap: .5rem; min-height: 2.4rem; }
+.field-alerte-toggle label:not(.toggle-switch) { cursor: pointer; }
 /* Le schéma et son texte d'aide (Coche une ou plusieurs zones...) forment leur propre colonne,
    pour que l'aide reste sous le schéma qu'elle décrit aussi bien en colonne (popover) qu'en ligne
    (.van-location-inline, schéma à droite des champs) plutôt que de s'intercaler entre eux. */
@@ -1213,10 +1244,16 @@ th.notes-cell { width: 160px; max-width: 160px; }
    d'origine (plus de recadrage fixe) et ne doit pas dicter la hauteur des autres colonnes. */
 .vf-identite-row {
     display: grid;
-    grid-template-columns: 200px 1fr 1.5fr;
+    grid-template-columns: 200px 1fr;
     gap: 1.5rem;
     align-items: start;
 }
+/* Titre "Caractéristiques" posé uniquement au-dessus des champs (pas de la photo, qui garde sa
+   propre colonne sans titre) : sous-grille à l'intérieur de la 2e colonne de .vf-identite-row,
+   avec le même ratio 1fr/1.5fr que l'ancienne 2e/3e colonne pour garder les largeurs identiques.
+   Même gap que .vf-col (Identification/Achat/Poids & charge utile) entre le titre et les champs. */
+.vf-identite-fields { display: flex; flex-direction: column; gap: .85rem; }
+.vf-identite-fields-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 1.5rem; }
 .vf-col { display: flex; flex-direction: column; gap: .85rem; }
 /* Paire Gabarit/Motorisation/Carburant + Notes : sous-grille isolée du reste de la ligne
    Identité, avec son propre align-items: stretch, pour que la hauteur du champ Notes suive
@@ -1237,7 +1274,7 @@ th.notes-cell { width: 160px; max-width: 160px; }
    facilement les caractères ambigus (0/O, 1/I) dans une suite de 17 caractères.
    !important : la règle générique `.field input:not(...)` a une spécificité plus élevée
    (plus de :not()) et écraserait sinon la police à chasse fixe. */
-.field input.input-mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace !important; letter-spacing: .12em; }
+.field input.input-mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace !important; font-size: 1.1rem; letter-spacing: .12em; }
 /* Fiche véhicule : formulaire principal (3/4) à gauche, suivi du kilométrage (1/4) à droite,
    sur toute la hauteur de la page plutôt qu'en bloc empilé sous le formulaire. */
 .vf-page-split { display: grid; grid-template-columns: 3fr 1fr; gap: 0 2rem; align-items: start; }
@@ -1272,6 +1309,7 @@ th.notes-cell { width: 160px; max-width: 160px; }
 }
 @media (max-width: 900px) {
     .vf-identite-row { grid-template-columns: 1fr; }
+    .vf-identite-fields-grid { grid-template-columns: 1fr; }
     .vf-gabarit-notes-pair { grid-template-columns: 1fr; }
     .vf-three-col { grid-template-columns: 1fr; gap: 1.5rem; }
     .vf-three-col > .vf-col:not(:first-child) { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 1.5rem; }

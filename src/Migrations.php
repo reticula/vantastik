@@ -208,6 +208,25 @@ function ensure_kilometrages_table(PDO $pdo): void
 }
 
 /**
+ * Ajoute tasks.alerte_active et tasks.alerte_snooze_until (voir TaskController::task_alerte_snooze()/
+ * task_alerte_desactiver()) : la notification d'échéance proche affichée dans le layout (voir
+ * taches_alertes_actives() dans helpers.php) a besoin de savoir, par tâche, si l'alerte est armée
+ * et jusqu'à quand elle doit rester reportée après un clic sur "Me rappeler plus tard". Absent des
+ * installations antérieures à cette fonctionnalité.
+ */
+function ensure_tasks_alerte_columns(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tasks' AND COLUMN_NAME = 'alerte_active'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec("ALTER TABLE tasks
+            ADD COLUMN alerte_active TINYINT(1) NOT NULL DEFAULT 0 AFTER notes,
+            ADD COLUMN alerte_snooze_until DATETIME NULL AFTER alerte_active");
+    }
+}
+
+/**
  * Même conversion que ensure_galerie_photos_webp(), pour la photo de couverture des véhicules
  * (voir VehiculeController::vehicule_photo_handle()) — sans vignette, cette photo n'est jamais
  * affichée en liste.

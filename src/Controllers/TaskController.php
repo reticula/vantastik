@@ -192,6 +192,7 @@ function task_update_statut(array $params): void
         'date_debut' => $existing['date_debut'] ?? '',
         'echeance' => $existing['echeance'] ?? '',
         'notes' => $existing['notes'] ?? '',
+        'alerte' => $existing['alerte_active'] ? '1' : '',
     ];
     task_save($id);
     redirect($retour);
@@ -226,6 +227,7 @@ function task_update_dates(array $params): void
         'date_debut' => post_str('date_debut'),
         'echeance' => post_str('echeance'),
         'notes' => $existing['notes'] ?? '',
+        'alerte' => $existing['alerte_active'] ? '1' : '',
     ];
     task_save($id);
     redirect($retour);
@@ -243,6 +245,41 @@ function task_find(int $id): array|false
     return find_owned('tasks', $id);
 }
 
+/**
+ * Reporte de 12h l'alerte d'échéance proche (voir taches_alertes_actives() dans helpers.php et la
+ * bannière affichée dans views/layout.php) — action "Me rappeler plus tard" de la notification.
+ * L'alerte reste active, seule sa réapparition est repoussée.
+ */
+function task_alerte_snooze(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    if (!task_find($id)) {
+        redirect('/taches');
+    }
+    db()->prepare('UPDATE tasks SET alerte_snooze_until = DATE_ADD(NOW(), INTERVAL 12 HOUR) WHERE id = ?')
+        ->execute([$id]);
+    // La bannière apparaît sur n'importe quelle page du site (pas seulement /taches) : contrairement
+    // aux autres actions ci-dessus, restreindre le retour à un préfixe précis renverrait toujours
+    // vers /taches même déclenché depuis le tableau de bord. Le préfixe '/' couvre tout chemin
+    // interne ; safe_retour() garde par ailleurs ses protections contre une redirection externe.
+    redirect(safe_retour('/', '/'));
+}
+
+/** Action "Désactiver l'alerte" de la notification : coupe simplement le bascule (voir _form.php). */
+function task_alerte_desactiver(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    if (!task_find($id)) {
+        redirect('/taches');
+    }
+    db()->prepare('UPDATE tasks SET alerte_active = 0, alerte_snooze_until = NULL WHERE id = ?')
+        ->execute([$id]);
+    // Voir le commentaire équivalent dans task_alerte_snooze() ci-dessus.
+    redirect(safe_retour('/', '/'));
+}
+
 function task_save(?int $id): void
 {
     $titre = post_str('titre');
@@ -251,6 +288,8 @@ function task_save(?int $id): void
         Flash::error('Le titre de la tâche est obligatoire.');
         redirect($id ? "/taches/{$id}/edit" : '/taches');
     }
+
+    $alerteActive = post_bool('alerte');
 
     $data = [
         'titre' => $titre,
@@ -262,6 +301,7 @@ function task_save(?int $id): void
         'date_debut' => post_str('date_debut'),
         'echeance' => post_str('echeance'),
         'notes' => post_str('notes'),
+        'alerte_active' => $alerteActive ? 1 : 0,
     ];
 
     if ($id === null) {
@@ -270,16 +310,24 @@ function task_save(?int $id): void
         $data['ordre'] = 0;
         $data['vehicule_id'] = $vehiculeId;
         $data['numero'] = next_task_numero($vehiculeId);
+        $data['alerte_snooze_until'] = null;
         db()->prepare('INSERT INTO tasks
-            (vehicule_id, numero, titre, phase_id, categorie_id, priorite, statut, pct_termine, date_debut, echeance, ordre, notes)
-            VALUES (:vehicule_id, :numero, :titre, :phase_id, :categorie_id, :priorite, :statut, :pct_termine, :date_debut, :echeance, :ordre, :notes)')
+            (vehicule_id, numero, titre, phase_id, categorie_id, priorite, statut, pct_termine, date_debut, echeance, ordre, notes, alerte_active, alerte_snooze_until)
+            VALUES (:vehicule_id, :numero, :titre, :phase_id, :categorie_id, :priorite, :statut, :pct_termine, :date_debut, :echeance, :ordre, :notes, :alerte_active, :alerte_snooze_until)')
             ->execute($data);
         Flash::success('Tâche ajoutée.');
     } else {
+        // Désactiver l'alerte efface aussi son report en cours ("Me rappeler plus tard", voir
+        // task_alerte_snooze()) : sinon une réactivation ultérieure la retrouverait déjà reportée
+        // sans qu'aucun report n'ait été redemandé. Tant qu'elle reste active, ce report est
+        // conservé tel quel — l'édition normale du formulaire (ce champ n'y figure pas) ne doit
+        // pas l'effacer par effet de bord.
+        $data['alerte_snooze_until'] = $alerteActive ? (task_find($id)['alerte_snooze_until'] ?? null) : null;
         $data['id'] = $id;
         db()->prepare('UPDATE tasks SET titre = :titre, phase_id = :phase_id, categorie_id = :categorie_id,
                 priorite = :priorite, statut = :statut, pct_termine = :pct_termine,
-                date_debut = :date_debut, echeance = :echeance, notes = :notes
+                date_debut = :date_debut, echeance = :echeance, notes = :notes,
+                alerte_active = :alerte_active, alerte_snooze_until = :alerte_snooze_until
             WHERE id = :id')->execute($data);
         Flash::success('Tâche mise à jour.');
     }

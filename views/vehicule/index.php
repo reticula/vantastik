@@ -24,7 +24,8 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
 <form method="post" action="<?= h($action) ?>" class="vehicule-form" id="vehicule-form" enctype="multipart/form-data">
     <?= Csrf::field() ?>
 
-    <div class="card vf-identite-row">
+    <div class="card">
+    <div class="vf-identite-row">
         <div class="field">
             <label for="photo">Photo du véhicule</label>
             <?php if (!empty($vehicule['photo'])): ?>
@@ -36,6 +37,9 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
             <input type="file" id="photo" name="photo" accept="image/png,image/jpeg,image/webp">
             <span class="field-hint">JPEG, PNG ou WebP, 5 Mo maximum.</span>
         </div>
+        <div class="vf-identite-fields">
+        <h3 class="mt-0">Caractéristiques</h3>
+        <div class="vf-identite-fields-grid">
         <div class="vf-col">
             <div class="field">
                 <label for="nom_van">Nom du van <span class="field-hint">(le petit nom que tu lui donnes)</span></label>
@@ -82,6 +86,9 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                 </div>
             </div>
         </div>
+        </div>
+        </div>
+    </div>
     </div>
 
     <div class="card vf-three-col">

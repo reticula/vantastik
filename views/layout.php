@@ -15,10 +15,14 @@ if ($currentPath === '') {
 $vehicules = [];
 $vehiculeActifId = null;
 $updateAvailable = null;
+$alertesActives = [];
 if (Auth::check()) {
     $vehicules = all_vehicules();
     $vehiculeActifId = current_vehicule_id();
     $updateAvailable = update_available();
+    if ($vehiculeActifId) {
+        $alertesActives = taches_alertes_actives($vehiculeActifId);
+    }
 }
 
 $vehiculeEditPath = $vehiculeActifId ? "/vehicule/{$vehiculeActifId}/edit" : '/vehicule/nouveau';
@@ -193,6 +197,31 @@ $navItems = [
     <?php endif; ?>
 
     <main class="content">
+        <?php if (!empty($alertesActives)): ?>
+        <div class="alerte-echeance-banner">
+            <?php foreach ($alertesActives as $a): ?>
+                <div class="alerte-echeance-item">
+                    <span class="alerte-echeance-icon"><?= icon('alert-triangle') ?></span>
+                    <div class="alerte-echeance-text">
+                        <strong><?= h($a['titre']) ?></strong>
+                        <span>Échéance <?= french_date($a['echeance']) ?></span>
+                    </div>
+                    <div class="alerte-echeance-actions">
+                        <form method="post" action="/taches/<?= $a['id'] ?>/alerte/reporter">
+                            <?= Csrf::field() ?>
+                            <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
+                            <button type="submit" class="btn btn-sm">Me rappeler plus tard</button>
+                        </form>
+                        <form method="post" action="/taches/<?= $a['id'] ?>/alerte/desactiver">
+                            <?= Csrf::field() ?>
+                            <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
+                            <button type="submit" class="btn btn-sm">Désactiver l'alerte</button>
+                        </form>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
         <?= $content ?>
     </main>
 </div>

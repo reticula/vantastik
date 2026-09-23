@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.12.0';
+const APP_VERSION = '0.12.1';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -322,6 +322,7 @@ function icon(string $name, string $class = ''): string
         'battery-charging' => '<path d="m11 7-3 5h4l-3 5" /><path d="M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935" /><path d="M22 14v-4" /><path d="M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936" />',
         'diameter' => '<circle cx="19" cy="19" r="2" /><circle cx="5" cy="5" r="2" /><path d="M6.48 3.66a10 10 0 0 1 13.86 13.86" /><path d="m6.41 6.41 11.18 11.18" /><path d="M3.66 6.48a10 10 0 0 0 13.86 13.86" />',
         'weight' => '<circle cx="12" cy="5" r="3" /><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" />',
+        'alert-triangle' => '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><path d="M12 9v4" /><path d="M12 17h.01" />',
     ];
     $inner = $paths[$name] ?? '';
     $classes = trim('icon ' . $class);
@@ -1114,6 +1115,24 @@ function next_task_numero(int $vehiculeId): string
     $stmt->execute([$vehiculeId]);
     $max = (int)$stmt->fetch()['m'];
     return sprintf('T-%03d', $max + 1);
+}
+
+/**
+ * Tâches à échéance proche dont l'alerte est armée (voir le bascule "Alerte avant échéance" dans
+ * taches/_form.php) : celles dont l'échéance tombe entre aujourd'hui et 48h avant, pas encore
+ * terminées, et pas en cours de report ("Me rappeler plus tard", voir task_alerte_snooze() dans
+ * TaskController.php). Affichées en bannière dans le layout (voir views/layout.php) à chaque
+ * visite tant qu'elles correspondent à ces critères.
+ */
+function taches_alertes_actives(int $vehiculeId): array
+{
+    $stmt = db()->prepare("SELECT id, numero, titre, echeance FROM tasks
+        WHERE vehicule_id = ? AND alerte_active = 1 AND statut <> 'Terminé' AND echeance IS NOT NULL
+            AND CURDATE() BETWEEN DATE_SUB(echeance, INTERVAL 2 DAY) AND echeance
+            AND (alerte_snooze_until IS NULL OR alerte_snooze_until <= NOW())
+        ORDER BY echeance");
+    $stmt->execute([$vehiculeId]);
+    return $stmt->fetchAll();
 }
 
 /** Liste de tous les véhicules, pour le sélecteur et les pages de gestion. */

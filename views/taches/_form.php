@@ -19,7 +19,7 @@ $uid = 'task-' . ($task['id'] ?? 'new');
         <input type="text" id="titre-<?= $uid ?>" name="titre" required value="<?= h($task['titre'] ?? '') ?>">
     </div>
 
-    <div class="field-trio">
+    <div class="field-trio cols-4">
     <div class="field">
         <label for="phase_id-<?= $uid ?>">Phase (vue planning)</label>
         <select id="phase_id-<?= $uid ?>" name="phase_id">
@@ -46,9 +46,6 @@ $uid = 'task-' . ($task['id'] ?? 'new');
             <?php endforeach; ?>
         </select>
     </div>
-    </div>
-
-    <div class="field-trio">
     <div class="field">
         <label for="statut-<?= $uid ?>">Statut</label>
         <select id="statut-<?= $uid ?>" name="statut">
@@ -57,11 +54,24 @@ $uid = 'task-' . ($task['id'] ?? 'new');
             <?php endforeach; ?>
         </select>
     </div>
+    </div>
+
+    <div class="field-trio">
     <div class="field" data-date-range data-placeholder="Choisir une période">
         <label>Période (début / échéance)</label>
         <div class="date-range-fields">
             <input type="date" id="date_debut-<?= $uid ?>" name="date_debut" data-range-start value="<?= h($task['date_debut'] ?? '') ?>">
             <input type="date" id="echeance-<?= $uid ?>" name="echeance" data-range-end value="<?= h($task['echeance'] ?? '') ?>">
+        </div>
+    </div>
+    <div class="field">
+        <label>Alerte</label>
+        <div class="field-alerte-toggle">
+            <label class="toggle-switch" title="Notification visible entre 48h avant l'échéance et l'échéance">
+                <input type="checkbox" id="alerte-<?= $uid ?>" name="alerte" value="1" <?= !empty($task['alerte_active']) ? 'checked' : '' ?>>
+                <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+            </label>
+            <label for="alerte-<?= $uid ?>">Alerte avant échéance</label>
         </div>
     </div>
     <div class="field">

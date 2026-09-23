@@ -63,6 +63,8 @@ $router->post('/taches', 'task_create');
 $router->get('/taches/{id}/edit', 'task_edit');
 $router->post('/taches/{id}/statut', 'task_update_statut');
 $router->post('/taches/{id}/dates', 'task_update_dates');
+$router->post('/taches/{id}/alerte/reporter', 'task_alerte_snooze');
+$router->post('/taches/{id}/alerte/desactiver', 'task_alerte_desactiver');
 $router->post('/taches/{id}', 'task_update');
 $router->post('/taches/{id}/delete', 'task_delete');
 
