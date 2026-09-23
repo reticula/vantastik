@@ -148,7 +148,15 @@ function dashboard_index(array $params): void
         ];
     }
     usort($prochainesEcheances, fn($a, $b) => [$a['date'] < $today, $a['date']] <=> [$b['date'] < $today, $b['date']]);
-    $prochainesEcheances = array_slice($prochainesEcheances, 0, 6);
+    // Au moins une place réservée à l'échéance en retard la plus ancienne, s'il y en a : sans ça,
+    // dès qu'il y a 6 échéances à venir ou plus, aucun retard n'apparaît plus jamais dans ce
+    // widget, alors qu'un retard mérite justement d'y rester visible, pas seulement dans les
+    // listes complètes. Les places à venir non utilisées (peu d'échéances à venir) profitent aux
+    // retards suivants plutôt que de rester vides, comme avant ce correctif.
+    $enRetard = array_values(array_filter($prochainesEcheances, fn($e) => $e['date'] < $today));
+    $aVenir = array_values(array_filter($prochainesEcheances, fn($e) => $e['date'] >= $today));
+    $slotsAVenir = min(count($aVenir), $enRetard ? 5 : 6);
+    $prochainesEcheances = array_merge(array_slice($aVenir, 0, $slotsAVenir), array_slice($enRetard, 0, 6 - $slotsAVenir));
 
     // Chaque échéance s'édite dans une popover au clic (voir taches/index.php et
     // livraisons/index.php pour le même principe) : on prépare ici les mêmes données que ces
