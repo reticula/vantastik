@@ -253,7 +253,7 @@ function load_demo_data(PDO $pdo): array
 
         // --- Tâches : vue liste (liées à un poste/catégorie) ---
         $todo = [
-            ['Confirmer le plan définitif du van', 'Planification', 'Haute', -14, 'En attente', 0, 'Ready for matériaux'],
+            ['Confirmer le plan définitif du van', 'Planification', 'Haute', -14, 'Terminé', 100, 'Ready for matériaux'],
             ['Tester l\'étanchéité', 'Isolation', 'Haute', null, 'Non commencé', 0, ''],
             ['Commander joints de porte', 'Isolation', 'Basse', null, 'Non commencé', 0, ''],
             ['Commander les vitres', 'Vitrage', 'Haute', null, 'Non commencé', 0, ''],
