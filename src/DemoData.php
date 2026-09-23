@@ -213,7 +213,7 @@ function load_demo_data(PDO $pdo): array
 
         // --- Phases ---
         $phases = [
-            ['Planification', 'En attente', -14, -12, 'Tout est validé'],
+            ['Planification', 'Terminé', -14, -12, 'Tout est validé'],
             ['Carrosserie & isolation', 'En cours', -11, 4, 'Isolation et vitrages'],
             ['Électricité', 'Planifié', 5, 18, 'Tirage des lignes principales'],
             ['Aménagement intérieur', 'Planifié', 19, 40, 'Meubles et lit peigne'],
