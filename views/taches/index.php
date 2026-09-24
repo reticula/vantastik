@@ -34,7 +34,7 @@
         </div>
     </div>
     <?php if ($filtreStatuts || $filtrePriorites || $filtrePhases || $filtreEcheanceMin || $filtreEcheanceMax || $recherche !== ''): ?>
-        <a href="/taches?vue=<?= h($vue) ?>" class="btn btn-sm">Réinitialiser</a>
+        <a href="/taches?vue=<?= h($vue) ?>" class="btn btn-sm" data-reset-filters>Réinitialiser</a>
     <?php endif; ?>
 </form>
 
@@ -60,7 +60,7 @@
                     <th class="num duree-col">Durée</th>
                     <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'num statut-col') ?>
                     <?= sort_th('Avancement', 'avancement', $tri, $direction, $sortBase, 'num') ?>
-                    <th class="notes-cell">Notes</th><th></th>
+                    <th class="notes-cell">Notes</th><th class="actions-col"></th>
                 </tr>
                 </thead>
                 <tbody>
@@ -210,7 +210,7 @@
                 <th class="num">Jours restants</th>
                 <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'num statut-col') ?>
                 <?= sort_th('Avancement', 'avancement', $tri, $direction, $sortBase, 'num') ?>
-                <th class="notes-cell">Notes</th><th></th>
+                <th class="notes-cell">Notes</th><th class="actions-col"></th>
             </tr>
             </thead>
             <tbody>

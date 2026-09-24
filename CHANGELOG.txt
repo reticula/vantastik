@@ -1,5 +1,11 @@
 # Vantastik — Journal des modifications
 
+## 0.12.2 (2026-09-24)
+- Nouveau : les filtres/recherche/tri sont mémorisés en revenant sur une page (Tâches, Pièces, Livraisons, Signets, Répartition des masses), jusqu'au clic sur "Réinitialiser".
+- Répartition des masses : la colonne "Zone(s)" affiche un mini-schéma du van plutôt qu'une liste de noms ; ajustements de largeur de colonnes.
+- Tableau de bord : bloc "Navigation" retiré (redondant avec le menu).
+- Signets : les actions reviennent désormais sur la vue filtrée plutôt que la liste complète.
+
 ## 0.12.1 (2026-09-23)
 - Nouveau : Tâches — alerte d'échéance proche (bannière avec "Me rappeler plus tard" / "Désactiver l'alerte"), activable par tâche.
 - Amélioration : Tâches — lignes en retard mises en évidence en rouge (vues planning et liste), comme Livraisons.

@@ -42,7 +42,7 @@
             <th class="date-col">Début</th>
             <th class="date-col">Fin</th>
             <th>Notes</th>
-            <th></th>
+            <th class="actions-col"></th>
         </tr>
         </thead>
         <tbody data-reorder-url="/phases/reordonner">

@@ -394,7 +394,7 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
     gap: .35rem;
     background: none;
     border: none;
-    color: rgba(255, 255, 255, .7);
+    color: var(--primary);
     cursor: pointer;
     font-size: .9rem;
     padding: .4rem .2rem;
@@ -402,9 +402,13 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
     white-space: nowrap;
 }
 .link-button .icon { font-size: 1.2rem; }
-.link-button.active { color: #fff; }
 button.link-button:hover { color: var(--danger); }
-a.link-button:hover { color: #fff; }
+/* .topbar (fond sombre, voir plus haut) a besoin d'un texte clair plutôt que la couleur par défaut
+   ci-dessus — sinon illisible sur son propre fond une fois sorti de ce contexte (ex. bouton "zone
+   manquante" du tableau "À compléter" de Répartition des masses, sur fond clair). */
+.topbar .link-button { color: rgba(255, 255, 255, .7); }
+.topbar .link-button.active { color: #fff; }
+.topbar a.link-button:hover { color: #fff; }
 
 .sidenav {
     grid-area: content;
@@ -665,15 +669,6 @@ a.link-button:hover { color: #fff; }
 }
 .kpi .kpi-label { font-size: .78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
 .kpi .kpi-value { font-size: 1.5rem; font-weight: 700; margin-top: .15rem; }
-.kpi-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kpi-grid-nav { display: flex; flex-wrap: nowrap; overflow-x: auto; }
-.kpi-grid-nav .kpi { flex: 1 1 0; min-width: 0; padding: .6rem .65rem; font-size: .8rem; }
-.kpi-grid-nav .kpi strong { font-size: .85rem; }
-.kpi-grid-nav .kpi-sub { font-size: .72rem; overflow: visible; text-overflow: clip; white-space: normal; }
-@media (max-width: 639px) {
-    .kpi-grid-nav { flex-wrap: wrap; overflow-x: visible; }
-    .kpi-grid-nav .kpi { flex: 0 1 calc((100% - 1.5rem) / 3); }
-}
 .kpi.kpi-warn .kpi-value { color: #b45309; }
 .kpi.kpi-danger .kpi-value { color: var(--danger); }
 .kpi.kpi-good .kpi-value { color: var(--success); }
@@ -750,6 +745,10 @@ a.link-button:hover { color: #fff; }
 .van-schema-zone:hover { background: color-mix(in srgb, var(--primary) 15%, var(--surface)); }
 .van-schema-zone:checked { background: var(--primary); border-color: var(--primary); }
 .van-schema-chart { max-width: 320px; margin: 0 auto; display: block; }
+/* Mini schéma dans les colonnes "Zone(s)" des tableaux de Répartition des masses (voir
+   van_schema_mini() dans helpers.php) : juste assez grand pour distinguer les zones en évidence,
+   une cellule de tableau n'ayant pas la place d'un schéma pleine taille. */
+.van-schema-mini { width: 56px; height: auto; display: block; }
 
 .table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 /* Retour visuel pendant le défilement au clic droit maintenu (voir app.js). */
@@ -776,18 +775,17 @@ tbody tr:hover { background: var(--border); }
 td.num, th.num { text-align: right; }
 /* Pièces & coûts, vue "par catégorie" : chaque catégorie a sa propre <table> (une carte par
    groupe). Layout auto (comme les autres tableaux de dates/statut), mais TOUTES les colonnes ont
-   désormais une largeur figée (.qte-col etc. plus bas, + .nom-col/.fournisseur-col/.actions-col
-   ci-dessous) — Pièce/matériau et Fournisseur étaient initialement laissées fluides, mais chaque
-   <table> calculant alors sa largeur indépendamment selon son propre contenu le plus long, les
-   colonnes ne s'alignaient plus d'une carte de catégorie à l'autre (retour utilisateur). min-width
-   = somme exacte des colonnes figées (200+55+86+100+95+95+110+140+50+160+44) ; propre au sélecteur
-   (le générique de `table` ne suffisait pas) : sinon, à son plancher, les entêtes "Coût prévu"/
-   "Coût réel"/"Écart" n'avaient pas la place de tenir sur une seule ligne et se chevauchaient
-   (capture utilisateur). */
-.pieces-categorie-table { min-width: 1135px; }
+   désormais une largeur figée (.qte-col etc. plus bas, + .nom-col/.fournisseur-col/.actions-col,
+   ce dernier générique, voir plus bas) — Pièce/matériau et Fournisseur étaient initialement
+   laissées fluides, mais chaque <table> calculant alors sa largeur indépendamment selon son propre
+   contenu le plus long, les colonnes ne s'alignaient plus d'une carte de catégorie à l'autre
+   (retour utilisateur). min-width = somme exacte des colonnes figées
+   (200+55+86+100+95+95+110+140+50+160+52) ; propre au sélecteur (le générique de `table` ne
+   suffisait pas) : sinon, à son plancher, les entêtes "Coût prévu"/"Coût réel"/"Écart" n'avaient
+   pas la place de tenir sur une seule ligne et se chevauchaient (capture utilisateur). */
+.pieces-categorie-table { min-width: 1143px; }
 .pieces-categorie-table th.nom-col { width: 200px; max-width: 200px; }
 .pieces-categorie-table th.fournisseur-col { width: 110px; max-width: 110px; }
-.pieces-categorie-table th.actions-col { width: 44px; max-width: 44px; }
 .pieces-categorie-table td.nom-col { max-width: 200px; }
 .pieces-categorie-table td.nom-col .row-nom-btn {
     display: block;
@@ -879,13 +877,14 @@ td.article-cell .row-nom-btn {
 }
 
 /* Vue planning (Tâches) : une table par phase. Layout auto (pas fixed) comme les autres tableaux
-   de dates — N°/Priorité/Début/Fin/Durée/Statut/Notes ont une largeur figée (.numero-col/
-   .priorite-col/.date-col/.duree-col/.statut-col/.notes-cell, voir plus haut), Tâche/Avancement/
-   actions restent fluides. min-width : somme des colonnes figées (65+95+128+128+65+140+160=781px)
-   + marge pour Tâche/Avancement/actions — sous ce seuil, le tableau se met à rétrécir CES colonnes
-   figées en dessous de leur largeur voulue plutôt que de passer en défilement horizontal (constaté
-   avec 780px : le badge-select Statut, forcé à 100% de sa cellule ci-dessous, se retrouvait
-   tronqué à "E." — voir capture utilisateur). Au-delà, .table-scroll prend le relais. */
+   de dates — N°/Priorité/Début/Fin/Durée/Statut/Notes/actions ont une largeur figée (.numero-col/
+   .priorite-col/.date-col/.duree-col/.statut-col/.notes-cell/.actions-col, voir plus bas), Tâche/
+   Avancement restent fluides. min-width : somme des colonnes figées
+   (65+95+128+128+65+140+160+52=833px) + marge pour Tâche/Avancement — sous ce seuil, le tableau se
+   met à rétrécir CES colonnes figées en dessous de leur largeur voulue plutôt que de passer en
+   défilement horizontal (constaté avec 780px : le badge-select Statut, forcé à 100% de sa cellule
+   ci-dessous, se retrouvait tronqué à "E." — voir capture utilisateur). Au-delà, .table-scroll
+   prend le relais. */
 .table-planning { min-width: 1080px; }
 .table-planning td:nth-child(2) { white-space: normal; }
 /* Le badge-select (Statut) se dimensionnait sur son option la plus longue ("Non commencé"),
@@ -1007,6 +1006,10 @@ th.notes-cell { width: 160px; max-width: 160px; }
    (une seule cellule en nowrap ne suffit pas si les autres du même tableau, elles, replient). */
 .retard-col { width: 70px; max-width: 70px; white-space: nowrap; }
 .delai-col { width: 60px; max-width: 60px; white-space: nowrap; }
+/* Dernière colonne (menu kebab), sans libellé — même largeur partout (Tâches, Pièces, Livraisons,
+   Phases) plutôt qu'une valeur par tableau : sinon la largeur décalait le point de départ des
+   colonnes précédentes d'une vue à l'autre du même écran (retour utilisateur). */
+.actions-col { width: 52px; max-width: 52px; }
 .numero-col { width: 65px; max-width: 65px; white-space: nowrap; }
 .priorite-col { width: 95px; max-width: 95px; white-space: nowrap; }
 .duree-col { width: 65px; max-width: 65px; white-space: nowrap; }
@@ -1205,10 +1208,9 @@ th.notes-cell { width: 160px; max-width: 160px; }
 .piece-form-main { display: flex; flex-direction: column; gap: .85rem; }
 
 /* Sélecteur d'emplacement dans le van (formulaire pièce) : poids unitaire et texte d'aide
-   d'abord, schéma en dessous par défaut (popover d'édition, plus étroite que la page — l'un à
-   côté de l'autre y serrait trop le panneau). Formulaire d'ajout (pleine largeur) : variante
-   .van-location-inline, schéma à droite comme avant. Réduit dans les deux cas — inutile qu'il
-   soit aussi grand que celui, en lecture seule, du tableau de bord. */
+   d'abord, schéma en dessous — même en pleine largeur (formulaire d'ajout), pour ne jamais
+   dépendre de la largeur réelle de la carte. Réduit : inutile qu'il soit aussi grand que celui,
+   en lecture seule, du tableau de bord. */
 .piece-form-van-title { font-size: .82rem; font-weight: 600; color: var(--text-muted); }
 .van-location-layout { display: flex; flex-direction: column; gap: .75rem; margin-top: .6rem; }
 .van-location-fields { display: flex; flex-direction: column; gap: .6rem; }
@@ -1223,12 +1225,11 @@ th.notes-cell { width: 160px; max-width: 160px; }
 .field-alerte-toggle { display: flex; align-items: center; gap: .5rem; min-height: 2.4rem; }
 .field-alerte-toggle label:not(.toggle-switch) { cursor: pointer; }
 /* Le schéma et son texte d'aide (Coche une ou plusieurs zones...) forment leur propre colonne,
-   pour que l'aide reste sous le schéma qu'elle décrit aussi bien en colonne (popover) qu'en ligne
-   (.van-location-inline, schéma à droite des champs) plutôt que de s'intercaler entre eux. */
+   pour que l'aide reste sous le schéma qu'elle décrit plutôt que de s'intercaler entre lui et les
+   champs au-dessus. Aligné à gauche (pas de centrage automatique, voir .van-schema plus haut) :
+   sous le champ Poids unitaire, lui aussi aligné à gauche, un schéma centré paraissait décalé. */
 .van-location-schema { display: flex; flex-direction: column; gap: .5rem; }
-.van-location-inline { flex-direction: row; align-items: flex-start; }
-.van-location-inline .van-location-fields { flex: 1; min-width: 0; }
-.van-location-inline .van-location-schema { flex-shrink: 0; }
+.van-location-schema .van-schema { margin: 0; }
 /* Catégories qui ne se pèsent typiquement pas (voir CATEGORIES_SANS_POIDS_PAR_DEFAUT dans
    helpers.php, appliqué par app.js) : grisé et non cliquable par défaut, purement indicatif — pas
    l'attribut HTML disabled, pour ne jamais perdre une zone déjà cochée à l'enregistrement si la
@@ -1765,7 +1766,30 @@ th.notes-cell { width: 160px; max-width: 160px; }
    que le contenu réel tient plus étroit — surtout une fois Zone(s) autorisée à passer à la ligne
    (.zone-col) plutôt que de pousser la largeur totale du tableau. */
 .masses-table { min-width: 0; }
-.zone-col { white-space: normal; max-width: 220px; }
+.zone-col { white-space: normal; width: 100px; max-width: 100px; }
+/* Le lien "— zone manquante —" (voir masses/index.php) est un .link-button, nowrap par défaut
+   (voir plus haut) : à 100px, il débordait sur la colonne voisine au lieu de replier comme le
+   reste de la cellule (constaté — voir capture utilisateur). */
+.zone-col .link-button { white-space: normal; text-align: left; }
+/* .masses-table garde min-width:0 (voir ci-dessus) pour les tableaux sans zone-col (par zone
+   filtrée, Exclues) : contenu naturellement étroit, pas besoin d'imposer un plancher. Les deux
+   variantes qui affichent Zone(s) (Toutes les pièces pesées, À compléter) en ont besoin : sans
+   lui, le tableau se rétrécit et écrase .zone-col en dessous de sa largeur voulue (même limite du
+   layout auto que .table-planning/.pieces-categorie-table, voir plus haut). */
+.masses-table-zones { min-width: 740px; }
+/* À compléter (voir masses/index.php) : Zone(s) y reste à sa largeur d'origine (220px, pas 100px
+   comme la vue "Répartition par zone" ci-dessus) — cette colonne y affiche encore "— zone
+   manquante —" (lien texte, pas seulement le mini-schéma), plus large à accueillir. min-width
+   réajusté d'autant (+120px par rapport à .masses-table-zones). */
+.masses-table-completer .zone-col { width: 220px; max-width: 220px; }
+.masses-table-completer { min-width: 860px; }
+/* Colonne "Exclure"/"Exclue" (toggle, voir masses/index.php, onglets "À compléter" et "Exclues") :
+   même largeur réduite que .zone-col, ce switch n'a pas besoin de plus. */
+.exclu-col { width: 100px; max-width: 100px; }
+/* Onglet Exclues (voir masses/index.php) : sans elle, .masses-table (min-width:0, voir plus haut)
+   laisse le tableau se rétrécir en dessous de .exclu-col, même limite du layout auto que les
+   variantes "zones" ci-dessus. */
+.masses-table-exclues { min-width: 550px; }
 /* .poids-col (86px, voir plus haut) suffit à "Poids"/"Part" mais pas à "Poids total" + la flèche de
    tri (voir sort_th() dans helpers.php) : le texte, en nowrap, débordait sur "Zone(s)" à sa droite. */
 .poids-total-col { width: 116px; max-width: 116px; }
@@ -2620,6 +2644,13 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 .toggle-switch-thumb .icon-moon { display: none; }
 .toggle-switch input:checked + .toggle-switch-track .toggle-switch-thumb .icon-sun { display: none; }
 .toggle-switch input:checked + .toggle-switch-track .toggle-switch-thumb .icon-moon { display: block; }
+
+/* Bascule "Suivre le poids" (formulaire pièce) : même principe, poids barré et grisé au repos,
+   poids plein (couleur normale de l'icône) une fois activé. */
+.toggle-switch-thumb .icon-poids-off { color: #999; }
+.toggle-switch-thumb .icon-poids-on { display: none; }
+.toggle-switch input:checked + .toggle-switch-track .toggle-switch-thumb .icon-poids-off { display: none; }
+.toggle-switch input:checked + .toggle-switch-track .toggle-switch-thumb .icon-poids-on { display: block; }
 
 /* Palettes claire/sombre de Personnalisation, côte à côte sur desktop (empilées sur mobile),
    chaque colonne portant ses propres champs de couleur et son propre aperçu. */

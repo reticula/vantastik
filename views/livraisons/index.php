@@ -18,7 +18,7 @@
     </div>
     <?= multi_select_filter('statut', 'Tous les statuts', array_combine(array_keys($statuts), array_keys($statuts)), $filtreStatuts) ?>
     <?php if ($filtreStatuts || $recherche !== ''): ?>
-        <a href="/livraisons" class="btn btn-sm">Réinitialiser</a>
+        <a href="/livraisons" class="btn btn-sm" data-reset-filters>Réinitialiser</a>
     <?php endif; ?>
 </form>
 
@@ -39,7 +39,7 @@
             <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'statut-col') ?>
             <?= sort_th('Retard', 'retard', $tri, $direction, $sortBase, 'num retard-col') ?>
             <?= sort_th('Délai', 'delai', $tri, $direction, $sortBase, 'num delai-col') ?>
-            <th class="notes-cell">Notes</th><th></th>
+            <th class="notes-cell">Notes</th><th class="actions-col"></th>
         </tr>
         </thead>
         <tbody>

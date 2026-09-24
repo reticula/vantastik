@@ -204,17 +204,3 @@
         <a href="/vehicule/<?= !empty($vehicule) ? (int)$vehicule['id'] . '/edit' : 'nouveau' ?>" class="btn btn-sm" style="margin-top:.5rem">Gérer les relevés</a>
     </div>
 </div>
-
-<h2>Navigation</h2>
-<div class="kpi-grid kpi-grid-nav">
-    <a class="kpi" style="text-decoration:none;color:inherit" href="<?= !empty($vehicule) ? '/vehicule/' . (int)$vehicule['id'] . '/edit' : '/vehicule/nouveau' ?>"><?= icon('van') ?> <strong>Véhicule</strong><br><span class="text-muted kpi-sub">Identité, poids et charge utile</span></a>
-    <a class="kpi" style="text-decoration:none;color:inherit" href="/phases"><?= icon('layers') ?> <strong>Phases</strong><br><span class="text-muted kpi-sub">Avancement par grande phase</span></a>
-    <a class="kpi" style="text-decoration:none;color:inherit" href="/taches"><?= icon('list-checks') ?> <strong>Tâches</strong><br><span class="text-muted kpi-sub">Planning et liste quotidienne</span></a>
-    <a class="kpi" style="text-decoration:none;color:inherit" href="/pieces"><?= icon('shopping-cart') ?> <strong>Pièces & coûts</strong><br><span class="text-muted kpi-sub">Budget, dépense et achats</span></a>
-    <a class="kpi" style="text-decoration:none;color:inherit" href="/livraisons"><?= icon('package') ?> <strong>Livraisons</strong><br><span class="text-muted kpi-sub">Commandes et retards</span></a>
-    <a class="kpi" style="text-decoration:none;color:inherit" href="/repartition-masses"><?= icon('weight') ?> <strong>Répartition des masses</strong><br><span class="text-muted kpi-sub">Détail du poids par zone</span></a>
-    <a class="kpi" style="text-decoration:none;color:inherit" href="/galerie"><?= icon('image') ?> <strong>Galerie photos</strong><br><span class="text-muted kpi-sub">Suivi visuel du chantier</span></a>
-    <a class="kpi" style="text-decoration:none;color:inherit" href="/signets"><?= icon('bookmark') ?> <strong>Signets</strong><br><span class="text-muted kpi-sub">Idées et produits repérés en ligne</span></a>
-    <a class="kpi" style="text-decoration:none;color:inherit" href="/couts-par-poste"><?= icon('euro') ?> <strong>Coûts par poste</strong><br><span class="text-muted kpi-sub">Répartition du budget</span></a>
-    <a class="kpi" style="text-decoration:none;color:inherit" href="/roi"><?= icon('trending-up') ?> <strong>Prévision ROI</strong><br><span class="text-muted kpi-sub">Scénarios de revente</span></a>
-</div>

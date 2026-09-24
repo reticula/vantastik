@@ -87,6 +87,35 @@ $navItems = [
         document.documentElement.setAttribute('data-theme', theme);
     } catch (e) {}
 })();
+
+// Persistance des filtres/recherche/tri entre deux visites d'une même page filtrable (ex.
+// revenir sur Tâches depuis un autre lien du menu) : la query string y est mémorisée à chaque
+// chargement où elle en contient une, et réappliquée (avant même que la page ne s'affiche, pour
+// éviter un flash de la liste non filtrée) si on y revient sans aucun paramètre dans l'URL —
+// jusqu'à un clic explicite sur "Réinitialiser" (voir data-reset-filters plus bas dans
+// assets/app.js), qui efface la mémorisation avant de suivre le lien. Uniquement les pages qui
+// ont réellement des filtres/recherche/tri (pas Phases ni Galerie, qui n'en ont pas).
+(function () {
+    var FILTER_PAGES = ['/taches', '/pieces', '/livraisons', '/signets', '/repartition-masses'];
+    var path = location.pathname;
+    var page = null;
+    for (var i = 0; i < FILTER_PAGES.length; i++) {
+        if (path === FILTER_PAGES[i] || path.slice(-FILTER_PAGES[i].length) === FILTER_PAGES[i]) {
+            page = FILTER_PAGES[i];
+            break;
+        }
+    }
+    if (!page) return;
+    try {
+        var key = 'filters:' + page;
+        if (location.search) {
+            localStorage.setItem(key, location.search);
+        } else {
+            var saved = localStorage.getItem(key);
+            if (saved) location.replace(path + saved);
+        }
+    } catch (e) {}
+})();
 </script>
 </head>
 <body>

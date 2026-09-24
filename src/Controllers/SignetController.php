@@ -91,7 +91,7 @@ function signet_create(array $params): void
     $url = post_str('url');
     if (!$titre || !$url || !$vehiculeId || !filter_var($url, FILTER_VALIDATE_URL)) {
         Flash::error('Le titre et une adresse valide sont obligatoires.');
-        redirect('/signets');
+        redirect(safe_retour('/signets', '/signets'));
     }
 
     // L'image proposée vient de la page tierce analysée : revalidée (pas seulement re-servie
@@ -113,7 +113,7 @@ function signet_create(array $params): void
         ]);
 
     Flash::success('Signet ajouté.');
-    redirect('/signets');
+    redirect(safe_retour('/signets', '/signets'));
 }
 
 function signet_update(array $params): void
@@ -122,14 +122,14 @@ function signet_update(array $params): void
     $id = (int)$params['id'];
     $signet = signet_find($id);
     if (!$signet) {
-        redirect('/signets');
+        redirect(safe_retour('/signets', '/signets'));
     }
 
     $titre = post_str('titre');
     $url = post_str('url');
     if (!$titre || !$url || !filter_var($url, FILTER_VALIDATE_URL)) {
         Flash::error('Le titre et une adresse valide sont obligatoires.');
-        redirect('/signets');
+        redirect(safe_retour('/signets', '/signets'));
     }
 
     $image = $signet['image'];
@@ -162,7 +162,7 @@ function signet_update(array $params): void
         ]);
 
     Flash::success('Signet mis à jour.');
-    redirect('/signets');
+    redirect(safe_retour('/signets', '/signets'));
 }
 
 function signet_delete(array $params): void
@@ -176,7 +176,7 @@ function signet_delete(array $params): void
         db()->prepare('DELETE FROM signets WHERE id = ?')->execute([$signet['id']]);
         Flash::success('Signet supprimé.');
     }
-    redirect('/signets');
+    redirect(safe_retour('/signets', '/signets'));
 }
 
 function signet_find(int $id): array|false

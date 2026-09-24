@@ -103,7 +103,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
             <?= multi_select_filter('categorie_id', 'Toutes les catégories', array_column($categories, 'nom', 'id'), $filtreCategories) ?>
             <?= multi_select_filter('zones', 'Toutes les zones', $zoneLabels, $filtreZones) ?>
             <?php if ($filtreZones || $filtreCategories || $recherche !== ''): ?>
-                <a href="<?= h($resetHref) ?>" class="btn btn-sm">Réinitialiser</a>
+                <a href="<?= h($resetHref) ?>" class="btn btn-sm" data-reset-filters>Réinitialiser</a>
             <?php endif; ?>
             <?php if (count($filtreZones) > 1): ?>
                 <span class="masses-filtre-total">Total : <?= $poidsAffiche($poidsTotalFiltre) ?? '0 kg' ?></span>
@@ -159,7 +159,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
                     <p class="text-muted">Aucune pièce avec un poids renseigné pour l'instant.</p>
                 <?php else: ?>
                     <div class="table-scroll">
-                    <table class="masses-table">
+                    <table class="masses-table masses-table-zones">
                         <thead>
                         <tr>
                             <th>Pièce</th>
@@ -185,7 +185,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
                                 <td class="num poids-col"><?= $poidsAffiche($p['poids_total_piece']) ?? '—' ?></td>
                                 <td class="zone-col">
                                     <?php if ($zoneIds): ?>
-                                        <?= h(implode(', ', array_map(fn($z) => $zoneLabels[$z] ?? $z, $zoneIds))) ?>
+                                        <?= van_schema_mini($zoneIds) ?>
                                     <?php else: ?>
                                         <span class="text-muted">—</span>
                                     <?php endif; ?>
@@ -224,7 +224,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
     <div class="card">
         <p class="field-hint">Renseigne le poids et la zone de chaque pièce pour qu'elle apparaisse dans la répartition — ou exclus-la si son poids n'a pas de sens à suivre (consommable, outillage, documentation…).</p>
         <div class="table-scroll">
-        <table class="masses-table">
+        <table class="masses-table masses-table-zones masses-table-completer">
             <thead>
             <tr>
                 <th>Pièce</th>
@@ -233,7 +233,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
                 <th class="num poids-input-col">Poids unitaire</th>
                 <th class="zone-col">Zone(s)</th>
                 <th>Statut</th>
-                <th>Exclure</th>
+                <th class="exclu-col">Exclure</th>
             </tr>
             </thead>
             <tbody>
@@ -250,7 +250,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
                     <td class="num poids-input-col"><?= poids_inline_input($p['poids_unitaire_kg'] !== null ? (float)$p['poids_unitaire_kg'] : null, '/pieces/' . $p['id'] . '/poids') ?></td>
                     <td class="zone-col">
                         <?php if ($zoneIds): ?>
-                            <?= h(implode(', ', array_map(fn($z) => $zoneLabels[$z] ?? $z, $zoneIds))) ?>
+                            <?= van_schema_mini($zoneIds) ?>
                         <?php else: ?>
                             <button type="button" class="link-button" data-open-popover="edit-piece-<?= $p['id'] ?>">— zone manquante —</button>
                         <?php endif; ?>
@@ -288,14 +288,14 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
     <div class="card">
         <p class="field-hint">Ces pièces ne comptent ni dans le poids ajouté, ni dans la charge utile, ni dans la répartition par zone. Décoche pour les réintégrer au suivi.</p>
         <div class="table-scroll">
-        <table class="masses-table">
+        <table class="masses-table masses-table-exclues">
             <thead>
             <tr>
                 <th>Pièce</th>
                 <th>Catégorie</th>
                 <th class="num qte-col">Qté</th>
                 <th class="num poids-col">Poids</th>
-                <th>Exclue</th>
+                <th class="exclu-col">Exclue</th>
             </tr>
             </thead>
             <tbody>

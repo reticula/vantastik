@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.12.1';
+const APP_VERSION = '0.12.2';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -322,6 +322,7 @@ function icon(string $name, string $class = ''): string
         'battery-charging' => '<path d="m11 7-3 5h4l-3 5" /><path d="M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935" /><path d="M22 14v-4" /><path d="M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936" />',
         'diameter' => '<circle cx="19" cy="19" r="2" /><circle cx="5" cy="5" r="2" /><path d="M6.48 3.66a10 10 0 0 1 13.86 13.86" /><path d="m6.41 6.41 11.18 11.18" /><path d="M3.66 6.48a10 10 0 0 0 13.86 13.86" />',
         'weight' => '<circle cx="12" cy="5" r="3" /><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" />',
+        'weight-off' => '<circle cx="12" cy="5" r="3" /><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" /><path d="m2 2 20 20" />',
         'alert-triangle' => '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><path d="M12 9v4" /><path d="M12 17h.01" />',
     ];
     $inner = $paths[$name] ?? '';
@@ -1350,6 +1351,46 @@ function van_schema_picker(array $selectedZones, bool $disabled = false): string
     </div>
     <?php
     return ob_get_clean();
+}
+
+/**
+ * Mini schéma du van (mêmes coordonnées que van_schema_picker()/Charts::vanSchemaWeights(), sans
+ * les totaux ni les libellés — trop petit pour rester lisible) mettant en évidence les zones
+ * données. Remplace la liste textuelle d'ids de zone dans les tableaux de la page Répartition des
+ * masses : une pièce peut couvrir plusieurs zones, et les libellés complets ("Milieu-arrière
+ * droite"...) prenaient trop de place une fois mis bout à bout. Le détail reste consultable via le
+ * <title> SVG (infobulle native au survol). Pivoté de 90° antihoraire (van vu de profil, avant à
+ * gauche) plutôt que le portrait vertical du sélecteur/dashboard : plus adapté à une cellule de
+ * tableau, large et basse, qu'à une colonne étroite.
+ * @param array<int,string> $zoneIds ids de zone à mettre en évidence
+ */
+function van_schema_mini(array $zoneIds): string
+{
+    $labels = zones_masse_labels();
+    $titre = implode(', ', array_map(fn($id) => $labels[$id] ?? $id, $zoneIds));
+
+    $svg = sprintf(
+        '<svg class="van-schema-mini" viewBox="0 0 620 332" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="%s"><title>%s</title>',
+        h($titre),
+        h($titre)
+    );
+    $svg .= '<g transform="translate(0,332) rotate(-90)">';
+    $svg .= van_schema_shell();
+    foreach (ZONES_MASSE as $zone) {
+        $selectionnee = in_array($zone['id'], $zoneIds, true);
+        $svg .= sprintf(
+            '<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="%s" />',
+            $zone['x'],
+            $zone['y'],
+            $zone['w'],
+            $zone['h'],
+            $selectionnee ? '#2563eb' : '#f5f5f5',
+            $selectionnee ? '#2563eb' : '#cbd5e1',
+            $selectionnee ? '3' : '1'
+        );
+    }
+    $svg .= '</g>';
+    return $svg . '</svg>';
 }
 
 function current_vehicule(): ?array

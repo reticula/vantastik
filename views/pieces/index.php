@@ -23,7 +23,7 @@
     <?= multi_select_filter('categorie_id', 'Toutes les catégories', array_column($categories, 'nom', 'id'), $filtreCategories) ?>
     <?= multi_select_filter('statut', 'Tous les statuts', array_combine(array_keys($statuts), array_keys($statuts)), $filtreStatuts) ?>
     <?php if ($filtreCategories || $filtreStatuts || $recherche !== ''): ?>
-        <a href="/pieces?vue=<?= h($vue) ?>" class="btn btn-sm">Réinitialiser</a>
+        <a href="/pieces?vue=<?= h($vue) ?>" class="btn btn-sm" data-reset-filters>Réinitialiser</a>
     <?php endif; ?>
 </form>
 
@@ -96,7 +96,7 @@
             <th>Fournisseur</th>
             <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'statut-col') ?>
             <?= sort_th('Payé', 'paye', $tri, $direction, $sortBase, 'paye-col') ?>
-            <th class="notes-cell">Notes</th><th></th>
+            <th class="notes-cell">Notes</th><th class="actions-col"></th>
         </tr>
         </thead>
         <tbody>

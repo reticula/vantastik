@@ -104,13 +104,13 @@ $poidsActif = $isNew ? !$categorieSansPoids : empty($piece['poids_exclu']);
         </div>
         <div class="piece-form-van">
             <label class="piece-form-van-title">Poids et emplacement dans le van</label>
-            <div class="van-location-layout <?= $cancelPopover ? '' : 'van-location-inline' ?>">
+            <div class="van-location-layout">
                 <div class="van-location-fields">
                     <div class="field">
                         <div class="poids-field-row">
                             <label class="toggle-switch" title="Suivre le poids et l'emplacement de cette pièce">
                                 <input type="checkbox" id="poids_actif-<?= $uid ?>" name="poids_actif" value="1" aria-label="Suivre le poids de cette pièce" <?= $poidsActif ? 'checked' : '' ?>>
-                                <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                                <span class="toggle-switch-track"><span class="toggle-switch-thumb"><?= icon('weight-off', 'icon-poids-off') ?><?= icon('weight', 'icon-poids-on') ?></span></span>
                             </label>
                             <div class="input-with-suffix">
                                 <input type="number" step="0.1" min="0" class="input-poids" id="poids_unitaire_kg-<?= $uid ?>" name="poids_unitaire_kg" placeholder="Poids unitaire" value="<?= h($poidsActif ? (string)($piece['poids_unitaire_kg'] ?? '') : '0') ?>" <?= $poidsActif ? '' : 'disabled' ?>>

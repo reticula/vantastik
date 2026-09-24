@@ -5,6 +5,7 @@
 ?>
 <form method="post" action="<?= h($action) ?>" enctype="multipart/form-data" class="form-grid cols-2">
     <?= Csrf::field() ?>
+    <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
     <div class="field span-2">
         <label>Illustration</label>
         <?php if (!empty($signet['image'])): ?>

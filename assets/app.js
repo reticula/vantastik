@@ -42,6 +42,24 @@
         } catch (e) {}
     })();
 
+    // Persistance des filtres (voir le script en tête de views/layout.php, qui mémorise/réapplique
+    // la query string d'une page filtrable) : un clic sur "Réinitialiser" efface la mémorisation
+    // AVANT de suivre le lien, sinon la page filtrée serait aussitôt réappliquée au chargement
+    // suivant et le bouton semblerait ne rien faire. Même liste de pages et même logique de clé
+    // que le script de layout.php (chemin, sans le préfixe base_path éventuel).
+    document.addEventListener('click', function (event) {
+        var link = event.target.closest && event.target.closest('[data-reset-filters]');
+        if (!link) return;
+        var FILTER_PAGES = ['/taches', '/pieces', '/livraisons', '/signets', '/repartition-masses'];
+        var path = location.pathname;
+        for (var i = 0; i < FILTER_PAGES.length; i++) {
+            if (path.slice(-FILTER_PAGES[i].length) === FILTER_PAGES[i]) {
+                try { localStorage.removeItem('filters:' + FILTER_PAGES[i]); } catch (e) {}
+                break;
+            }
+        }
+    }, true);
+
     // Confirmation par saisie du mot exact (ex. suppression d'un véhicule) : le bouton de
     // validation reste désactivé tant que le texte tapé ne correspond pas au mot attendu.
     function resetConfirmWord(scope) {
@@ -136,6 +154,30 @@
             scrollBox.classList.remove('is-panning');
         });
     });
+
+    // Vue planning (Tâches) : une table par phase (voir taches/index.php), chacune avec son
+    // propre .table-scroll indépendant. Sans synchronisation, faire défiler l'une pour voir une
+    // colonne cachée (Statut, Avancement...) désaligne visuellement ses colonnes de celles des
+    // phases voisines tant qu'on ne les fait pas défiler pareil (constaté par l'utilisateur,
+    // capture à l'appui) — d'où la synchronisation du défilement horizontal entre toutes les
+    // tables de la vue dès que l'une d'elles défile.
+    (function () {
+        var scrollBoxes = [].slice.call(document.querySelectorAll('.table-planning'))
+            .map(function (table) { return table.closest('.table-scroll'); })
+            .filter(Boolean);
+        if (scrollBoxes.length < 2) return;
+        var syncing = false;
+        scrollBoxes.forEach(function (scrollBox) {
+            scrollBox.addEventListener('scroll', function () {
+                if (syncing) return;
+                syncing = true;
+                scrollBoxes.forEach(function (other) {
+                    if (other !== scrollBox) other.scrollLeft = scrollBox.scrollLeft;
+                });
+                syncing = false;
+            });
+        });
+    })();
 
     // Champs mot de passe : bouton pour afficher/masquer la saisie en clair.
     // Les deux icônes (oeil / oeil barré) sont rendues côté serveur ; seule leur

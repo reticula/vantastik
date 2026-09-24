@@ -35,6 +35,7 @@
     <div class="signet-preview" id="signet-preview" hidden>
         <form method="post" action="/signets" id="signet-form" class="form-grid cols-2">
             <?= Csrf::field() ?>
+            <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
             <input type="hidden" name="url" id="signet-url-hidden" value="">
             <div class="field span-2">
                 <label>Illustration</label>
@@ -83,7 +84,7 @@
     </div>
     <?= multi_select_filter('categorie_id', 'Toutes les catégories', array_column($categories, 'nom', 'id'), $filtreCategories) ?>
     <?php if ($filtreCategories || $recherche !== ''): ?>
-        <a href="/signets" class="btn btn-sm">Réinitialiser</a>
+        <a href="/signets" class="btn btn-sm" data-reset-filters>Réinitialiser</a>
     <?php endif; ?>
 </form>
 
@@ -102,6 +103,7 @@
                                 <button type="button" class="kebab-item" data-open-popover="edit-signet-<?= $s['id'] ?>"><?= icon('pencil') ?> Modifier</button>
                                 <form method="post" action="/signets/<?= $s['id'] ?>/delete" data-confirm="Supprimer « <?= h($s['titre']) ?> » ?">
                                     <?= Csrf::field() ?>
+                                    <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
                                     <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> Supprimer</button>
                                 </form>
                             </div>
