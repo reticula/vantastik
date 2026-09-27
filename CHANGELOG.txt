@@ -1,5 +1,10 @@
 # Vantastik — Journal des modifications
 
+## 0.12.3 (2026-09-27)
+- Nouveau : Gantt (Tâches et Phases) — glisser une barre déplace sa période, tirer une extrémité la redimensionne ; enregistré directement, sans recharger la page.
+- Nouveau : les dates d'une phase se calculent désormais automatiquement à partir de ses tâches liées (début le plus tôt, fin le plus tard) dès qu'au moins une a une date ; elles ne sont alors plus modifiables à la main.
+- Amélioration : Gantt — en-tête (mois/jours) fixé au défilement, synchronisé avec le corps du diagramme.
+
 ## 0.12.2 (2026-09-24)
 - Nouveau : les filtres/recherche/tri sont mémorisés en revenant sur une page (Tâches, Pièces, Livraisons, Signets, Répartition des masses), jusqu'au clic sur "Réinitialiser".
 - Répartition des masses : la colonne "Zone(s)" affiche un mini-schéma du van plutôt qu'une liste de noms ; ajustements de largeur de colonnes.

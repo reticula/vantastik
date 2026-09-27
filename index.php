@@ -55,6 +55,7 @@ $router->post('/phases/reordonner', 'phase_reorder');
 $router->get('/phases/{id}/edit', 'phase_edit');
 $router->post('/phases/{id}/statut', 'phase_update_statut');
 $router->post('/phases/{id}/dates', 'phase_update_dates');
+$router->post('/phases/{id}/gantt-dates', 'phase_gantt_dates');
 $router->post('/phases/{id}', 'phase_update');
 $router->post('/phases/{id}/delete', 'phase_delete');
 
@@ -63,6 +64,7 @@ $router->post('/taches', 'task_create');
 $router->get('/taches/{id}/edit', 'task_edit');
 $router->post('/taches/{id}/statut', 'task_update_statut');
 $router->post('/taches/{id}/dates', 'task_update_dates');
+$router->post('/taches/{id}/gantt-dates', 'task_gantt_dates');
 $router->post('/taches/{id}/alerte/reporter', 'task_alerte_snooze');
 $router->post('/taches/{id}/alerte/desactiver', 'task_alerte_desactiver');
 $router->post('/taches/{id}', 'task_update');

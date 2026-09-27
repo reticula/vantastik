@@ -2529,8 +2529,29 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 .daterange-footer { display: flex; justify-content: space-between; margin-top: .6rem; gap: .5rem; }
 .daterange-footer button { font-size: .82rem; }
 
-/* Diagramme de Gantt (HTML/CSS, pas de dépendance JS) */
-.gantt-chart { display: flex; flex-direction: column; font-size: .85rem; width: max-content; min-width: 100%; }
+/* Diagramme de Gantt (HTML/CSS, pas de dépendance JS). Structure en deux .table-scroll
+   indépendants (voir Charts::gantt()/ganttPhases()) plutôt qu'un seul englobant tout : un
+   .table-scroll (overflow-x:auto) devient de fait aussi un conteneur de défilement vertical
+   (particularité CSS — dès que overflow-x n'est pas visible, overflow-y calculé passe lui aussi à
+   auto), ce qui piège position:sticky de tout descendant et l'empêche de se fixer par rapport à
+   la fenêtre. D'où l'en-tête (mois + jours) dans son propre .table-scroll, fixé lui (voir
+   .gantt-sticky-header ci-dessous) et synchronisé en scroll horizontal avec le corps (voir
+   assets/app.js) plutôt que d'en dépendre. .gantt-inner (largeur = max-content, comme l'ancien
+   .gantt-chart) porte ce qui doit dépasser pour déclencher le défilement horizontal ; .gantt-chart
+   lui-même n'a plus besoin de cette largeur, il ne fait qu'empiler les deux .table-scroll. */
+.gantt-chart { display: flex; flex-direction: column; font-size: .85rem; }
+.gantt-inner { display: flex; flex-direction: column; width: max-content; min-width: 100%; }
+.gantt-sticky-header {
+    position: sticky;
+    top: var(--topbar-height);
+    z-index: 5;
+    background: var(--surface);
+    /* Scrollbar cachée : ce conteneur ne défile jamais lui-même à l'initiative de l'utilisateur,
+       seulement en miroir du corps (voir assets/app.js) — une deuxième barre de défilement visible
+       juste au-dessus du corps serait déroutante sans rien apporter. */
+    scrollbar-width: none;
+}
+.gantt-sticky-header::-webkit-scrollbar { display: none; }
 .gantt-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
 .gantt-label-col {
     position: sticky;
@@ -2590,8 +2611,21 @@ dialog.popover[open] { display: flex; flex-direction: column; }
     border: 1px solid var(--bar-border);
     box-sizing: border-box;
     overflow: hidden;
+    cursor: grab;
+    touch-action: none;
 }
+.gantt-bar:active { cursor: grabbing; }
+/* Phase dont les dates sont calculées à partir de ses tâches (voir Charts::ganttPhases()) : pas
+   de data-phase-id, donc pas de glissé possible (assets/app.js) — le curseur ne doit pas non plus
+   laisser croire le contraire. */
+.gantt-bar-readonly, .gantt-bar-readonly:active { cursor: default; }
 .gantt-bar-fill { height: 100%; }
+/* Poignées de redimensionnement (voir assets/app.js) : bandes invisibles aux deux extrémités de
+   la barre, juste assez larges pour un pointeur souris/tactile — le curseur ew-resize suffit à
+   les signaler, pas la peine d'un habillage visuel qui alourdirait chaque barre. */
+.gantt-bar-handle { position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; z-index: 1; touch-action: none; }
+.gantt-bar-handle-start { left: 0; }
+.gantt-bar-handle-end { right: 0; }
 .gantt-task-row[data-open-popover] { cursor: pointer; }
 .gantt-task-row[data-open-popover]:hover { background: var(--bg); }
 .gantt-task-row[data-open-popover]:hover .gantt-label-col { background: var(--bg); }

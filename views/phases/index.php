@@ -20,9 +20,7 @@
         <div class="card empty-state">Aucune phase pour l'instant.</div>
     <?php else: ?>
         <div class="card">
-            <div class="table-scroll">
-                <?= Charts::ganttPhases($phases, $statuts) ?>
-            </div>
+            <?= Charts::ganttPhases($phases, $statuts) ?>
         </div>
     <?php endif; ?>
 
@@ -57,6 +55,11 @@
                 'Bloqué' => 'row-bloquee',
                 default => '',
             };
+            // Dès qu'une tâche liée a une date, les dates de la phase sont calculées à partir
+            // d'elles (voir phase_recalculer_dates() dans PhaseController.php) et gelées en texte
+            // simple ici, comme pour une phase "Terminé".
+            $datesCalculees = (bool)$phase['dates_calculees'];
+            $datesFigees = $phase['statut'] === 'Terminé' || $datesCalculees;
         ?>
             <tr data-id="<?= $phase['id'] ?>" class="<?= h($rowClass) ?>">
                 <td class="drag-handle" title="Glisser pour réordonner"><?= icon('grip-vertical') ?></td>
@@ -73,9 +76,9 @@
                         <div class="progress-track"><div class="progress-fill" style="width:<?= $pct ?>%"></div></div>
                     </div>
                 </td>
-                <?php if ($phase['statut'] === 'Terminé'): ?>
-                    <td class="date-static"><?= french_date($phase['date_debut']) ?></td>
-                    <td class="date-static"><?= french_date($phase['date_fin']) ?></td>
+                <?php if ($datesFigees): ?>
+                    <td class="date-static"<?= $datesCalculees ? ' title="Calculée automatiquement à partir des tâches liées"' : '' ?>><?= french_date($phase['date_debut']) ?></td>
+                    <td class="date-static"<?= $datesCalculees ? ' title="Calculée automatiquement à partir des tâches liées"' : '' ?>><?= french_date($phase['date_fin']) ?></td>
                 <?php else: ?>
                     <td><?= date_inline_input('date_debut', $phase['date_debut'], '/phases/' . $phase['id'] . '/dates', [
                         'date_fin' => $phase['date_fin'],
@@ -115,17 +118,8 @@
         <?php View::partial('phases/_form', [
             'phase' => $phase, 'statuts' => $statuts,
             'action' => '/phases/' . $phase['id'], 'cancelPopover' => true,
+            'datesCalculees' => (bool)$phase['dates_calculees'],
         ]); ?>
-    </div>
-</dialog>
-
-<dialog id="edit-phase-dates-<?= $phase['id'] ?>" class="popover popover-sm">
-    <div class="popover-header">
-        <h3>Période — <?= h($phase['nom']) ?></h3>
-        <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
-    </div>
-    <div class="popover-body">
-        <?php View::partial('phases/_dates_form', ['phase' => $phase]); ?>
     </div>
 </dialog>
 

@@ -5,9 +5,14 @@ function phase_index(array $params): void
     $vehiculeId = current_vehicule_id();
     $vue = ($_GET['vue'] ?? 'liste') === 'gantt' ? 'gantt' : 'liste';
 
+    // dates_calculees : vrai dès qu'au moins une tâche liée a une date (début ou échéance) — dans
+    // ce cas les dates de la phase sont calculées automatiquement à partir des siennes (voir
+    // phase_recalculer_dates()) et ne doivent plus être modifiables à la main (voir
+    // views/phases/index.php, phases/_form.php et Charts::ganttPhases()).
     $stmt = db()->prepare("SELECT p.*,
             COUNT(t.id) AS nb_taches,
-            SUM(t.statut = 'Terminé') AS nb_terminees
+            SUM(t.statut = 'Terminé') AS nb_terminees,
+            SUM(t.date_debut IS NOT NULL OR t.echeance IS NOT NULL) > 0 AS dates_calculees
         FROM phases p
         LEFT JOIN tasks t ON t.phase_id = p.id
         WHERE p.vehicule_id = ?
@@ -52,6 +57,7 @@ function phase_edit(array $params): void
         'pageTitle' => 'Modifier une phase',
         'phase' => $phase,
         'statuts' => listes_valeurs('statut_tache'),
+        'datesCalculees' => phase_a_taches_datees((int)$phase['id']),
     ]);
 }
 
@@ -121,6 +127,32 @@ function phase_update_dates(array $params): void
     ];
     phase_save($id);
     redirect($retour);
+}
+
+/**
+ * Persiste en arrière-plan (JSON, sans message flash ni redirection) la période d'une phase
+ * glissée ou redimensionnée dans la vue Gantt (voir assets/app.js) — même principe que
+ * task_gantt_dates() dans TaskController.php : la barre a déjà été déplacée à l'écran, seule la
+ * valeur doit être enregistrée derrière, sans passer par phase_save() (pas de cascade de statut
+ * sur les tâches liées, pas de recalcul d'ordre).
+ */
+function phase_gantt_dates(array $params): void
+{
+    Csrf::verifyOrFail();
+    header('Content-Type: application/json');
+    $id = (int)$params['id'];
+    if (!phase_find($id)) {
+        http_response_code(404);
+        echo json_encode(['ok' => false]);
+        return;
+    }
+    db()->prepare('UPDATE phases SET date_debut = :date_debut, date_fin = :date_fin WHERE id = :id')
+        ->execute([
+            'date_debut' => post_str('date_debut'),
+            'date_fin' => post_str('date_fin'),
+            'id' => $id,
+        ]);
+    echo json_encode(['ok' => true]);
 }
 
 function phase_delete(array $params): void
@@ -209,8 +241,61 @@ function phase_save(?int $id): void
         if ($data['statut'] === 'Terminé') {
             db()->prepare("UPDATE tasks SET statut = 'Terminé', pct_termine = 100 WHERE phase_id = ?")->execute([$id]);
         }
+        // Les dates saisies ci-dessus (formulaire complet, éditeur inline ou glissé Gantt) ne
+        // valent que tant qu'aucune tâche liée n'a de date propre : dès que c'est le cas, elles
+        // sont immédiatement recalculées et écrasées (voir phase_recalculer_dates()) — source
+        // unique de vérité, quelle que soit l'origine de l'appel.
+        phase_recalculer_dates($id);
         Flash::success('Phase mise à jour.');
     }
+}
+
+/**
+ * Recalcule les dates d'une phase à partir de ses tâches liées : début = la plus proche des dates
+ * de début, fin = la plus lointaine des échéances (voir la demande utilisateur — la phase doit
+ * couvrir exactement la période de ses tâches). Une tâche sans l'une des deux dates utilise
+ * l'autre à sa place (même repli que Charts::gantt()/ganttPhases()). N'écrase rien si aucune tâche
+ * liée n'a de date : la phase reste alors modifiable à la main (voir phase_a_taches_datees()).
+ */
+function phase_recalculer_dates(int $phaseId): void
+{
+    $stmt = db()->prepare('SELECT date_debut, echeance FROM tasks
+        WHERE phase_id = ? AND (date_debut IS NOT NULL OR echeance IS NOT NULL)');
+    $stmt->execute([$phaseId]);
+    $taches = $stmt->fetchAll();
+    if (!$taches) {
+        return;
+    }
+
+    $debut = null;
+    $fin = null;
+    foreach ($taches as $t) {
+        $s = $t['date_debut'] ?: $t['echeance'];
+        $e = $t['echeance'] ?: $t['date_debut'];
+        if ($debut === null || $s < $debut) {
+            $debut = $s;
+        }
+        if ($fin === null || $e > $fin) {
+            $fin = $e;
+        }
+    }
+
+    db()->prepare('UPDATE phases SET date_debut = :date_debut, date_fin = :date_fin WHERE id = :id')
+        ->execute(['date_debut' => $debut, 'date_fin' => $fin, 'id' => $phaseId]);
+}
+
+/**
+ * Vrai si au moins une tâche liée à cette phase a une date (début ou échéance) — dans ce cas ses
+ * dates sont calculées automatiquement (voir phase_recalculer_dates()) et ne doivent plus être
+ * modifiables à la main, ni dans le tableau (liste/Gantt) ni dans le formulaire complet. Utilisé
+ * là où l'information n'est pas déjà disponible via la colonne dates_calculees de phase_index().
+ */
+function phase_a_taches_datees(int $phaseId): bool
+{
+    $stmt = db()->prepare('SELECT 1 FROM tasks
+        WHERE phase_id = ? AND (date_debut IS NOT NULL OR echeance IS NOT NULL) LIMIT 1');
+    $stmt->execute([$phaseId]);
+    return (bool)$stmt->fetchColumn();
 }
 
 /**

@@ -109,15 +109,197 @@
     // vrai centrage laissait trop peu de passé visible par rapport au futur, moins utile ici). Le
     // calcul ignore la largeur de la colonne libellé (.gantt-label-col, position:sticky) : elle
     // ne défile pas, donc elle n'entre ni dans la position du repère dans le contenu ni dans
-    // celle visée dans la fenêtre — les deux s'annulent (voir le calcul ci-dessous).
+    // celle visée dans la fenêtre — les deux s'annulent (voir le calcul ci-dessous). Ce calcul ne
+    // s'exécute qu'au chargement de la page (visite normale) : un glissé dans le Gantt (plus bas)
+    // ne recharge jamais la page, donc ne repasse jamais par ici.
+    //
+    // L'en-tête (mois + jours, .gantt-sticky-header) et le corps (.gantt-body) défilent chacun
+    // dans leur propre .table-scroll — voir le commentaire sur .gantt-sticky-header dans
+    // style.css pour pourquoi ils ne peuvent pas en partager un seul — d'où cette synchronisation
+    // bidirectionnelle de leur scrollLeft, sans quoi faire défiler l'un désaligne ses dates de
+    // celles de l'autre.
     document.querySelectorAll('.gantt-chart').forEach(function (chart) {
+        var body = chart.querySelector('.gantt-body');
+        var header = chart.querySelector('.gantt-sticky-header');
+        if (!body) return;
+
         var today = chart.querySelector('.gantt-today');
-        var scrollBox = chart.closest('.table-scroll');
-        var labelCol = chart.querySelector('.gantt-label-col');
-        if (!today || !scrollBox) return;
-        var labelWidth = labelCol ? labelCol.getBoundingClientRect().width : 0;
-        var largeurVisible = scrollBox.clientWidth - labelWidth;
-        scrollBox.scrollLeft = Math.max(0, today.offsetLeft - largeurVisible / 4);
+        if (today) {
+            var labelCol = chart.querySelector('.gantt-label-col');
+            var labelWidth = labelCol ? labelCol.getBoundingClientRect().width : 0;
+            var largeurVisible = body.clientWidth - labelWidth;
+            body.scrollLeft = Math.max(0, today.offsetLeft - largeurVisible / 4);
+        }
+
+        if (header) {
+            header.scrollLeft = body.scrollLeft;
+            var syncingGanttHeader = false;
+            body.addEventListener('scroll', function () {
+                if (syncingGanttHeader) return;
+                syncingGanttHeader = true;
+                header.scrollLeft = body.scrollLeft;
+                syncingGanttHeader = false;
+            });
+            header.addEventListener('scroll', function () {
+                if (syncingGanttHeader) return;
+                syncingGanttHeader = true;
+                body.scrollLeft = header.scrollLeft;
+                syncingGanttHeader = false;
+            });
+        }
+    });
+
+    // Vues Gantt (Tâches et Phases, voir Charts::gantt()/ganttPhases()) : glisser une barre décale
+    // sa période (date de début et de fin ensemble) ; tirer une de ses poignées de bord
+    // (.gantt-bar-handle-start/-end) ne redimensionne qu'une extrémité. Persisté par un fetch en
+    // arrière-plan vers l'endpoint JSON dédié de l'entité (task_gantt_dates()/phase_gantt_dates()
+    // — distincts de task_update_dates()/phase_update_dates(), utilisées par les éditeurs de date
+    // classiques, qui rechargent la page et affichent un toast : un glissé ne doit provoquer ni
+    // l'un ni l'autre, la barre a déjà bougé à l'écran). Jamais de rechargement de page ici : ça
+    // recentrerait le diagramme sur "aujourd'hui" et ferait perdre à l'utilisateur l'endroit de la
+    // frise où il travaillait. Les attributs data-date-* sont mis à jour sur la barre après coup
+    // pour que les glissés suivants recalculent leurs deltas depuis les nouvelles dates. Pointer
+    // Events pour la même raison que la réorganisation par glisser-déposer plus bas : fonctionne
+    // aussi bien à la souris qu'au tactile.
+    function initGanttBarsDragResize(chart, dayWidth, csrfToken, opts) {
+        function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+        function isoAddDays(iso, days) {
+            var p = iso.split('-').map(Number);
+            var d = new Date(p[0], p[1] - 1, p[2] + days);
+            return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+        }
+        function daysBetween(isoA, isoB) {
+            var pa = isoA.split('-').map(Number);
+            var pb = isoB.split('-').map(Number);
+            var da = new Date(pa[0], pa[1] - 1, pa[2]);
+            var db = new Date(pb[0], pb[1] - 1, pb[2]);
+            return Math.round((db - da) / 86400000);
+        }
+
+        function persistDates(bar, dateDebut, dateFin) {
+            var id = bar.getAttribute(opts.idAttr);
+            var body = new URLSearchParams();
+            body.set('_csrf', csrfToken);
+            body.set('date_debut', dateDebut);
+            body.set(opts.endField, dateFin);
+            fetch((window.APP_BASE || '') + opts.persistUrl(id), { method: 'POST', body: body })
+                .catch(function () {});
+            bar.setAttribute('data-date-debut', dateDebut);
+            bar.setAttribute(opts.endAttr, dateFin);
+
+            // La popover d'édition (rendue une fois au chargement, voir taches/_form.php et
+            // phases/_form.php) garde sinon les dates d'avant le glissé tant que la page
+            // n'est pas rechargée.
+            var fieldIds = opts.popoverFieldIds(id);
+            var startInput = document.getElementById(fieldIds.start);
+            var endInput = document.getElementById(fieldIds.end);
+            if (startInput) startInput.value = dateDebut;
+            if (endInput) endInput.value = dateFin;
+            var rangeWrapper = startInput && startInput.closest('[data-date-range]');
+            if (rangeWrapper && rangeWrapper.refreshDateRangeDisplay) rangeWrapper.refreshDateRangeDisplay();
+        }
+
+        chart.querySelectorAll(opts.barSelector).forEach(function (bar) {
+            function startDrag(startEvent, mode) {
+                if (startEvent.button !== 0) return;
+                startEvent.preventDefault();
+                var startX = startEvent.clientX;
+                var origLeft = parseFloat(bar.style.left);
+                var origWidth = parseFloat(bar.style.width);
+                var dateDebut = bar.getAttribute('data-date-debut');
+                var dateFin = bar.getAttribute(opts.endAttr);
+                var span = daysBetween(dateDebut, dateFin);
+                var dragged = false;
+                var deltaDays = 0;
+
+                function onMove(event) {
+                    var deltaPx = event.clientX - startX;
+                    if (Math.abs(deltaPx) > 3) dragged = true;
+                    deltaDays = Math.round(deltaPx / dayWidth);
+                    // Ni le début ni la fin ne peuvent franchir l'autre : durée mini = 0 jour
+                    // (tâche/phase sur une seule journée), jamais négative.
+                    if (mode === 'resize-start') deltaDays = Math.min(deltaDays, span);
+                    if (mode === 'resize-end') deltaDays = Math.max(deltaDays, -span);
+
+                    if (mode === 'move') {
+                        bar.style.left = (origLeft + deltaDays * dayWidth) + 'px';
+                    } else if (mode === 'resize-start') {
+                        bar.style.left = (origLeft + deltaDays * dayWidth) + 'px';
+                        bar.style.width = (origWidth - deltaDays * dayWidth) + 'px';
+                    } else {
+                        bar.style.width = (origWidth + deltaDays * dayWidth) + 'px';
+                    }
+                }
+
+                function onUp() {
+                    document.removeEventListener('pointermove', onMove);
+                    document.removeEventListener('pointerup', onUp);
+                    // Glissé négligeable (jitter) ou qui s'annule après arrondi/butée : rien à
+                    // enregistrer, et surtout pas ouvrir la popover comme un simple clic le ferait.
+                    if (!dragged) return;
+                    document.addEventListener('click', function (event) {
+                        event.stopPropagation();
+                    }, { capture: true, once: true });
+                    if (deltaDays === 0) return;
+
+                    var newDebut = dateDebut;
+                    var newFin = dateFin;
+                    if (mode === 'move') {
+                        newDebut = isoAddDays(dateDebut, deltaDays);
+                        newFin = isoAddDays(dateFin, deltaDays);
+                    } else if (mode === 'resize-start') {
+                        newDebut = isoAddDays(dateDebut, deltaDays);
+                    } else {
+                        newFin = isoAddDays(dateFin, deltaDays);
+                    }
+                    persistDates(bar, newDebut, newFin);
+                }
+
+                document.addEventListener('pointermove', onMove);
+                document.addEventListener('pointerup', onUp, { once: true });
+            }
+
+            bar.addEventListener('pointerdown', function (event) { startDrag(event, 'move'); });
+            var handleStart = bar.querySelector('.gantt-bar-handle-start');
+            var handleEnd = bar.querySelector('.gantt-bar-handle-end');
+            if (handleStart) {
+                handleStart.addEventListener('pointerdown', function (event) {
+                    event.stopPropagation();
+                    startDrag(event, 'resize-start');
+                });
+            }
+            if (handleEnd) {
+                handleEnd.addEventListener('pointerdown', function (event) {
+                    event.stopPropagation();
+                    startDrag(event, 'resize-end');
+                });
+            }
+        });
+    }
+
+    document.querySelectorAll('.gantt-chart[data-day-width]').forEach(function (chart) {
+        var dayWidth = parseInt(chart.getAttribute('data-day-width'), 10);
+        if (!dayWidth) return;
+        var ganttCsrfMeta = document.querySelector('meta[name="csrf-token"]');
+        var ganttCsrfToken = ganttCsrfMeta ? ganttCsrfMeta.getAttribute('content') : '';
+
+        initGanttBarsDragResize(chart, dayWidth, ganttCsrfToken, {
+            barSelector: '.gantt-bar[data-task-id]',
+            idAttr: 'data-task-id',
+            endAttr: 'data-echeance',
+            endField: 'echeance',
+            persistUrl: function (id) { return '/taches/' + id + '/gantt-dates'; },
+            popoverFieldIds: function (id) { return { start: 'date_debut-task-' + id, end: 'echeance-task-' + id }; },
+        });
+
+        initGanttBarsDragResize(chart, dayWidth, ganttCsrfToken, {
+            barSelector: '.gantt-bar[data-phase-id]',
+            idAttr: 'data-phase-id',
+            endAttr: 'data-date-fin',
+            endField: 'date_fin',
+            persistUrl: function (id) { return '/phases/' + id + '/gantt-dates'; },
+            popoverFieldIds: function (id) { return { start: 'date_debut-phase-' + id, end: 'date_fin-phase-' + id }; },
+        });
     });
 
     // Défilement horizontal des tableaux (et diagrammes de Gantt) au clic droit maintenu +
@@ -836,7 +1018,7 @@
         var rangeEnd = parseIso(endInput.value);
         var viewMonth = rangeStart || new Date();
 
-        function updateDisplay() {
+        function renderText() {
             var text = display.querySelector('.daterange-text');
             if (rangeStart && rangeEnd) {
                 text.textContent = toDisplay(rangeStart) + ' → ' + toDisplay(rangeEnd);
@@ -848,11 +1030,29 @@
                 text.textContent = wrapper.getAttribute('data-placeholder') || 'Choisir une période';
                 display.classList.add('is-placeholder');
             }
+        }
+
+        function updateDisplay() {
+            renderText();
             startInput.value = rangeStart ? toIso(rangeStart) : '';
             endInput.value = rangeEnd ? toIso(rangeEnd) : '';
             startInput.dispatchEvent(new Event('change', { bubbles: true }));
             endInput.dispatchEvent(new Event('change', { bubbles: true }));
         }
+
+        // Permet à du code externe (glissé Gantt, voir persistDates() plus haut) de rafraîchir le
+        // texte affiché après avoir modifié startInput.value/endInput.value directement plutôt que
+        // via le calendrier : ce widget masque les inputs natifs et affiche son propre texte
+        // construit une seule fois à l'initialisation depuis rangeStart/rangeEnd, donc une
+        // modification externe des inputs seuls (sans repasser par ici) reste invisible à l'écran.
+        // Relit les bornes depuis les inputs (source de vérité) sans les réécrire ni déclencher
+        // 'change' (déjà à jour, ce n'est pas une sélection utilisateur).
+        wrapper.refreshDateRangeDisplay = function () {
+            rangeStart = parseIso(startInput.value);
+            rangeEnd = parseIso(endInput.value);
+            viewMonth = rangeStart || viewMonth;
+            renderText();
+        };
 
         function renderMenu() {
             var year = viewMonth.getFullYear();

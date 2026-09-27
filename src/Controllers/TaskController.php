@@ -233,10 +233,44 @@ function task_update_dates(array $params): void
     redirect($retour);
 }
 
+/**
+ * Persiste en arrière-plan (JSON, sans message flash ni redirection) la période d'une tâche
+ * glissée ou redimensionnée dans la vue Gantt (voir assets/app.js) — contrairement à
+ * task_update_dates() ci-dessus (formulaires classiques : éditeur de date inline des vues
+ * planning/liste), un glissé ne doit provoquer ni rechargement de page ni toast : la barre a déjà
+ * été déplacée à l'écran, seule la valeur doit être enregistrée derrière.
+ */
+function task_gantt_dates(array $params): void
+{
+    Csrf::verifyOrFail();
+    header('Content-Type: application/json');
+    $id = (int)$params['id'];
+    if (!task_find($id)) {
+        http_response_code(404);
+        echo json_encode(['ok' => false]);
+        return;
+    }
+    db()->prepare('UPDATE tasks SET date_debut = :date_debut, echeance = :echeance WHERE id = :id')
+        ->execute([
+            'date_debut' => post_str('date_debut'),
+            'echeance' => post_str('echeance'),
+            'id' => $id,
+        ]);
+    echo json_encode(['ok' => true]);
+}
+
 function task_delete(array $params): void
 {
     Csrf::verifyOrFail();
-    delete_owned('tasks', (int)$params['id'], 'Tâche supprimée.');
+    $id = (int)$params['id'];
+    // Phase récupérée avant suppression (voir delete_owned() dans helpers.php, qui ne l'expose
+    // pas) : si la tâche supprimée définissait une des bornes de sa phase, celle-ci doit être
+    // recalculée (voir phase_recalculer_dates() dans PhaseController.php).
+    $phaseId = task_find($id)['phase_id'] ?? null;
+    delete_owned('tasks', $id, 'Tâche supprimée.');
+    if ($phaseId !== null) {
+        phase_recalculer_dates((int)$phaseId);
+    }
     redirect(safe_retour('/taches', '/taches'));
 }
 
@@ -291,6 +325,15 @@ function task_save(?int $id): void
 
     $alerteActive = post_bool('alerte');
 
+    // Capturée avant l'UPDATE plus bas : nécessaire pour recalculer aussi l'ancienne phase si
+    // cette sauvegarde déplace la tâche vers une autre (voir phase_recalculer_dates() en fin de
+    // fonction).
+    $ancienPhaseId = null;
+    if ($id !== null) {
+        $ancien = task_find($id)['phase_id'] ?? null;
+        $ancienPhaseId = $ancien !== null ? (int)$ancien : null;
+    }
+
     $data = [
         'titre' => $titre,
         'phase_id' => post_int('phase_id') ?: null,
@@ -330,6 +373,16 @@ function task_save(?int $id): void
                 alerte_active = :alerte_active, alerte_snooze_until = :alerte_snooze_until
             WHERE id = :id')->execute($data);
         Flash::success('Tâche mise à jour.');
+    }
+
+    // Recalcule automatique des dates de phase à partir de leurs tâches (voir
+    // phase_recalculer_dates() dans PhaseController.php) : la phase actuelle de la tâche et, si
+    // cette sauvegarde l'en a détachée (changement de phase), son ancienne phase.
+    if ($data['phase_id'] !== null) {
+        phase_recalculer_dates($data['phase_id']);
+    }
+    if ($ancienPhaseId !== null && $ancienPhaseId !== $data['phase_id']) {
+        phase_recalculer_dates($ancienPhaseId);
     }
 
     // Sens inverse du couplage phase -> tâches (voir phase_save() dans PhaseController.php) :

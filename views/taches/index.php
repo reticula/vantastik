@@ -157,9 +157,7 @@
         <div class="card empty-state">Aucune tâche ne correspond à ces filtres.</div>
     <?php else: ?>
         <div class="card">
-            <div class="table-scroll">
-                <?= Charts::gantt($groups, $statuts) ?>
-            </div>
+            <?= Charts::gantt($groups, $statuts) ?>
         </div>
         <?php foreach ($groups as $tasksInPhase): ?>
             <?php foreach ($tasksInPhase as $t): ?>
@@ -174,15 +172,6 @@
                         'phases' => $phases, 'categories' => $categories,
                         'action' => '/taches/' . $t['id'], 'cancelPopover' => true,
                     ]); ?>
-                </div>
-            </dialog>
-            <dialog id="edit-task-dates-<?= $t['id'] ?>" class="popover popover-sm">
-                <div class="popover-header">
-                    <h3>Période — <?= h($t['titre']) ?></h3>
-                    <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
-                </div>
-                <div class="popover-body">
-                    <?php View::partial('taches/_dates_form', ['task' => $t]); ?>
                 </div>
             </dialog>
             <?php endforeach; ?>

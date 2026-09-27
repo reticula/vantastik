@@ -35,11 +35,11 @@ $navItems = [
     '/pieces' => ['Pièces & coûts', 'shopping-cart'],
     '/livraisons' => ['Livraisons', 'package'],
     '/repartition-masses' => ['Répartition des masses', 'weight'],
+    '/outils' => ['Outils', 'wrench'],
     '/galerie' => ['Galerie photos', 'image'],
     '/signets' => ['Signets', 'bookmark'],
     '/couts-par-poste' => ['Coûts par poste', 'euro'],
     '/roi' => ['Prévision ROI', 'trending-up'],
-    '/outils' => ['Outils', 'wrench'],
 ];
 ?><!doctype html>
 <html lang="fr">
