@@ -92,6 +92,7 @@ $router->post('/livraisons/{id}/delete', 'livraison_delete');
 $router->get('/repartition-masses', 'masses_index');
 
 $router->get('/outils', 'outils_index');
+$router->get('/outils/{id}', 'outils_show');
 
 $router->get('/galerie', 'galerie_index');
 $router->post('/galerie', 'galerie_upload');

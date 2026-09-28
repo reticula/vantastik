@@ -2743,8 +2743,8 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 /* Page Outils (views/outils/index.php, calculs dans assets/outils.js) : onglets-ancres par
    thématique (collés sous la barre du haut au défilement), puis une grille de vignettes de
    taille identique par thématique — hauteur fixée par min-height + sous-titre limité à 3 lignes,
-   pour que les vignettes restent alignées d'une thématique à l'autre. Chaque vignette ouvre son
-   calculateur dans une popover (.popover-outil). */
+   pour que les vignettes restent alignées d'une thématique à l'autre. Chaque vignette mène à la
+   page dédiée du calculateur (/outils/{id}, views/outils/show.php, styles .outil-page*). */
 .outils-intro { max-width: 70ch; margin: 0 0 1rem; }
 .outils-tabs {
     position: sticky;
@@ -2792,9 +2792,27 @@ dialog.popover[open] { display: flex; flex-direction: column; }
     overflow: hidden;
 }
 .outil-tile-btn { margin-top: auto; }
-dialog.popover.popover-md { max-width: 640px; }
-.outil-popover-title { display: flex; align-items: center; gap: .5rem; }
 .outil { display: flex; flex-direction: column; gap: .85rem; }
+/* wva/cable (views/outils/show.php) : deux cartes distinctes côte à côte à partir d'une largeur
+   suffisante (moitié/moitié), le résultat repassant sous les champs sur mobile. Contrairement aux
+   autres calculateurs, ces deux-là n'ont pas de .card partagée autour du <form> : chaque colonne
+   porte la sienne, pour que le résultat se détache visuellement du bloc de saisie plutôt que d'en
+   être un simple encart interne. */
+.outil-wva { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: start; }
+@media (min-width: 860px) {
+    .outil-wva { grid-template-columns: 1fr 1fr; }
+    .outil-wva .wva-resultat { position: sticky; top: calc(var(--topbar-height) + 1rem); }
+}
+.wva-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1rem 1.25rem;
+}
 .outil > p { margin: 0; }
 .outil-result {
     display: flex;
@@ -2851,6 +2869,211 @@ dialog.popover.popover-md { max-width: 640px; }
 }
 .outil-table td.num input { text-align: right; min-width: 4.5rem; }
 .outil-table td:first-child input { min-width: 11rem; }
+
+/* Convertisseur W ↔ A (views/outils/index.php, id "wva") : catalogue de consommateurs courants,
+   tension à 5 boutons (12/24/48/120/230 V, pas de curseur — inutile, ce sont les seules tensions
+   d'un van), bascule Watts→Ampères / Ampères→Watts, curseur pour la grandeur saisie, puis un
+   bloc résultat façon "carte" avec deux indicateurs (grandeur convertie + puissance apparente). */
+.wva-block { display: flex; flex-direction: column; gap: .5rem; }
+.wva-block[hidden] { display: none; }
+.wva-block-header { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.wva-block-title { font-size: .82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
+/* border-bottom transparent (pas "none") en permanence : au focus, seule sa couleur change — la
+   place qu'il occupe ne varie donc jamais, et rien ne se décale au clic (voir .wva-value-input). */
+.wva-block-value { display: inline-flex; align-items: baseline; gap: .25rem; font-size: 1.6rem; font-weight: 700; border-bottom: 2px solid transparent; }
+/* Curseurs (wva-p/i, cable-i/w/l/chute/temp) : la valeur est un vrai <input type=text
+   inputmode=decimal>, éditable au clavier, plutôt qu'un simple texte statique — synchronisé avec
+   le curseur dans les deux sens (voir wireValueInput() dans assets/outils.js). type=text (pas
+   number) pour ne jamais afficher les boutons +/-. Trois états : au repos, identique à du texte
+   (aucun cadre) ; au survol, une couleur d'accent signale que c'est modifiable ; en édition, un
+   petit cadre apparaît autour du chiffre et le reste de la valeur (unité comprise) se souligne.
+   !important : la règle générique `input:not([type=checkbox])...` (plus haut dans ce fichier) a
+   une spécificité plus élevée qu'une simple classe — même technique que .input-mono/.plaque-input.
+   `font: inherit` (pas seulement font-size/family) : sans ça le gras et l'interligne du contrôle
+   natif restent ceux du navigateur, d'où un texte plus fin que le reste de la valeur et légèrement
+   rogné (line-height trop serré pour la taille réelle du texte). */
+.wva-value-input {
+    /* 5ch (pas 3) : la plupart des valeurs ici tiennent sur 3-4 caractères (ex. "1234", "30.0"),
+       mais field-sizing:content n'est pas encore supporté partout — sans marge, ces navigateurs
+       tronquent le texte saisi au lieu d'élargir le champ. */
+    width: 5ch;
+    field-sizing: content;
+    border: none !important;
+    background: none !important;
+    padding: 0 !important;
+    margin: 0;
+    font: inherit !important;
+    color: inherit !important;
+    text-align: right;
+    cursor: text;
+}
+.wva-value-input:hover { color: var(--primary-accent) !important; }
+.wva-value-input:focus { outline: none !important; color: var(--text) !important; }
+.wva-block-value:focus-within { border-bottom-color: var(--primary); }
+.wva-segmented { display: flex; flex-wrap: wrap; gap: .4rem; }
+.wva-segment {
+    flex: 1 1 auto;
+    padding: .45rem .7rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    font-size: .85rem;
+    cursor: pointer;
+    text-align: center;
+}
+.wva-segment:hover { border-color: var(--primary-accent); }
+.wva-segment.active { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+/* Bascule compacte (ex. Ampères/Watts du courant, Section de câble) : boutons à leur taille de
+   contenu, alignés à gauche, avec la valeur choisie affichée à droite sur la même ligne plutôt
+   qu'au-dessus. */
+.wva-block-header-split { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.wva-segmented-compact { flex-wrap: nowrap; flex: 0 0 auto; }
+.wva-segmented-compact .wva-segment { flex: 0 0 auto; padding: .35rem .65rem; font-size: .8rem; }
+.wva-segmented-mode .wva-segment { flex-basis: calc(50% - .2rem); }
+/* Boutons de tension (12V/24V/48V…) : plus petits que la bascule Watts↔Ampères, la tension étant
+   secondaire par rapport au réglage principal du curseur. */
+.wva-segmented-tension .wva-segment { flex: 1 1 0; padding: .3rem .55rem; font-size: .78rem; text-align: center; }
+.wva-slider { width: 100%; accent-color: var(--primary); margin: 0; }
+.wva-slider-scale { display: flex; justify-content: space-between; font-size: .75rem; color: var(--text-muted); margin-top: -.3rem; }
+.wva-resultat[hidden] { display: none; }
+.wva-resultat {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: .7rem;
+    background: color-mix(in srgb, var(--success) 8%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--success) 35%, var(--border));
+    border-radius: var(--radius);
+    padding: .9rem 1rem;
+}
+.wva-resultat-header { display: flex; align-items: center; gap: .4rem; font-weight: 700; color: var(--success); }
+.wva-resultat-header .icon { width: 1.1rem; height: 1.1rem; }
+.wva-resultat-cards { display: grid; grid-template-columns: 1fr; gap: .7rem; }
+@container (min-width: 420px) {
+    .wva-resultat-cards { grid-template-columns: 1fr 1fr; }
+}
+.wva-stat {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .6rem .75rem;
+}
+.wva-stat-label { font-size: .72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
+.wva-stat-value { font-size: 1.35rem; font-weight: 700; color: var(--success); }
+.wva-stat-sub { font-size: .78rem; color: var(--text-muted); }
+.wva-formule {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .82rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .5rem .7rem;
+}
+.wva-formule:empty { display: none; }
+/* Matériel (Section de câble) : ajoute le câble et le fusible calculés à Pièces & coûts, dans le
+   bloc Résultat lui-même plutôt qu'à part — même esprit que le bloc Calibre du fusible juste
+   au-dessus. Le calculateur (.outil-wva) n'est plus un <form> (voir case 'cable' du switch dans
+   views/outils/show.php) : chaque item peut donc être son propre <form method=post
+   action=/pieces> sans imbrication de formulaires. */
+.wva-materiel { display: flex; flex-direction: column; gap: .6rem; }
+.wva-materiel-header { display: flex; align-items: center; gap: .4rem; font-weight: 700; color: var(--success); }
+.wva-materiel-header .icon { width: 1.1rem; height: 1.1rem; }
+/* Catégorie déjà déduite côté serveur (thématique Électricité) : pas de sélecteur. Câble et
+   fusible sont deux groupes côte à côte (chacun son nom, sa spec, ses boutons), pas mélangés dans
+   une seule liste — pour que "rouge/noir" reste lisible comme appartenant au câble uniquement. */
+.wva-materiel-groups { display: grid; grid-template-columns: 1fr; gap: .6rem; }
+@container (min-width: 260px) {
+    .wva-materiel-groups { grid-template-columns: 1fr 1fr; }
+}
+.wva-materiel-group { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.wva-materiel-label { font-weight: 600; font-size: .85rem; }
+.wva-materiel-detail { font-size: .8rem; color: var(--text-muted); }
+.wva-materiel-buttons { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .3rem; }
+.wva-materiel-form { display: contents; }
+.wva-materiel-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .35rem .7rem;
+    border: none;
+    border-radius: 999px;
+    background: var(--success);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    font-size: .8rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.wva-materiel-btn:hover { background: color-mix(in srgb, var(--success) 80%, black); }
+.wva-materiel-btn:disabled { opacity: .5; cursor: not-allowed; }
+.wva-materiel-btn .icon { width: .9rem; height: .9rem; }
+.wva-materiel-btn-rouge { background: #c0392b; }
+.wva-materiel-btn-rouge:hover { background: color-mix(in srgb, #c0392b 80%, black); }
+.wva-materiel-btn-noir { background: #2b2b2b; }
+.wva-materiel-btn-noir:hover { background: color-mix(in srgb, #2b2b2b 80%, white); }
+.wva-stat-value-warn { color: var(--warning); }
+.wva-banniere {
+    padding: .55rem .9rem;
+    border-radius: 8px;
+    font-weight: 600;
+    background: var(--success);
+    color: #fff;
+}
+.wva-banniere:empty { display: none; }
+.wva-banniere.is-danger { background: var(--danger); }
+.wva-fusible {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .7rem .9rem;
+}
+.wva-fusible[hidden] { display: none; }
+.wva-fusible-header { display: flex; align-items: center; gap: .4rem; font-weight: 700; color: var(--warning); }
+.wva-fusible-header .icon { width: 1.1rem; height: 1.1rem; }
+.wva-fusible > p.field-hint { margin: 0; }
+.outil-details { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .6rem .9rem; }
+.outil-details summary { font-weight: 600; font-size: .9rem; }
+
+/* Calculs enregistrés (views/outils/show.php, tous les calculateurs sauf le convertisseur W↔A) :
+   nomme et sauvegarde un instantané des champs data-persist (+ lignes state.rows le cas échéant,
+   bilan/aeration) de l'outil courant dans le navigateur — voir data-outil-save dans
+   assets/outils.js. Rien n'est envoyé au serveur, comme le reste de la page Outils. Posé sous les
+   champs de saisie, dans la colonne de gauche pour wva/cable (.wva-controls) qui en ont deux — pas
+   sa propre carte, juste séparé par un filet au-dessus. */
+.outil-save { display: flex; flex-direction: column; gap: .6rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.outil-save-title { font-size: .82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
+.outil-save-row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .15rem; }
+.outil-save-row input[type="text"] { flex: 1 1 220px; min-width: 0; }
+.outil-save-list summary { color: var(--text-muted); }
+.outil-save-items { display: flex; flex-direction: column; gap: .5rem; margin-top: .75rem; }
+.outil-save-items:empty::before {
+    content: 'Aucun calcul enregistré pour cet outil.';
+    color: var(--text-muted);
+    font-size: .85rem;
+}
+.outil-save-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .5rem .75rem;
+}
+.outil-save-item-label { font-weight: 600; font-size: .9rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.outil-save-item-date { font-weight: 400; color: var(--text-muted); font-size: .8rem; margin-left: .4rem; }
+.outil-save-item-actions { display: flex; gap: .4rem; flex-shrink: 0; }
 
 /* ---------------------------------------------------------------------------------------------
    Page Aide (views/aide/index.php) : sommaire collant à gauche (recherche + ancres), sections en

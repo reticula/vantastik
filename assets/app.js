@@ -1577,7 +1577,7 @@
     window.addEventListener('resize', closeChartPointTooltip);
 
     // Toasts (messages flash) : auto-disparition, fermeture manuelle.
-    document.querySelectorAll('.toast').forEach(function (toast) {
+    function wireToastDismiss(toast) {
         var dismiss = function () {
             if (toast.classList.contains('toast-hide')) return;
             toast.classList.add('toast-hide');
@@ -1591,7 +1591,37 @@
                 dismiss();
             });
         }
-    });
+    }
+    document.querySelectorAll('.toast').forEach(wireToastDismiss);
+
+    // Toast créé à la volée (ex. ajout "Matériel" en AJAX depuis Outils, voir assets/outils.js) :
+    // même DOM/CSS que les toasts posés par le serveur (Flash, ci-dessus), mais construit ici
+    // plutôt qu'au chargement — donc câblé "à la main" plutôt que par la boucle document.querySelectorAll.
+    window.showToast = function (type, message, action) {
+        var container = document.getElementById('toast-container');
+        if (!container) return;
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-' + type;
+        var msg = document.createElement('span');
+        msg.className = 'toast-message';
+        msg.textContent = message;
+        toast.appendChild(msg);
+        if (action) {
+            var a = document.createElement('a');
+            a.className = 'toast-action';
+            a.href = action.url;
+            a.textContent = action.label;
+            toast.appendChild(a);
+        }
+        var closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'toast-close';
+        closeBtn.setAttribute('aria-label', 'Fermer');
+        closeBtn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>';
+        toast.appendChild(closeBtn);
+        container.appendChild(toast);
+        wireToastDismiss(toast);
+    };
 
     // Charge utile disponible = PTAC - poids à vide (fiche véhicule).
     var chargeInputs = document.querySelectorAll('[data-charge-input]');

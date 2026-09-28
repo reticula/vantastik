@@ -97,7 +97,18 @@ function piece_index(array $params): void
 function piece_create(array $params): void
 {
     Csrf::verifyOrFail();
-    piece_save(null);
+    $id = piece_save(null);
+
+    // Ajout "Matériel" depuis Outils (voir views/outils/show.php) : reste sur la page au lieu de
+    // rediriger vers /pieces, et répond en JSON pour que le script y affiche un toast avec un lien
+    // "Modifier" — le Flash normal (destiné à la prochaine page chargée) ne servirait à rien ici.
+    if (post_bool('ajax')) {
+        Flash::pull();
+        header('Content-Type: application/json');
+        echo json_encode(['id' => $id, 'nom' => post_str('nom')]);
+        return;
+    }
+
     redirect(safe_retour('/pieces', '/pieces'));
 }
 

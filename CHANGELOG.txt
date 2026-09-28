@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.13.1 (2026-09-28)
+- Amélioration : Outils — chaque calculateur s'ouvre sur sa propre page plutôt qu'en popover.
+- Nouveau : calculateur "Section de câble" — ajoute directement le câble et le fusible calculés à Pièces & coûts.
+
 ## 0.13.0 (2026-09-28)
 - Nouveau : page "Aide" — documentation illustrée du fonctionnement de chaque page de l'application.
 - Nouveau : Répartition des masses — simulation "2 passagers à l'avant" (indicative, sans enregistrer).

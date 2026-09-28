@@ -10,8 +10,13 @@
 
     var STORAGE_KEY = 'outils:v1';
 
-    // Résistivité du cuivre (Ω·mm²/m), à 20 °C.
-    var RHO_CUIVRE = 0.0178;
+    // Résistivité du cuivre (Ω·mm²/m) à 20 °C, et son coefficient de température (≈ 0,393 %/°C) :
+    // un câble qui chauffe (moteur, soleil sur le toit) résiste davantage.
+    var RHO_CUIVRE_20 = 0.0178;
+    var ALPHA_CUIVRE = 0.00393;
+    function rhoCuivre(tempC) {
+        return RHO_CUIVRE_20 * (1 + ALPHA_CUIVRE * (tempC - 20));
+    }
 
     // Sections normalisées (mm²) et intensité admissible indicative (A), câble souple isolé PVC
     // à l'air libre — valeurs volontairement prudentes, un câble en gaine ou en faisceau chauffe
@@ -118,11 +123,12 @@
     }
 
     document.querySelectorAll('[data-persist]').forEach(function (el) {
+        var isCheckbox = el.type === 'checkbox';
         if (Object.prototype.hasOwnProperty.call(state.fields, el.id)) {
-            el.value = state.fields[el.id];
+            if (isCheckbox) { el.checked = !!state.fields[el.id]; } else { el.value = state.fields[el.id]; }
         }
-        el.addEventListener('input', function () {
-            state.fields[el.id] = el.value;
+        el.addEventListener(isCheckbox ? 'change' : 'input', function () {
+            state.fields[el.id] = isCheckbox ? el.checked : el.value;
             save();
         });
     });
@@ -214,29 +220,55 @@
     renderRows('bilan');
     renderRows('aeration');
 
-    // ---------------------------------------------------------------- Convertisseur W ↔ A
+    // ---------------------------------------------------------------- Segments réutilisables
+    // Motif commun à "wva" et "cable" : une tension choisie parmi quelques boutons (pas de
+    // curseur — les tensions d'un van sont un nombre fini de valeurs), et une bascule entre deux
+    // grandeurs (chacune pilotée par son propre curseur, affiché seul, l'autre étant recalculée).
 
-    var wvaDernier = state.fields['wva-dernier'] || 'p';
-    ['wva-p', 'wva-i'].forEach(function (id) {
-        $(id).addEventListener('input', function () {
-            wvaDernier = id === 'wva-p' ? 'p' : 'i';
-            state.fields['wva-dernier'] = wvaDernier;
+    // select() n'appelle jamais compute() lui-même : au chargement, wireTension()/wireMode()
+    // appellent select() avant que la variable qui porte leur résultat (ex. wvaMode) ne soit
+    // affectée — un compute() immédiat plantonait alors sur "wvaMode is undefined". Le calcul
+    // initial est de toute façon fait une fois pour tout le formulaire à la fin du script ; seuls
+    // les clics utilisateur (et le catalogue de consommateurs) déclenchent compute() eux-mêmes.
+    function segmentGroup(selector, attr, onSelect) {
+        var buttons = document.querySelectorAll(selector);
+        function select(value) {
+            buttons.forEach(function (btn) {
+                btn.classList.toggle('active', btn.getAttribute(attr) === String(value));
+            });
+            onSelect(value);
+        }
+        buttons.forEach(function (btn) {
+            btn.addEventListener('click', function () { select(btn.getAttribute(attr)); compute(); });
+        });
+        return select;
+    }
+
+    // Boutons de tension : pilotent un champ caché (id inputId), mémorisé comme les autres champs.
+    function wireTension(name, inputId, defaut) {
+        var select = segmentGroup('[data-tension-group="' + name + '"] .wva-segment', 'data-value', function (v) {
+            $(inputId).value = v;
+            state.fields[inputId] = v;
             save();
         });
-    });
+        select(num($(inputId)) || defaut);
+        return select;
+    }
 
-    function computeWva() {
-        var u = num($('wva-u')), p = num($('wva-p')), i = num($('wva-i'));
-        if (!valid(u)) { out('wva-autres', 'Indiquez une tension.'); return; }
-        if (wvaDernier === 'p') {
-            if (isFinite(p)) { i = p / u; $('wva-i').value = round(i, 2); }
-        } else if (isFinite(i)) {
-            p = u * i; $('wva-p').value = round(p, 1);
-        }
-        if (!isFinite(p) || p <= 0) { out('wva-autres', '—'); return; }
-        out('wva-autres', [12, 24, 230].map(function (t) {
-            return fmt(p / t, 2) + ' A en ' + t + ' V';
-        }).join(' · '));
+    // Bascule entre deux grandeurs : "blocks" associe chaque valeur de mode à l'élément à afficher
+    // (les autres sont masqués). Retourne { set, get } pour piloter le mode depuis ailleurs (ex.
+    // le catalogue de consommateurs qui force le mode "Watts").
+    function wireMode(name, blocks, defaut) {
+        var key = 'mode-' + name;
+        var mode = state.fields[key] || defaut;
+        var select = segmentGroup('[data-mode-group="' + name + '"] .wva-segment', 'data-mode', function (m) {
+            mode = m;
+            state.fields[key] = m;
+            save();
+            Object.keys(blocks).forEach(function (k) { blocks[k].hidden = k !== m; });
+        });
+        select(mode);
+        return { set: select, get: function () { return mode; } };
     }
 
     function round(n, dec) {
@@ -244,16 +276,261 @@
         return Math.round(n * f) / f;
     }
 
-    // ---------------------------------------------------------------- Section de câble
+    // Empêche la saisie de tout caractère qui n'est pas un chiffre (et, si permis, un séparateur
+    // décimal ou un signe moins en tête) : le caractère est simplement refusé, jamais inséré puis
+    // retiré — d'où beforeinput (avant l'insertion) plutôt qu'input (après).
+    function restrictNumericInput(input, allowNegative) {
+        var allowed = allowNegative ? /^[0-9.,-]*$/ : /^[0-9.,]*$/;
+        input.addEventListener('beforeinput', function (e) {
+            if (e.data == null) return; // suppression, coller sans texte, etc. : rien à filtrer
+            if (!allowed.test(e.data)) { e.preventDefault(); }
+        });
+    }
 
-    function computeCable() {
-        var i = num($('cable-i')), l = num($('cable-l')), u = num($('cable-u')), chute = num($('cable-chute'));
-        if (!valid(i, l, u, chute)) {
-            out('cable-section', '—'); out('cable-detail', 'Renseignez tous les champs.'); out('cable-fusible', '');
+    // Curseur + valeur éditable au clavier (voir .wva-value-input dans assets/style.css) : la
+    // frappe pilote le curseur en direct, la perte de focus (ou Entrée) recadre dans [min, max].
+    // syncDisplay() est appelée par chaque compute*() pour reprendre la valeur du curseur — mais
+    // jamais si le champ est en cours de frappe, sinon on effacerait ce que l'utilisateur tape
+    // (ex. le "." final de "2." en train de devenir "2.5").
+    function wireValueInput(displayId, sliderId) {
+        var display = $(displayId), slider = $(sliderId);
+        if (!display || !slider) return;
+        restrictNumericInput(display, parseFloat(slider.min) < 0);
+        display.addEventListener('input', function () {
+            if (display.value === '' || display.value === '-') return;
+            var v = parseFloat(display.value.replace(',', '.'));
+            if (isFinite(v)) { slider.value = v; compute(); }
+        });
+        display.addEventListener('change', function () {
+            var min = parseFloat(slider.min), max = parseFloat(slider.max);
+            var v = parseFloat(display.value.replace(',', '.'));
+            if (!isFinite(v)) v = parseFloat(slider.value);
+            v = Math.min(Math.max(v, min), max);
+            slider.value = v;
+            compute();
+        });
+        display.addEventListener('keydown', function (e) { if (e.key === 'Enter') display.blur(); });
+    }
+
+    function syncDisplay(id, value) {
+        var el = $(id);
+        if (el && document.activeElement !== el) el.value = value;
+    }
+
+    // ---------------------------------------------------------------- Convertisseur W ↔ A
+    // Chaque outil vit maintenant sur sa propre page (/outils/{id}, views/outils/show.php) : selon
+    // la page, seul un sous-ensemble de ces éléments existe dans le DOM. On ne câble donc le mode
+    // et les boutons de tension que si le champ pivot de l'outil est bien présent.
+
+    var wvaMode;
+    if ($('wva-u')) {
+        wvaMode = wireMode('wva', {
+            p: document.querySelector('[data-wva-input="p"]'),
+            i: document.querySelector('[data-wva-input="i"]')
+        }, 'p');
+        var setWvaTension = wireTension('wva', 'wva-u', 12);
+
+        $('wva-catalogue').addEventListener('change', function () {
+            var v = $('wva-catalogue').value;
+            if (!v) return;
+            var parts = v.split('|');
+            $('wva-p').value = parts[0];
+            state.fields['wva-p'] = parts[0];
+            wvaMode.set('p');
+            setWvaTension(parts[1]);
+            compute();
+        });
+
+        // Dès que l'utilisateur touche un curseur à la main, la valeur ne correspond plus
+        // forcément au consommateur choisi dans le catalogue : on revient sur "Personnalisé".
+        ['wva-p', 'wva-i'].forEach(function (id) {
+            $(id).addEventListener('input', function () {
+                if ($('wva-catalogue').value) $('wva-catalogue').value = '';
+            });
+        });
+
+        wireValueInput('wva-p-display', 'wva-p');
+        wireValueInput('wva-i-display', 'wva-i');
+    }
+
+    function computeWva() {
+        if (!$('wva-u')) return;
+        var u = num($('wva-u'));
+        var p = num($('wva-p')), i = num($('wva-i'));
+        syncDisplay('wva-p-display', round(p, 0));
+        syncDisplay('wva-i-display', round(i, 1));
+
+        var resultat = document.querySelector('[data-outil="wva"] [data-wva-resultat]');
+        if (!valid(u)) {
+            out('wva-out-value', '—'); out('wva-out-sub', '');
+            out('wva-va-value', '—'); out('wva-formule', ''); out('wva-autres', '');
+            if (resultat) resultat.hidden = true;
             return;
         }
+        if (resultat) resultat.hidden = false;
+
+        if (wvaMode.get() === 'p') {
+            i = p / u;
+            out('wva-out-label', 'Ampères');
+            out('wva-out-value', valid(p) ? fmt(i, 2) + ' A' : '—');
+            out('wva-out-sub', '@ ' + fmt(u, 0) + 'V');
+            out('wva-formule', valid(p) ? 'I = P / U = ' + fmt(p, 0) + ' / ' + fmt(u, 0) + ' = ' + fmt(i, 2) + ' A' : '');
+        } else {
+            p = u * i;
+            out('wva-out-label', 'Watts');
+            out('wva-out-value', valid(i) ? fmt(p, 0) + ' W' : '—');
+            out('wva-out-sub', '@ ' + fmt(u, 0) + 'V');
+            out('wva-formule', valid(i) ? 'P = U × I = ' + fmt(u, 0) + ' × ' + fmt(i, 2) + ' = ' + fmt(p, 0) + ' W' : '');
+        }
+
+        out('wva-va-value', valid(p) ? fmt(p, 0) + ' VA' : '—');
+
+        if (!isFinite(p) || p <= 0) { out('wva-autres', ''); return; }
+        out('wva-autres', 'Même appareil à d\'autres tensions : ' + [12, 24, 230].map(function (t) {
+            return fmt(p / t, 2) + ' A en ' + t + ' V';
+        }).join(' · '));
+    }
+
+    // ---------------------------------------------------------------- Section de câble
+
+    // Calibres courants classés par famille de fusible, pour l'indication "Type" du résultat.
+    var FUSE_TYPES = [
+        { max: 30, label: 'Lame standard (ATO/ATC)' },
+        { max: 80, label: 'MIDI' },
+        { max: Infinity, label: 'ANL / MEGA' }
+    ];
+    function fuseType(calibre) {
+        var t = FUSE_TYPES.find(function (t) { return calibre <= t.max; });
+        return t ? t.label : '';
+    }
+
+    var cableMode;
+    if ($('cable-u')) {
+        cableMode = wireMode('cable', {
+            a: document.querySelector('[data-cable-input="a"]'),
+            w: document.querySelector('[data-cable-input="w"]')
+        }, 'a');
+        wireTension('cable', 'cable-u', 12);
+
+        wireValueInput('cable-l-display', 'cable-l');
+        wireValueInput('cable-chute-display', 'cable-chute');
+        wireValueInput('cable-temp-display', 'cable-temp');
+
+        // "Courant" partage un seul champ éditable entre les curseurs Ampères et Watts (voir la
+        // bascule juste au-dessus) : il pilote celui des deux actuellement affiché.
+        var courantDisplay = $('cable-courant-display');
+        if (courantDisplay) {
+            restrictNumericInput(courantDisplay, false);
+            var courantTarget = function () { return cableMode.get() === 'a' ? $('cable-i') : $('cable-w'); };
+            courantDisplay.addEventListener('input', function () {
+                if (courantDisplay.value === '' || courantDisplay.value === '-') return;
+                var v = parseFloat(courantDisplay.value.replace(',', '.'));
+                if (isFinite(v)) { courantTarget().value = v; compute(); }
+            });
+            courantDisplay.addEventListener('change', function () {
+                var slider = courantTarget();
+                var min = parseFloat(slider.min), max = parseFloat(slider.max);
+                var v = parseFloat(courantDisplay.value.replace(',', '.'));
+                if (!isFinite(v)) v = parseFloat(slider.value);
+                v = Math.min(Math.max(v, min), max);
+                slider.value = v;
+                compute();
+            });
+            courantDisplay.addEventListener('keydown', function (e) { if (e.key === 'Enter') courantDisplay.blur(); });
+        }
+    }
+
+    // "Ajouter aux pièces" (Matériel) : soumis en AJAX plutôt qu'en navigation classique, pour ne
+    // pas quitter la page de calcul — un toast confirme l'ajout avec un lien direct vers la fiche
+    // de la pièce (voir window.showToast dans assets/app.js et le POST /pieces "ajax" côté
+    // serveur, piece_create() dans src/Controllers/PieceController.php).
+    document.querySelectorAll('[data-ajax-piece]').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var btn = form.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = true;
+            fetch(form.getAttribute('action'), { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (window.showToast) {
+                        window.showToast('success', (data.nom || 'Pièce') + ' ajoutée à vos pièces.', {
+                            label: 'Modifier la pièce',
+                            url: '/pieces/' + data.id + '/edit'
+                        });
+                    }
+                })
+                .catch(function () {
+                    if (window.showToast) window.showToast('error', "Impossible d'ajouter la pièce, réessayez.");
+                })
+                .then(function () { if (btn) btn.disabled = false; });
+        });
+    });
+
+    // Pré-remplit les trois mini-formulaires "Ajouter aux pièces" (Matériel, dans le bloc Résultat)
+    // avec le câble (rouge/noir : un pour chaque polarité, même section et longueur) et le fusible
+    // calculés ; ces formulaires n'existent que si une catégorie a pu être déduite (voir
+    // views/outils/show.php et OutilsController::outils_show), d'où les tests avant usage.
+    function updateMateriel(cableNomTxt, cableDetailTxt, cableOk, fusibleNomTxt, fusibleDetailTxt, fusibleOk, longueurTxt, longueurNum) {
+        var rougeNom = document.querySelector('[data-materiel="cable-rouge-nom"]');
+        var noirNom = document.querySelector('[data-materiel="cable-noir-nom"]');
+        var fusibleNom = document.querySelector('[data-materiel="fusible-nom"]');
+        if (rougeNom) rougeNom.value = cableNomTxt ? cableNomTxt.replace('%pole%', 'rouge (+)') : '';
+        if (noirNom) noirNom.value = cableNomTxt ? cableNomTxt.replace('%pole%', 'noir (−)') : '';
+        if (fusibleNom) fusibleNom.value = fusibleNomTxt;
+        // La longueur (m) va dans la quantité de la pièce, pas dans son nom (une pièce "6 mm²"
+        // avec 3 en quantité, plutôt qu'un nom qui redirait "3 m").
+        var rougeQte = document.querySelector('[data-materiel="cable-rouge-quantite"]');
+        var noirQte = document.querySelector('[data-materiel="cable-noir-quantite"]');
+        if (rougeQte) rougeQte.value = longueurNum || '';
+        if (noirQte) noirQte.value = longueurNum || '';
+        out('materiel-cable-detail', cableDetailTxt);
+        out('materiel-fusible-detail', fusibleDetailTxt);
+        out('materiel-rouge-label', longueurTxt ? 'Rouge - ' + longueurTxt : 'Rouge');
+        out('materiel-noir-label', longueurTxt ? 'Noir - ' + longueurTxt : 'Noir');
+        var rougeBtn = document.querySelector('[data-materiel-submit="cable-rouge"]');
+        var noirBtn = document.querySelector('[data-materiel-submit="cable-noir"]');
+        var fusibleBtn = document.querySelector('[data-materiel-submit="fusible"]');
+        if (rougeBtn) rougeBtn.disabled = !cableOk;
+        if (noirBtn) noirBtn.disabled = !cableOk;
+        if (fusibleBtn) fusibleBtn.disabled = !fusibleOk;
+    }
+
+    function computeCable() {
+        if (!$('cable-u')) return;
+        var u = num($('cable-u')), l = num($('cable-l')), chute = num($('cable-chute')), temp = num($('cable-temp'));
+        var iSaisi = num($('cable-i')), w = num($('cable-w'));
+        var mode = cableMode.get();
+        var i = mode === 'a' ? iSaisi : (valid(u) ? w / u : NaN);
+        var allerRetour = $('cable-aller-retour').checked ? 2 : 1;
+
+        syncDisplay('cable-l-display', round(l, 1));
+        syncDisplay('cable-courant-display', mode === 'a' ? round(iSaisi, 1) : round(w, 0));
+        out('cable-courant-unit', mode === 'a' ? 'A' : 'W');
+        out('cable-courant-equiv', valid(u) && isFinite(i) && i > 0
+            ? (mode === 'a' ? '= ' + fmt(i * u, 0) + ' W' : '= ' + fmt(i, 1) + ' A')
+            : '');
+        syncDisplay('cable-chute-display', round(chute, 1));
+        syncDisplay('cable-temp-display', round(temp, 0));
+
+        var resultat = document.querySelector('[data-outil="cable"] [data-wva-resultat]');
+        var fusibleBlock = document.querySelector('[data-outil="cable"] [data-wva-fusible]');
+        var banniere = document.querySelector('[data-outil="cable"] [data-out="cable-banniere"]');
+        if (banniere) banniere.classList.remove('is-danger');
+
+        if (!valid(i, l, u, chute) || !isFinite(temp)) {
+            out('cable-banniere', '');
+            out('cable-section', '—'); out('cable-detail', 'Renseignez tous les champs.');
+            out('cable-chute-v', '—'); out('cable-chute-pct', '');
+            out('cable-perte', '—'); out('cable-resistance', '—');
+            updateMateriel('', '', false, '', '', false);
+            if (resultat) resultat.hidden = true;
+            return;
+        }
+        if (resultat) resultat.hidden = false;
+
+        var rho = rhoCuivre(temp);
         var duMax = u * chute / 100;
-        var sMin = 2 * l * i * RHO_CUIVRE / duMax;
+        var sMin = allerRetour * l * i * rho / duMax;
 
         // Fusible : calibre courant juste au-dessus de 1,25 × l'intensité de service.
         var fusible = FUSIBLES.find(function (f) { return f >= i * 1.25; });
@@ -265,15 +542,42 @@
 
         if (!retenue) {
             out('cable-section', '> 120 mm²');
-            out('cable-detail', 'Hors tableau : réduisez la longueur ou répartissez sur plusieurs circuits.');
-            out('cable-fusible', '');
+            out('cable-detail', 'Minimum calculé ' + fmt(sMin, 2) + ' mm²');
+            out('cable-chute-v', '—'); out('cable-chute-pct', '');
+            out('cable-perte', '—'); out('cable-resistance', '—');
+            out('cable-banniere', 'Hors tableau : réduisez la longueur ou répartissez sur plusieurs circuits.');
+            if (banniere) banniere.classList.add('is-danger');
+            if (fusibleBlock) fusibleBlock.hidden = true;
+            updateMateriel('', '', false, '', '', false);
             return;
         }
-        var chuteReelle = 2 * l * i * RHO_CUIVRE / retenue[0];
+
+        var resistanceOhm = allerRetour * l * rho / retenue[0];
+        var chuteReelle = i * resistanceOhm;
+        var perte = i * chuteReelle;
+
         out('cable-section', fmt(retenue[0], 2) + ' mm²');
-        out('cable-detail', 'Minimum calculé ' + fmt(sMin, 2) + ' mm² · chute réelle ' + fmt(chuteReelle, 2) + ' V (' +
-            fmt(chuteReelle / u * 100, 1) + ' %) · admissible ≈ ' + retenue[1] + ' A');
-        out('cable-fusible', fusible ? 'Fusible conseillé : ' + fmt(fusible) + ' A, au plus près de la batterie.' : 'Intensité trop élevée pour un fusible standard du tableau.');
+        out('cable-detail', 'Minimum calculé ' + fmt(sMin, 2) + ' mm² · admissible ≈ ' + retenue[1] + ' A');
+        out('cable-chute-v', fmt(chuteReelle, 2) + ' V');
+        out('cable-chute-pct', fmt(chuteReelle / u * 100, 1) + ' % de ' + fmt(u, 0) + ' V');
+        out('cable-perte', fmt(perte, 1) + ' W');
+        out('cable-resistance', fmt(resistanceOhm * 1000, 1) + ' mΩ');
+        out('cable-banniere', 'La section recommandée respecte la chute de tension admise.');
+
+        if (fusibleBlock) fusibleBlock.hidden = !fusible;
+        out('cable-fusible-calibre', fusible ? fmt(fusible, 0) + ' A' : '—');
+        out('cable-fusible-type', fusible ? fuseType(fusible) : '');
+
+        updateMateriel(
+            'Câble batterie %pole% ' + fmt(retenue[0], 2) + ' mm² (' + fmt(u, 0) + ' V, ' + fmt(i, 1) + ' A)',
+            fmt(retenue[0], 2) + ' mm² · ' + fmt(l, 1) + ' m',
+            true,
+            fusible ? 'Fusible ' + fmt(fusible, 0) + ' A – ' + fuseType(fusible) : '',
+            fusible ? fmt(fusible, 0) + ' A · ' + fuseType(fusible) : 'Pas de calibre standard pour cette intensité.',
+            !!fusible,
+            fmt(l, 1) + ' m',
+            l
+        );
     }
 
     // ---------------------------------------------------------------- Bilan énergétique
@@ -338,6 +642,7 @@
     // ---------------------------------------------------------------- Solaire
 
     function computeSolaire() {
+        if (!$('sol-wh')) return;
         var wh = num($('sol-wh')), wc = num($('sol-wc'));
         var region = ENSOLEILLEMENT[$('sol-region').value] || ENSOLEILLEMENT.centre;
         var h = region[$('sol-saison').value] || region.ete;
@@ -452,15 +757,18 @@
     // ---------------------------------------------------------------- Surface ↔ diamètre
 
     var diaDernier = state.fields['dia-dernier'] || 's';
-    ['dia-s', 'dia-d'].forEach(function (id) {
-        $(id).addEventListener('input', function () {
-            diaDernier = id === 'dia-s' ? 's' : 'd';
-            state.fields['dia-dernier'] = diaDernier;
-            save();
+    if ($('dia-s')) {
+        ['dia-s', 'dia-d'].forEach(function (id) {
+            $(id).addEventListener('input', function () {
+                diaDernier = id === 'dia-s' ? 's' : 'd';
+                state.fields['dia-dernier'] = diaDernier;
+                save();
+            });
         });
-    });
+    }
 
     function computeDiametre() {
+        if (!$('dia-s')) return;
         var s = num($('dia-s')), d = num($('dia-d')), trou = num($('dia-trou'));
         if (diaDernier === 's') {
             if (valid(s)) { d = Math.sqrt(s * 100 * 4 / Math.PI); $('dia-d').value = round(d, 1); }
@@ -473,6 +781,140 @@
         out('dia-nb', nb + ' trou' + (nb > 1 ? 's' : '') + ' de Ø ' + fmt(trou, 1) + ' mm');
         out('dia-detail', 'Un trou de Ø ' + fmt(trou, 1) + ' mm = ' + fmt(sTrou, 2) + ' cm² · total obtenu ' + fmt(nb * sTrou, 1) +
             ' cm² (surface nue, avant grille).');
+    }
+
+    // ---------------------------------------------------------------- Calculs enregistrés
+
+    // Instantané nommé des champs data-persist (et des lignes state.rows le cas échéant, bilan et
+    // aeration) de l'outil courant, mémorisé dans le navigateur comme le reste de cette page —
+    // rien n'est envoyé au serveur. Un seul bloc, générique à tous les calculateurs : voir
+    // data-outil-save dans views/outils/show.php.
+    var saveBlock = document.querySelector('[data-outil-save]');
+    if (saveBlock) {
+        var saveOutilId = saveBlock.getAttribute('data-outil-save');
+        var SAVE_KEY = 'outils:saved:' + saveOutilId;
+        var savedList = [];
+        try { savedList = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) {}
+
+        function persistSaved() {
+            try { localStorage.setItem(SAVE_KEY, JSON.stringify(savedList)); } catch (e) {}
+        }
+
+        function collectFields() {
+            var fields = {};
+            document.querySelectorAll('[data-outil="' + saveOutilId + '"] [data-persist]').forEach(function (el) {
+                fields[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+            });
+            // wva/cable : la bascule Watts↔Ampères n'a pas de champ data-persist propre, son état
+            // vit uniquement dans state.fields (voir wireMode()) — à inclure explicitement, sinon
+            // un calcul enregistré en mode "Ampères → Watts" rechargerait toujours en Watts.
+            var modeKey = 'mode-' + saveOutilId;
+            if (state.fields[modeKey] !== undefined) fields[modeKey] = state.fields[modeKey];
+            return fields;
+        }
+
+        function applyFields(fields) {
+            Object.keys(fields || {}).forEach(function (id) {
+                state.fields[id] = fields[id];
+                var el = $(id);
+                if (!el) return; // ex. "mode-wva" : pas un élément du DOM, juste un état
+                if (el.type === 'checkbox') { el.checked = fields[id]; } else { el.value = fields[id]; }
+            });
+        }
+
+        // Après applyFields(), les champs sous-jacents (tension, mode) sont à jour mais les
+        // boutons segmentés (.wva-segment) et les blocs Watts/Ampères affichés-masqués ne le sont
+        // pas : eux ne se mettent à jour que via les sélecteurs des boutons (clic), jamais en
+        // modifiant directement une valeur. On les rejoue ici pour resynchroniser l'affichage.
+        function resyncToolUi() {
+            var tensionInput = $(saveOutilId + '-u');
+            if (tensionInput) {
+                document.querySelectorAll('[data-tension-group="' + saveOutilId + '"] .wva-segment').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-value') === String(tensionInput.value));
+                });
+            }
+            var mode = state.fields['mode-' + saveOutilId];
+            if (mode) {
+                if (saveOutilId === 'wva' && wvaMode) wvaMode.set(mode);
+                if (saveOutilId === 'cable' && cableMode) cableMode.set(mode);
+            }
+        }
+
+        function formatDate(iso) {
+            var d = new Date(iso);
+            return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        function renderSaved() {
+            var countEl = document.getElementById('outil-save-count');
+            if (countEl) countEl.textContent = savedList.length;
+            var itemsEl = document.getElementById('outil-save-items');
+            if (!itemsEl) return;
+            itemsEl.innerHTML = '';
+            savedList.forEach(function (entry, idx) {
+                var row = document.createElement('div');
+                row.className = 'outil-save-item';
+                var label = document.createElement('span');
+                label.className = 'outil-save-item-label';
+                label.textContent = entry.nom;
+                var date = document.createElement('span');
+                date.className = 'outil-save-item-date';
+                date.textContent = formatDate(entry.savedAt);
+                label.appendChild(date);
+                var actions = document.createElement('div');
+                actions.className = 'outil-save-item-actions';
+                var loadBtn = document.createElement('button');
+                loadBtn.type = 'button';
+                loadBtn.className = 'btn btn-sm';
+                loadBtn.textContent = 'Charger';
+                loadBtn.addEventListener('click', function () {
+                    applyFields(entry.fields);
+                    resyncToolUi();
+                    if (entry.rows) {
+                        state.rows[saveOutilId] = JSON.parse(JSON.stringify(entry.rows));
+                        renderRows(saveOutilId);
+                    }
+                    save();
+                    compute();
+                });
+                var delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn btn-sm btn-icon';
+                delBtn.title = 'Supprimer';
+                delBtn.setAttribute('aria-label', 'Supprimer « ' + entry.nom + ' »');
+                delBtn.innerHTML = ICON_TRASH;
+                delBtn.addEventListener('click', function () {
+                    savedList.splice(idx, 1);
+                    persistSaved();
+                    renderSaved();
+                });
+                actions.appendChild(loadBtn);
+                actions.appendChild(delBtn);
+                row.appendChild(label);
+                row.appendChild(actions);
+                itemsEl.appendChild(row);
+            });
+        }
+
+        var saveBtn = document.getElementById('outil-save-btn');
+        var saveNom = document.getElementById('outil-save-nom');
+        if (saveBtn && saveNom) {
+            saveBtn.addEventListener('click', function () {
+                var nom = saveNom.value.trim();
+                if (!nom) { saveNom.focus(); return; }
+                savedList.unshift({
+                    nom: nom,
+                    savedAt: new Date().toISOString(),
+                    fields: collectFields(),
+                    rows: state.rows[saveOutilId] ? JSON.parse(JSON.stringify(state.rows[saveOutilId])) : null
+                });
+                persistSaved();
+                saveNom.value = '';
+                renderSaved();
+            });
+            saveNom.addEventListener('keydown', function (e) { if (e.key === 'Enter') saveBtn.click(); });
+        }
+        renderSaved();
     }
 
     // ---------------------------------------------------------------- Orchestration
