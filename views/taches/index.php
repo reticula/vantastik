@@ -204,10 +204,14 @@
             </thead>
             <tbody>
             <?php foreach ($tasks as $t):
-                // Même logique que la vue planning ci-dessus / les livraisons (row-en-retard, voir
-                // livraisons/index.php) : rouge dès que l'échéance est dépassée sans que la tâche
-                // soit terminée.
-                $rowClass = ($t['echeance'] !== null && $t['statut'] !== 'Terminé' && $t['echeance'] < date('Y-m-d')) ? 'row-en-retard' : '';
+                // Même logique que la vue planning ci-dessus / les livraisons (row-done/row-en-retard,
+                // voir livraisons/index.php) : grisée/barrée "Terminé", sinon rouge "en retard" dès
+                // que l'échéance est dépassée.
+                $rowClass = match (true) {
+                    $t['statut'] === 'Terminé' => 'row-done',
+                    $t['echeance'] !== null && $t['echeance'] < date('Y-m-d') => 'row-en-retard',
+                    default => '',
+                };
             ?>
                 <tr class="<?= h($rowClass) ?>">
                     <td class="numero-col"><?= h($t['numero']) ?></td>
@@ -218,9 +222,13 @@
                     </td>
                     <td><?= h($t['categorie_nom'] ?? '—') ?></td>
                     <td class="priorite-col"><?= badge('priorite', $t['priorite']) ?></td>
-                    <td><?= date_inline_input('echeance', $t['echeance'], '/taches/' . $t['id'] . '/dates', [
-                        'date_debut' => $t['date_debut'],
-                    ]) ?></td>
+                    <?php if ($t['statut'] === 'Terminé'): ?>
+                        <td class="date-static"><?= french_date($t['echeance']) ?></td>
+                    <?php else: ?>
+                        <td><?= date_inline_input('echeance', $t['echeance'], '/taches/' . $t['id'] . '/dates', [
+                            'date_debut' => $t['date_debut'],
+                        ]) ?></td>
+                    <?php endif; ?>
                     <td class="num">
                         <?php if ($t['echeance'] === null): ?>
                             —

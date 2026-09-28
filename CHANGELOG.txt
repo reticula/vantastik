@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.12.4 (2026-09-28)
+- Amélioration : Phases — fusion des popovers "Modifier" et "Tâches liées" en une seule.
+- Correctif : Tâches (vue liste) — une tâche terminée est désormais grisée/barrée et sa date figée, comme dans la vue planning.
+
 ## 0.12.3 (2026-09-27)
 - Nouveau : Gantt (Tâches et Phases) — glisser une barre déplace sa période, tirer une extrémité la redimensionne ; enregistré directement, sans recharger la page.
 - Nouveau : les dates d'une phase se calculent désormais automatiquement à partir de ses tâches liées (début le plus tôt, fin le plus tard) dès qu'au moins une a une date ; elles ne sont alors plus modifiables à la main.

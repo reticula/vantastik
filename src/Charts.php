@@ -820,7 +820,7 @@ final class Charts
                         $datesCalculees = !empty($p['dates_calculees']);
                     ?>
                         <div class="gantt-row gantt-task-row">
-                            <div class="gantt-label-col gantt-label-clickable" data-open-popover="taches-phase-<?= $p['id'] ?>" title="<?= h($p['nom']) ?> — voir les tâches liées">
+                            <div class="gantt-label-col gantt-label-clickable" data-open-popover="edit-phase-<?= $p['id'] ?>" title="<?= h($p['nom']) ?> — cliquer pour modifier la phase et voir ses tâches liées">
                                 <?= h($p['nom']) ?>
                             </div>
                             <div class="gantt-timeline gantt-timeline-clickable" style="width:<?= $timelineWidth ?>px" data-open-popover="edit-phase-<?= $p['id'] ?>" title="<?= h($p['nom']) ?> — <?= h($p['statut']) ?> (<?= $pct ?> %) — <?= $datesCalculees ? 'dates calculées à partir des tâches liées, cliquer pour modifier la phase' : 'cliquer pour modifier la phase, glisser la barre pour ajuster la période' ?>">

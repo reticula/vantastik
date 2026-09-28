@@ -64,7 +64,7 @@
             <tr data-id="<?= $phase['id'] ?>" class="<?= h($rowClass) ?>">
                 <td class="drag-handle" title="Glisser pour réordonner"><?= icon('grip-vertical') ?></td>
                 <td>
-                    <button type="button" class="row-nom-btn" data-open-popover="taches-phase-<?= $phase['id'] ?>" title="Voir les tâches de cette phase">
+                    <button type="button" class="row-nom-btn" data-open-popover="edit-phase-<?= $phase['id'] ?>" title="Modifier « <?= h($phase['nom']) ?> » et voir ses tâches liées">
                         <strong><?= h($phase['nom']) ?></strong>
                     </button>
                 </td>
@@ -120,15 +120,8 @@
             'action' => '/phases/' . $phase['id'], 'cancelPopover' => true,
             'datesCalculees' => (bool)$phase['dates_calculees'],
         ]); ?>
-    </div>
-</dialog>
 
-<dialog id="taches-phase-<?= $phase['id'] ?>" class="popover">
-    <div class="popover-header">
-        <h3>Tâches — <?= h($phase['nom']) ?></h3>
-        <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
-    </div>
-    <div class="popover-body">
+        <h4>Tâches liées</h4>
         <?php $tachesPhase = $tachesParPhase[$phase['id']] ?? []; ?>
         <?php if (empty($tachesPhase)): ?>
             <p class="text-muted">Aucune tâche liée à cette phase pour l'instant.</p>
@@ -159,7 +152,6 @@
         <?php endif; ?>
         <div class="form-actions">
             <a href="/taches?vue=liste&phase_id%5B%5D=<?= $phase['id'] ?>" class="btn">Voir dans Tâches</a>
-            <button type="button" class="btn" data-close-popover>Fermer</button>
         </div>
     </div>
 </dialog>
