@@ -36,6 +36,7 @@ require_once __DIR__ . '/src/Controllers/CoutsController.php';
 require_once __DIR__ . '/src/Controllers/RoiController.php';
 require_once __DIR__ . '/src/Controllers/SettingsController.php';
 require_once __DIR__ . '/src/Controllers/VehiculeController.php';
+require_once __DIR__ . '/src/Controllers/AideController.php';
 
 $router = new Router();
 
@@ -113,6 +114,8 @@ $router->post('/roi/scenarios', 'roi_scenario_create');
 $router->get('/roi/scenarios/{id}/edit', 'roi_scenario_edit');
 $router->post('/roi/scenarios/{id}', 'roi_scenario_update');
 $router->post('/roi/scenarios/{id}/delete', 'roi_scenario_delete');
+
+$router->get('/aide', 'aide_index');
 
 $router->get('/parametres', 'settings_index');
 $router->post('/parametres/mot-de-passe', 'admin_password_update');

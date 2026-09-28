@@ -85,14 +85,32 @@
 
     // Popovers d'édition (<dialog>) : ouverture, fermeture (bouton, clic sur le
     // fond, Échap déjà géré nativement par <dialog>).
+    function openPopover(id) {
+        var dialog = document.getElementById(id);
+        if (!dialog || typeof dialog.showModal !== 'function') return false;
+        resetConfirmWord(dialog);
+        dialog.showModal();
+        return true;
+    }
+
     document.querySelectorAll('[data-open-popover]').forEach(function (opener) {
         opener.addEventListener('click', function () {
-            var dialog = document.getElementById(opener.getAttribute('data-open-popover'));
-            if (!dialog || typeof dialog.showModal !== 'function') return;
-            resetConfirmWord(dialog);
-            dialog.showModal();
+            openPopover(opener.getAttribute('data-open-popover'));
         });
     });
+
+    // Lien "Tâche" de la bannière d'alerte d'échéance (voir views/layout.php, affichée sur
+    // n'importe quelle page) : ouvre directement le popover de la tâche visée une fois sur
+    // /taches, via un fragment d'URL #tache-{id} (jamais envoyé au serveur, et ignoré par la
+    // persistance des filtres ci-dessus qui ne regarde que location.search). Si la tâche n'est
+    // pas rendue dans la vue/le filtre courant, ne fait simplement rien (pas d'erreur).
+    (function () {
+        var match = /^#tache-(\d+)$/.exec(location.hash);
+        if (!match) return;
+        if (openPopover('edit-task-' + match[1])) {
+            history.replaceState(null, '', location.pathname + location.search);
+        }
+    })();
 
     document.querySelectorAll('dialog.popover').forEach(function (dialog) {
         dialog.querySelectorAll('[data-close-popover]').forEach(function (closer) {
@@ -2559,5 +2577,32 @@
                 appliquerEtatActif(form, toggle.checked);
             });
         }
+    });
+})();
+
+// Page Aide (views/aide/index.php) : filtre les sections (et leurs entrées du sommaire) sur le
+// texte saisi, sans tenir compte des accents ni de la casse ; message "aucune rubrique" si rien
+// ne correspond. Purement local, aucune requête.
+(function () {
+    var input = document.querySelector('[data-aide-search]');
+    if (!input) return;
+    var sections = document.querySelectorAll('[data-aide-section]');
+    var empty = document.querySelector('[data-aide-empty]');
+    var normaliser = function (s) {
+        return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    };
+    var textes = Array.prototype.map.call(sections, function (s) { return normaliser(s.textContent); });
+
+    input.addEventListener('input', function () {
+        var q = normaliser(input.value.trim());
+        var visibles = 0;
+        sections.forEach(function (section, i) {
+            var ok = q === '' || textes[i].indexOf(q) !== -1;
+            section.hidden = !ok;
+            var lien = document.querySelector('[data-aide-link="' + section.id + '"]');
+            if (lien) lien.hidden = !ok;
+            if (ok) visibles++;
+        });
+        if (empty) empty.hidden = visibles > 0;
     });
 })();

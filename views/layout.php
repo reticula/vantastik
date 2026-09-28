@@ -112,7 +112,7 @@ $navItems = [
             localStorage.setItem(key, location.search);
         } else {
             var saved = localStorage.getItem(key);
-            if (saved) location.replace(path + saved);
+            if (saved) location.replace(path + saved + location.hash);
         }
     } catch (e) {}
 })();
@@ -136,6 +136,9 @@ $navItems = [
                 </select>
                 <?php endif; ?>
             </div>
+            <a href="/aide" class="link-button <?= $currentPath === '/aide' ? 'active' : '' ?>" title="Aide">
+                <?= icon('help-circle') ?> Aide
+            </a>
             <a href="/parametres" class="link-button <?= $currentPath === '/parametres' ? 'active' : '' ?>" title="Paramètres">
                 <?= icon('settings') ?> Paramètres
             </a>
@@ -180,6 +183,9 @@ $navItems = [
             <?php endforeach; ?>
         </div>
         <div class="sidenav-mobile-only sidenav-account">
+            <a href="/aide" class="sidenav-account-link <?= $currentPath === '/aide' ? 'active' : '' ?>">
+                <span class="nav-icon"><?= icon('help-circle') ?></span> Aide
+            </a>
             <a href="/parametres" class="sidenav-account-link <?= $currentPath === '/parametres' ? 'active' : '' ?>">
                 <span class="nav-icon"><?= icon('settings') ?></span> Paramètres
             </a>
@@ -232,7 +238,7 @@ $navItems = [
                 <div class="alerte-echeance-item">
                     <span class="alerte-echeance-icon"><?= icon('alert-triangle') ?></span>
                     <div class="alerte-echeance-text">
-                        <strong><?= h($a['titre']) ?></strong>
+                        <a href="/taches#tache-<?= $a['id'] ?>"><strong><?= h($a['titre']) ?></strong></a>
                         <span>Échéance <?= french_date($a['echeance']) ?></span>
                     </div>
                     <div class="alerte-echeance-actions">

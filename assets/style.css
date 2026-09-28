@@ -641,6 +641,8 @@ button.link-button:hover { color: var(--danger); }
 .alerte-echeance-icon { color: var(--danger); flex-shrink: 0; display: flex; }
 .alerte-echeance-text { display: flex; flex-direction: column; flex: 1; min-width: 200px; }
 .alerte-echeance-text span { font-size: .85rem; color: var(--text-muted); }
+.alerte-echeance-text a { color: inherit; text-decoration: none; }
+.alerte-echeance-text a:hover strong { text-decoration: underline; }
 .alerte-echeance-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .alerte-echeance-actions form { display: contents; }
 
@@ -1761,6 +1763,10 @@ th.notes-cell { width: 160px; max-width: 160px; }
 /* Poussé à droite de la barre de filtre (marge auto dans le flex .filters) : Réinitialiser reste
    juste après le multi-select "Zones" (à gauche), pendant que le total s'aligne à droite. */
 .masses-filtre-total { font-weight: 700; white-space: nowrap; margin-left: auto; }
+/* Simulation "3 passagers à l'avant" (voir masses_index()) : toggle + texte sur une ligne, sous les
+   indications de charge utile du schéma. */
+.masses-passagers-toggle { display: flex; align-items: center; gap: .6rem; margin-top: .6rem; }
+.masses-passagers-toggle .field-hint { margin: 0; }
 /* Tableaux de la page Répartition des masses : le seuil de 640px de la règle `table` de base (utile
    ailleurs pour des tableaux à beaucoup de colonnes fixes) forçait ici un ascenseur horizontal alors
    que le contenu réel tient plus étroit — surtout une fois Zone(s) autorisée à passer à la ligne
@@ -2845,3 +2851,70 @@ dialog.popover.popover-md { max-width: 640px; }
 }
 .outil-table td.num input { text-align: right; min-width: 4.5rem; }
 .outil-table td:first-child input { min-width: 11rem; }
+
+/* ---------------------------------------------------------------------------------------------
+   Page Aide (views/aide/index.php) : sommaire collant à gauche (recherche + ancres), sections en
+   cartes à droite ; une seule colonne sous 900px, le sommaire passant alors au-dessus.
+   --------------------------------------------------------------------------------------------- */
+.aide-intro { max-width: 70ch; margin: 0 0 1rem; }
+.aide-layout { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: start; }
+.aide-sommaire {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: .75rem;
+}
+.aide-search { max-width: none; margin-bottom: .5rem; }
+.aide-sommaire nav { display: flex; flex-wrap: wrap; gap: .15rem .5rem; }
+.aide-sommaire nav a {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .3rem .5rem;
+    border-radius: 6px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: .88rem;
+}
+.aide-sommaire nav a:hover { background: var(--bg); color: var(--primary-accent); }
+.aide-sommaire nav a .icon { width: 16px; height: 16px; flex-shrink: 0; color: var(--text-muted); }
+.aide-sommaire nav a[hidden] { display: none; }
+.aide-contenu { min-width: 0; }
+.aide-section { scroll-margin-top: calc(var(--topbar-height) + 1rem); }
+.aide-section h2 { display: flex; align-items: center; gap: .5rem; margin-top: 0; }
+.aide-section h2 .icon { color: var(--primary-accent); }
+.aide-section h3 { margin-top: 1.25rem; }
+.aide-section p, .aide-section li { line-height: 1.55; max-width: 80ch; }
+.aide-section ul, .aide-section ol { padding-left: 1.25rem; }
+.aide-section li + li { margin-top: .3rem; }
+.aide-section table td { vertical-align: top; }
+@media (min-width: 900px) {
+    .aide-layout { grid-template-columns: 240px minmax(0, 1fr); }
+    .aide-sommaire {
+        position: sticky;
+        top: calc(var(--topbar-height) + 1rem);
+        max-height: calc(100vh - var(--topbar-height) - 2rem);
+        overflow-y: auto;
+    }
+    .aide-sommaire nav { flex-direction: column; flex-wrap: nowrap; }
+}
+.aide-capture { margin: .75rem 0 1rem; max-width: 900px; }
+.aide-capture a { display: block; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; line-height: 0; }
+.aide-capture a:hover { border-color: var(--primary-accent); }
+.aide-capture img { display: block; width: 100%; height: auto; }
+.aide-capture figcaption { margin-top: .4rem; font-size: .78rem; color: var(--text-muted); }
+/* Sections avec capture : texte à gauche, capture à droite (collante pendant la lecture des
+   longues sections) ; empilées sous 1200px, la capture passant alors au-dessus du texte. */
+.aide-section-cols { display: flex; flex-direction: column; gap: 0 1.5rem; }
+.aide-section-cols > .aide-capture { order: -1; margin-top: 0; }
+.aide-section-texte > :first-child { margin-top: 0; }
+@media (min-width: 1200px) {
+    .aide-section-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 42%); align-items: start; }
+    .aide-section-cols > .aide-capture {
+        order: 0;
+        margin: 0;
+        position: sticky;
+        top: calc(var(--topbar-height) + 1rem);
+    }
+}

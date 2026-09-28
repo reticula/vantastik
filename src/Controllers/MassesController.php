@@ -171,9 +171,21 @@ function masses_index(array $params): void
     }
     unset($zd);
 
-    $poidsAjoute = poids_ajoute_total($vehiculeId);
+    // Simulation "2 passagers à l'avant" (onglet Répartition, désactivée par défaut) : purement
+    // indicative — n'écrit rien en base, juste ajoutée à la volée au poids ajouté/à la charge utile
+    // et répartie sur les 2 places passager avant du schéma (C1/D1 — G1 est la place conducteur,
+    // déjà comptée dans le poids à vide), pour visualiser l'impact sans avoir à créer une fausse pièce.
+    $simulerPassagers = !empty($_GET['passagers']);
+    $poidsPassagers = $simulerPassagers ? POIDS_PASSAGER_KG * 2 : 0.0;
+
+    $poidsAjoute = poids_ajoute_total($vehiculeId) + $poidsPassagers;
     $chargeUtileDisponible = charge_utile_disponible($vehicule);
     $repartitionZones = repartition_zones_masse($vehiculeId);
+    if ($simulerPassagers) {
+        foreach (['C1', 'D1'] as $zoneAvantId) {
+            $repartitionZones[$zoneAvantId] += POIDS_PASSAGER_KG;
+        }
+    }
     $margeRestante = $chargeUtileDisponible !== null ? $chargeUtileDisponible - $poidsAjoute : null;
 
     View::render('masses/index', [
@@ -185,6 +197,7 @@ function masses_index(array $params): void
         'recherche' => $recherche,
         'filtreCategories' => $filtreCategories,
         'filtreZones' => $filtreZones,
+        'simulerPassagers' => $simulerPassagers,
         'zonesDetail' => $zonesDetail,
         'piecesPoidsConnu' => $piecesPoidsConnu,
         'piecesACompleter' => $piecesACompleter,

@@ -6,6 +6,7 @@
 /** @var string $recherche */
 /** @var array<int,int> $filtreCategories */
 /** @var array<int,string> $filtreZones */
+/** @var bool $simulerPassagers */
 /** @var array<string, array{zone: array, pieces: array, total: float}> $zonesDetail */
 /** @var array $piecesPoidsConnu */
 /** @var array $piecesACompleter */
@@ -87,8 +88,20 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
         <?php else: ?>
             <p class="field-hint">Renseigne le PTAC et le poids à vide sur la fiche véhicule pour afficher la charge utile disponible.</p>
         <?php endif; ?>
-        <p class="field-hint">Le poids du conducteur est déjà compté dans le poids à vide. Pense à ajouter
-            <?= number_format(POIDS_PASSAGER_KG, 0) ?> kg en moyenne par passager transporté en plus.</p>
+        <p class="field-hint">Le poids du conducteur est déjà compté dans le poids à vide.</p>
+        <form method="get" class="masses-passagers-toggle">
+            <input type="hidden" name="onglet" value="repartition">
+            <input type="hidden" name="tri" value="<?= h($tri) ?>">
+            <input type="hidden" name="direction" value="<?= h($direction) ?>">
+            <?php if ($recherche !== ''): ?><input type="hidden" name="recherche" value="<?= h($recherche) ?>"><?php endif; ?>
+            <?php foreach ($filtreCategories as $cid): ?><input type="hidden" name="categorie_id[]" value="<?= (int)$cid ?>"><?php endforeach; ?>
+            <?php foreach ($filtreZones as $zid): ?><input type="hidden" name="zones[]" value="<?= h($zid) ?>"><?php endforeach; ?>
+            <label class="toggle-switch">
+                <input type="checkbox" name="passagers" value="1" <?= $simulerPassagers ? 'checked' : '' ?> onchange="this.form.submit()">
+                <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+            </label>
+            <span class="field-hint">Simuler 2 passagers à l'avant (+<?= number_format(POIDS_PASSAGER_KG * 2, 0) ?> kg)</span>
+        </form>
     </div>
 
     <div class="masses-list-col">

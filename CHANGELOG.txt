@@ -1,5 +1,10 @@
 # Vantastik — Journal des modifications
 
+## 0.13.0 (2026-09-28)
+- Nouveau : page "Aide" — documentation illustrée du fonctionnement de chaque page de l'application.
+- Nouveau : Répartition des masses — simulation "2 passagers à l'avant" (indicative, sans enregistrer).
+- Amélioration : alerte d'échéance — le titre de la tâche est désormais un lien direct vers celle-ci.
+
 ## 0.12.4 (2026-09-28)
 - Amélioration : Phases — fusion des popovers "Modifier" et "Tâches liées" en une seule.
 - Correctif : Tâches (vue liste) — une tâche terminée est désormais grisée/barrée et sa date figée, comme dans la vue planning.
