@@ -17,7 +17,7 @@
             </div>
         <?php endif; ?>
         <input type="file" name="image_fichier" accept="image/jpeg,image/png,image/webp,image/svg+xml">
-        <span class="field-hint">Choisis un fichier pour remplacer l'illustration actuelle (JPEG, PNG, WebP ou SVG — un SVG est converti en WebP automatiquement, 8 Mo max).</span>
+        <span class="field-hint">Choisissez un fichier pour remplacer l'illustration actuelle (JPEG, PNG, WebP ou SVG — un SVG est converti en WebP automatiquement, 8 Mo max).</span>
     </div>
     <div class="field span-2">
         <label>Titre</label>

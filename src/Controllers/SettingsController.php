@@ -271,7 +271,7 @@ function maj_uploader(array $params): void
     Csrf::verifyOrFail();
     $file = $_FILES['zip'] ?? null;
     if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        Flash::error('Choisis un fichier .zip à envoyer.');
+        Flash::error('Choisissez un fichier .zip à envoyer.');
         redirect('/parametres#maj');
     }
     if ($file['size'] > 50 * 1024 * 1024) {
@@ -304,7 +304,7 @@ function maj_uploader(array $params): void
         redirect('/parametres#maj');
     }
 
-    Flash::success("Archive v{$version} envoyée. Vérifie le changelog ci-dessous puis clique sur « Mettre à jour ».");
+    Flash::success("Archive v{$version} envoyée. Vérifiez le changelog ci-dessous puis cliquez sur « Mettre à jour ».");
     redirect('/parametres#maj');
 }
 

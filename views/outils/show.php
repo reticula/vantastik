@@ -9,10 +9,11 @@
 // mémorise les champs marqués data-persist dans le navigateur pour les retrouver à la prochaine
 // visite.
 //
-// wva et cable affichent leurs champs et leur résultat dans deux cartes séparées (voir
-// .outil-wva/.wva-controls dans assets/style.css) plutôt que dans la carte unique des autres
-// calculateurs : le résultat s'en détache visuellement au lieu d'être un encart interne.
-$carteUnique = !in_array($outil['id'], ['wva', 'cable'], true);
+// Tous les outils affichent leurs champs et leur résultat dans deux cartes séparées (voir
+// .outil-wva/.wva-controls/.wva-resultat dans assets/style.css) : le résultat s'en détache
+// visuellement au lieu d'être un encart interne. Pour bilan, la colonne de gauche est plus étroite
+// que le tableau ne le voudrait — .table-scroll (déjà utilisé partout ailleurs dans l'appli) prend
+// le relais avec un défilement horizontal. Même chose pour la table d'ouvertures d'aeration.
 
 // "Calculs enregistrés" (nommer et retrouver un instantané des champs, voir assets/outils.js) :
 // sous le formulaire de saisie de chaque outil — dans la colonne de gauche pour wva/cable, qui en
@@ -39,7 +40,6 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
 </div>
 <p class="text-muted outils-intro"><?= h($outil['sous_titre']) ?></p>
 
-<?php if ($carteUnique): ?><div class="card"><?php endif; ?>
 <?php switch ($outil['id']):
     case 'wva': ?>
         <form class="outil outil-wva" data-outil="wva" onsubmit="return false">
@@ -225,7 +225,11 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
             </div>
 
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                <div class="wva-resultat-header">
+                    <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
+                    <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
+                    Résultat
+                </div>
                 <div class="wva-banniere" data-out="cable-banniere"></div>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
@@ -311,13 +315,19 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
     <?php break;
 
     case 'bilan': ?>
-        <form class="outil" data-outil="bilan" onsubmit="return false">
+        <form class="outil outil-wva" data-outil="bilan" onsubmit="return false">
+            <div class="wva-controls">
             <p class="field-hint">Listez vos appareils. Le cycle est la part du temps où l'appareil consomme vraiment sa puissance : 100 % pour une lampe allumée, mais un réfrigérateur à compresseur branché 24 h/24 ne fait tourner son compresseur qu'environ 25 à 40 % du temps selon la chaleur et l'isolation. La fiche technique du fabricant donne souvent sa consommation réelle en Wh/24 h, plus fiable.</p>
-            <div class="form-grid cols-4">
-                <div class="field">
-                    <label for="bilan-u">Tension batterie (V)</label>
-                    <input type="number" id="bilan-u" step="0.1" min="0" value="12" list="outils-tensions" data-persist>
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Tension batterie</span>
                 </div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="bilan-u">
+                    <button type="button" class="wva-segment active" data-value="12">12V</button>
+                    <button type="button" class="wva-segment" data-value="24">24V</button>
+                    <button type="button" class="wva-segment" data-value="48">48V</button>
+                </div>
+                <input type="hidden" id="bilan-u" value="12" data-persist>
             </div>
             <div class="table-scroll">
                 <table class="outil-table">
@@ -330,176 +340,256 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
             <div class="form-actions">
                 <button type="button" class="btn btn-sm" data-add-row="bilan"><?= icon('plus') ?> Ajouter un appareil</button>
             </div>
-            <div class="outil-result">
-                <span class="outil-result-label">Consommation journalière</span>
-                <span class="outil-result-value" data-out="bilan-wh">—</span>
-                <span class="outil-result-detail" data-out="bilan-ah"></span>
-            </div>
-            <p class="field-hint">Ce total alimente les calculateurs Capacité de batterie et Panneaux solaires.</p>
             <?php $blocCalculsEnregistres(); ?>
+            </div>
+
+            <div class="wva-resultat-col">
+                <div class="wva-resultat" data-wva-resultat>
+                    <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                    <div class="wva-resultat-cards">
+                        <div class="wva-stat">
+                            <span class="wva-stat-label">Consommation journalière</span>
+                            <span class="wva-stat-value" data-out="bilan-wh">—</span>
+                            <span class="wva-stat-sub" data-out="bilan-ah"></span>
+                        </div>
+                    </div>
+                    <p class="field-hint">Ce total alimente aussi le calculateur Panneaux solaires.</p>
+                </div>
+                <a href="/outils/batterie" class="outil-suggest">
+                    <span class="outil-suggest-icon"><?= icon('battery-charging') ?></span>
+                    <span class="outil-suggest-body">
+                        <span class="outil-suggest-title">Estimer la capacité de batterie nécessaire</span>
+                        <span class="outil-suggest-sub">Dimensionnez votre parc de batteries à partir de ce besoin journalier.</span>
+                    </span>
+                    <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+                </a>
+            </div>
         </form>
     <?php break;
 
     case 'batterie': ?>
-        <form class="outil" data-outil="batterie" onsubmit="return false">
-            <div class="form-grid cols-2">
-                <div class="field span-2">
-                    <div class="field-label-row">
-                        <label for="batt-wh">Besoin journalier (Wh)</label>
-                        <button type="button" class="outil-link" data-sync="batt-wh">Reprendre le bilan</button>
-                    </div>
-                    <input type="number" id="batt-wh" step="any" min="0" data-persist data-from-bilan autofocus>
+        <form class="outil outil-wva" data-outil="batterie" onsubmit="return false">
+            <div class="wva-controls">
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Besoin journalier</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="batt-wh-display" value="0"> Wh</span>
                 </div>
-                <div class="field-pair">
-                    <div class="field">
-                        <label for="batt-jours">Autonomie visée (jours)</label>
-                        <input type="number" id="batt-jours" step="0.5" min="0.5" value="2" data-persist>
-                    </div>
-                    <div class="field">
-                        <label for="batt-u">Tension (V)</label>
-                        <input type="number" id="batt-u" step="0.1" min="0" value="12" list="outils-tensions" data-persist>
-                    </div>
-                </div>
-                <div class="field span-2">
-                    <label for="batt-techno">Technologie</label>
-                    <select id="batt-techno" data-persist>
-                        <option value="0.5">Plomb, AGM ou gel (décharge max. 50 %)</option>
-                        <option value="0.9" selected>Lithium LiFePO4 (décharge max. 90 %)</option>
-                    </select>
-                </div>
+                <input type="range" id="batt-wh" min="0" max="10000" step="10" value="0" data-persist data-from-bilan class="wva-slider">
+                <div class="wva-slider-scale"><span>0 Wh</span><span>10 000 Wh</span></div>
+                <button type="button" class="outil-link" data-sync="batt-wh">Reprendre le bilan</button>
             </div>
-            <div class="outil-result">
-                <span class="outil-result-label">Capacité minimale</span>
-                <span class="outil-result-value" data-out="batt-ah">—</span>
-                <span class="outil-result-detail" data-out="batt-detail"></span>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Autonomie visée</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="batt-jours-display" value="2"> j</span>
+                </div>
+                <input type="range" id="batt-jours" min="0.5" max="14" step="0.5" value="2" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0,5 j</span><span>14 j</span></div>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Tension</span>
+                </div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="batt-u">
+                    <button type="button" class="wva-segment active" data-value="12">12V</button>
+                    <button type="button" class="wva-segment" data-value="24">24V</button>
+                    <button type="button" class="wva-segment" data-value="48">48V</button>
+                </div>
+                <input type="hidden" id="batt-u" value="12" data-persist>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Technologie</span>
+                </div>
+                <div class="wva-segmented wva-segmented-mode" data-tension-group="batt-techno">
+                    <button type="button" class="wva-segment" data-value="0.5">Plomb, AGM ou gel<span class="wva-segment-sub">(décharge max. 50 %)</span></button>
+                    <button type="button" class="wva-segment active" data-value="0.9">Lithium LiFePO4<span class="wva-segment-sub">(décharge max. 90 %)</span></button>
+                </div>
+                <input type="hidden" id="batt-techno" value="0.9" data-persist>
             </div>
             <?php $blocCalculsEnregistres(); ?>
+            </div>
+
+            <div class="wva-resultat-col">
+                <div class="wva-resultat" data-wva-resultat>
+                    <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                    <div class="wva-resultat-cards">
+                        <div class="wva-stat">
+                            <span class="wva-stat-label">Capacité minimale</span>
+                            <span class="wva-stat-value" data-out="batt-ah">—</span>
+                        </div>
+                    </div>
+                    <p class="field-hint" data-out="batt-detail"></p>
+                </div>
+                <a href="/outils/bilan" class="outil-suggest">
+                    <span class="outil-suggest-icon"><?= icon('list-checks') ?></span>
+                    <span class="outil-suggest-body">
+                        <span class="outil-suggest-title">Voir le bilan énergétique</span>
+                        <span class="outil-suggest-sub">Retrouvez le détail de vos appareils et de leur consommation journalière.</span>
+                    </span>
+                    <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+                </a>
+            </div>
         </form>
     <?php break;
 
     case 'solaire': ?>
-        <form class="outil" data-outil="solaire" onsubmit="return false">
-            <div class="form-grid cols-2">
-                <div class="field span-2">
-                    <div class="field-label-row">
-                        <label for="sol-wh">Besoin journalier (Wh)</label>
-                        <button type="button" class="outil-link" data-sync="sol-wh">Reprendre le bilan</button>
-                    </div>
-                    <input type="number" id="sol-wh" step="any" min="0" data-persist data-from-bilan autofocus>
+        <form class="outil outil-wva" data-outil="solaire" onsubmit="return false">
+            <div class="wva-controls">
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Besoin journalier</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="sol-wh-display" value="0"> Wh</span>
                 </div>
-                <div class="field-pair">
-                    <div class="field">
-                        <label for="sol-region">Région</label>
-                        <select id="sol-region" data-persist>
-                            <option value="nord">Nord de la France</option>
-                            <option value="centre" selected>Centre / Ouest</option>
-                            <option value="sud">Sud</option>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="sol-saison">Saison</label>
-                        <select id="sol-saison" data-persist>
-                            <option value="ete" selected>Été</option>
-                            <option value="mi">Printemps / automne</option>
-                            <option value="hiver">Hiver</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="field span-2">
-                    <label for="sol-wc">Puissance déjà installée ou envisagée (Wc)</label>
-                    <input type="number" id="sol-wc" step="10" min="0" placeholder="facultatif" data-persist>
-                </div>
+                <input type="range" id="sol-wh" min="0" max="10000" step="10" value="0" data-persist data-from-bilan class="wva-slider">
+                <div class="wva-slider-scale"><span>0 Wh</span><span>10 000 Wh</span></div>
+                <button type="button" class="outil-link" data-sync="sol-wh">Reprendre le bilan</button>
             </div>
-            <div class="outil-result">
-                <span class="outil-result-label">Puissance crête nécessaire</span>
-                <span class="outil-result-value" data-out="sol-besoin">—</span>
-                <span class="outil-result-detail" data-out="sol-detail"></span>
-                <span class="outil-result-detail" data-out="sol-prod"></span>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Région</span>
+                </div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="sol-region">
+                    <button type="button" class="wva-segment" data-value="nord">Nord</button>
+                    <button type="button" class="wva-segment active" data-value="centre">Centre / Ouest</button>
+                    <button type="button" class="wva-segment" data-value="sud">Sud</button>
+                </div>
+                <input type="hidden" id="sol-region" value="centre" data-persist>
             </div>
-            <p class="field-hint">Ensoleillement moyen pour des panneaux posés à plat sur le toit, avec environ 25 % de pertes (température, régulateur, câblage).</p>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Saison</span>
+                </div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="sol-saison">
+                    <button type="button" class="wva-segment active" data-value="ete">Été</button>
+                    <button type="button" class="wva-segment" data-value="mi">Printemps / automne</button>
+                    <button type="button" class="wva-segment" data-value="hiver">Hiver</button>
+                </div>
+                <input type="hidden" id="sol-saison" value="ete" data-persist>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Puissance déjà installée</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="sol-wc-display" value="0"> Wc</span>
+                </div>
+                <input type="range" id="sol-wc" min="0" max="2000" step="10" value="0" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 Wc</span><span>2000 Wc</span></div>
+                <span class="field-hint">0 = aucun panneau installé pour l'instant.</span>
+            </div>
             <?php $blocCalculsEnregistres(); ?>
+            </div>
+
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Puissance crête nécessaire</span>
+                        <span class="wva-stat-value" data-out="sol-besoin">—</span>
+                        <span class="wva-stat-sub" data-out="sol-detail"></span>
+                    </div>
+                </div>
+                <p class="field-hint" data-out="sol-prod"></p>
+                <p class="field-hint">Ensoleillement moyen pour des panneaux posés à plat sur le toit, avec environ 25 % de pertes (température, régulateur, câblage).</p>
+            </div>
         </form>
     <?php break;
 
     case 'charge': ?>
-        <form class="outil" data-outil="charge" onsubmit="return false">
+        <form class="outil outil-wva" data-outil="charge" onsubmit="return false">
+            <div class="wva-controls">
             <p class="field-hint">PTAC, poids à vide et aménagements sont repris du véhicule actif et de vos pièces. Vous pouvez les modifier ici sans rien changer à la fiche.</p>
-            <div class="form-grid cols-2">
-                <div class="field-pair">
-                    <div class="field">
-                        <label for="cu-ptac">PTAC (kg)</label>
-                        <input type="number" id="cu-ptac" step="1" min="0" value="<?= h((string)($ptac ?? '')) ?>">
-                    </div>
-                    <div class="field">
-                        <label for="cu-vide">Poids à vide (kg)</label>
-                        <input type="number" id="cu-vide" step="1" min="0" value="<?= h((string)($poidsVide ?? '')) ?>">
-                    </div>
+
+            <div class="wva-block-pair">
+                <div class="field">
+                    <label for="cu-ptac">PTAC (kg)</label>
+                    <input type="number" id="cu-ptac" step="1" min="0" value="<?= h((string)($ptac ?? '')) ?>">
                 </div>
-                <div class="field span-2">
-                    <label for="cu-amenag">Aménagements (kg)</label>
-                    <input type="number" id="cu-amenag" step="0.1" min="0" value="<?= h((string)$poidsAjoute) ?>">
-                    <span class="field-hint">Total des pièces suivies sur la page <a href="/repartition-masses">Répartition des masses</a>.</span>
-                </div>
-                <div class="field-pair">
-                    <div class="field">
-                        <label for="cu-passagers">Passagers (hors conducteur)</label>
-                        <input type="number" id="cu-passagers" step="1" min="0" value="1" data-persist>
-                    </div>
-                    <div class="field">
-                        <label for="cu-kg-pers">kg par personne</label>
-                        <input type="number" id="cu-kg-pers" step="1" min="0" value="75" data-persist>
-                    </div>
-                </div>
-                <div class="field-pair">
-                    <div class="field">
-                        <label for="cu-eau">Eau propre (L)</label>
-                        <input type="number" id="cu-eau" step="1" min="0" value="0" data-persist>
-                    </div>
-                    <div class="field">
-                        <label for="cu-gaz">Gaz (kg, bouteilles pleines)</label>
-                        <input type="number" id="cu-gaz" step="0.5" min="0" value="0" data-persist>
-                    </div>
-                </div>
-                <div class="field span-2">
-                    <label for="cu-bagages">Bagages, vélos, matériel (kg)</label>
-                    <input type="number" id="cu-bagages" step="1" min="0" value="50" data-persist>
+                <div class="field">
+                    <label for="cu-vide">Poids à vide (kg)</label>
+                    <input type="number" id="cu-vide" step="1" min="0" value="<?= h((string)($poidsVide ?? '')) ?>">
                 </div>
             </div>
-            <div class="outil-result" data-state-target>
-                <span class="outil-result-label">Marge restante</span>
-                <span class="outil-result-value" data-out="cu-marge">—</span>
-                <span class="outil-result-detail" data-out="cu-detail"></span>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Aménagements</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="cu-amenag-display" value="<?= h((string)$poidsAjoute) ?>"> kg</span>
+                </div>
+                <span class="field-hint">Total des pièces suivies sur la page <a href="/repartition-masses">Répartition des masses</a>.</span>
+                <input type="range" id="cu-amenag" min="0" max="1500" step="5" value="<?= h((string)$poidsAjoute) ?>" class="wva-slider">
+                <div class="wva-slider-scale"><span>0 kg</span><span>1 500 kg</span></div>
             </div>
-            <p class="field-hint">Le poids à vide de la carte grise (champ G) inclut en principe déjà le conducteur (75 kg) et le carburant à 90 %.</p>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Passagers (hors conducteur)</span>
+                </div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="cu-passagers">
+                    <button type="button" class="wva-segment active" data-value="0">Aucun</button>
+                    <button type="button" class="wva-segment" data-value="1">1 personne</button>
+                    <button type="button" class="wva-segment" data-value="2">2 personnes</button>
+                </div>
+                <input type="hidden" id="cu-passagers" value="0" data-persist>
+                <span class="field-hint">Estimé à 75 kg par passager.</span>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Eau propre</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="cu-eau-display" value="0"> L</span>
+                </div>
+                <input type="range" id="cu-eau" min="0" max="300" step="5" value="0" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 L</span><span>300 L</span></div>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Gaz (bouteilles pleines)</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="cu-gaz-display" value="0"> kg</span>
+                </div>
+                <input type="range" id="cu-gaz" min="0" max="30" step="0.5" value="0" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 kg</span><span>30 kg</span></div>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Bagages, vélos, matériel</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="cu-bagages-display" value="50"> kg</span>
+                </div>
+                <input type="range" id="cu-bagages" min="0" max="300" step="5" value="50" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 kg</span><span>300 kg</span></div>
+            </div>
             <?php $blocCalculsEnregistres(); ?>
+            </div>
+
+            <div class="wva-resultat" data-wva-resultat data-state-target>
+                <div class="wva-resultat-header">
+                    <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
+                    <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
+                    Résultat
+                </div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Marge restante</span>
+                        <span class="wva-stat-value" data-out="cu-marge">—</span>
+                    </div>
+                </div>
+                <p class="field-hint" data-out="cu-detail"></p>
+                <p class="field-hint">Le poids à vide de la carte grise (champ G) inclut en principe déjà le conducteur (75 kg) et le carburant à 90 %.</p>
+            </div>
         </form>
     <?php break;
 
     case 'aeration': ?>
-        <form class="outil" data-outil="aeration" onsubmit="return false">
-            <p class="field-hint">Les surfaces minimales d'aération permanente (non obturable) dépendent de la surface projetée au sol du véhicule : longueur hors tout × largeur hors tout, sans les rétroviseurs (norme NF EN 721). Listez ensuite vos ouvertures pour vérifier qu'elles suffisent.</p>
-            <div class="form-grid cols-4">
-                <div class="field">
-                    <label for="aer-longueur">Longueur hors tout (m)</label>
-                    <input type="number" id="aer-longueur" step="0.01" min="0" placeholder="ex. 5,99" data-persist>
-                </div>
-                <div class="field">
-                    <label for="aer-largeur">Largeur hors tout (m)</label>
-                    <input type="number" id="aer-largeur" step="0.01" min="0" placeholder="ex. 2,05" data-persist>
-                </div>
-                <div class="field span-2">
-                    <label for="aer-haute-pos">Aération haute installée</label>
-                    <select id="aer-haute-pos" data-persist>
-                        <option value="toit" selected>Sur le toit</option>
-                        <option value="laterale">Sur une paroi latérale (surface doublée)</option>
-                    </select>
-                </div>
-            </div>
-            <div class="outil-result">
-                <span class="outil-result-label">Surfaces minimales exigées</span>
-                <span class="outil-result-value" data-out="aer-exigence">—</span>
-                <span class="outil-result-detail" data-out="aer-exigence-detail"></span>
-            </div>
+        <form class="outil outil-wva" data-outil="aeration" onsubmit="return false">
+            <div class="wva-controls wva-full">
             <div class="table-scroll">
                 <table class="outil-table">
                     <thead>
@@ -511,53 +601,114 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
             <div class="form-actions">
                 <button type="button" class="btn btn-sm" data-add-row="aeration"><?= icon('plus') ?> Ajouter une ouverture</button>
             </div>
-            <div class="outils-result-pair">
-                <div class="outil-result" data-state-target="basse">
-                    <span class="outil-result-label">Aération basse</span>
-                    <span class="outil-result-value" data-out="aer-basse">—</span>
-                    <span class="outil-result-detail" data-out="aer-basse-detail"></span>
+            <p class="field-hint">L'aération basse doit se situer à 10 cm maximum du plancher. Laissez la largeur vide pour une ouverture ronde. Le passage libre correspond à la surface réellement ouverte d'une grille (souvent indiquée par le fabricant). Mettez 100 % pour un trou nu.</p>
+            </div>
+
+            <div class="wva-controls">
+            <p class="field-hint">Les surfaces minimales d'aération permanente (non obturable) dépendent de la surface projetée au sol du véhicule : longueur hors tout × largeur hors tout, sans les rétroviseurs (norme NF EN 721). Listez ensuite vos ouvertures pour vérifier qu'elles suffisent.</p>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Longueur hors tout</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="aer-longueur-display" value="0"> m</span>
                 </div>
-                <div class="outil-result" data-state-target="haute">
-                    <span class="outil-result-label">Aération haute</span>
-                    <span class="outil-result-value" data-out="aer-haute">—</span>
-                    <span class="outil-result-detail" data-out="aer-haute-detail"></span>
+                <input type="range" id="aer-longueur" min="0" max="8" step="0.05" value="0" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 m</span><span>8 m</span></div>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Largeur hors tout</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="aer-largeur-display" value="0"> m</span>
+                </div>
+                <input type="range" id="aer-largeur" min="0" max="3" step="0.05" value="0" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 m</span><span>3 m</span></div>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Aération haute installée</span>
+                </div>
+                <div class="wva-segmented wva-segmented-mode" data-tension-group="aer-pos">
+                    <button type="button" class="wva-segment active" data-value="toit">Sur le toit</button>
+                    <button type="button" class="wva-segment" data-value="laterale">Sur une paroi latérale<span class="wva-segment-sub">(surface doublée)</span></button>
+                </div>
+                <input type="hidden" id="aer-haute-pos" value="toit" data-persist>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
+            </div>
+
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header">
+                    <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
+                    <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
+                    Résultat
+                </div>
+                <p class="field-hint"><strong data-out="aer-exigence">—</strong><br><span data-out="aer-exigence-detail"></span></p>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat" data-state-target="basse">
+                        <span class="wva-stat-label">Aération basse</span>
+                        <span class="wva-stat-value" data-out="aer-basse">—</span>
+                        <span class="wva-stat-sub" data-out="aer-basse-detail"></span>
+                    </div>
+                    <div class="wva-stat" data-state-target="haute">
+                        <span class="wva-stat-label">Aération haute</span>
+                        <span class="wva-stat-value" data-out="aer-haute">—</span>
+                        <span class="wva-stat-sub" data-out="aer-haute-detail"></span>
+                    </div>
                 </div>
             </div>
-            <p class="field-hint">L'aération basse doit se situer à 10 cm maximum du plancher. Laissez la largeur vide pour une ouverture ronde. Le passage libre correspond à la surface réellement ouverte d'une grille (souvent indiquée par le fabricant). Mettez 100 % pour un trou nu.</p>
-            <?php $blocCalculsEnregistres(); ?>
         </form>
     <?php break;
 
     case 'diametre': ?>
-        <form class="outil" data-outil="diametre" onsubmit="return false">
+        <form class="outil outil-wva" data-outil="diametre" onsubmit="return false">
+            <div class="wva-controls">
             <p class="field-hint">Pour percer la bonne taille de trou, ou savoir combien de trous d'un diamètre donné il faut pour atteindre une surface.</p>
-            <div class="form-grid cols-2">
-                <div class="field-pair">
-                    <div class="field">
-                        <label for="dia-s">Surface (cm²)</label>
-                        <input type="number" id="dia-s" step="any" min="0" value="50" data-persist>
-                    </div>
-                    <div class="field">
-                        <label for="dia-d">Diamètre (mm)</label>
-                        <input type="number" id="dia-d" step="any" min="0" data-persist>
-                    </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Surface</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="dia-s-display" value="50"> cm²</span>
                 </div>
-                <div class="field span-2">
-                    <label for="dia-trou">Diamètre de trou disponible (mm)</label>
-                    <input type="number" id="dia-trou" step="any" min="0" value="40" data-persist>
-                    <span class="field-hint">Scie cloche, grille ronde standard…</span>
-                </div>
+                <input type="range" id="dia-s" min="0" max="500" step="1" value="50" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 cm²</span><span>500 cm²</span></div>
             </div>
-            <div class="outil-result">
-                <span class="outil-result-label">Nombre de trous</span>
-                <span class="outil-result-value" data-out="dia-nb">—</span>
-                <span class="outil-result-detail" data-out="dia-detail"></span>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Diamètre</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="dia-d-display" value="0"> mm</span>
+                </div>
+                <input type="range" id="dia-d" min="0" max="200" step="1" value="0" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 mm</span><span>200 mm</span></div>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Diamètre de trou disponible</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="dia-trou-display" value="40"> mm</span>
+                </div>
+                <input type="range" id="dia-trou" min="5" max="100" step="1" value="40" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>5 mm</span><span>100 mm</span></div>
+                <span class="field-hint">Scie cloche, grille ronde standard…</span>
             </div>
             <?php $blocCalculsEnregistres(); ?>
+            </div>
+
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Nombre de trous</span>
+                        <span class="wva-stat-value" data-out="dia-nb">—</span>
+                    </div>
+                </div>
+                <p class="field-hint" data-out="dia-detail"></p>
+            </div>
         </form>
     <?php break;
 endswitch; ?>
-<?php if ($carteUnique): ?></div><?php endif; ?>
 
 <datalist id="outils-tensions">
     <option value="12"></option>

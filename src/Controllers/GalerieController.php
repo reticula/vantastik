@@ -69,7 +69,7 @@ function galerie_upload(array $params): void
 
     $fichiers = $_FILES['photos'] ?? null;
     if (!$fichiers || empty($fichiers['name'][0])) {
-        Flash::error('Choisis au moins une photo à ajouter.');
+        Flash::error('Choisissez au moins une photo à ajouter.');
         redirect('/galerie');
     }
 
@@ -233,7 +233,7 @@ function galerie_bulk_update(array $params): void
         $args[] = ((int)$taskRaw) ?: null;
     }
     if (!$sets) {
-        Flash::error('Choisis au moins un champ à modifier (phase ou tâche).');
+        Flash::error('Choisissez au moins un champ à modifier (phase ou tâche).');
         redirect('/galerie');
     }
 

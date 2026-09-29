@@ -11,7 +11,7 @@ $sent = $sent ?? false;
                 <p>Si cette adresse correspond à un compte, un email de réinitialisation vient d'être envoyé.</p>
             </div>
         <?php else: ?>
-            <p class="text-muted mt-0">Saisis ton adresse email : si elle correspond à un compte, un lien de réinitialisation te sera envoyé.</p>
+            <p class="text-muted mt-0">Saisissez votre adresse email : si elle correspond à un compte, un lien de réinitialisation vous sera envoyé.</p>
             <form method="post" action="/mot-de-passe-oublie" class="form-grid">
                 <?= Csrf::field() ?>
                 <div class="field">

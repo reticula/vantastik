@@ -42,7 +42,7 @@ $capture = function (string $nom, string $legende): void {
 <div class="toolbar">
     <h1><?= icon('help-circle') ?> Aide</h1>
 </div>
-<p class="text-muted aide-intro">Le fonctionnement de chaque page de <?= h(APP_NAME) ?>, avec les automatismes qui relient les pages entre elles. Utilise le sommaire ou la recherche pour aller directement à ce qui t'intéresse.</p>
+<p class="text-muted aide-intro">Le fonctionnement de chaque page de <?= h(APP_NAME) ?>, avec les automatismes qui relient les pages entre elles. Utilisez le sommaire ou la recherche pour aller directement à ce qui vous intéresse.</p>
 
 <div class="aide-layout">
     <aside class="aide-sommaire">
@@ -67,19 +67,19 @@ $capture = function (string $nom, string $legende): void {
             <p>Tant qu'aucun véhicule n'existe, l'application affiche un écran de bienvenue avec deux choix :</p>
             <ul>
                 <li><strong>Découvrir avec un van d'exemple</strong> : charge « Bertha », un van fictif déjà rempli (phases, tâches, pièces, livraisons, photos, signets). Pratique pour explorer toutes les pages sans rien saisir.</li>
-                <li><strong>Créer ton van</strong> : un assistant en plusieurs étapes (identité, identification, achat, poids et charge utile, notes). Tu peux passer les étapes et compléter la fiche plus tard.</li>
+                <li><strong>Créer votre van</strong> : un assistant en plusieurs étapes (identité, identification, achat, poids et charge utile, notes). Vous pouvez passer les étapes et compléter la fiche plus tard.</li>
             </ul>
-            <p>Le van d'exemple reste complètement séparé de tes propres véhicules. Tu peux le supprimer à tout moment depuis <a href="/parametres#donnees">Paramètres → Données d'exemple</a>.</p>
+            <p>Le van d'exemple reste complètement séparé de vos propres véhicules. Vous pouvez le supprimer à tout moment depuis <a href="/parametres#donnees">Paramètres → Données d'exemple</a>.</p>
             <h3>Plusieurs véhicules</h3>
             <p>Chaque véhicule a son propre chantier (phases, tâches, pièces, livraisons, galerie, signets, ROI), sans lien avec les autres. Le <strong>sélecteur en haut de l'écran</strong> change le véhicule actif ; toutes les pages affichent alors les données de ce véhicule. L'option « + Ajouter un véhicule » de ce même sélecteur en crée un nouveau.</p>
             <p>Sont communs à tous les véhicules : les catégories (postes budgétaires), les listes de statuts et de priorités, et les couleurs du site.</p>
             <h3>Par où commencer ?</h3>
             <ol>
-                <li>Complète la <a href="#vehicule">fiche véhicule</a>, surtout le PTAC et le poids à vide pour le suivi de la charge utile.</li>
-                <li>Crée les <a href="#phases">phases</a> du chantier (isolation, électricité, mobilier…).</li>
-                <li>Ajoute les <a href="#taches">tâches</a> de chaque phase, avec leurs dates.</li>
-                <li>Liste les <a href="#pieces">pièces et matériaux</a> avec leur coût prévu, leur poids et leur emplacement.</li>
-                <li>Suis tes commandes dans <a href="#livraisons">Livraisons</a> et regarde le tout sur le <a href="#tableau-de-bord">tableau de bord</a>.</li>
+                <li>Complétez la <a href="#vehicule">fiche véhicule</a>, surtout le PTAC et le poids à vide pour le suivi de la charge utile.</li>
+                <li>Créez les <a href="#phases">phases</a> du chantier (isolation, électricité, mobilier…).</li>
+                <li>Ajoutez les <a href="#taches">tâches</a> de chaque phase, avec leurs dates.</li>
+                <li>Listez les <a href="#pieces">pièces et matériaux</a> avec leur coût prévu, leur poids et leur emplacement.</li>
+                <li>Suivez vos commandes dans <a href="#livraisons">Livraisons</a> et regardez le tout sur le <a href="#tableau-de-bord">tableau de bord</a>.</li>
             </ol>
         </section>
 
@@ -89,7 +89,7 @@ $capture = function (string $nom, string $legende): void {
                 <li><strong>Menu latéral</strong> : accès à toutes les pages. Le bouton en forme de flèche, sur son bord, le réduit à une colonne d'icônes (le choix est mémorisé).</li>
                 <li><strong>Barre du haut</strong> : sélecteur de véhicule, Aide, Paramètres, badge « MAJ disponible » quand une mise à jour est prête, et Déconnexion.</li>
                 <li><strong>Sur mobile</strong> : le bouton ☰ ouvre le menu, qui regroupe aussi le sélecteur de véhicule, l'Aide, les Paramètres et la déconnexion.</li>
-                <li><strong>Thème clair / sombre</strong> : l'interrupteur soleil/lune en bas du menu latéral. Par défaut, le thème suit celui de ton appareil.</li>
+                <li><strong>Thème clair / sombre</strong> : l'interrupteur soleil/lune en bas du menu latéral. Par défaut, le thème suit celui de votre appareil.</li>
                 <li><strong>Numéro de version</strong> (en bas du menu) : un clic ouvre le journal des modifications.</li>
                 <li><strong>Messages</strong> : après chaque action, une notification s'affiche en bas de l'écran. Certaines proposent une action directe, par exemple « Compléter la livraison ».</li>
                 <li><strong>Alertes d'échéance</strong> : quand une tâche avec alerte approche de son échéance, un bandeau apparaît en haut de toutes les pages (voir <a href="#taches">Tâches</a>).</li>
@@ -101,15 +101,15 @@ $capture = function (string $nom, string $legende): void {
             <p>Les mêmes gestes fonctionnent sur toutes les pages en tableau (Phases, Tâches, Pièces, Livraisons, Répartition des masses…).</p>
             <ul>
                 <li><strong>Ajouter</strong> : le bloc « + Ajouter… » en haut de page se déplie pour afficher le formulaire. Dans les vues groupées (par phase, par catégorie), un bouton « + Ajouter » sous chaque groupe préremplit la phase ou la catégorie.</li>
-                <li><strong>Modifier</strong> : clique sur le nom d'un élément. Le formulaire complet s'ouvre dans une fenêtre, sans quitter la page.</li>
+                <li><strong>Modifier</strong> : cliquez sur le nom d'un élément. Le formulaire complet s'ouvre dans une fenêtre, sans quitter la page.</li>
                 <li><strong>Menu ⋮</strong> en bout de ligne : Modifier ou Supprimer. Une confirmation est toujours demandée avant une suppression.</li>
-                <li><strong>Statut</strong> : l'étiquette de statut d'une ligne est un menu déroulant. Choisis une autre valeur, elle est enregistrée aussitôt.</li>
+                <li><strong>Statut</strong> : l'étiquette de statut d'une ligne est un menu déroulant. Choisissez une autre valeur, elle est enregistrée aussitôt.</li>
                 <li><strong>Dates</strong> : les dates des tableaux sont modifiables directement, sans ouvrir le formulaire. Une ligne terminée, livrée ou remboursée a ses dates figées.</li>
-                <li><strong>Tri</strong> : clique sur l'en-tête d'une colonne pour trier, puis une seconde fois pour inverser l'ordre.</li>
-                <li><strong>Filtres</strong> : champ de recherche (nom, fournisseur, notes…) et listes à choix multiples (statut, catégorie, phase…). Coche plusieurs valeurs pour les combiner.</li>
-                <li><strong>Filtres mémorisés</strong> : sur Tâches, Pièces, Livraisons, Signets et Répartition des masses, tes filtres, ta recherche et ton tri sont conservés quand tu reviens sur la page. Le bouton <strong>Réinitialiser</strong> les efface.</li>
+                <li><strong>Tri</strong> : cliquez sur l'en-tête d'une colonne pour trier, puis une seconde fois pour inverser l'ordre.</li>
+                <li><strong>Filtres</strong> : champ de recherche (nom, fournisseur, notes…) et listes à choix multiples (statut, catégorie, phase…). Cochez plusieurs valeurs pour les combiner.</li>
+                <li><strong>Filtres mémorisés</strong> : sur Tâches, Pièces, Livraisons, Signets et Répartition des masses, vos filtres, votre recherche et votre tri sont conservés quand vous revenez sur la page. Le bouton <strong>Réinitialiser</strong> les efface.</li>
                 <li><strong>Position conservée</strong> : après une modification rapide dans un tableau, la page se recharge au même endroit.</li>
-                <li><strong>Liens cliquables</strong> : dans les champs Fournisseur et Suivi, colle une adresse web ; elle s'affichera comme un lien.</li>
+                <li><strong>Liens cliquables</strong> : dans les champs Fournisseur et Suivi, collez une adresse web ; elle s'affichera comme un lien.</li>
             </ul>
         </section>
 
@@ -147,14 +147,14 @@ $capture = function (string $nom, string $legende): void {
                 <ul>
                     <li><strong>Photo</strong> : JPEG, PNG ou WebP, 5 Mo maximum. Elle s'affiche sur le tableau de bord.</li>
                     <li><strong>Caractéristiques</strong> : petit nom du van, marque, modèle, gabarit, motorisation, carburant et notes. Marque et modèle proposent des suggestions pendant la saisie.</li>
-                    <li><strong>Identification</strong> : le numéro de châssis (VIN) est analysé automatiquement pour indiquer le pays et le constructeur. Ce décodage se fait sur ton serveur, sans service extérieur. La plaque et la date de 1re mise en circulation se saisissent à la main.</li>
+                    <li><strong>Identification</strong> : le numéro de châssis (VIN) est analysé automatiquement pour indiquer le pays et le constructeur. Ce décodage se fait sur votre serveur, sans service extérieur. La plaque et la date de 1re mise en circulation se saisissent à la main.</li>
                     <li><strong>Achat</strong> : date, prix et kilométrage à l'achat (utilisés pour la projection kilométrique).</li>
                     <li><strong>Poids & charge utile</strong> : PTAC (carte grise, case F.2) et poids à vide (case G). La charge utile disponible (PTAC − poids à vide) est calculée automatiquement ; elle alimente la jauge du tableau de bord et la page Répartition des masses.</li>
                 </ul>
                 <h3>Suivi du kilométrage</h3>
-                <p>Ajoute des relevés datés (avec une note facultative). Ils forment la courbe du tableau de bord. L'icône corbeille supprime un relevé.</p>
+                <p>Ajoutez des relevés datés (avec une note facultative). Ils forment la courbe du tableau de bord. L'icône corbeille supprime un relevé.</p>
                 <h3>Supprimer un véhicule</h3>
-                <p>Supprime le véhicule et tout son chantier (phases, tâches, pièces, livraisons, photos). Pour éviter les erreurs, il faut taper le mot « supprimer » pour confirmer. Si c'était ton dernier véhicule, tu reviens à l'écran de bienvenue.</p>
+                <p>Supprimez le véhicule et tout son chantier (phases, tâches, pièces, livraisons, photos). Pour éviter les erreurs, il faut taper le mot « supprimer » pour confirmer. Si c'était votre dernier véhicule, vous revenez à l'écran de bienvenue.</p>
                 </div>
                 <?php $capture('vehicule', 'La fiche véhicule : photo, caractéristiques, identification et plaque.'); ?>
             </div>
@@ -168,11 +168,11 @@ $capture = function (string $nom, string $legende): void {
                 <ul>
                     <li><strong>Vue liste</strong> : nom, statut, nombre de tâches terminées, barre d'avancement, dates et notes. Les phases terminées sont grisées et les phases bloquées signalées.</li>
                     <li><strong>Vue Gantt</strong> : les phases sur une frise chronologique (voir <a href="#gantt">Diagrammes de Gantt</a>).</li>
-                    <li><strong>Réordonner</strong> : fais glisser une ligne par sa poignée ⋮⋮ à gauche. Cet ordre est aussi celui des groupes de la vue planning des tâches.</li>
+                    <li><strong>Réordonner</strong> : faites glisser une ligne par sa poignée ⋮⋮ à gauche. Cet ordre est aussi celui des groupes de la vue planning des tâches.</li>
                     <li><strong>Modifier</strong> : un clic sur le nom ouvre le formulaire de la phase et, dessous, la liste de ses tâches liées (statuts modifiables sur place) avec un lien « Voir dans Tâches ».</li>
                 </ul>
                 <h3>Dates calculées automatiquement</h3>
-                <p>Dès qu'au moins une tâche liée a une date, les dates de la phase sont calculées à partir de ses tâches : début le plus tôt et fin la plus tardive. Elles ne sont alors plus modifiables à la main. Pour les changer, modifie les dates des tâches.</p>
+                <p>Dès qu'au moins une tâche liée a une date, les dates de la phase sont calculées à partir de ses tâches : début le plus tôt et fin la plus tardive. Elles ne sont alors plus modifiables à la main. Pour les changer, modifiez les dates des tâches.</p>
                 <h3>Statut lié aux tâches</h3>
                 <ul>
                     <li>Passer une phase à « Terminé » passe toutes ses tâches à « Terminé » (100 %).</li>
@@ -230,7 +230,7 @@ $capture = function (string $nom, string $legende): void {
                     <li>L'en-tête (mois et jours) reste visible pendant le défilement.</li>
                     <li><strong>Glisser une barre</strong> décale toute sa période. <strong>Tirer une extrémité</strong> modifie uniquement le début ou la fin. L'enregistrement est immédiat, sans rechargement.</li>
                     <li><strong>Cliquer</strong> sur une ligne ouvre le formulaire de la tâche ou de la phase.</li>
-                    <li>Une phase dont les dates sont calculées à partir de ses tâches ne se déplace pas : déplace plutôt ses tâches.</li>
+                    <li>Une phase dont les dates sont calculées à partir de ses tâches ne se déplace pas : déplacez plutôt ses tâches.</li>
                     <li>La couleur d'une barre reprend celle de son statut.</li>
                 </ul>
                 </div>
@@ -242,20 +242,20 @@ $capture = function (string $nom, string $legende): void {
             <h2><?= icon('shopping-cart') ?> Pièces & coûts</h2>
             <div class="aide-section-cols">
                 <div class="aide-section-texte">
-                <p>Tout ce que tu achètes pour le van : le budget prévu, les dépenses réelles, le poids et l'emplacement de chaque pièce.</p>
+                <p>Tout ce que vous achetez pour le van : le budget prévu, les dépenses réelles, le poids et l'emplacement de chaque pièce.</p>
                 <ul>
                     <li><strong>Vue par catégorie</strong> : un tableau par poste avec ses totaux (poids, prévu, réel, écart) et un bouton d'ajout préréglé sur la catégorie.</li>
                     <li><strong>Vue liste</strong> : toutes les pièces avec le total général.</li>
                     <li>L'<strong>écart</strong> est rouge en cas de dépassement et vert en cas d'économie. Une pièce livrée est affichée en vert.</li>
                 </ul>
                 <h3>Remplissage depuis une fiche produit</h3>
-                <p>À l'ajout d'une pièce, colle l'adresse de la fiche produit et clique sur <strong>Analyser</strong> : l'application tente de remplir le nom, la catégorie, le poids et le prix.</p>
-                <p>Certains sites bloquent cette récupération (Amazon, Leroy Merlin…). Un bouton <strong>« + Ajouter à Pièces »</strong> apparaît alors : fais-le glisser dans la barre de favoris de ton navigateur, puis clique dessus depuis la page du produit.</p>
+                <p>À l'ajout d'une pièce, collez l'adresse de la fiche produit et cliquez sur <strong>Analyser</strong> : l'application tente de remplir le nom, la catégorie, le poids et le prix.</p>
+                <p>Certains sites bloquent cette récupération (Amazon, Leroy Merlin…). Un bouton <strong>« + Ajouter à Pièces »</strong> apparaît alors : faites-le glisser dans la barre de favoris de votre navigateur, puis cliquez dessus depuis la page du produit.</p>
                 <h3>Champs</h3>
                 <ul>
                     <li><strong>Quantité</strong>, <strong>coût unitaire prévu</strong> et <strong>coût unitaire réel</strong>. Un coût réel vide signifie « pas encore acheté », pas « gratuit ». Si seul le coût réel est saisi, il sert aussi de coût prévu.</li>
                     <li><strong>Payé ?</strong> : interrupteur indépendant du statut.</li>
-                    <li><strong>Poids et emplacement</strong> : l'interrupteur active le suivi du poids de la pièce. Indique le poids unitaire puis coche une ou plusieurs zones sur le schéma du van (vu de dessus). Avec plusieurs zones, le poids est réparti également entre elles. Pour certaines catégories (consommables, outillage, documentation…), le suivi est désactivé par défaut, mais tu peux le réactiver.</li>
+                    <li><strong>Poids et emplacement</strong> : l'interrupteur active le suivi du poids de la pièce. Indiquez le poids unitaire puis cochez une ou plusieurs zones sur le schéma du van (vu de dessus). Avec plusieurs zones, le poids est réparti également entre elles. Pour certaines catégories (consommables, outillage, documentation…), le suivi est désactivé par défaut, mais vous pouvez le réactiver.</li>
                 </ul>
                 <h3>Lien avec les livraisons</h3>
                 <p>Passer une pièce à <strong>« Commandé »</strong> crée automatiquement sa livraison. Le message de confirmation propose de la compléter (date prévue, lien de suivi). Passer une pièce à <strong>« Livré »</strong> marque aussi sa livraison comme livrée. Voir <a href="#automatismes">Synchronisations automatiques</a>.</p>
@@ -268,11 +268,11 @@ $capture = function (string $nom, string $legende): void {
             <h2><?= icon('package') ?> Livraisons</h2>
             <div class="aide-section-cols">
                 <div class="aide-section-texte">
-                <p>Le suivi de tes commandes, de la commande à la réception, jusqu'au retour ou au remboursement.</p>
+                <p>Le suivi de vos commandes, de la commande à la réception, jusqu'au retour ou au remboursement.</p>
                 <h3>Formulaire</h3>
                 <ul>
-                    <li><strong>Pièces liées</strong> : une livraison peut regrouper plusieurs pièces de « Pièces & coûts ». Pour chacune, tu peux indiquer le coût réel payé ou la retirer de la livraison. À la création, les pièces sans coût réel reprennent leur coût prévu.</li>
-                    <li><strong>Article</strong> : laisse vide pour reprendre le nom des pièces liées, ou saisis un nom libre.</li>
+                    <li><strong>Pièces liées</strong> : une livraison peut regrouper plusieurs pièces de « Pièces & coûts ». Pour chacune, vous pouvez indiquer le coût réel payé ou la retirer de la livraison. À la création, les pièces sans coût réel reprennent leur coût prévu.</li>
+                    <li><strong>Article</strong> : laissez vide pour reprendre le nom des pièces liées, ou saisissez un nom libre.</li>
                     <li><strong>Suivi</strong> : nom du fournisseur ou lien de suivi du colis (affiché comme un lien).</li>
                     <li><strong>Dates</strong> : commande (aujourd'hui par défaut), livraison prévue et date de réception.</li>
                 </ul>
@@ -295,7 +295,7 @@ $capture = function (string $nom, string $legende): void {
 
         <section class="card aide-section" id="automatismes" data-aide-section>
             <h2><?= icon('refresh-cw') ?> Synchronisations automatiques</h2>
-            <p>Plusieurs pages se mettent à jour entre elles pour t'éviter les doubles saisies.</p>
+            <p>Plusieurs pages se mettent à jour entre elles pour vous éviter les doubles saisies.</p>
             <div class="table-scroll">
             <table>
                 <thead><tr><th>Quand…</th><th>…alors</th></tr></thead>
@@ -324,7 +324,7 @@ $capture = function (string $nom, string $legende): void {
                 <p>Le van est découpé en <strong>12 zones</strong> vues de dessus : 3 colonnes (gauche, centre, droite) sur 4 rangées (avant, milieu-avant, milieu-arrière, arrière). Les zones se choisissent dans le formulaire de chaque pièce.</p>
                 <h3>Onglet « Répartition par zone »</h3>
                 <ul>
-                    <li><strong>Schéma du van</strong> : chaque zone est colorée selon son poids. Clique sur une ou plusieurs zones pour filtrer ; les pièces sont alors regroupées par emplacement, avec le total de la sélection.</li>
+                    <li><strong>Schéma du van</strong> : chaque zone est colorée selon son poids. Cliquez sur une ou plusieurs zones pour filtrer ; les pièces sont alors regroupées par emplacement, avec le total de la sélection.</li>
                     <li><strong>Charge utile (PTAC)</strong> : poids ajouté, marge restante ou dépassement. Il faut avoir renseigné le PTAC et le poids à vide sur la fiche véhicule.</li>
                     <li><strong>Simuler 2 passagers à l'avant</strong> : ajoute temporairement 2 × <?= number_format(POIDS_PASSAGER_KG, 0) ?> kg sur les places passager, pour voir l'effet sur la charge utile. Rien n'est enregistré. Le conducteur est déjà compté dans le poids à vide.</li>
                     <li><strong>Liste des pièces pesées</strong> : triée de la plus lourde à la plus légère par défaut. Le poids unitaire se modifie directement dans le tableau et une mini-carte montre les zones de chaque pièce.</li>
@@ -333,7 +333,7 @@ $capture = function (string $nom, string $legende): void {
                 <h3>Onglets « À compléter » et « Exclues »</h3>
                 <ul>
                     <li><strong>À compléter</strong> : pièces suivies auxquelles il manque un poids ou une zone.</li>
-                    <li><strong>Exclues</strong> : pièces dont le suivi du poids est désactivé. Tu peux les réintégrer directement depuis cette liste.</li>
+                    <li><strong>Exclues</strong> : pièces dont le suivi du poids est désactivé. Vous pouvez les réintégrer directement depuis cette liste.</li>
                 </ul>
                 </div>
                 <?php $capture('masses', 'Le schéma du van, la charge utile et la liste des pièces pesées.'); ?>
@@ -344,12 +344,12 @@ $capture = function (string $nom, string $legende): void {
             <h2><?= icon('wrench') ?> Outils</h2>
             <div class="aide-section-cols">
                 <div class="aide-section-texte">
-                <p>Des calculateurs d'aide à l'aménagement, classés par thème. Clique sur une vignette pour ouvrir un calculateur. Les résultats se mettent à jour pendant la saisie et tes valeurs sont conservées <strong>sur cet appareil</strong> (rien n'est enregistré sur le serveur).</p>
+                <p>Des calculateurs d'aide à l'aménagement, classés par thème. Cliquez sur une vignette pour ouvrir un calculateur. Les résultats se mettent à jour pendant la saisie et vos valeurs sont conservées <strong>sur cet appareil</strong> (rien n'est enregistré sur le serveur).</p>
                 <h3>Électricité</h3>
                 <ul>
                     <li><strong>Convertisseur W ↔ A</strong> : passe de la puissance à l'intensité en 12, 24 ou 230 V.</li>
                     <li><strong>Section de câble</strong> : section conseillée selon l'intensité et la longueur, avec le calibre de fusible adapté.</li>
-                    <li><strong>Bilan énergétique</strong> : consommation journalière de tes appareils, en Wh et en Ah.</li>
+                    <li><strong>Bilan énergétique</strong> : consommation journalière de vos appareils, en Wh et en Ah.</li>
                     <li><strong>Capacité de batterie</strong> : capacité minimale selon le besoin et l'autonomie souhaitée. Elle reprend le résultat du bilan énergétique.</li>
                     <li><strong>Panneaux solaires</strong> : puissance crête nécessaire selon la région et la saison.</li>
                 </ul>
@@ -359,10 +359,10 @@ $capture = function (string $nom, string $legende): void {
                 </ul>
                 <h3>Gaz & aération</h3>
                 <ul>
-                    <li><strong>Aérations (VASP)</strong> : surfaces minimales selon la norme NF EN 721 et vérification de tes ouvertures.</li>
+                    <li><strong>Aérations (VASP)</strong> : surfaces minimales selon la norme NF EN 721 et vérification de vos ouvertures.</li>
                     <li><strong>Surface ↔ diamètre</strong> : diamètre de trou ou nombre de trous pour obtenir une surface donnée.</li>
                 </ul>
-                <p class="field-hint">Ces résultats sont indicatifs : vérifie-les avec les notices des fabricants et la réglementation en vigueur.</p>
+                <p class="field-hint">Ces résultats sont indicatifs : vérifiez-les avec les notices des fabricants et la réglementation en vigueur.</p>
                 </div>
                 <?php $capture('outils', 'Les calculateurs, classés par thème.'); ?>
             </div>
@@ -375,7 +375,7 @@ $capture = function (string $nom, string $legende): void {
                 <p>Les photos du chantier, rangées par phase puis par tâche.</p>
                 <h3>Ajouter des photos</h3>
                 <ul>
-                    <li>Sélectionne une ou plusieurs photos (JPEG, PNG ou WebP, 8 Mo maximum chacune). Chaque photo a ses propres champs : phase, tâche, date de prise de vue et légende.</li>
+                    <li>Sélectionnez une ou plusieurs photos (JPEG, PNG ou WebP, 8 Mo maximum chacune). Chaque photo a ses propres champs : phase, tâche, date de prise de vue et légende.</li>
                     <li>« Appliquer une phase / une tâche à toutes les photos » évite de répéter le même choix.</li>
                     <li>Si aucune phase n'est choisie, la photo reprend la phase de sa tâche.</li>
                     <li>Date laissée vide : la date de prise de vue enregistrée dans la photo est utilisée, ou à défaut la date du jour.</li>
@@ -385,7 +385,7 @@ $capture = function (string $nom, string $legende): void {
                 <ul>
                     <li>Un clic sur une miniature l'ouvre en grand, avec sa phase, sa tâche, sa légende et sa date.</li>
                     <li>Le menu ⋮ d'une photo permet de la modifier ou de la supprimer.</li>
-                    <li><strong>Sélection multiple</strong> : coche plusieurs photos, puis « Modifier la sélection » (seuls les champs changés sont appliqués) ou « Supprimer la sélection ».</li>
+                    <li><strong>Sélection multiple</strong> : cochez plusieurs photos, puis « Modifier la sélection » (seuls les champs changés sont appliqués) ou « Supprimer la sélection ».</li>
                 </ul>
                 </div>
                 <?php $capture('galerie', 'La galerie, rangée par phase puis par tâche.'); ?>
@@ -396,10 +396,10 @@ $capture = function (string $nom, string $legende): void {
             <h2><?= icon('bookmark') ?> Signets</h2>
             <div class="aide-section-cols">
                 <div class="aide-section-texte">
-                <p>Tes liens utiles (tutos, produits repérés, forums…), présentés en cartes illustrées et classés par catégorie. Chaque véhicule a ses propres signets.</p>
+                <p>Vos liens utiles (tutos, produits repérés, forums…), présentés en cartes illustrées et classés par catégorie. Chaque véhicule a ses propres signets.</p>
                 <ul>
-                    <li><strong>Ajouter</strong> : fais glisser un lien depuis ton navigateur dans la zone prévue, ou colle une adresse puis clique sur <strong>Analyser</strong>. Le titre, la description, le site et une illustration sont récupérés automatiquement ; tu peux les corriger avant d'enregistrer.</li>
-                    <li><strong>Sites bloqués</strong> (Leroy Merlin, Dispano…) : fais glisser le bouton <strong>« + Ajouter à Signets »</strong> dans ta barre de favoris, puis clique dessus depuis la page à ajouter.</li>
+                    <li><strong>Ajouter</strong> : faites glisser un lien depuis votre navigateur dans la zone prévue, ou collez une adresse puis cliquez sur <strong>Analyser</strong>. Le titre, la description, le site et une illustration sont récupérés automatiquement ; vous pouvez les corriger avant d'enregistrer.</li>
+                    <li><strong>Sites bloqués</strong> (Leroy Merlin, Dispano…) : faites glisser le bouton <strong>« + Ajouter à Signets »</strong> dans votre barre de favoris, puis cliquez dessus depuis la page à ajouter.</li>
                     <li><strong>Illustration</strong> : à remplacer si besoin par un fichier JPEG, PNG, WebP ou SVG (8 Mo maximum ; un SVG est converti en WebP).</li>
                     <li><strong>Notes</strong> : pourquoi ce lien est intéressant, prix repéré…</li>
                     <li>Recherche et filtre par catégorie ; le menu ⋮ de chaque carte permet de la modifier ou de la supprimer.</li>
@@ -416,7 +416,7 @@ $capture = function (string $nom, string $legende): void {
                 <p>Le budget réparti par catégorie, calculé à partir de <a href="/pieces">Pièces & coûts</a> : graphique prévu / réel et tableau avec budget prévu, dépense réelle, écart et part du total.</p>
                 <ul>
                     <li>Écart <strong>rouge</strong> : dépassement ; <strong>vert</strong> : économie ; <strong>orange</strong> : aucune dépense réelle encore saisie sur ce poste.</li>
-                    <li>Cette page ne se modifie pas directement : pour ajuster un montant, modifie la pièce correspondante.</li>
+                    <li>Cette page ne se modifie pas directement : pour ajuster un montant, modifiez la pièce correspondante.</li>
                 </ul>
                 </div>
                 <?php $capture('couts', 'Les coûts par poste : graphique prévu / réel et tableau des écarts.'); ?>
@@ -449,9 +449,9 @@ $capture = function (string $nom, string $legende): void {
                 <div class="aide-section-texte">
                 <ul>
                     <li><strong>Catégories</strong> : les postes budgétaires, utilisés par Pièces & coûts, la vue liste des Tâches et les Signets. Ajout, renommage, notes et réordonnancement par glisser-déposer.</li>
-                    <li><strong>Listes de valeurs</strong> : priorités des tâches, statuts des tâches et phases, statuts des pièces, statuts des livraisons. Chaque valeur a une couleur d'étiquette et l'ordre se règle par glisser-déposer. Certains statuts déclenchent des automatismes (« Terminé », « Commandé », « Livré », « En retard », « Remboursé »…) : garde leur nom pour que ces automatismes continuent de fonctionner.</li>
+                    <li><strong>Listes de valeurs</strong> : priorités des tâches, statuts des tâches et phases, statuts des pièces, statuts des livraisons. Chaque valeur a une couleur d'étiquette et l'ordre se règle par glisser-déposer. Certains statuts déclenchent des automatismes (« Terminé », « Commandé », « Livré », « En retard », « Remboursé »…) : gardez leur nom pour que ces automatismes continuent de fonctionner.</li>
                     <li><strong>Personnalisation</strong> : couleur principale et couleur de fond, pour le thème clair et pour le thème sombre, avec un aperçu en direct. Rien n'est appliqué avant « Enregistrer ». « Réinitialiser les couleurs par défaut » revient aux couleurs d'origine.</li>
-                    <li><strong>Mise à jour</strong> : envoie l'archive .zip d'une nouvelle version ; l'application affiche ses nouveautés puis propose de l'installer. Tes données ne sont pas modifiées, mais une sauvegarde de la base avant la mise à jour reste conseillée. Le badge « MAJ disponible » de la barre du haut signale une archive prête à installer.</li>
+                    <li><strong>Mise à jour</strong> : envoie l'archive .zip d'une nouvelle version ; l'application affiche ses nouveautés puis propose de l'installer. Vos données ne sont pas modifiées, mais une sauvegarde de la base avant la mise à jour reste conseillée. Le badge « MAJ disponible » de la barre du haut signale une archive prête à installer.</li>
                     <li><strong>Données d'exemple</strong> : charger ou supprimer le van d'exemple « Bertha ».</li>
                     <li><strong>Sécurité</strong> : changer l'adresse email de connexion (mot de passe demandé pour confirmer) et le mot de passe (8 caractères minimum).</li>
                 </ul>

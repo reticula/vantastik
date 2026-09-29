@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.13.2 (2026-09-29)
+- Amélioration : le site s'adresse désormais au vouvoiement partout (formulaires, aide, alertes, email de réinitialisation).
+- Amélioration : Outils — mise en page du calculateur "Aérations" réorganisée.
+
 ## 0.13.1 (2026-09-28)
 - Amélioration : Outils — chaque calculateur s'ouvre sur sa propre page plutôt qu'en popover.
 - Nouveau : calculateur "Section de câble" — ajoute directement le câble et le fusible calculés à Pièces & coûts.

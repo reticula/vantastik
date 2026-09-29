@@ -12,7 +12,7 @@
     <h3 class="mt-0">Ajouter un signet</h3>
     <div class="signet-capture-row">
         <div class="signet-dropzone" id="signet-dropzone">
-            <div class="signet-dropzone-hint"><?= icon('upload') ?> Glisse un lien depuis ton navigateur ici…</div>
+            <div class="signet-dropzone-hint"><?= icon('upload') ?> Glissez un lien depuis votre navigateur ici…</div>
             <div class="signet-url-row">
                 <input type="url" id="signet-url-input" placeholder="…ou colle une adresse (https://…)">
                 <button type="button" class="btn" id="signet-url-analyser">Analyser</button>
@@ -22,11 +22,11 @@
 
         <div class="signet-bookmarklet-box">
             <p class="signet-bookmarklet-hint field-hint">
-                Certains sites (Leroy Merlin, Dispano…) bloquent la récupération automatique. Glisse ce
-                bouton dans ta barre de favoris, puis clique dessus <strong>depuis la page à ajouter</strong> :
+                Certains sites (Leroy Merlin, Dispano…) bloquent la récupération automatique. Glissez ce
+                bouton dans votre barre de favoris, puis cliquez dessus <strong>depuis la page à ajouter</strong> :
             </p>
             <a href="<?= h(signet_bookmarklet_href()) ?>" class="btn signet-bookmarklet"
-               onclick="alert('Fais glisser ce bouton dans ta barre de favoris plutôt que de cliquer dessus ici.'); return false;">
+               onclick="alert('Faites glisser ce bouton dans votre barre de favoris plutôt que de cliquer dessus ici.'); return false;">
                 <?= icon('bookmark') ?> + Ajouter à Signets
             </a>
         </div>
@@ -89,7 +89,7 @@
 </form>
 
 <?php if (empty($groupes)): ?>
-    <div class="card empty-state">Aucun signet ne correspond à ces filtres. Glisse un lien ci-dessus pour commencer.</div>
+    <div class="card empty-state">Aucun signet ne correspond à ces filtres. Glissez un lien ci-dessus pour commencer.</div>
 <?php else: ?>
     <?php foreach ($groupes as $categorieNom => $signets): ?>
         <div class="card">

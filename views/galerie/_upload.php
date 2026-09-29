@@ -69,7 +69,7 @@
             <div class="field">
                 <label>Date de prise de vue</label>
                 <input type="date" name="date_prise[]">
-                <span class="field-hint">Laisse vide pour reprendre la date EXIF de la photo, sinon aujourd'hui.</span>
+                <span class="field-hint">Laissez vide pour reprendre la date EXIF de la photo, sinon aujourd'hui.</span>
             </div>
             <div class="field">
                 <label>Légende (optionnel)</label>

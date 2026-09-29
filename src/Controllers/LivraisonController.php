@@ -305,7 +305,7 @@ function livraison_save(?int $id): void
     }
 
     if ((!$article && !$pieceIds) || !$vehiculeId) {
-        Flash::error('Renseigne un article, ou choisis au moins une pièce liée.');
+        Flash::error('Renseignez un article, ou choisissez au moins une pièce liée.');
         redirect($id ? "/livraisons/{$id}/edit" : '/livraisons');
     }
     if (!$article && $pieceIds) {

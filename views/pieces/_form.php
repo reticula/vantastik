@@ -33,7 +33,7 @@ $poidsActif = $isNew ? !$categorieSansPoids : empty($piece['poids_exclu']);
         <div class="piece-form-main">
             <?php if ($isNew): ?>
             <div class="piece-extraction-box">
-                <p class="field-hint">Colle l'URL de la fiche produit pour tenter de préremplir les infos ci dessous :</p>
+                <p class="field-hint">Collez l'URL de la fiche produit pour tenter de préremplir les infos ci dessous :</p>
                 <div class="piece-extraction-layout">
                     <div class="piece-extraction-main">
                         <div class="piece-extraction-row">
@@ -43,9 +43,9 @@ $poidsActif = $isNew ? !$categorieSansPoids : empty($piece['poids_exclu']);
                         <p class="piece-fournisseur-status field-hint" aria-live="polite"></p>
                     </div>
                     <div class="piece-bookmarklet-box" hidden>
-                        <p class="field-hint">Certains sites bloquent la récupération automatique (Amazon, Leroy Merlin…). Glisse ce bouton dans ta barre de favoris, puis clique dessus <strong>depuis la page du produit</strong> :</p>
+                        <p class="field-hint">Certains sites bloquent la récupération automatique (Amazon, Leroy Merlin…). Glissez ce bouton dans votre barre de favoris, puis cliquez dessus <strong>depuis la page du produit</strong> :</p>
                         <a href="<?= h(piece_bookmarklet_href()) ?>" class="btn btn-sm piece-bookmarklet"
-                           onclick="alert('Fais glisser ce bouton dans ta barre de favoris plutôt que de cliquer dessus ici.'); return false;">
+                           onclick="alert('Faites glisser ce bouton dans votre barre de favoris plutôt que de cliquer dessus ici.'); return false;">
                             <?= icon('bookmark') ?> + Ajouter à Pièces
                         </a>
                     </div>
@@ -69,7 +69,7 @@ $poidsActif = $isNew ? !$categorieSansPoids : empty($piece['poids_exclu']);
             <div class="field">
                 <label for="fournisseur-<?= $uid ?>">Fournisseur</label>
                 <input type="text" id="fournisseur-<?= $uid ?>" name="fournisseur" placeholder="Nom ou URL de la fiche produit" value="<?= h($piece['fournisseur'] ?? '') ?>">
-                <span class="field-hint">Tu peux coller directement l'URL de la fiche produit — elle s'affichera en lien cliquable.</span>
+                <span class="field-hint">Vous pouvez coller directement l'URL de la fiche produit — elle s'affichera en lien cliquable.</span>
             </div>
             <div class="field">
                 <label for="statut-<?= $uid ?>">Statut</label>
@@ -121,7 +121,7 @@ $poidsActif = $isNew ? !$categorieSansPoids : empty($piece['poids_exclu']);
                 </div>
                 <div class="van-location-schema">
                     <?= van_schema_picker($selectedZones, !$poidsActif) ?>
-                    <span class="field-hint">Coche une ou plusieurs zones (vu de dessus) ; si plusieurs sont cochées, le poids est réparti également entre elles.</span>
+                    <span class="field-hint">Cochez une ou plusieurs zones (vu de dessus) ; si plusieurs sont cochées, le poids est réparti également entre elles.</span>
                 </div>
             </div>
         </div>

@@ -30,17 +30,17 @@ $couts = array_combine(array_column($pieces, 'id'), array_column($pieces, 'cout_
                 </div>
             <?php endforeach; ?>
         </div>
-        <span class="field-hint">Coche une ou plusieurs pièces suivies dans « Pièces & coûts ». Une fois appliquées, précise leur coût réel ou retire-les de cette livraison.</span>
+        <span class="field-hint">Cochez une ou plusieurs pièces suivies dans « Pièces & coûts ». Une fois appliquées, précisez leur coût réel ou retirez-les de cette livraison.</span>
     </div>
     <div class="field span-2">
         <label for="article-<?= $uid ?>">Article</label>
-        <input type="text" id="article-<?= $uid ?>" name="article" placeholder="Rempli automatiquement depuis les pièces liées, ou saisis librement" value="<?= h($livraison['article'] ?? '') ?>">
-        <span class="field-hint">Laisse vide pour reprendre le nom des pièces liées, ou saisis librement le nom de l'article.</span>
+        <input type="text" id="article-<?= $uid ?>" name="article" placeholder="Rempli automatiquement depuis les pièces liées, ou saisissez librement" value="<?= h($livraison['article'] ?? '') ?>">
+        <span class="field-hint">Laissez vide pour reprendre le nom des pièces liées, ou saisissez librement le nom de l'article.</span>
     </div>
     <div class="field">
         <label for="fournisseur-<?= $uid ?>">Suivi</label>
         <input type="text" id="fournisseur-<?= $uid ?>" name="fournisseur" placeholder="Nom du fournisseur ou lien de suivi" value="<?= h($livraison['fournisseur'] ?? '') ?>">
-        <span class="field-hint">Tu peux coller directement le lien de suivi de la commande — il s'affichera en lien cliquable.</span>
+        <span class="field-hint">Vous pouvez coller directement le lien de suivi de la commande — il s'affichera en lien cliquable.</span>
     </div>
     <div class="field">
         <label for="statut-<?= $uid ?>">Statut</label>

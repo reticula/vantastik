@@ -61,7 +61,7 @@ function install_check_requirements(string $root): array
     foreach (['pdo_mysql' => 'PDO MySQL', 'mbstring' => 'mbstring'] as $ext => $label) {
         $ok = extension_loaded($ext);
         $checks[] = ['label' => "Extension $label", 'ok' => $ok, 'critical' => true,
-            'detail' => $ok ? 'Chargée.' : "Manquante — active l'extension $ext dans la configuration PHP de l'hébergeur."];
+            'detail' => $ok ? 'Chargée.' : "Manquante — activez l'extension $ext dans la configuration PHP de l'hébergeur."];
     }
 
     $exifOk = extension_loaded('exif');
@@ -74,13 +74,13 @@ function install_check_requirements(string $root): array
     $checks[] = ['label' => 'Extension zip (optionnelle)', 'ok' => $zipOk, 'critical' => false,
         'detail' => $zipOk
             ? 'Chargée — les mises à jour (Paramètres > Mise à jour) pourront être appliquées automatiquement.'
-            : "Absente — active l'extension zip pour pouvoir appliquer les mises à jour depuis Paramètres > Mise à jour."];
+            : "Absente — activez l'extension zip pour pouvoir appliquer les mises à jour depuis Paramètres > Mise à jour."];
 
     $gdOk = extension_loaded('gd');
     $checks[] = ['label' => 'Extension GD (optionnelle)', 'ok' => $gdOk, 'critical' => false,
         'detail' => $gdOk
             ? 'Chargée — les photos de la galerie seront converties en WebP avec vignette automatique.'
-            : "Absente — active l'extension GD pour que les photos de la galerie soient converties en WebP et affichées via des vignettes."];
+            : "Absente — activez l'extension GD pour que les photos de la galerie soient converties en WebP et affichées via des vignettes."];
 
     $envWritable = is_file("$root/.env") ? is_writable("$root/.env") : is_writable($root);
     $checks[] = ['label' => 'Fichier .env inscriptible', 'ok' => $envWritable, 'critical' => true,
@@ -129,7 +129,7 @@ function install_connect_database(string $host, string $port, string $dbName, st
         ]);
     } catch (Throwable $e) {
         $errors[] = "Connexion à la base « " . h($dbName) . " » impossible : " . h($e->getMessage())
-            . ' Sur un hébergement mutualisé, crée d\'abord la base et l\'utilisateur depuis le panneau de contrôle, avec ces mêmes identifiants.';
+            . ' Sur un hébergement mutualisé, créez d\'abord la base et l\'utilisateur depuis le panneau de contrôle, avec ces mêmes identifiants.';
         return null;
     }
 }
@@ -297,7 +297,7 @@ ob_start();
         <?php else: ?>
             <div class="install-errors">
                 <p><?= icon('x-circle') ?> Tant que cette page reste accessible, n'importe qui la trouvant
-                    peut créer le compte administrateur. Termine l'installation tout de suite après avoir
+                    peut créer le compte administrateur. Terminez l'installation tout de suite après avoir
                     déployé les fichiers ; une fois faite, cette page se verrouille automatiquement.</p>
             </div>
             <h3 class="mt-0">Vérification des prérequis</h3>
@@ -315,7 +315,7 @@ ob_start();
 
             <?php if ($criticalFailure): ?>
                 <p class="text-danger">
-                    Corrige les points ci-dessus (marqués en rouge) puis recharge cette page pour continuer.
+                    Corrigez les points ci-dessus (marqués en rouge) puis rechargez cette page pour continuer.
                 </p>
             <?php else: ?>
                 <?php if ($errors): ?>
@@ -343,7 +343,7 @@ ob_start();
                             <label for="db_database">Nom de la base</label>
                             <input type="text" id="db_database" name="db_database" required pattern="[A-Za-z0-9_]+"
                                    title="Lettres, chiffres et underscores uniquement" value="<?= h($old['db_database']) ?>">
-                            <span class="field-hint">Créée automatiquement si le compte a le droit, sinon crée-la d'abord depuis le panneau de ton hébergeur.</span>
+                            <span class="field-hint">Créée automatiquement si le compte a le droit, sinon créez-la d'abord depuis le panneau de votre hébergeur.</span>
                         </div>
                         <div class="field">
                             <label for="db_username">Utilisateur</label>

@@ -86,7 +86,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
                 <span class="text-muted"><?= $chargeUtileDisponible ?> kg disponibles</span>
             </div>
         <?php else: ?>
-            <p class="field-hint">Renseigne le PTAC et le poids à vide sur la fiche véhicule pour afficher la charge utile disponible.</p>
+            <p class="field-hint">Renseignez le PTAC et le poids à vide sur la fiche véhicule pour afficher la charge utile disponible.</p>
         <?php endif; ?>
         <p class="field-hint">Le poids du conducteur est déjà compté dans le poids à vide.</p>
         <form method="get" class="masses-passagers-toggle">
@@ -167,7 +167,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
         <?php else: ?>
             <div class="card">
                 <h3 class="mt-0">Toutes les pièces pesées</h3>
-                <p class="field-hint">Triée du plus lourd au plus léger par défaut — clique une colonne pour changer le tri, ou une ou plusieurs zones du schéma pour filtrer et regrouper par emplacement.</p>
+                <p class="field-hint">Triée du plus lourd au plus léger par défaut — cliquez une colonne pour changer le tri, ou une ou plusieurs zones du schéma pour filtrer et regrouper par emplacement.</p>
                 <?php if (empty($piecesPoidsConnu)): ?>
                     <p class="text-muted">Aucune pièce avec un poids renseigné pour l'instant.</p>
                 <?php else: ?>
@@ -235,7 +235,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
     <div class="card empty-state">Toutes les pièces suivies au poids ont un poids et une zone renseignés. 👍</div>
 <?php else: ?>
     <div class="card">
-        <p class="field-hint">Renseigne le poids et la zone de chaque pièce pour qu'elle apparaisse dans la répartition — ou exclus-la si son poids n'a pas de sens à suivre (consommable, outillage, documentation…).</p>
+        <p class="field-hint">Renseignez le poids et la zone de chaque pièce pour qu'elle apparaisse dans la répartition — ou excluez-la si son poids n'a pas de sens à suivre (consommable, outillage, documentation…).</p>
         <div class="table-scroll">
         <table class="masses-table masses-table-zones masses-table-completer">
             <thead>
@@ -299,7 +299,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
     <div class="card empty-state">Aucune pièce exclue du suivi de poids.</div>
 <?php else: ?>
     <div class="card">
-        <p class="field-hint">Ces pièces ne comptent ni dans le poids ajouté, ni dans la charge utile, ni dans la répartition par zone. Décoche pour les réintégrer au suivi.</p>
+        <p class="field-hint">Ces pièces ne comptent ni dans le poids ajouté, ni dans la charge utile, ni dans la répartition par zone. Décochez pour les réintégrer au suivi.</p>
         <div class="table-scroll">
         <table class="masses-table masses-table-exclues">
             <thead>

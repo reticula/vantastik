@@ -184,7 +184,7 @@
                 <span class="text-muted"><?= $chargeUtileDisponible ?> kg disponibles</span>
             </div>
         <?php endif; ?>
-        <p class="field-hint">Le poids du conducteur est déjà compté dans le poids à vide. Pense à ajouter
+        <p class="field-hint">Le poids du conducteur est déjà compté dans le poids à vide. Pensez à ajouter
             <?= number_format(POIDS_PASSAGER_KG, 0) ?> kg en moyenne par passager transporté en plus.</p>
         <a href="/repartition-masses" class="btn btn-sm" style="margin-top:.5rem">Voir le détail par zone</a>
     </div>

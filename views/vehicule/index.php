@@ -42,7 +42,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
         <div class="vf-identite-fields-grid">
         <div class="vf-col">
             <div class="field">
-                <label for="nom_van">Nom du van <span class="field-hint">(le petit nom que tu lui donnes)</span></label>
+                <label for="nom_van">Nom du van <span class="field-hint">(le petit nom que vous lui donnez)</span></label>
                 <input type="text" id="nom_van" name="nom_van" placeholder="ex. Bertha, Nomade, Le Combi…" value="<?= h($vehicule['nom_van'] ?? '') ?>">
             </div>
             <div class="field" data-autocomplete-field>
@@ -257,7 +257,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
             <?php if (empty($estDernierVehicule)): ?>
                 Cette action est irréversible.
             <?php else: ?>
-                <strong>C'est ton dernier véhicule</strong> : après la suppression, tu repartiras de l'écran de
+                <strong>C'est votre dernier véhicule</strong> : après la suppression, vous repartirez de l'écran de
                 bienvenue pour en créer un nouveau. Cette action est irréversible.
             <?php endif; ?>
         </p>

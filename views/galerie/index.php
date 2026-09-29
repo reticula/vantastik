@@ -15,7 +15,7 @@
 </details>
 
 <?php if (empty($groupes)): ?>
-    <div class="card empty-state">Aucune photo pour le moment. Ajoute la première ci-dessus.</div>
+    <div class="card empty-state">Aucune photo pour le moment. Ajoutez la première ci-dessus.</div>
 <?php else: ?>
     <div class="galerie-bulk-bar" id="galerie-bulk-bar">
         <span id="galerie-bulk-count">0 photo sélectionnée</span>
@@ -97,7 +97,7 @@
                 <?= Csrf::field() ?>
                 <div id="galerie-bulk-edit-ids"></div>
                 <div class="field span-2">
-                    <span class="field-hint">Seuls les champs modifiés ci-dessous seront appliqués à toutes les photos sélectionnées ; laisse « Ne pas modifier » pour conserver la valeur actuelle de chaque photo.</span>
+                    <span class="field-hint">Seuls les champs modifiés ci-dessous seront appliqués à toutes les photos sélectionnées ; laissez « Ne pas modifier » pour conserver la valeur actuelle de chaque photo.</span>
                 </div>
                 <div class="field">
                     <label for="galerie-bulk-phase">Phase</label>

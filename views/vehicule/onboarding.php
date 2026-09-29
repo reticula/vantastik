@@ -28,18 +28,18 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
             <section class="onboarding-slide is-active" data-slide="1">
                 <div class="onboarding-icon"><?= icon('sparkles') ?></div>
                 <h1>Bienvenue !</h1>
-                <p class="onboarding-lead">Avant de plonger dans le chantier, configurons les bases de ton van.
-                Ces infos alimentent le tableau de bord (charge utile disponible, identité du véhicule) et te
-                seront utiles pour tes démarches (assurance, contrôle technique...). Tu pourras ajouter d'autres
+                <p class="onboarding-lead">Avant de plonger dans le chantier, configurons les bases de votre van.
+                Ces infos alimentent le tableau de bord (charge utile disponible, identité du véhicule) et vous
+                seront utiles pour vos démarches (assurance, contrôle technique...). Vous pourrez ajouter d'autres
                 véhicules plus tard depuis la barre du haut.</p>
             </section>
 
             <section class="onboarding-slide" data-slide="2">
                 <h2>Par où commencer ?</h2>
                 <?php if (!$demoDataExists): ?>
-                    <p class="text-muted">Tu peux découvrir l'application avec un van d'exemple déjà rempli
-                    (phases, tâches, budget, livraisons) — il restera séparé de tes propres véhicules et pourra
-                    être supprimé à tout moment. Ou passe directement à la création de ton van.</p>
+                    <p class="text-muted">Vous pouvez découvrir l'application avec un van d'exemple déjà rempli
+                    (phases, tâches, budget, livraisons) — il restera séparé de vos propres véhicules et pourra
+                    être supprimé à tout moment. Ou passez directement à la création de votre van.</p>
                     <form method="post" action="/parametres/demo/charger">
                         <?= Csrf::field() ?>
                         <input type="hidden" name="retour" value="/vehicule/nouveau?onboarding=1#slide-2">
@@ -51,8 +51,8 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                         <?= (int)$demoDataCounts['tasks'] ?> tâche(s), <?= (int)$demoDataCounts['pieces'] ?> pièce(s),
                         <?= (int)$demoDataCounts['livraisons'] ?> livraison(s),
                         <?= (int)($demoDataCounts['photos'] ?? 0) ?> photo(s),
-                        <?= (int)($demoDataCounts['signets'] ?? 0) ?> signet(s)). Tu peux l'explorer, ou l'effacer si
-                        tu ne veux garder que ton propre van.
+                        <?= (int)($demoDataCounts['signets'] ?? 0) ?> signet(s)). Vous pouvez l'explorer, ou l'effacer si
+                        vous ne voulez garder que votre propre van.
                     </p>
                     <form method="post" action="/parametres/demo/supprimer"
                           data-confirm="Supprimer le van d'exemple et tout son chantier ? Cette action est irréversible.">
@@ -67,14 +67,14 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                 <?= Csrf::field() ?>
 
                 <section class="onboarding-slide" data-slide="3">
-                    <h2>Crée ton van : identité</h2>
+                    <h2>Créez votre van : identité</h2>
                     <div class="field">
                         <label for="photo">Photo du véhicule</label>
                         <input type="file" id="photo" name="photo" accept="image/png,image/jpeg,image/webp">
                         <span class="field-hint">JPEG, PNG ou WebP, 5 Mo maximum.</span>
                     </div>
                     <div class="field">
-                        <label for="nom_van">Nom du van <span class="field-hint">(le petit nom que tu lui donnes)</span></label>
+                        <label for="nom_van">Nom du van <span class="field-hint">(le petit nom que vous lui donnez)</span></label>
                         <input type="text" id="nom_van" name="nom_van" placeholder="ex. Bertha, Nomade, Le Combi…">
                     </div>
                     <div class="form-grid cols-2">
@@ -112,7 +112,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                 </section>
 
                 <section class="onboarding-slide" data-slide="4">
-                    <h2>Crée ton van : identification</h2>
+                    <h2>Créez votre van : identification</h2>
                     <div class="field">
                         <label for="numero_chassis">Numéro de châssis (VIN)</label>
                         <input type="text" id="numero_chassis" name="numero_chassis" maxlength="17" style="text-transform:uppercase"
@@ -135,7 +135,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                 </section>
 
                 <section class="onboarding-slide" data-slide="5">
-                    <h2>Crée ton van : achat</h2>
+                    <h2>Créez votre van : achat</h2>
                     <div class="field">
                         <label for="date_achat">Date d'achat</label>
                         <input type="date" id="date_achat" name="date_achat" max="<?= h(date('Y-m-d')) ?>">
@@ -153,9 +153,9 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                 </section>
 
                 <section class="onboarding-slide" data-slide="6">
-                    <h2>Crée ton van : poids et charge utile</h2>
+                    <h2>Créez votre van : poids et charge utile</h2>
                     <p class="field-hint mt-0">Utile pour ne pas dépasser le PTAC une fois l'aménagement terminé.
-                    Si tu as saisi le VIN à l'étape précédente, tu retrouveras ces valeurs sur la carte grise
+                    Si vous avez saisi le VIN à l'étape précédente, vous retrouverez ces valeurs sur la carte grise
                     (cases F.2 et G).</p>
                     <div class="vf-inline-2">
                         <div class="field">
@@ -177,7 +177,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                     <h2>Notes</h2>
                     <div class="field">
                         <label for="notes">Notes <span class="field-hint">(optionnel)</span></label>
-                        <textarea id="notes" name="notes" placeholder="Tout ce que tu veux garder en tête sur ce van…"></textarea>
+                        <textarea id="notes" name="notes" placeholder="Tout ce que vous voulez garder en tête sur ce van…"></textarea>
                     </div>
                 </section>
             </form>

@@ -14,7 +14,7 @@ function auth_login_submit(array $params): void
 
     if (LoginThrottle::isLocked()) {
         $minutes = (int)ceil(LoginThrottle::remainingSeconds() / 60);
-        Flash::error("Trop de tentatives échouées. Réessaie dans environ $minutes minute(s).");
+        Flash::error("Trop de tentatives échouées. Réessayez dans environ $minutes minute(s).");
         View::render('auth/login', ['pageTitle' => 'Connexion']);
         return;
     }
@@ -61,7 +61,7 @@ function auth_forgot_password_submit(array $params): void
 
     if (LoginThrottle::isLocked()) {
         $minutes = (int)ceil(LoginThrottle::remainingSeconds() / 60);
-        Flash::error("Trop de tentatives. Réessaie dans environ $minutes minute(s).");
+        Flash::error("Trop de tentatives. Réessayez dans environ $minutes minute(s).");
         redirect('/mot-de-passe-oublie');
     }
 
@@ -75,14 +75,14 @@ function auth_forgot_password_submit(array $params): void
         $link = $scheme . '://' . $host . base_path() . '/reinitialiser-mot-de-passe?token=' . urlencode($token);
 
         $appName = APP_NAME;
-        Mailer::send($adminEmail, "Réinitialisation de ton mot de passe — $appName", <<<TXT
-Une demande de réinitialisation de mot de passe a été effectuée pour ton compte
+        Mailer::send($adminEmail, "Réinitialisation de votre mot de passe — $appName", <<<TXT
+Une demande de réinitialisation de mot de passe a été effectuée pour votre compte
 $appName.
 
-Pour choisir un nouveau mot de passe, ouvre ce lien (valable 1 heure) :
+Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :
 $link
 
-Si tu n'es pas à l'origine de cette demande, ignore simplement cet email : ton
+Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email : votre
 mot de passe actuel reste inchangé.
 TXT
         );
@@ -128,6 +128,6 @@ function auth_reset_password_submit(array $params): void
     write_env_value('ADMIN_PASSWORD_HASH', password_hash($new, PASSWORD_DEFAULT));
     RememberMe::forgetAll();
 
-    Flash::success('Mot de passe mis à jour, tu peux te connecter.');
+    Flash::success('Mot de passe mis à jour, vous pouvez vous connecter.');
     redirect('/login');
 }

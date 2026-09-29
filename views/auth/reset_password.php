@@ -4,7 +4,7 @@
 <div class="login-wrap">
     <div class="card login-card">
         <h1 class="login-brand"><?= app_logo('vertical') ?></h1>
-        <p class="text-muted mt-0">Choisis ton nouveau mot de passe.</p>
+        <p class="text-muted mt-0">Choisissez votre nouveau mot de passe.</p>
         <form method="post" action="/reinitialiser-mot-de-passe" class="form-grid">
             <?= Csrf::field() ?>
             <input type="hidden" name="token" value="<?= h($token) ?>">

@@ -203,7 +203,7 @@
                     </div>
                 </div>
             </div>
-            <p class="field-hint">Aperçu en direct de chaque palette — rien n'est enregistré tant que tu n'as pas cliqué sur « Enregistrer ». Passe la souris sur le bouton principal pour voir sa couleur sombre, et le fond des lignes de tableau : tous deux sont dérivés automatiquement des couleurs principale et de fond.</p>
+            <p class="field-hint">Aperçu en direct de chaque palette — rien n'est enregistré tant que vous n'avez pas cliqué sur « Enregistrer ». Passez la souris sur le bouton principal pour voir sa couleur sombre, et le fond des lignes de tableau : tous deux sont dérivés automatiquement des couleurs principale et de fond.</p>
 
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Enregistrer</button>
@@ -232,8 +232,8 @@
             <p class="text-muted">
                 Cette opération remplace les fichiers de l'application et applique les éventuels ajustements
                 de structure de base de données. Les mises à jour sont conçues pour ne jamais supprimer ni
-                modifier tes données existantes (véhicules, tâches, pièces, livraisons, photos…) — mais en cas
-                d'incompatibilité imprévue avec une version très différente, une sauvegarde de ta base de
+                modifier vos données existantes (véhicules, tâches, pièces, livraisons, photos…) — mais en cas
+                d'incompatibilité imprévue avec une version très différente, une sauvegarde de votre base de
                 données avant mise à jour reste recommandée par précaution. Seules les données d'exemple
                 (« Bertha »), si elles sont chargées, sont régénérées automatiquement pour rester à jour.
             </p>

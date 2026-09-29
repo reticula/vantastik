@@ -714,6 +714,29 @@
         });
     });
 
+    // Remplissage visuel des curseurs (input range) jusqu'à la position du curseur : voir la piste
+    // en pilule dans assets/style.css, qui lit la variable --range-progress posée ici. Calculé après
+    // DOMContentLoaded (et non immédiatement, contrairement au reste de ce fichier) : sur Outils,
+    // les curseurs sont restaurés depuis localStorage par assets/outils.js, chargé en <script defer>
+    // donc exécuté après ce fichier-ci mais avant DOMContentLoaded -- un calcul immédiat verrait
+    // encore la valeur par défaut du curseur (avant restauration), pas celle restaurée.
+    document.addEventListener('DOMContentLoaded', function () {
+        function updateRangeProgress(range) {
+            var min = parseFloat(range.min) || 0;
+            var max = parseFloat(range.max);
+            if (!isFinite(max)) max = 100;
+            var val = parseFloat(range.value);
+            var pct = max > min ? Math.min(100, Math.max(0, (val - min) / (max - min) * 100)) : 0;
+            range.style.setProperty('--range-progress', pct + '%');
+        }
+        document.querySelectorAll('input[type="range"]').forEach(updateRangeProgress);
+        document.addEventListener('input', function (event) {
+            if (event.target.matches && event.target.matches('input[type="range"]')) {
+                updateRangeProgress(event.target);
+            }
+        });
+    });
+
     // Synchronise les curseurs "% terminé" avec leur valeur affichée.
     document.querySelectorAll('input[type="range"][data-pct-output]').forEach(function (range) {
         var output = document.getElementById(range.getAttribute('data-pct-output'));
@@ -2173,7 +2196,7 @@
     // d'un mur anti-robot) : plutôt que d'ouvrir un formulaire à remplir à la main avec des champs
     // vides, on renvoie directement vers le bookmarklet, seul moyen fiable de lire la vraie page.
     function suggererBookmarklet(raison) {
-        setStatus(raison + ' Utilise plutôt le bookmarklet « + Ajouter à Signets » depuis la page du produit.', true);
+        setStatus(raison + ' Utilisez plutôt le bookmarklet « + Ajouter à Signets » depuis la page du produit.', true);
         if (bookmarkletBox) {
             bookmarkletBox.classList.add('is-suggested');
             setTimeout(function () { bookmarkletBox.classList.remove('is-suggested'); }, 2600);
@@ -2251,7 +2274,7 @@
 
     analyseBtn.addEventListener('click', function () {
         var url = urlInput.value.trim();
-        if (!url) { setStatus('Colle ou glisse un lien à analyser.', true); return; }
+        if (!url) { setStatus('Collez ou glissez un lien à analyser.', true); return; }
         extraireUrl(url);
     });
     urlInput.addEventListener('keydown', function (event) {
@@ -2276,7 +2299,7 @@
         // ne garder que la première URL exploitable.
         var url = raw.split(/\r?\n/).map(function (l) { return l.trim(); })
             .filter(function (l) { return l && l[0] !== '#'; })[0];
-        if (!url) { setStatus('Dépose un lien (URL), pas un fichier.', true); return; }
+        if (!url) { setStatus('Déposez un lien (URL), pas un fichier.', true); return; }
         urlInput.value = url;
         extraireUrl(url);
     });
@@ -2388,7 +2411,7 @@
             }).catch(function () {
                 if (submitBtn) submitBtn.disabled = false;
                 if (hint) {
-                    hint.textContent = "Ce SVG n'a pas pu être converti, réessaie avec un autre fichier.";
+                    hint.textContent = "Ce SVG n'a pas pu être converti, réessayez avec un autre fichier.";
                     hint.classList.add('text-danger');
                     setTimeout(function () {
                         hint.textContent = hintTexteInitial;
@@ -2473,7 +2496,7 @@
 
         function analyser() {
             var url = urlInput.value.trim();
-            if (!url) { setStatus('Colle une URL de fiche produit.', true); return; }
+            if (!url) { setStatus('Collez une URL de fiche produit.', true); return; }
             setStatus('Analyse en cours…');
 
             var body = new URLSearchParams();
@@ -2492,7 +2515,7 @@
                         return;
                     }
                     remplirPieceDepuisExtraction(form, Object.assign({ url: data.url || url }, data));
-                    setStatus("Informations récupérées — vérifie-les avant d'enregistrer.");
+                    setStatus("Informations récupérées — vérifiez-les avant d'enregistrer.");
                 })
                 .catch(function () { suggererBookmarklet("Impossible d'analyser cette page."); });
         }
@@ -2561,7 +2584,7 @@
         details.open = true;
         form.scrollIntoView({ behavior: 'smooth', block: 'start' });
         var statusEl = box ? box.querySelector('.piece-fournisseur-status') : null;
-        if (statusEl) statusEl.textContent = "Informations récupérées depuis le bookmarklet — vérifie-les avant d'enregistrer.";
+        if (statusEl) statusEl.textContent = "Informations récupérées depuis le bookmarklet — vérifiez-les avant d'enregistrer.";
     })();
 })();
 

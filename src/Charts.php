@@ -142,7 +142,7 @@ final class Charts
         if (count($historique) < 2) {
             return sprintf(
                 '<svg class="chart-svg" viewBox="0 0 %d 60" xmlns="http://www.w3.org/2000/svg" role="img">' .
-                '<text x="0" y="30" font-size="11" class="chart-text-muted">Ajoute au moins deux relevés pour visualiser l\'évolution du kilométrage.</text></svg>',
+                '<text x="0" y="30" font-size="11" class="chart-text-muted">Ajoutez au moins deux relevés pour visualiser l\'évolution du kilométrage.</text></svg>',
                 $width
             );
         }
@@ -670,7 +670,7 @@ final class Charts
             }
         }
         if (!$dated) {
-            return '<div class="empty-state">Aucune tâche avec une période renseignée : ajoute une date de début ou une échéance à tes tâches pour afficher le diagramme de Gantt.</div>';
+            return '<div class="empty-state">Aucune tâche avec une période renseignée : ajoutez une date de début ou une échéance à vos tâches pour afficher le diagramme de Gantt.</div>';
         }
 
         $starts = [];
@@ -760,7 +760,7 @@ final class Charts
         $dayWidth = 22;
         $dated = array_values(array_filter($phases, fn($p) => $p['date_debut'] || $p['date_fin']));
         if (!$dated) {
-            return '<div class="empty-state">Aucune phase avec une période renseignée : ajoute une date de début ou de fin à tes phases pour afficher le diagramme de Gantt.</div>';
+            return '<div class="empty-state">Aucune phase avec une période renseignée : ajoutez une date de début ou de fin à vos phases pour afficher le diagramme de Gantt.</div>';
         }
 
         $starts = [];

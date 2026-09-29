@@ -244,14 +244,17 @@
         return select;
     }
 
-    // Boutons de tension : pilotent un champ caché (id inputId), mémorisé comme les autres champs.
+    // Boutons "à choix unique" (tension, mais aussi région/saison/technologie ci-dessous : le
+    // mécanisme est générique) : pilotent un champ caché (id inputId), mémorisé comme les autres
+    // champs. Valeur lue en texte brut (pas num()) : certains groupes stockent une chaîne
+    // (ex. "centre", "sud"), que parseFloat renverrait toujours à NaN.
     function wireTension(name, inputId, defaut) {
         var select = segmentGroup('[data-tension-group="' + name + '"] .wva-segment', 'data-value', function (v) {
             $(inputId).value = v;
             state.fields[inputId] = v;
             save();
         });
-        select(num($(inputId)) || defaut);
+        select($(inputId).value || defaut);
         return select;
     }
 
@@ -274,6 +277,28 @@
     function round(n, dec) {
         var f = Math.pow(10, dec);
         return Math.round(n * f) / f;
+    }
+
+    // Fixe la valeur d'un curseur par programme (catalogue de consommateurs, champ éditable
+    // associé, bascule Ampères<->Watts...). Une simple affectation `slider.value = v` ne déclenche
+    // aucun évènement 'input' natif, or on en dépend à deux endroits : assets/app.js recalcule le
+    // remplissage visuel de la piste (--range-progress) sur cet évènement, et le catalogue de
+    // consommateurs (plus bas) repasse sur "Personnalisé" dès qu'un curseur wva-p/wva-i change.
+    function setSliderValue(slider, v) {
+        slider.value = v;
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    // Recalcule le remplissage visuel (--range-progress, voir assets/app.js) d'un curseur dont la
+    // valeur vient d'être posée directement (slider.value = v, sans passer par setSliderValue) —
+    // cas de Surface ↔ diamètre, où le champ non actif est recalculé à chaque frappe sans devoir
+    // déclencher d'évènement 'input' (qui romprait le suivi du champ "pilote", voir diaDernier).
+    function updateRangeFill(slider) {
+        if (!slider) return;
+        var min = parseFloat(slider.min) || 0, max = parseFloat(slider.max);
+        if (!isFinite(max)) max = 100;
+        var pct = max > min ? Math.min(100, Math.max(0, (parseFloat(slider.value) - min) / (max - min) * 100)) : 0;
+        slider.style.setProperty('--range-progress', pct + '%');
     }
 
     // Empêche la saisie de tout caractère qui n'est pas un chiffre (et, si permis, un séparateur
@@ -299,14 +324,14 @@
         display.addEventListener('input', function () {
             if (display.value === '' || display.value === '-') return;
             var v = parseFloat(display.value.replace(',', '.'));
-            if (isFinite(v)) { slider.value = v; compute(); }
+            if (isFinite(v)) { setSliderValue(slider, v); compute(); }
         });
         display.addEventListener('change', function () {
             var min = parseFloat(slider.min), max = parseFloat(slider.max);
             var v = parseFloat(display.value.replace(',', '.'));
             if (!isFinite(v)) v = parseFloat(slider.value);
             v = Math.min(Math.max(v, min), max);
-            slider.value = v;
+            setSliderValue(slider, v);
             compute();
         });
         display.addEventListener('keydown', function (e) { if (e.key === 'Enter') display.blur(); });
@@ -334,7 +359,11 @@
             var v = $('wva-catalogue').value;
             if (!v) return;
             var parts = v.split('|');
-            $('wva-p').value = parts[0];
+            setSliderValue($('wva-p'), parts[0]);
+            // setSliderValue déclenche 'input' sur wva-p, qui remet le catalogue sur "Personnalisé"
+            // (voir le listener wva-p/wva-i juste plus bas) -- ici la sélection vient justement du
+            // catalogue, donc on la restaure après coup plutôt que de la laisser s'annuler elle-même.
+            $('wva-catalogue').value = v;
             state.fields['wva-p'] = parts[0];
             wvaMode.set('p');
             setWvaTension(parts[1]);
@@ -425,7 +454,7 @@
             courantDisplay.addEventListener('input', function () {
                 if (courantDisplay.value === '' || courantDisplay.value === '-') return;
                 var v = parseFloat(courantDisplay.value.replace(',', '.'));
-                if (isFinite(v)) { courantTarget().value = v; compute(); }
+                if (isFinite(v)) { setSliderValue(courantTarget(), v); compute(); }
             });
             courantDisplay.addEventListener('change', function () {
                 var slider = courantTarget();
@@ -433,7 +462,7 @@
                 var v = parseFloat(courantDisplay.value.replace(',', '.'));
                 if (!isFinite(v)) v = parseFloat(slider.value);
                 v = Math.min(Math.max(v, min), max);
-                slider.value = v;
+                setSliderValue(slider, v);
                 compute();
             });
             courantDisplay.addEventListener('keydown', function (e) { if (e.key === 'Enter') courantDisplay.blur(); });
@@ -516,6 +545,7 @@
         var fusibleBlock = document.querySelector('[data-outil="cable"] [data-wva-fusible]');
         var banniere = document.querySelector('[data-outil="cable"] [data-out="cable-banniere"]');
         if (banniere) banniere.classList.remove('is-danger');
+        if (resultat) resultat.classList.remove('is-danger');
 
         if (!valid(i, l, u, chute) || !isFinite(temp)) {
             out('cable-banniere', '');
@@ -547,6 +577,7 @@
             out('cable-perte', '—'); out('cable-resistance', '—');
             out('cable-banniere', 'Hors tableau : réduisez la longueur ou répartissez sur plusieurs circuits.');
             if (banniere) banniere.classList.add('is-danger');
+            if (resultat) resultat.classList.add('is-danger');
             if (fusibleBlock) fusibleBlock.hidden = true;
             updateMateriel('', '', false, '', '', false);
             return;
@@ -581,6 +612,8 @@
     }
 
     // ---------------------------------------------------------------- Bilan énergétique
+
+    if ($('bilan-u')) wireTension('bilan-u', 'bilan-u', '12');
 
     var bilanWh = 0;
 
@@ -630,8 +663,18 @@
 
     // ---------------------------------------------------------------- Batterie
 
+    if ($('batt-u')) {
+        wireTension('batt-u', 'batt-u', '12');
+        wireTension('batt-techno', 'batt-techno', '0.9');
+        wireValueInput('batt-wh-display', 'batt-wh');
+        wireValueInput('batt-jours-display', 'batt-jours');
+    }
+
     function computeBatterie() {
+        if (!$('batt-wh')) return;
         var wh = num($('batt-wh')), jours = num($('batt-jours')), u = num($('batt-u')), dod = num($('batt-techno'));
+        syncDisplay('batt-wh-display', round(wh, 0));
+        syncDisplay('batt-jours-display', round(jours, 1));
         if (!valid(wh, jours, u, dod)) { out('batt-ah', '—'); out('batt-detail', ''); return; }
         var ah = wh * jours / (u * dod);
         out('batt-ah', fmt(Math.ceil(ah), 0) + ' Ah');
@@ -641,9 +684,18 @@
 
     // ---------------------------------------------------------------- Solaire
 
+    if ($('sol-wh')) {
+        wireTension('sol-region', 'sol-region', 'centre');
+        wireTension('sol-saison', 'sol-saison', 'ete');
+        wireValueInput('sol-wh-display', 'sol-wh');
+        wireValueInput('sol-wc-display', 'sol-wc');
+    }
+
     function computeSolaire() {
         if (!$('sol-wh')) return;
         var wh = num($('sol-wh')), wc = num($('sol-wc'));
+        syncDisplay('sol-wh-display', round(wh, 0));
+        syncDisplay('sol-wc-display', round(wc, 0));
         var region = ENSOLEILLEMENT[$('sol-region').value] || ENSOLEILLEMENT.centre;
         var h = region[$('sol-saison').value] || region.ete;
         var prodParWc = h * RENDEMENT_SOLAIRE;
@@ -667,8 +719,25 @@
 
     // ---------------------------------------------------------------- Charge utile
 
+    var CU_KG_PAR_PERSONNE = 75;
+
+    if ($('cu-amenag')) {
+        wireTension('cu-passagers', 'cu-passagers', '0');
+        ['cu-amenag', 'cu-eau', 'cu-gaz', 'cu-bagages'].forEach(function (id) {
+            wireValueInput(id + '-display', id);
+        });
+    }
+
     function computeCharge() {
-        var ptac = num($('cu-ptac')), vide = num($('cu-vide'));
+        if (!$('cu-ptac')) return;
+        var ptac = num($('cu-ptac')), vide = num($('cu-vide')), amenag = num($('cu-amenag'));
+        var passagers = num($('cu-passagers'));
+        var eau = num($('cu-eau')), gaz = num($('cu-gaz')), bagages = num($('cu-bagages'));
+        syncDisplay('cu-amenag-display', round(amenag, 1));
+        syncDisplay('cu-eau-display', round(eau, 0));
+        syncDisplay('cu-gaz-display', round(gaz, 1));
+        syncDisplay('cu-bagages-display', round(bagages, 0));
+
         var result = document.querySelector('[data-outil="charge"] [data-state-target]');
         if (!valid(ptac, vide)) {
             out('cu-marge', '—');
@@ -677,11 +746,7 @@
             return;
         }
         var zero = function (v) { return isFinite(v) && v > 0 ? v : 0; };
-        var charges = zero(num($('cu-amenag'))) +
-            zero(num($('cu-passagers'))) * zero(num($('cu-kg-pers'))) +
-            zero(num($('cu-eau'))) +
-            zero(num($('cu-gaz'))) +
-            zero(num($('cu-bagages')));
+        var charges = zero(amenag) + zero(passagers) * CU_KG_PAR_PERSONNE + zero(eau) + zero(gaz) + zero(bagages);
         var chargeUtile = ptac - vide;
         var marge = chargeUtile - charges;
         out('cu-marge', (marge > 0 ? '+' : '') + fmt(marge, 0) + ' kg');
@@ -691,6 +756,12 @@
     }
 
     // ---------------------------------------------------------------- Aération
+
+    if ($('aer-longueur')) {
+        wireTension('aer-pos', 'aer-haute-pos', 'toit');
+        wireValueInput('aer-longueur-display', 'aer-longueur');
+        wireValueInput('aer-largeur-display', 'aer-largeur');
+    }
 
     function surfaceOuverture(r) {
         var d = rowNum(r, 'd'), l = rowNum(r, 'l'), qte = rowNum(r, 'qte'), pct = rowNum(r, 'pct');
@@ -726,6 +797,10 @@
     }
 
     function computeAeration() {
+        if (!$('aer-longueur')) return;
+        syncDisplay('aer-longueur-display', round(num($('aer-longueur')), 2));
+        syncDisplay('aer-largeur-display', round(num($('aer-largeur')), 2));
+
         var totals = { basse: 0, haute: 0 };
         var trs = document.querySelectorAll('[data-rows="aeration"] tr');
         (state.rows.aeration || []).forEach(function (r, idx) {
@@ -736,6 +811,8 @@
         });
 
         var exigences = exigencesAeration();
+        var panel = document.querySelector('[data-outil="aeration"] [data-wva-resultat]');
+        var pire = null;
 
         ['basse', 'haute'].forEach(function (pos) {
             var req = exigences ? exigences[pos] : NaN;
@@ -750,8 +827,16 @@
             out('aer-' + pos + '-detail', ecart >= 0
                 ? 'Conforme (minimum ' + fmt(req, 1) + ' cm², marge ' + fmt(ecart, 1) + ' cm²).'
                 : 'Il manque ' + fmt(-ecart, 1) + ' cm² pour atteindre ' + fmt(req, 1) + ' cm².');
-            setState(box, ecart >= 0 ? 'ok' : 'danger');
+            var etat = ecart >= 0 ? 'ok' : 'danger';
+            setState(box, etat);
+            if (etat === 'danger') pire = 'danger';
         });
+
+        // Dès qu'une des deux aérations est non conforme, tout le panneau (bordure, fond, icône)
+        // passe en alerte — seule la carte individuelle qui reste correcte garde son vert (voir
+        // .wva-stat.is-ok .wva-stat-value dans assets/style.css, qui doit l'emporter sur la teinte
+        // du panneau).
+        setState(panel, pire);
     }
 
     // ---------------------------------------------------------------- Surface ↔ diamètre
@@ -765,16 +850,22 @@
                 save();
             });
         });
+        wireValueInput('dia-s-display', 'dia-s');
+        wireValueInput('dia-d-display', 'dia-d');
+        wireValueInput('dia-trou-display', 'dia-trou');
     }
 
     function computeDiametre() {
         if (!$('dia-s')) return;
         var s = num($('dia-s')), d = num($('dia-d')), trou = num($('dia-trou'));
         if (diaDernier === 's') {
-            if (valid(s)) { d = Math.sqrt(s * 100 * 4 / Math.PI); $('dia-d').value = round(d, 1); }
+            if (valid(s)) { d = Math.sqrt(s * 100 * 4 / Math.PI); $('dia-d').value = round(d, 1); updateRangeFill($('dia-d')); }
         } else if (valid(d)) {
-            s = Math.PI * d * d / 4 / 100; $('dia-s').value = round(s, 2);
+            s = Math.PI * d * d / 4 / 100; $('dia-s').value = round(s, 2); updateRangeFill($('dia-s'));
         }
+        syncDisplay('dia-s-display', round(s, 2));
+        syncDisplay('dia-d-display', round(d, 1));
+        syncDisplay('dia-trou-display', round(trou, 1));
         if (!valid(s, trou)) { out('dia-nb', '—'); out('dia-detail', ''); return; }
         var sTrou = Math.PI * trou * trou / 4 / 100;
         var nb = Math.ceil(s / sTrou - 1e-9);
@@ -818,7 +909,7 @@
                 state.fields[id] = fields[id];
                 var el = $(id);
                 if (!el) return; // ex. "mode-wva" : pas un élément du DOM, juste un état
-                if (el.type === 'checkbox') { el.checked = fields[id]; } else { el.value = fields[id]; }
+                if (el.type === 'checkbox') { el.checked = fields[id]; } else if (el.type === 'range') { setSliderValue(el, fields[id]); } else { el.value = fields[id]; }
             });
         }
 

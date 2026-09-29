@@ -500,7 +500,7 @@ function signet_uploaded_image(int $vehiculeId): ?string
         return null;
     }
     if ($file['error'] !== UPLOAD_ERR_OK) {
-        Flash::error("L'illustration n'a pas pu être envoyée, réessaie.");
+        Flash::error("L'illustration n'a pas pu être envoyée, réessayez.");
         return null;
     }
     if ($file['size'] > 8 * 1024 * 1024) {
