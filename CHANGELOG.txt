@@ -3,6 +3,7 @@
 ## 0.14.0 (2026-09-29)
 - Nouveau : les dimensions extérieures du véhicule (longueur/largeur) sont déduites automatiquement de la marque/modèle/gabarit, et réutilisées par le calculateur "Aérations" ; caractéristiques intérieures affichées sur la fiche véhicule quand disponibles.
 - Correctif : quelques gabarits erronés corrigés dans le catalogue véhicule (Scudo, Vivaro C, Transit Custom…).
+- Amélioration : le favicon suit désormais la couleur principale personnalisée du site, avec une variante sombre automatique.
 
 ## 0.13.2 (2026-09-29)
 - Amélioration : le site s'adresse désormais au vouvoiement partout (formulaires, aide, alertes, email de réinitialisation).

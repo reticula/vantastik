@@ -157,6 +157,15 @@ if ($base !== '' && str_starts_with($path, $base)) {
 }
 $method = $_SERVER['REQUEST_METHOD'];
 
+// Favicon coloré aux couleurs personnalisées du site (voir render_favicon_svg()) : servi avant
+// les vérifications d'authentification/onboarding ci-dessous, un favicon étant demandé par le
+// navigateur même sur la page de connexion ou avant qu'un véhicule existe.
+if ($path === '/favicon.svg') {
+    header('Content-Type: image/svg+xml');
+    echo render_favicon_svg();
+    exit;
+}
+
 $publicPaths = ['/login', '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe'];
 if (!in_array($path, $publicPaths, true) && !Auth::check()) {
     redirect('/login');
