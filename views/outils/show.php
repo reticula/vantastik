@@ -2,6 +2,8 @@
 /** @var array $outil  ['id', 'icon', 'nom', 'sous_titre'] */
 /** @var int|null $ptac */
 /** @var int|null $poidsVide */
+/** @var float|null $longueurHorsTout */
+/** @var float|null $largeurHorsTout */
 /** @var float $poidsAjoute */
 
 // Page dédiée d'un calculateur (une par outil, /outils/{id}). Le formulaire ci-dessous n'est
@@ -612,7 +614,7 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     <span class="wva-block-title">Longueur hors tout</span>
                     <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="aer-longueur-display" value="0"> m</span>
                 </div>
-                <input type="range" id="aer-longueur" min="0" max="8" step="0.05" value="0" data-persist class="wva-slider">
+                <input type="range" id="aer-longueur" min="0" max="8" step="0.05" value="<?= h((string)($longueurHorsTout ?? 0)) ?>" data-persist class="wva-slider">
                 <div class="wva-slider-scale"><span>0 m</span><span>8 m</span></div>
             </div>
 
@@ -621,7 +623,7 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     <span class="wva-block-title">Largeur hors tout</span>
                     <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="aer-largeur-display" value="0"> m</span>
                 </div>
-                <input type="range" id="aer-largeur" min="0" max="3" step="0.05" value="0" data-persist class="wva-slider">
+                <input type="range" id="aer-largeur" min="0" max="3" step="0.05" value="<?= h((string)($largeurHorsTout ?? 0)) ?>" data-persist class="wva-slider">
                 <div class="wva-slider-scale"><span>0 m</span><span>3 m</span></div>
             </div>
 

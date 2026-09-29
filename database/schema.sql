@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS vehicules (
     motorisation VARCHAR(100) NULL,
     carburant VARCHAR(30) NULL,
     gabarit VARCHAR(20) NULL,
+    longueur_hors_tout_m DECIMAL(5,3) NULL,
+    largeur_hors_tout_m DECIMAL(5,3) NULL,
     numero_chassis VARCHAR(17) NULL,
     plaque_immatriculation VARCHAR(20) NULL,
     date_premiere_immatriculation DATE NULL,

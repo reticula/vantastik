@@ -15,6 +15,7 @@ require_once __DIR__ . '/Charts.php';
 require_once __DIR__ . '/Router.php';
 require_once __DIR__ . '/DemoData.php';
 require_once __DIR__ . '/Migrations.php';
+require_once __DIR__ . '/VehiculeDimensions.php';
 require_once __DIR__ . '/Vin.php';
 require_once __DIR__ . '/UpdateManager.php';
 
@@ -55,6 +56,7 @@ ensure_listes_valeurs_seeded(db());
 // du van d'exemple (DemoData.php), les deux seuls moments où ces catégories doivent réapparaître.
 ensure_fournisseur_column_widened(db());
 ensure_vehicule_gabarit_column(db());
+ensure_vehicule_dimensions_columns(db());
 ensure_pieces_cout_reel_nullable(db());
 ensure_pieces_poids_exclu_column(db());
 ensure_livraison_pieces_table(db());

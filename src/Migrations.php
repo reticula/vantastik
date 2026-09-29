@@ -35,6 +35,24 @@ function ensure_vehicule_gabarit_column(PDO $pdo): void
 }
 
 /**
+ * Ajoute vehicules.longueur_hors_tout_m et vehicules.largeur_hors_tout_m : dimensions extérieures
+ * déduites automatiquement de marque/modèle/gabarit (voir vehicule_dimensions_lookup() dans
+ * VehiculeDimensions.php) et réutilisées ailleurs dans l'appli (ex. outil Aération). Absentes des
+ * installations antérieures à cette fonctionnalité.
+ */
+function ensure_vehicule_dimensions_columns(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'vehicules' AND COLUMN_NAME = 'longueur_hors_tout_m'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec("ALTER TABLE vehicules
+            ADD COLUMN longueur_hors_tout_m DECIMAL(5,3) NULL AFTER gabarit,
+            ADD COLUMN largeur_hors_tout_m DECIMAL(5,3) NULL AFTER longueur_hors_tout_m");
+    }
+}
+
+/**
  * pieces.cout_unit_reel devient nullable : un coût réel non renseigné doit rester "inconnu"
  * (NULL) plutôt que d'être confondu avec un achat effectif à 0 €. Les lignes déjà à 0.00 ne
  * sont pas retouchées (impossible de distinguer un 0 saisi volontairement d'un défaut passé).

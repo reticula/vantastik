@@ -1298,6 +1298,118 @@
                 if (carburant) carburantSelect.value = carburant;
             });
         }
+
+        // Longueur/largeur hors tout affichées sous le gabarit, dès que marque/modèle/gabarit
+        // correspondent à une entrée connue de window.VEHICULE_DIMENSIONS (voir
+        // VehiculeDimensions.php) — sinon la zone reste vide (véhicule ou segment pas encore
+        // documenté), sans bloquer la saisie libre du gabarit.
+        var vehiculeDimensions = window.VEHICULE_DIMENSIONS || {};
+        var gabaritDimensionsEl = document.getElementById('gabarit-dimensions');
+        var ficheTechniqueCard = document.getElementById('fiche-technique-card');
+        var ficheTechniqueGrid = document.getElementById('fiche-technique-grid');
+
+        // "X,XX m" (ou "X,X m³" avec l'unité fournie) à partir d'un nombre en mètres/m³, jamais
+        // affiché si absent — chaque tuile de la fiche technique n'apparaît donc que si le
+        // constructeur publiait bien cette cote (voir VehiculeDimensions.php).
+        var formatM = function (value, unite) {
+            if (value === undefined || value === null) return null;
+            var decimales = unite === 'm³' ? 1 : 2;
+            return value.toFixed(decimales).replace('.', ',') + ' ' + (unite || 'm');
+        };
+        // Schéma à gauche, surtitre + valeur(s) à droite dans une colonne (.kpi-body) — voir
+        // assets/style.css, .kpi-has-schema.
+        var kpiTile = function (label, value, schema) {
+            if (!value) return '';
+            var body = '<div class="kpi-body"><div class="kpi-label">' + label + '</div><div class="kpi-value">' + value + '</div></div>';
+            return '<div class="kpi kpi-has-schema">' + (schema || '') + body + '</div>';
+        };
+        // Variante à plusieurs cotes côte à côte (ex. Longueur/Largeur/Hauteur), chacune avec son
+        // propre surtitre — dims : [[surtitre, valeur-ou-null], ...], une colonne par valeur non
+        // vide ; toute la tuile disparaît si aucune des cotes n'est renseignée.
+        var kpiDimsTile = function (label, dims, schema) {
+            var cols = dims.filter(function (d) { return d[1]; })
+                .map(function (d) { return '<div><div class="kpi-dim-label">' + d[0] + '</div><div class="kpi-dim-value">' + d[1] + '</div></div>'; })
+                .join('');
+            if (!cols) return '';
+            var body = '<div class="kpi-body"><div class="kpi-label">' + label + '</div><div class="kpi-dims">' + cols + '</div></div>';
+            return '<div class="kpi kpi-has-schema">' + (schema || '') + body + '</div>';
+        };
+
+        // Petits schémas techniques (traits fins façon plan côté, pas d'icônes pleines) illustrant
+        // chaque tuile de la fiche technique — purement décoratif/pédagogique, aucune valeur n'y est
+        // lue. Enrobés dans .kpi-schema pour le style (voir assets/style.css).
+        var schema = function (inner) {
+            return '<div class="kpi-schema"><svg viewBox="0 0 72 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg></div>';
+        };
+        // Vue de dessus : rectangle du van, cote de longueur en haut, cote de largeur à gauche.
+        var SCHEMA_HORS_TOUT = schema(
+            '<rect x="16" y="12" width="44" height="20" rx="2"/>' +
+            '<line x1="16" y1="6" x2="60" y2="6"/><line x1="16" y1="3" x2="16" y2="9"/><line x1="60" y1="3" x2="60" y2="9"/>' +
+            '<line x1="10" y1="12" x2="10" y2="32"/><line x1="7" y1="12" x2="13" y2="12"/><line x1="7" y1="32" x2="13" y2="32"/>'
+        );
+        // Volume utile en perspective (caisson vu de 3/4), cote de longueur en bas, cote de
+        // hauteur à gauche — la profondeur (diagonale vers l'arrière-plan) suggère la largeur
+        // sans cote dédiée (déjà sur sa propre tuile "Hors tout").
+        var SCHEMA_ZONE_CHARGEMENT = schema(
+            '<rect x="14" y="14" width="32" height="20"/><path d="M14 14 28 4h32l-14 10"/><path d="M46 14v20l14-10V4"/>' +
+            '<line x1="14" y1="38" x2="46" y2="38"/><line x1="14" y1="36" x2="14" y2="40"/><line x1="46" y1="36" x2="46" y2="40"/>' +
+            '<line x1="9" y1="14" x2="9" y2="34"/><line x1="6" y1="14" x2="12" y2="14"/><line x1="6" y1="34" x2="12" y2="34"/>'
+        );
+        // Vue de dessus du plancher de la zone de chargement : les passages de roue empiètent
+        // depuis les deux côtés longitudinaux du van (haut/bas du schéma, sur la longueur),
+        // décalés vers l'arrière plutôt que centrés — cote verticale déportée à l'extérieur du
+        // rectangle (à droite), comme la cote de largeur du schéma "Hors tout".
+        var SCHEMA_ENTRE_ROUES = schema(
+            '<rect x="10" y="8" width="52" height="24" rx="2"/>' +
+            '<path d="M40 8a6 6 0 0 0 12 0"/><path d="M40 32a6 6 0 0 1 12 0"/>' +
+            '<line x1="67" y1="14" x2="67" y2="26"/><line x1="65" y1="14" x2="69" y2="14"/><line x1="65" y1="26" x2="69" y2="26"/>'
+        );
+        // Cube en perspective, sans cote : simple pictogramme de volume.
+        var SCHEMA_VOLUME = schema(
+            '<path d="M36 3 60 13v20L36 43 12 33V13z"/><path d="M12 13 36 23 60 13"/><line x1="36" y1="23" x2="36" y2="43"/>'
+        );
+        // Vue latérale du van avec la porte coulissante en évidence et une flèche de coulissement.
+        var SCHEMA_PORTE_LATERALE = schema(
+            '<rect x="8" y="10" width="56" height="24" rx="3"/><rect x="26" y="13" width="22" height="18" rx="1"/>' +
+            '<line x1="52" y1="22" x2="60" y2="22"/><path d="M60 22 57 19M60 22 57 25"/>'
+        );
+        // Vue arrière avec les deux vantaux et leur ligne de jonction.
+        var SCHEMA_PORTE_ARRIERE = schema(
+            '<rect x="14" y="8" width="44" height="26" rx="2"/><line x1="36" y1="8" x2="36" y2="34"/>' +
+            '<line x1="32" y1="19" x2="32" y2="23"/><line x1="40" y1="19" x2="40" y2="23"/>'
+        );
+
+        if (gabaritDimensionsEl || (ficheTechniqueCard && ficheTechniqueGrid)) {
+            var updateGabaritDimensions = function () {
+                var parModele = vehiculeDimensions[marqueInput.value];
+                var parGabarit = parModele ? parModele[modeleInput.value] : null;
+                var dims = parGabarit ? parGabarit[gabaritInput.value] : null;
+
+                if (gabaritDimensionsEl) {
+                    gabaritDimensionsEl.textContent = dims
+                        ? 'Longueur hors tout ' + formatM(dims.longueur_m) + ' · largeur hors tout ' + formatM(dims.largeur_m)
+                        : '';
+                }
+
+                if (ficheTechniqueCard && ficheTechniqueGrid) {
+                    var u = dims ? (dims.utile || {}) : {};
+                    var tiles = !dims ? '' : [
+                        kpiDimsTile('Hors tout', [['Longueur', formatM(dims.longueur_m)], ['Largeur', formatM(dims.largeur_m)]], SCHEMA_HORS_TOUT),
+                        kpiDimsTile('Zone de chargement', [['Longueur', formatM(u.longueur_m)], ['Largeur', formatM(u.largeur_m)], ['Hauteur', formatM(u.hauteur_m)]], SCHEMA_ZONE_CHARGEMENT),
+                        kpiDimsTile('Porte latérale coulissante', [['Largeur', formatM(u.porte_laterale_largeur_m)], ['Hauteur', formatM(u.porte_laterale_hauteur_m)]], SCHEMA_PORTE_LATERALE),
+                        kpiDimsTile('Porte arrière', [['Largeur', formatM(u.porte_arriere_largeur_m)], ['Hauteur', formatM(u.porte_arriere_hauteur_m)]], SCHEMA_PORTE_ARRIERE),
+                        kpiTile('Largeur entre<br>passage de roues', formatM(u.largeur_entre_roues_m), SCHEMA_ENTRE_ROUES),
+                        kpiTile('Volume utile', formatM(u.volume_m3, 'm³'), SCHEMA_VOLUME),
+                    ].join('');
+                    ficheTechniqueGrid.innerHTML = tiles;
+                    ficheTechniqueCard.hidden = !tiles;
+                }
+            };
+            gabaritInput.addEventListener('input', updateGabaritDimensions);
+            modeleInput.addEventListener('input', updateGabaritDimensions);
+            marqueInput.addEventListener('change', updateGabaritDimensions);
+            updateGabaritDimensions();
+        }
     }
 
     // Bouton d'effacement sur un champ date : les <input type="date"> natifs n'offrent pas de

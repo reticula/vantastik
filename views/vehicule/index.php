@@ -5,11 +5,13 @@
 /** @var array $carburants */
 /** @var array $marques */
 /** @var array $vehiculeCatalog */
+/** @var array $vehiculeDimensions */
 /** @var string $action */
 ?>
 <script>
 window.VEHICULE_CATALOG = <?= json_encode($vehiculeCatalog) ?>;
 window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
+window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
 </script>
 
 <div class="toolbar<?= !empty($vehicule) ? ' toolbar-split' : '' ?>">
@@ -89,6 +91,12 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
         </div>
         </div>
     </div>
+    </div>
+
+    <div class="card" id="fiche-technique-card" hidden>
+        <h3 class="mt-0">Fiche technique constructeur</h3>
+        <p class="field-hint">Valeurs officielles connues pour ce modèle et ce gabarit — à titre indicatif.</p>
+        <div class="kpi-grid" id="fiche-technique-grid"></div>
     </div>
 
     <div class="card vf-three-col">

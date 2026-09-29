@@ -65,7 +65,7 @@ function outils_show(array $params): void
     }
 
     $vehiculeId = current_vehicule_id();
-    $stmt = db()->prepare('SELECT ptac_kg, poids_vide_kg FROM vehicules WHERE id = ?');
+    $stmt = db()->prepare('SELECT ptac_kg, poids_vide_kg, longueur_hors_tout_m, largeur_hors_tout_m FROM vehicules WHERE id = ?');
     $stmt->execute([$vehiculeId]);
     $vehicule = $stmt->fetch() ?: [];
 
@@ -92,6 +92,8 @@ function outils_show(array $params): void
         'outil' => $outil,
         'ptac' => !empty($vehicule['ptac_kg']) ? (int)$vehicule['ptac_kg'] : null,
         'poidsVide' => !empty($vehicule['poids_vide_kg']) ? (int)$vehicule['poids_vide_kg'] : null,
+        'longueurHorsTout' => !empty($vehicule['longueur_hors_tout_m']) ? (float)$vehicule['longueur_hors_tout_m'] : null,
+        'largeurHorsTout' => !empty($vehicule['largeur_hors_tout_m']) ? (float)$vehicule['largeur_hors_tout_m'] : null,
         'poidsAjoute' => round(poids_ajoute_total($vehiculeId), 1),
         'categorieDefautId' => $categorieDefautId,
     ]);

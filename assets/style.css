@@ -675,6 +675,26 @@ button.link-button:hover { color: var(--danger); }
 .kpi.kpi-danger .kpi-value { color: var(--danger); }
 .kpi.kpi-good .kpi-value { color: var(--success); }
 
+/* Fiche technique véhicule (voir assets/app.js, kpiDimsTile) : une tuile .kpi peut regrouper
+   plusieurs cotes (ex. longueur/largeur/hauteur) côte à côte plutôt qu'une seule valeur. */
+.kpi-dims { display: flex; gap: 1.25rem; margin-top: .3rem; }
+.kpi-dims .kpi-dim-label { font-size: .82rem; font-weight: 600; color: var(--text-muted); }
+.kpi-dims .kpi-dim-value { font-size: 1.15rem; font-weight: 700; margin-top: .1rem; white-space: nowrap; }
+
+/* #fiche-technique-grid réutilise .kpi-grid/.kpi mais en tuiles dimensionnées à leur contenu
+   (flex-wrap) plutôt qu'en colonnes de largeur égale : une valeur ("1,70 m") ne se coupe jamais
+   entre le nombre et son unité, et la même taille de valeur (celle des cotes groupées, .kpi-dim-
+   value) s'applique partout pour une lecture homogène entre tuiles à une ou plusieurs cotes. */
+#fiche-technique-grid { display: flex; flex-wrap: wrap; }
+#fiche-technique-grid .kpi { flex: 0 0 auto; }
+#fiche-technique-grid .kpi-value { font-size: 1.15rem; white-space: nowrap; }
+
+/* Petit schéma décoratif à gauche du surtitre/valeur d'une tuile (voir assets/app.js, SCHEMA_*) :
+   traits fins de la couleur du texte atténué, jamais plus voyant que la valeur. */
+.kpi-has-schema { display: flex; align-items: center; gap: .85rem; }
+.kpi-schema { flex: 0 0 auto; color: var(--text-muted); opacity: .55; }
+.kpi-schema svg { display: block; width: 52px; height: 32px; }
+
 .charts-grid {
     display: grid;
     grid-template-columns: 1fr;

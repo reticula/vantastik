@@ -38,7 +38,7 @@ const VEHICULE_CATALOG = [
     'Mercedes-Benz' => [
         'Vito (W638, 1996-2003)' => ['motorisations' => ['2.0 108 CDI', '2.2 110 CDI', '2.2 112 CDI', '2.3 108 D', '2.3 110 D'], 'gabarits' => ['L1H1', 'L2H1']],
         'Vito (W639, 2003-2014)' => ['motorisations' => ['2.2 CDI 109', '2.2 CDI 116', '2.2 CDI 120', '3.0 CDI 224'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
-        'Vito (2014-présent)' => ['motorisations' => ['1.6 CDI 88', '1.6 CDI 114', '2.0 CDI 116', '2.0 CDI 140', '2.0 CDI 163', '2.0 CDI 190', 'eVito (66 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Vito (2014-présent)' => ['motorisations' => ['1.6 CDI 88', '1.6 CDI 114', '2.0 CDI 116', '2.0 CDI 140', '2.0 CDI 163', '2.0 CDI 190', 'eVito (66 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Sprinter (W901-905, 1995-2006)' => ['motorisations' => ['2.3 D 601', '2.9 TDI 602', '2.1 CDI 313', '2.1 CDI 316'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2', 'L3H2']],
         'Sprinter (W906, 2006-2018)' => ['motorisations' => ['2.1 CDI 209', '2.1 CDI 213', '2.1 CDI 216', '2.1 CDI 219', '3.0 CDI 224'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3']],
         'Sprinter (2018-présent)' => ['motorisations' => ['1.9 CDI 114', '1.9 CDI 143', '2.0 CDI 102', '2.0 CDI 114', '2.0 CDI 143', '2.0 CDI 163', '2.1 CDI 95', '2.1 CDI 129', '2.1 CDI 163', '3.0 CDI 190', 'eSprinter (55 kWh)', 'eSprinter (113 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
@@ -62,7 +62,7 @@ const VEHICULE_CATALOG = [
         'Berlingo (2018-présent)' => ['motorisations' => ['1.6 HDi 75', '1.6 HDi 90', '1.6 HDi 100', '1.6 BlueHDi 75', '1.6 BlueHDi 100', '1.6 BlueHDi 120', '1.5 BlueHDi 100', '1.5 BlueHDi 130', 'ë-Berlingo (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Nemo (2007-2018)' => ['motorisations' => ['1.3 HDi 75', '1.4 HDi 70'], 'gabarits' => ['L1H1']],
         'Jumpy II (2007-2016)' => ['motorisations' => ['1.6 HDi 90', '2.0 HDi 120', '2.0 HDi 128', '2.2 HDi 128'], 'gabarits' => ['L1H1', 'L2H1']],
-        'Jumpy (2016-présent)' => ['motorisations' => ['1.6 BlueHDi 95', '1.6 BlueHDi 115', '2.0 BlueHDi 120', '2.0 BlueHDi 150', '2.0 BlueHDi 180', 'ë-Jumpy (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Jumpy (2016-présent)' => ['motorisations' => ['1.6 BlueHDi 95', '1.6 BlueHDi 115', '2.0 BlueHDi 120', '2.0 BlueHDi 150', '2.0 BlueHDi 180', 'ë-Jumpy (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Jumper II (2006-2014)' => ['motorisations' => ['2.0 HDi 84', '2.2 HDi 101', '2.2 HDi 120', '2.8 HDi 128'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2']],
         'Jumper (2014-présent)' => ['motorisations' => ['2.0 BlueHDi 110', '2.0 BlueHDi 120', '2.0 BlueHDi 130', '2.0 BlueHDi 140', '2.2 BlueHDi 140', '2.2 BlueHDi 160', '2.2 BlueHDi 165', '3.0 HDi 157', '3.0 HDi 177', 'ë-Jumper (37 kWh)', 'ë-Jumper (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
     ],
@@ -71,14 +71,14 @@ const VEHICULE_CATALOG = [
         'Partner (2018-présent)' => ['motorisations' => ['1.6 HDi 75', '1.6 HDi 90', '1.6 HDi 100', '1.6 BlueHDi 75', '1.6 BlueHDi 100', '1.6 BlueHDi 120', '1.5 BlueHDi 100', '1.5 BlueHDi 130', 'e-Partner (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Bipper (2008-2018)' => ['motorisations' => ['1.3 HDi 75', '1.4 HDi 70'], 'gabarits' => ['L1H1']],
         'Expert II (2007-2016)' => ['motorisations' => ['1.6 HDi 90', '2.0 HDi 120', '2.0 HDi 128', '2.2 HDi 128'], 'gabarits' => ['L1H1', 'L2H1']],
-        'Expert (2016-présent)' => ['motorisations' => ['1.6 BlueHDi 95', '1.6 BlueHDi 115', '2.0 BlueHDi 120', '2.0 BlueHDi 150', '2.0 BlueHDi 180', 'e-Expert (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Expert (2016-présent)' => ['motorisations' => ['1.6 BlueHDi 95', '1.6 BlueHDi 115', '2.0 BlueHDi 120', '2.0 BlueHDi 150', '2.0 BlueHDi 180', 'e-Expert (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Boxer II (2006-2014)' => ['motorisations' => ['2.0 HDi 84', '2.2 HDi 101', '2.2 HDi 120', '2.8 HDi 128'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2']],
         'Boxer (2014-présent)' => ['motorisations' => ['2.0 BlueHDi 110', '2.0 BlueHDi 120', '2.0 BlueHDi 130', '2.0 BlueHDi 140', '2.2 BlueHDi 140', '2.2 BlueHDi 160', '2.2 BlueHDi 165', '3.0 HDi 157', '3.0 HDi 177', 'e-Boxer (37 kWh)', 'e-Boxer (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
     ],
     'Fiat' => [
         'Doblo (2010-présent)' => ['motorisations' => ['1.3 Multijet 95', '1.6 Multijet 90', '1.6 Multijet 105', '1.6 Multijet 120', '1.4 T-Jet 120', 'E-Doblo (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Fiorino (2007-présent)' => ['motorisations' => ['1.3 Multijet 75', '1.4 Multijet 70'], 'gabarits' => ['L1H1']],
-        'Scudo (2016-présent)' => ['motorisations' => ['1.6 Multijet 95', '1.6 Multijet 120', '2.0 Multijet 120', '2.0 Multijet 150', '2.0 Multijet 180', 'E-Scudo (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Scudo (2016-présent)' => ['motorisations' => ['1.6 Multijet 95', '1.6 Multijet 120', '2.0 Multijet 120', '2.0 Multijet 150', '2.0 Multijet 180', 'E-Scudo (75 kWh)'], 'gabarits' => ['L2', 'L3']],
         'Ducato II (1994-2006)' => ['motorisations' => ['2.0 JTD 84', '2.3 JTD 110', '2.3 Multijet 120', '2.8 JTD 128'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2']],
         'Ducato (2006-présent)' => ['motorisations' => ['2.0 Multijet 115', '2.0 Multijet 130', '2.3 Multijet 110', '2.3 Multijet 120', '2.3 Multijet 130', '2.3 Multijet 140', '2.3 Multijet 150', '3.0 Multijet 157', '3.0 Multijet 177', 'E-Ducato (47 kWh)', 'E-Ducato (79 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
     ],
@@ -87,7 +87,8 @@ const VEHICULE_CATALOG = [
         'Transit Connect (2013-présent)' => ['motorisations' => ['1.5 TDCi 75', '1.5 TDCi 100', '1.5 TDCi 120', '1.0 EcoBoost 100'], 'gabarits' => ['L1H1', 'L2H1']],
         'Transit (2000-2013)' => ['motorisations' => ['2.2 TDCi 100', '2.2 TDCi 125', '2.2 TDCi 155', '2.4 TDCi 100', '2.4 TDCi 140'], 'gabarits' => ['L1H1', 'L2H2', 'L3H2', 'L3H3', 'L4H2']],
         'Transit Custom (2012-2017)' => ['motorisations' => ['2.0 TDCi 105', '2.0 TDCi 125', '2.0 TDCi 130', '2.0 TDCi 155', '2.0 TDCi 170'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
-        'Transit Custom (2017-présent)' => ['motorisations' => ['2.0 EcoBlue 105', '2.0 EcoBlue 130', '2.0 EcoBlue 170', '2.0 EcoBlue 185', 'Plug-in Hybrid 126', 'E-Transit Custom (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Transit Custom (2017-2022)' => ['motorisations' => ['2.0 EcoBlue 105', '2.0 EcoBlue 130', '2.0 EcoBlue 170', '2.0 EcoBlue 185', 'Plug-in Hybrid 126', 'E-Transit Custom (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Transit Custom (2023-présent)' => ['motorisations' => ['2.0 EcoBlue 110', '2.0 EcoBlue 136', '2.0 EcoBlue 170', 'E-Transit Custom (74 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Transit (2000-2013)' => ['motorisations' => ['2.2 TDCi 100', '2.2 TDCi 125', '2.2 TDCi 155', '2.4 TDCi 100', '2.4 TDCi 140'], 'gabarits' => ['L1H1', 'L2H2', 'L3H2', 'L3H3', 'L4H2']],
         'Transit (2014-2019)' => ['motorisations' => ['2.0 TDCi 105', '2.0 TDCi 130', '2.0 TDCi 170'], 'gabarits' => ['L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
         'Transit (2019-présent)' => ['motorisations' => ['2.0 EcoBlue 105', '2.0 EcoBlue 130', '2.0 EcoBlue 170', '2.0 EcoBlue 185', 'E-Transit (68 kWh)'], 'gabarits' => ['L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
@@ -96,7 +97,7 @@ const VEHICULE_CATALOG = [
         'Combo (2018-présent)' => ['motorisations' => ['1.5 Turbo D 75', '1.5 Turbo D 100', '1.5 Turbo D 130', 'Combo-e (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Vivaro A (2001-2014)' => ['motorisations' => ['1.9 DTI 80', '1.9 DTI 100', '2.0 DTI 90', '2.5 DTI 135'], 'gabarits' => ['L1H1', 'L2H1']],
         'Vivaro B (2014-2019)' => ['motorisations' => ['1.6 CDTI 90', '1.6 CDTI 95', '1.6 CDTI 120', '1.6 CDTI 125', '1.6 Biturbo CDTI 145'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
-        'Vivaro C (2019-présent)' => ['motorisations' => ['1.5 Turbo D 100', '1.5 Turbo D 120', '2.0 Turbo D 122', '2.0 Turbo D 145', '2.0 Turbo D 180', 'Vivaro-e (50 kWh)', 'Vivaro-e (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Vivaro C (2019-présent)' => ['motorisations' => ['1.5 Turbo D 100', '1.5 Turbo D 120', '2.0 Turbo D 122', '2.0 Turbo D 145', '2.0 Turbo D 180', 'Vivaro-e (50 kWh)', 'Vivaro-e (75 kWh)'], 'gabarits' => ['L1', 'L2']],
         'Movano A (1998-2010)' => ['motorisations' => ['2.2 DTI 90', '2.5 CDTI 100', '2.5 CDTI 120', '2.5 CDTI 146'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3']],
         'Movano (2010-présent)' => ['motorisations' => ['2.3 CDTI 110', '2.3 CDTI 135', '2.3 CDTI 145', '2.3 CDTI 163', '2.3 CDTI 170', 'Movano-e (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
     ],
@@ -112,7 +113,7 @@ const VEHICULE_CATALOG = [
     ],
     'Toyota' => [
         'Proace City (2019-présent)' => ['motorisations' => ['1.5 D-4D 100', '1.5 D-4D 130', 'Proace City Electric (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
-        'Proace (2016-présent)' => ['motorisations' => ['1.6 D-4D 95', '1.6 D-4D 115', '2.0 D-4D 120', '2.0 D-4D 150', '2.0 D-4D 180', 'Proace Electric (50 kWh)', 'Proace Electric (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
+        'Proace (2016-présent)' => ['motorisations' => ['1.6 D-4D 95', '1.6 D-4D 115', '2.0 D-4D 120', '2.0 D-4D 150', '2.0 D-4D 180', 'Proace Electric (50 kWh)', 'Proace Electric (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Hiace (1995-présent)' => ['motorisations' => ['2.5 D-4D 95', '2.5 D-4D 102', '3.0 D-4D 136'], 'gabarits' => ['L1H1', 'L2H1']],
     ],
     'Iveco' => [
@@ -147,6 +148,7 @@ function vehicule_new_show(array $params): void
             'carburants' => CARBURANTS,
             'marques' => vehicule_marques_options(null),
             'vehiculeCatalog' => VEHICULE_CATALOG,
+            'vehiculeDimensions' => VEHICULE_DIMENSIONS,
         ]);
         return;
     }
@@ -159,6 +161,7 @@ function vehicule_new_show(array $params): void
         'carburants' => CARBURANTS,
         'marques' => vehicule_marques_options(null),
         'vehiculeCatalog' => VEHICULE_CATALOG,
+        'vehiculeDimensions' => VEHICULE_DIMENSIONS,
     ]);
 }
 
@@ -189,6 +192,7 @@ function vehicule_edit(array $params): void
         'carburants' => CARBURANTS,
         'marques' => vehicule_marques_options($vehicule['marque'] ?? null),
         'vehiculeCatalog' => VEHICULE_CATALOG,
+        'vehiculeDimensions' => VEHICULE_DIMENSIONS,
         'kilometrages' => kilometrage_avec_achat(kilometrage_liste((int)$vehicule['id']), $vehicule),
     ]);
 }
@@ -331,13 +335,22 @@ function vehicule_save_from_post(?int $id): int
             : $clean;
     }
 
+    // Longueur/largeur hors tout déduites de marque+modèle+gabarit (voir VehiculeDimensions.php)
+    // plutôt que saisies : recalculées à chaque enregistrement pour rester à jour si le gabarit
+    // change, null si la combinaison n'est pas encore documentée.
+    $dimensions = vehicule_dimensions_lookup($data['marque'], $data['modele'], $data['gabarit']);
+    $data['longueur_hors_tout_m'] = $dimensions['longueur_m'] ?? null;
+    $data['largeur_hors_tout_m'] = $dimensions['largeur_m'] ?? null;
+
     vehicule_valider_champs($data, $id);
 
     if ($id === null) {
-        db()->prepare('INSERT INTO vehicules (nom_van, marque, modele, motorisation, carburant, gabarit, numero_chassis,
+        db()->prepare('INSERT INTO vehicules (nom_van, marque, modele, motorisation, carburant, gabarit,
+                longueur_hors_tout_m, largeur_hors_tout_m, numero_chassis,
                 plaque_immatriculation, date_premiere_immatriculation, date_achat, prix_achat, kilometrage_achat,
                 ptac_kg, poids_vide_kg, notes)
-            VALUES (:nom_van, :marque, :modele, :motorisation, :carburant, :gabarit, :numero_chassis,
+            VALUES (:nom_van, :marque, :modele, :motorisation, :carburant, :gabarit,
+                :longueur_hors_tout_m, :largeur_hors_tout_m, :numero_chassis,
                 :plaque_immatriculation, :date_premiere_immatriculation, :date_achat, :prix_achat, :kilometrage_achat,
                 :ptac_kg, :poids_vide_kg, :notes)')
             ->execute($data);
@@ -347,7 +360,9 @@ function vehicule_save_from_post(?int $id): int
         $currentPhoto = vehicule_find($id)['photo'] ?? null;
         $data['id'] = $id;
         db()->prepare('UPDATE vehicules SET nom_van = :nom_van, marque = :marque, modele = :modele,
-                motorisation = :motorisation, carburant = :carburant, gabarit = :gabarit, numero_chassis = :numero_chassis,
+                motorisation = :motorisation, carburant = :carburant, gabarit = :gabarit,
+                longueur_hors_tout_m = :longueur_hors_tout_m, largeur_hors_tout_m = :largeur_hors_tout_m,
+                numero_chassis = :numero_chassis,
                 plaque_immatriculation = :plaque_immatriculation,
                 date_premiere_immatriculation = :date_premiere_immatriculation, date_achat = :date_achat,
                 prix_achat = :prix_achat, kilometrage_achat = :kilometrage_achat,

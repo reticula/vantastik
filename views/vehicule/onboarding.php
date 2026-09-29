@@ -4,6 +4,7 @@
 /** @var array $carburants */
 /** @var array $marques */
 /** @var array $vehiculeCatalog */
+/** @var array $vehiculeDimensions */
 /** @var string $action */
 
 $totalSlides = 7;
@@ -11,6 +12,7 @@ $totalSlides = 7;
 <script>
 window.VEHICULE_CATALOG = <?= json_encode($vehiculeCatalog) ?>;
 window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
+window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
 </script>
 <div class="onboarding-shell">
     <div class="onboarding-card">
@@ -94,6 +96,7 @@ window.GABARITS_ALL = <?= json_encode(GABARITS) ?>;
                         <div class="field" data-autocomplete-field>
                             <label for="gabarit">Gabarit <span class="field-hint">longueur/hauteur</span></label>
                             <input type="text" id="gabarit" name="gabarit" placeholder="ex. L2H2">
+                            <span class="field-hint" id="gabarit-dimensions"></span>
                         </div>
                         <div class="field" data-autocomplete-field>
                             <label for="motorisation">Motorisation</label>
