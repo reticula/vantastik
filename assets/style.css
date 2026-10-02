@@ -2905,12 +2905,24 @@ dialog.popover[open] { display: flex; flex-direction: column; }
     .outil-wva > .wva-resultat-col { position: sticky; top: calc(var(--topbar-height) + 1rem); }
 }
 .wva-resultat-col { display: flex; flex-direction: column; }
-/* Aération : la table d'ouvertures a besoin de toute la largeur (elle ne tient pas dans une
-   colonne à moitié de l'écran sans défilement horizontal permanent) — ce bloc occupe donc les
-   deux colonnes de .outil-wva et se retrouve sur sa propre ligne, sous les curseurs de dimensions
-   et le résultat (voir case 'aeration' dans views/outils/show.php). */
+/* Aération (voir case 'aeration' dans views/outils/show.php) : trois blocs — dimensions du véhicule,
+   formulaire d'ajout d'ouverture, résultat. Sur écran moyen, dimensions puis formulaire s'empilent
+   dans la colonne de gauche (2/3) face au résultat (1/3) ; sur grand écran, le formulaire passe
+   dans sa propre colonne, entre les dimensions et le résultat. */
 @media (min-width: 860px) {
-    .wva-full { grid-column: 1 / -1; }
+    .outil-wva[data-outil="aeration"] {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        grid-template-areas: "dims result" "form result";
+    }
+    .outil-wva[data-outil="aeration"] > .aer-col-dims { grid-area: dims; }
+    .outil-wva[data-outil="aeration"] > .aer-col-form { grid-area: form; }
+    .outil-wva[data-outil="aeration"] > .wva-resultat { grid-area: result; }
+}
+@media (min-width: 1440px) {
+    .outil-wva[data-outil="aeration"] {
+        grid-template-columns: minmax(0, .9fr) minmax(0, 1.5fr) minmax(0, .85fr);
+        grid-template-areas: "dims form result";
+    }
 }
 .wva-controls {
     display: flex;
@@ -2978,10 +2990,32 @@ dialog.popover[open] { display: flex; flex-direction: column; }
    bloc résultat façon "carte" avec deux indicateurs (grandeur convertie + puissance apparente). */
 .wva-block { display: flex; flex-direction: column; gap: .5rem; }
 .wva-block[hidden] { display: none; }
+/* Boutons « Reprendre… » (data-sync / data-sync-vehicule) : .btn impose display:inline-flex, qui
+   l'emporterait sinon sur l'attribut hidden et les laisserait toujours visibles. */
+.outil-wva .btn[hidden] { display: none; }
 /* Deux champs de saisie classiques côte à côte (Charge utile : PTAC/poids à vide) — valeurs
    précises reprises de la fiche véhicule, pas des grandeurs à faire glisser sur un curseur. */
 .wva-block-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-.wva-block-header { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+/* Plusieurs blocs curseur sur une même ligne (Aération : longueur/largeur) ; un bloc masqué
+   (ex. la largeur d'une ouverture ronde) laisse les autres occuper toute la ligne, et la rangée
+   passe sur deux lignes dès que la colonne devient trop étroite. */
+.wva-block-row { display: flex; flex-wrap: wrap; gap: 1rem; }
+.wva-block-row > .wva-block { flex: 1 1 11rem; min-width: 0; }
+/* Aération : une carte-formulaire par ouverture (générées par renderOuvertures() dans
+   assets/outils.js, chacune modifiable sur place). */
+.aer-form-title { font-size: .82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
+.aer-list { display: flex; flex-direction: column; gap: .85rem; }
+.aer-col-form > .btn { align-self: flex-start; }
+.aer-card { display: flex; flex-direction: column; gap: .85rem; padding: .85rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
+.aer-card-head { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.aer-card-surface { display: flex; align-items: baseline; gap: .5rem; margin-left: auto; }
+.aer-card-surface-value { font-size: 1.2rem; font-weight: 700; color: var(--success); }
+.aer-rond { display: inline-flex; align-items: center; gap: .5rem; font-size: .82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; cursor: pointer; }
+/* Valeurs éditables plus petites que celles des dimensions du véhicule : trois blocs se partagent
+   une même ligne. */
+.aer-card .wva-block-value { font-size: 1.1rem; }
+.aer-card .wva-block-row > .wva-block { flex-basis: 7rem; }
+.wva-block-header { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 .wva-block-title { font-size: .82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
 /* border-bottom transparent (pas "none") en permanence : au focus, seule sa couleur change — la
    place qu'il occupe ne varie donc jamais, et rien ne se décale au clic (voir .wva-value-input). */
@@ -3032,6 +3066,8 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 }
 .wva-segment:hover { border-color: var(--primary-accent); }
 .wva-segment.active { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+/* Tailles de scies cloches (Surface ↔ diamètre) : une dizaine de petits boutons qui passent à la ligne. */
+.wva-segmented-cloches .wva-segment { flex: 0 0 auto; padding: .3rem .6rem; font-size: .78rem; }
 .wva-segment-sub { display: block; font-size: .72rem; font-weight: 400; line-height: 1.2; opacity: .8; }
 /* Bascule compacte (ex. Ampères/Watts du courant, Section de câble) : boutons à leur taille de
    contenu, alignés à gauche, avec la valeur choisie affichée à droite sur la même ligne plutôt

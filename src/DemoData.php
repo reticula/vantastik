@@ -151,6 +151,7 @@ function clear_demo_data(PDO $pdo): void
     if ($vehiculeId === null) {
         return;
     }
+    vehicule_delete_files($pdo, $vehiculeId);
     $pdo->prepare('DELETE FROM vehicules WHERE id = ?')->execute([$vehiculeId]);
 
     if (session_status() === PHP_SESSION_ACTIVE && ($_SESSION['vehicule_id'] ?? null) == $vehiculeId) {
@@ -410,19 +411,35 @@ function load_demo_data(PDO $pdo): array
         }
 
         // --- Signets ---
-        // Illustrations pré-téléchargées et converties en WebP (mêmes fichiers que ceux produits
-        // par signet_download_image() pour ces deux pages, sous un nom stable plutôt que le nom
-        // aléatoire habituel — voir uploads/signets/demo-*.webp), pour ne pas dépendre d'un accès
-        // réseau à l'installation du van d'exemple.
+        // Pages volontairement imaginaires (domaines en .example, réservé par la RFC 2606 : jamais
+        // résolu, donc aucun risque de pointer vers un vrai site ni de dépendre d'un accès réseau)
+        // et illustrations dessinées pour l'occasion (demo-assets/signets/demo-signet-*.webp), sous
+        // un nom stable plutôt que le nom aléatoire habituel de signet_download_image().
         $signets = [
-            ['Mobilier', 'Panneau Contreplaqué Okoumé 15mm jusqu\'à 50% moins cher',
-                'https://articonnex.com/collections/contreplaque-okoume-15mm', 'articonnex.com',
-                '➡️ Contreplaqué Okoumé 15mm au meilleur prix avec Articonnex. Contreplaqué Okoumé 15mm ✓ Retrait disponible en 1h ✓ Bon pour la planète',
-                'demo-signet1.webp'],
-            ['Mobilier', 'Panneau contreplaqué peuplier, Ep.15 mm x L.250 x l.122 cm | Leroy Merlin',
-                'https://www.leroymerlin.fr/produits/panneau-contreplaque-peuplier-ep-15-mm-x-l-250-x-l-122-cm-69124251.html', 'leroymerlin.fr',
-                '100% peuplier pour un aspect bois clair facile à peindre, léger mais conserve une bonne résistance mécanique',
-                'demo-signet2.webp'],
+            ['Isolation', 'Isoler un van avec de la laine de bois : épaisseurs, pose et pare-vapeur',
+                'https://isolation-nomade.example/guides/laine-de-bois-panneaux', 'isolation-nomade.example',
+                'Le guide pas à pas pour isoler parois et plafond d\'un fourgon : choix des panneaux, découpe, collage et traitement des ponts thermiques.',
+                'demo-signet-isolation.webp'],
+            ['Électricité', 'Dimensionner son installation 12 V : câbles, fusibles et batterie',
+                'https://courant-continu.example/dimensionner-installation-12v', 'courant-continu.example',
+                'Section de câble selon l\'intensité et la longueur, calibre des fusibles, capacité de batterie : toutes les formules avec des exemples chiffrés.',
+                'demo-signet-electricite.webp'],
+            ['Mobilier', 'Plans d\'un lit transversal avec grand coffre de rangement',
+                'https://atelier-du-fourgon.example/plans/lit-transversal-coffre', 'atelier-du-fourgon.example',
+                'Plans cotés, liste de découpe du contreplaqué et astuces de montage pour un couchage fixe de 140 cm avec soute accessible par le dessus.',
+                'demo-signet-mobilier.webp'],
+            ['Panneaux solaires', 'Combien de panneaux solaires pour un van ? Le calculateur',
+                'https://soleil-en-route.example/calculateur-panneaux', 'soleil-en-route.example',
+                'Estimez la puissance crête nécessaire selon votre consommation, votre région et la saison, et comparez panneaux rigides et souples.',
+                'demo-signet-solaire.webp'],
+            ['Ventilation', 'Poser un aérateur de toit sans fuite : tutoriel en 8 étapes',
+                'https://air-de-voyage.example/tutoriels/aerateur-de-toit', 'air-de-voyage.example',
+                'Découpe de la tôle, traitement anti-rouille des bords, mastic d\'étanchéité et câblage du ventilateur, avec la liste du matériel.',
+                'demo-signet-ventilation.webp'],
+            ['Documentation', 'Homologation VASP : les étapes et les pièces à fournir',
+                'https://reglement-fourgon.example/homologation/vasp-etapes', 'reglement-fourgon.example',
+                'Du dossier technique à la réception en DREAL : ce qu\'il faut préparer avant de faire reconnaître un fourgon aménagé en camping-car.',
+                'demo-signet-documentation.webp'],
         ];
         $stmt = $pdo->prepare('INSERT INTO signets (vehicule_id, categorie_id, titre, url, site_nom, description, image)
             VALUES (?, ?, ?, ?, ?, ?, ?)');

@@ -57,6 +57,7 @@ ensure_listes_valeurs_seeded(db());
 ensure_fournisseur_column_widened(db());
 ensure_vehicule_gabarit_column(db());
 ensure_vehicule_dimensions_columns(db());
+ensure_vehicule_hauteur_column(db());
 ensure_pieces_cout_reel_nullable(db());
 ensure_pieces_poids_exclu_column(db());
 ensure_livraison_pieces_table(db());

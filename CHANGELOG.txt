@@ -1,5 +1,12 @@
 # Vantastik — Journal des modifications
 
+## 0.15.0 (2026-10-02)
+- Nouveau : base de dimensions véhicule étendue (hauteur hors tout, utilitaires Iveco) et utilisée par les calculateurs Outils.
+- Nouveau : Outils — "Surface ↔ diamètre" se règle au choix par la surface ou le diamètre, avec les tailles de scies cloches courantes ; "Aérations" liste les ouvertures sous forme de cartes.
+- Amélioration : dates modifiables en ligne (Phases, Tâches, Livraisons) — champ en erreur surligné en rouge, chronologie commande → prévue → reçue contrôlée ; une date de réception marque la livraison comme livrée.
+- Amélioration : van d'exemple — signets fictifs avec illustrations dédiées.
+- Correctif : supprimer un véhicule ou le van d'exemple efface aussi ses photos et illustrations du disque.
+
 ## 0.14.0 (2026-09-29)
 - Nouveau : les dimensions extérieures du véhicule (longueur/largeur) sont déduites automatiquement de la marque/modèle/gabarit, et réutilisées par le calculateur "Aérations" ; caractéristiques intérieures affichées sur la fiche véhicule quand disponibles.
 - Correctif : quelques gabarits erronés corrigés dans le catalogue véhicule (Scudo, Vivaro C, Transit Custom…).

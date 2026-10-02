@@ -16,7 +16,7 @@
 // .outil-wva/.wva-controls/.wva-resultat dans assets/style.css) : le résultat s'en détache
 // visuellement au lieu d'être un encart interne. Pour bilan, la colonne de gauche est plus étroite
 // que le tableau ne le voudrait — .table-scroll (déjà utilisé partout ailleurs dans l'appli) prend
-// le relais avec un défilement horizontal. Même chose pour la table d'ouvertures d'aeration.
+// le relais avec un défilement horizontal.
 
 // "Calculs enregistrés" (nommer et retrouver un instantané des champs, voir assets/outils.js) :
 // sous le formulaire de saisie de chaque outil — dans la colonne de gauche pour wva/cable, qui en
@@ -675,30 +675,15 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
 
     case 'aeration': ?>
         <form class="outil outil-wva" data-outil="aeration" onsubmit="return false">
-            <div class="wva-controls wva-full">
-            <div class="table-scroll">
-                <table class="outil-table">
-                    <thead>
-                    <tr><th>Ouverture</th><th>Position</th><th class="num">Qté</th><th class="num">Ø ou longueur (mm)</th><th class="num">Largeur (mm)</th><th class="num">Passage libre (%)</th><th class="num">Surface (cm²)</th><th></th></tr>
-                    </thead>
-                    <tbody data-rows="aeration"></tbody>
-                </table>
-            </div>
-            <div class="form-actions">
-                <button type="button" class="btn btn-sm" data-add-row="aeration"><?= icon('plus') ?> Ajouter une ouverture</button>
-            </div>
-            <p class="field-hint">L'aération basse doit se situer à 10 cm maximum du plancher. Laissez la largeur vide pour une ouverture ronde. Le passage libre correspond à la surface réellement ouverte d'une grille (souvent indiquée par le fabricant). Mettez 100 % pour un trou nu.</p>
-            </div>
-
-            <div class="wva-controls">
-            <p class="field-hint">Les surfaces minimales d'aération permanente (non obturable) dépendent de la surface projetée au sol du véhicule : longueur hors tout × largeur hors tout, sans les rétroviseurs (norme NF EN 721). Listez ensuite vos ouvertures pour vérifier qu'elles suffisent.</p>
+            <div class="wva-controls aer-col-dims">
+            <p class="field-hint">Les surfaces minimales d'aération permanente (non obturable) dépendent de la surface projetée au sol du véhicule : longueur hors tout × largeur hors tout, sans les rétroviseurs (norme NF EN 721). Ajoutez ensuite vos ouvertures pour vérifier qu'elles suffisent.</p>
 
             <div class="wva-block">
                 <div class="wva-block-header">
                     <span class="wva-block-title">Longueur hors tout</span>
                     <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="aer-longueur-display" value="0"> m</span>
                 </div>
-                <input type="range" id="aer-longueur" min="0" max="8" step="0.05" value="<?= h((string)($longueurHorsTout ?? 0)) ?>" data-vehicule-value="<?= h((string)($longueurHorsTout ?? 0)) ?>" data-persist data-from-vehicule class="wva-slider">
+                <input type="range" id="aer-longueur" min="0" max="8" step="0.05" value="<?= h((string)($longueurHorsTout ?? 0)) ?>" data-vehicule-value="<?= h((string)($longueurHorsTout ?? 0)) ?>" data-persist class="wva-slider">
                 <div class="wva-slider-scale"><span>0 m</span><span>8 m</span></div>
             </div>
 
@@ -707,10 +692,10 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     <span class="wva-block-title">Largeur hors tout</span>
                     <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="aer-largeur-display" value="0"> m</span>
                 </div>
-                <input type="range" id="aer-largeur" min="0" max="3" step="0.05" value="<?= h((string)($largeurHorsTout ?? 0)) ?>" data-vehicule-value="<?= h((string)($largeurHorsTout ?? 0)) ?>" data-persist data-from-vehicule class="wva-slider">
+                <input type="range" id="aer-largeur" min="0" max="3" step="0.05" value="<?= h((string)($largeurHorsTout ?? 0)) ?>" data-vehicule-value="<?= h((string)($largeurHorsTout ?? 0)) ?>" data-persist class="wva-slider">
                 <div class="wva-slider-scale"><span>0 m</span><span>3 m</span></div>
-                <button type="button" class="btn btn-sm" data-sync-vehicule="aer-longueur,aer-largeur" hidden><?= icon('refresh-cw') ?> Reprendre les données techniques de <?= h($vehiculeNom) ?></button>
             </div>
+            <button type="button" class="btn btn-sm" data-sync-vehicule="aer-longueur,aer-largeur"><?= icon('refresh-cw') ?> Reprendre les données techniques de <?= h($vehiculeNom) ?></button>
 
             <div class="wva-block">
                 <div class="wva-block-header">
@@ -723,6 +708,13 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 <input type="hidden" id="aer-haute-pos" value="toit" data-persist>
             </div>
             <?php $blocCalculsEnregistres(); ?>
+            </div>
+
+            <div class="wva-controls aer-col-form">
+            <span class="aer-form-title">Ouvertures</span>
+            <span class="field-hint">L'aération basse doit se situer à 10 cm maximum du plancher. Passage libre : part de la surface réellement ouverte d'une grille (souvent indiquée par le fabricant), 100 % pour un trou nu.</span>
+            <div class="aer-list" data-aer-list></div>
+            <button type="button" class="btn btn-primary btn-sm" data-aer-add><?= icon('plus') ?> Ajouter</button>
             </div>
 
             <div class="wva-resultat" data-wva-resultat>
@@ -755,6 +747,16 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
 
             <div class="wva-block">
                 <div class="wva-block-header">
+                    <span class="wva-block-title">Je connais</span>
+                </div>
+                <div class="wva-segmented wva-segmented-mode" data-mode-group="diametre">
+                    <button type="button" class="wva-segment active" data-mode="s">La surface</button>
+                    <button type="button" class="wva-segment" data-mode="d">Le diamètre</button>
+                </div>
+            </div>
+
+            <div class="wva-block" data-dia-block-s>
+                <div class="wva-block-header">
                     <span class="wva-block-title">Surface</span>
                     <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="dia-s-display" value="50"> cm²</span>
                 </div>
@@ -762,7 +764,7 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 <div class="wva-slider-scale"><span>0 cm²</span><span>500 cm²</span></div>
             </div>
 
-            <div class="wva-block">
+            <div class="wva-block" data-dia-block-d hidden>
                 <div class="wva-block-header">
                     <span class="wva-block-title">Diamètre</span>
                     <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="dia-d-display" value="0"> mm</span>
@@ -778,7 +780,12 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 </div>
                 <input type="range" id="dia-trou" min="5" max="100" step="1" value="40" data-persist class="wva-slider">
                 <div class="wva-slider-scale"><span>5 mm</span><span>100 mm</span></div>
-                <span class="field-hint">Scie cloche, grille ronde standard…</span>
+                <div class="wva-segmented wva-segmented-cloches" data-dia-cloches>
+                    <?php foreach ([22, 29, 35, 40, 51, 60, 68, 76, 83] as $cloche): ?>
+                        <button type="button" class="wva-segment" data-value="<?= $cloche ?>"><?= $cloche ?> mm</button>
+                    <?php endforeach; ?>
+                </div>
+                <span class="field-hint">Tailles de scies cloches courantes, ou toute autre grille ronde standard : saisissez sa valeur au curseur.</span>
             </div>
             <?php $blocCalculsEnregistres(); ?>
             </div>

@@ -53,6 +53,23 @@ function ensure_vehicule_dimensions_columns(PDO $pdo): void
 }
 
 /**
+ * Ajoute vehicules.hauteur_hors_tout_m : hauteur extérieure déduite automatiquement de
+ * marque/modèle/gabarit (voir vehicule_dimensions_lookup() dans VehiculeDimensions.php), ajoutée
+ * après longueur_hors_tout_m/largeur_hors_tout_m une fois ces données disponibles. Absente des
+ * installations antérieures à cette fonctionnalité.
+ */
+function ensure_vehicule_hauteur_column(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'vehicules' AND COLUMN_NAME = 'hauteur_hors_tout_m'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec("ALTER TABLE vehicules
+            ADD COLUMN hauteur_hors_tout_m DECIMAL(5,3) NULL AFTER largeur_hors_tout_m");
+    }
+}
+
+/**
  * pieces.cout_unit_reel devient nullable : un coût réel non renseigné doit rester "inconnu"
  * (NULL) plutôt que d'être confondu avec un achat effectif à 0 €. Les lignes déjà à 0.00 ne
  * sont pas retouchées (impossible de distinguer un 0 saisi volontairement d'un défaut passé).

@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.14.0';
+const APP_VERSION = '0.15.0';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -831,6 +831,49 @@ function image_ensure_thumbnail(string $fullPath, string $thumbPath): bool
     }
     imagedestroy($img);
     return $saved;
+}
+
+/**
+ * Supprime du disque les fichiers liés à un véhicule — photo, photos de galerie, illustrations de
+ * signets et leurs vignettes (sous-dossier thumbs/ du même dossier d'upload). À appeler AVANT de
+ * supprimer la ligne du véhicule : les chemins ne vivent que dans la base, et ses lignes liées
+ * partent avec lui (ON DELETE CASCADE). Un fichier encore référencé par un autre véhicule est
+ * conservé.
+ */
+function vehicule_delete_files(PDO $pdo, int $vehiculeId): void
+{
+    $requetes = [
+        'SELECT photo FROM vehicules WHERE id = ?',
+        'SELECT chemin FROM galerie_photos WHERE vehicule_id = ?',
+        'SELECT image FROM signets WHERE vehicule_id = ?',
+    ];
+    $autresUsages = [
+        'SELECT COUNT(*) FROM vehicules WHERE photo = ? AND id <> ?',
+        'SELECT COUNT(*) FROM galerie_photos WHERE chemin = ? AND vehicule_id <> ?',
+        'SELECT COUNT(*) FROM signets WHERE image = ? AND vehicule_id <> ?',
+    ];
+
+    foreach ($requetes as $i => $sql) {
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([$vehiculeId]);
+        $verif = $pdo->prepare($autresUsages[$i]);
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $chemin) {
+            if (!is_string($chemin) || !str_starts_with($chemin, '/uploads/') || str_contains($chemin, '..')) {
+                continue;
+            }
+            $verif->execute([$chemin, $vehiculeId]);
+            if ((int)$verif->fetchColumn() > 0) {
+                continue;
+            }
+            $vignette = preg_replace('#^(/uploads/[^/]+/)#', '$1thumbs/', $chemin);
+            foreach ([$chemin, $vignette] as $web) {
+                $full = project_root() . $web;
+                if (is_file($full)) {
+                    unlink($full);
+                }
+            }
+        }
+    }
 }
 
 /**

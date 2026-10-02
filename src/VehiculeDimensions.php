@@ -359,12 +359,17 @@ const VEHICULE_DIMENSIONS = [
                 'largeur_entre_roues_m' => 1.219, 'volume_m3' => 3.8,
             ]],
         ],
+        // largeur_m ajoutée (1,859 m) et hauteur_m corrigée (1,832 m au lieu de 1,910/1,916 — écart
+        // significatif de ~8cm, probable confusion avec une autre carrosserie/génération à la
+        // collecte initiale) via comparateurs (nouvelle mission) : kitutilitaire.com (1832/1859mm,
+        // source principale), recoupé par vehikit.com (1838mm) et automobiledimension.com (1811mm,
+        // fiche Tourer) — 4 sources convergent entre 1,81 et 1,84 m, loin des valeurs précédentes.
         'Citan II (2021-présent)' => [
-            'L1H1' => ['longueur_m' => 4.498, 'hauteur_m' => 1.910, 'utile' => [
+            'L1H1' => ['longueur_m' => 4.498, 'largeur_m' => 1.859, 'hauteur_m' => 1.832, 'utile' => [
                 'longueur_m' => 1.806, 'largeur_m' => 1.524, 'hauteur_m' => 1.123,
                 'largeur_entre_roues_m' => 1.260, 'volume_m3' => 2.9,
             ]],
-            'L2H1' => ['longueur_m' => 4.922, 'hauteur_m' => 1.916, 'utile' => [
+            'L2H1' => ['longueur_m' => 4.922, 'largeur_m' => 1.859, 'hauteur_m' => 1.832, 'utile' => [
                 'longueur_m' => 2.170, 'largeur_m' => 1.524, 'hauteur_m' => 1.123,
                 'largeur_entre_roues_m' => 1.260, 'volume_m3' => 3.62,
             ]],
@@ -382,10 +387,20 @@ const VEHICULE_DIMENSIONS = [
             'L1H1' => ['longueur_m' => 4.434, 'largeur_m' => 1.905],
             'L2H1' => ['longueur_m' => 4.834, 'largeur_m' => 1.905],
         ],
+        // Dimensions utiles ajoutées via comparateurs (kitutilitaire.com + comptoir-utilitaire.com,
+        // convergents) : longueur/hauteur de chargement + volume. 'largeur_m' utile volontairement
+        // absente (terminologie ambiguë selon la source — pourrait désigner la largeur entre
+        // passages de roues plutôt que la largeur totale, incohérence non résolue avec la Trafic III).
         'Trafic II (2001-2014)' => [
-            'L1H1' => ['longueur_m' => 4.782, 'largeur_m' => 1.904, 'hauteur_m' => 1.955],
-            'L2H1' => ['longueur_m' => 5.182, 'largeur_m' => 1.904, 'hauteur_m' => 1.962],
-            'L2H2' => ['longueur_m' => 5.182, 'largeur_m' => 1.904, 'hauteur_m' => 2.464],
+            'L1H1' => ['longueur_m' => 4.782, 'largeur_m' => 1.904, 'hauteur_m' => 1.955, 'utile' => [
+                'longueur_m' => 2.400, 'hauteur_m' => 1.387, 'volume_m3' => 5.0,
+            ]],
+            'L2H1' => ['longueur_m' => 5.182, 'largeur_m' => 1.904, 'hauteur_m' => 1.962, 'utile' => [
+                'longueur_m' => 2.800, 'hauteur_m' => 1.387, 'volume_m3' => 5.9,
+            ]],
+            'L2H2' => ['longueur_m' => 5.182, 'largeur_m' => 1.904, 'hauteur_m' => 2.464, 'utile' => [
+                'longueur_m' => 2.800, 'hauteur_m' => 1.913, 'volume_m3' => 8.3,
+            ]],
         ],
         // Trafic III phase 1 : hauteur hors tout L1H1/L2H1 confirmée par la brochure officielle
         // Renault UK "Trafic Passenger/Pro+" (trafic-imotor.pdf, tableau "Height (Laden/Unladen)"
@@ -435,7 +450,20 @@ const VEHICULE_DIMENSIONS = [
                 'porte_arriere_largeur_m' => 1.391, 'porte_arriere_hauteur_m' => 1.820,
             ]],
         ],
-        // Master II : aucune fiche officielle Renault accessible trouvée, volontairement absent.
+        // Master II : aucune fiche officielle Renault accessible trouvée. Valeurs ci-dessous issues
+        // de comparateurs (nouvelle mission) : longueur/hauteur confirmées par convergence exacte
+        // kitutilitaire.com + transitcenter.fr ; largeur (1,990 m) confirmée par convergence
+        // caradisiac.com + auto-selection.com (fiches 1997-1998) — Wikipedia écarté (1,860 m isolé,
+        // incohérent avec le reste de l'article). Aucune dimension 'utile' trouvée de façon fiable
+        // (une source reprenait par erreur les cotes du Master III) — volontairement absente.
+        'Master II (1998-2010)' => [
+            'L1H1' => ['longueur_m' => 4.899, 'largeur_m' => 1.990, 'hauteur_m' => 2.232],
+            'L1H2' => ['longueur_m' => 4.899, 'largeur_m' => 1.990, 'hauteur_m' => 2.486],
+            'L2H2' => ['longueur_m' => 5.399, 'largeur_m' => 1.990, 'hauteur_m' => 2.486],
+            'L2H3' => ['longueur_m' => 5.399, 'largeur_m' => 1.990, 'hauteur_m' => 2.720],
+            'L3H2' => ['longueur_m' => 5.899, 'largeur_m' => 1.990, 'hauteur_m' => 2.486],
+            'L3H3' => ['longueur_m' => 5.899, 'largeur_m' => 1.990, 'hauteur_m' => 2.720],
+        ],
         // Master III phase 1 : document au format "annexe officielle Renault Pro+" identique à la
         // source de la phase 2, mais re-hébergé par planeterenault.com (média indépendant, pas un
         // concessionnaire/carrossier au sens strict de notre règle de sourcing). Retenu malgré tout
@@ -568,13 +596,19 @@ const VEHICULE_DIMENSIONS = [
         // motif avec Kangoo III plutôt que lues sur une légende explicite — fiabilité un cran en
         // dessous du reste de l'entrée. Hauteur hors tout (1811mm) en revanche confirmée par les
         // deux mêmes documents officiels que Kangoo III ci-dessus.
+        // 'utile.largeur_m' ajouté via comparateurs (vehikit.com + comptoir-utilitaire.com,
+        // convergence exacte à 1,460 m). 'utile.longueur_m'/'hauteur_m' existants NON touchés : deux
+        // comparateurs suggèrent des valeurs nettement plus hautes (longueur ~1,73-1,75 m au lieu de
+        // 1,476/1,862 m), mais l'écart est trop important pour trancher sans confirmation
+        // supplémentaire — conservés tels quels (source fiches-auto.fr déjà signalée fiabilité
+        // faible, à revoir si une fiche constructeur officielle est trouvée).
         'Kangoo II (2008-2021)' => [
             'L1H1' => ['longueur_m' => 4.282, 'largeur_m' => 1.829, 'hauteur_m' => 1.816, 'utile' => [
-                'longueur_m' => 1.476, 'hauteur_m' => 1.129,
+                'longueur_m' => 1.476, 'largeur_m' => 1.460, 'hauteur_m' => 1.129,
                 'largeur_entre_roues_m' => 1.218, 'volume_m3' => 3.0,
             ]],
             'L2H1' => ['longueur_m' => 4.666, 'largeur_m' => 1.829, 'hauteur_m' => 1.839, 'utile' => [
-                'longueur_m' => 1.862, 'hauteur_m' => 1.129,
+                'longueur_m' => 1.862, 'largeur_m' => 1.460, 'hauteur_m' => 1.129,
                 'largeur_entre_roues_m' => 1.218, 'volume_m3' => 4.0,
             ]],
         ],
@@ -585,9 +619,12 @@ const VEHICULE_DIMENSIONS = [
                 'porte_laterale_largeur_m' => 1.446,
                 'porte_arriere_largeur_m' => 1.256, 'porte_arriere_hauteur_m' => 1.893,
             ]],
+            // 'longueur_m'/'volume_m3' ajoutés via comparateurs (vehikit.com + comptoir-utilitaire.com,
+            // convergence exacte sur la longueur ; volume = valeur thermique basse, cohérente avec le
+            // motif déjà utilisé en L1H1).
             'L2H1' => ['longueur_m' => 4.910, 'largeur_m' => 1.860, 'hauteur_m' => 1.854, 'utile' => [
-                'largeur_m' => 1.570,
-                'largeur_entre_roues_m' => 1.248,
+                'longueur_m' => 2.230, 'largeur_m' => 1.570,
+                'largeur_entre_roues_m' => 1.248, 'volume_m3' => 4.3,
                 'porte_laterale_largeur_m' => 1.446,
                 'porte_arriere_largeur_m' => 1.256, 'porte_arriere_hauteur_m' => 1.893,
             ]],
@@ -729,23 +766,31 @@ const VEHICULE_DIMENSIONS = [
         // selon options/Pack Chantier sur les deux gabarits) ; Nemo via la brochure UK officielle
         // Citroën (2011, mêmes longueur/largeur, recoupée avec une seconde fiche officielle
         // identique).
+        // Cotes de porte ajoutées via comparateur (caradisiac.com, fiche technique VUL "Berlingo
+        // First") — confiance moyenne, source unique non recoupée, non constructeur. Hauteurs de
+        // porte non publiées même par ce comparateur, restent absentes.
         'Berlingo I (1996-2018)' => [
             'L1H1' => ['longueur_m' => 4.137, 'largeur_m' => 1.724, 'hauteur_m' => 1.796, 'utile' => [
                 'longueur_m' => 1.700, 'largeur_m' => 1.600, 'hauteur_m' => 1.246,
                 'largeur_entre_roues_m' => 1.190, 'volume_m3' => 2.7,
+                'porte_laterale_largeur_m' => 0.570,
+                'porte_arriere_largeur_m' => 1.270,
             ]],
         ],
+        // 'porte_laterale_largeur_m' ajoutée via comparateur (essai caradisiac.com, citation directe
+        // des ingénieurs Citroën : "675 mm") — recoupée avec la fiche Peugeot Partner (2018-présent)
+        // déjà en base (même plateforme Stellantis K9, valeur officielle identique).
         'Berlingo (2018-présent)' => [
             'L1H1' => ['longueur_m' => 4.403, 'largeur_m' => 1.848, 'hauteur_m' => 1.796, 'utile' => [
                 'longueur_m' => 1.817, 'largeur_m' => 1.527, 'hauteur_m' => 1.200,
                 'largeur_entre_roues_m' => 1.229, 'volume_m3' => 3.3,
-                'porte_laterale_hauteur_m' => 1.072,
+                'porte_laterale_largeur_m' => 0.675, 'porte_laterale_hauteur_m' => 1.072,
                 'porte_arriere_largeur_m' => 1.241, 'porte_arriere_hauteur_m' => 1.196,
             ]],
             'L2H1' => ['longueur_m' => 4.753, 'largeur_m' => 1.848, 'hauteur_m' => 1.812, 'utile' => [
                 'longueur_m' => 2.167, 'largeur_m' => 1.527, 'hauteur_m' => 1.270,
                 'largeur_entre_roues_m' => 1.229, 'volume_m3' => 3.9,
-                'porte_laterale_hauteur_m' => 1.072,
+                'porte_laterale_largeur_m' => 0.675, 'porte_laterale_hauteur_m' => 1.072,
                 'porte_arriere_largeur_m' => 1.241, 'porte_arriere_hauteur_m' => 1.196,
             ]],
         ],
@@ -822,7 +867,8 @@ const VEHICULE_DIMENSIONS = [
                 'porte_laterale_largeur_m' => 1.075, 'porte_laterale_hauteur_m' => 1.485,
                 'porte_arriere_largeur_m' => 1.562, 'porte_arriere_hauteur_m' => 1.520,
             ]],
-            'L1H2' => ['longueur_m' => 4.963, 'largeur_m' => 2.050, 'hauteur_m' => 2.524],
+            // volume_m3 ajouté via comparateurs (vehikit.com + kitutilitaire.com, convergents).
+            'L1H2' => ['longueur_m' => 4.963, 'largeur_m' => 2.050, 'hauteur_m' => 2.524, 'volume_m3' => 9.5],
             'L2H2' => ['longueur_m' => 5.413, 'largeur_m' => 2.050, 'hauteur_m' => 2.524, 'utile' => [
                 'longueur_m' => 3.120, 'largeur_m' => 1.870, 'hauteur_m' => 1.932,
                 'largeur_entre_roues_m' => 1.422, 'volume_m3' => 11.5,
@@ -843,9 +889,10 @@ const VEHICULE_DIMENSIONS = [
                 'porte_laterale_largeur_m' => 1.075, 'porte_laterale_hauteur_m' => 1.485,
                 'porte_arriere_largeur_m' => 1.562, 'porte_arriere_hauteur_m' => 1.520,
             ]],
+            // volume_m3 ajouté via comparateurs (vehikit.com + kitutilitaire.com, convergents).
             'L1H2' => ['longueur_m' => 4.963, 'largeur_m' => 2.050, 'hauteur_m' => 2.524, 'utile' => [
                 'longueur_m' => 2.670, 'largeur_m' => 1.870, 'hauteur_m' => 1.932,
-                'largeur_entre_roues_m' => 1.422,
+                'largeur_entre_roues_m' => 1.422, 'volume_m3' => 9.5,
                 'porte_laterale_largeur_m' => 1.250, 'porte_laterale_hauteur_m' => 1.755,
                 'porte_arriere_largeur_m' => 1.562, 'porte_arriere_hauteur_m' => 1.790,
             ]],
@@ -863,7 +910,7 @@ const VEHICULE_DIMENSIONS = [
             ]],
             'L3H3' => ['longueur_m' => 5.998, 'largeur_m' => 2.050, 'hauteur_m' => 2.764, 'utile' => [
                 'longueur_m' => 3.705, 'largeur_m' => 1.870, 'hauteur_m' => 2.172,
-                'largeur_entre_roues_m' => 1.422,
+                'largeur_entre_roues_m' => 1.422, 'volume_m3' => 15,
                 'porte_laterale_largeur_m' => 1.250, 'porte_laterale_hauteur_m' => 1.755,
                 'porte_arriere_largeur_m' => 1.562, 'porte_arriere_hauteur_m' => 2.030,
             ]],
@@ -884,16 +931,14 @@ const VEHICULE_DIMENSIONS = [
         // Partner d'origine 1996-2008, ~4,14 m, et le "New Partner" restylé 2008-2018, ~4,38 m) :
         // aucune fiche officielle retrouvée pour le premier malgré recherche ciblée. Les valeurs
         // ci-dessous ne couvrent donc que le "New Partner" (2008-2018) — l'auto-remplissage sera
-        // imprécis pour un Partner immatriculé avant 2008. Hauteur hors tout volontairement absente :
-        // aucun document Peugeot propre (dossier docs techniques vans vide pour Partner), et pas
-        // d'équivalence Citroën exploitable (Berlingo I du catalogue couvre la carrosserie "Berlingo
-        // First" d'origine, longueur/largeur différentes du "New Partner" — pas le même véhicule
-        // malgré le même libellé de génération). Recherche web ciblée tentée (3 agrégateurs non
-        // constructeur) : valeurs discordantes de 1,80 à 1,84 m selon la source, aucune ne faisant
-        // autorité — laissée absente plutôt qu'une valeur incertaine.
+        // imprécis pour un Partner immatriculé avant 2008. Hauteur hors tout (1,801 m) ajoutée via
+        // comparateur (kitutilitaire.com), source unique non recoupée par un second comparateur
+        // autorisé. Hauteur utile corrigée (1,148 m au lieu de 1,250 m) : 3 comparateurs convergents
+        // au mm près (utilicare.eu, vehikit.com, kitutilitaire.com) — coïncide avec
+        // porte_arriere_hauteur_m, confirmé, pas une erreur de recopie.
         'Partner I (1996-2018)' => [
-            'L1H1' => ['longueur_m' => 4.380, 'largeur_m' => 1.810, 'utile' => [
-                'longueur_m' => 1.800, 'largeur_m' => 1.500, 'hauteur_m' => 1.250,
+            'L1H1' => ['longueur_m' => 4.380, 'largeur_m' => 1.810, 'hauteur_m' => 1.801, 'utile' => [
+                'longueur_m' => 1.800, 'largeur_m' => 1.500, 'hauteur_m' => 1.148,
                 'largeur_entre_roues_m' => 1.230, 'volume_m3' => 3.3,
                 'porte_laterale_largeur_m' => 0.737, 'porte_laterale_hauteur_m' => 1.192,
                 'porte_arriere_largeur_m' => 1.250, 'porte_arriere_hauteur_m' => 1.148,
@@ -987,6 +1032,11 @@ const VEHICULE_DIMENSIONS = [
                 'porte_laterale_largeur_m' => 1.075, 'porte_laterale_hauteur_m' => 1.755,
                 'porte_arriere_largeur_m' => 1.562, 'porte_arriere_hauteur_m' => 1.790,
             ]],
+            // Hors tout ajouté via comparateurs (kitutilitaire.com + meilleurutilitaire.com,
+            // convergents ; hauteur cohérente avec le motif H1 constant déjà établi dans cette
+            // entrée). Pas de détail 'utile' trouvé spécifiquement pour ce gabarit — absent plutôt
+            // qu'estimé par analogie.
+            'L2H1' => ['longueur_m' => 5.413, 'largeur_m' => 2.050, 'hauteur_m' => 2.254],
             'L2H2' => ['longueur_m' => 5.413, 'largeur_m' => 2.050, 'hauteur_m' => 2.524, 'utile' => [
                 'longueur_m' => 3.120, 'largeur_m' => 1.870, 'hauteur_m' => 1.932,
                 'largeur_entre_roues_m' => 1.422, 'volume_m3' => 11.5,
@@ -1123,17 +1173,19 @@ const VEHICULE_DIMENSIONS = [
                 'porte_arriere_largeur_m' => 1.400, 'porte_arriere_hauteur_m' => 1.315,
             ]],
         ],
-        // Transit Courier : largeur hors tout (sans rétroviseurs) volontairement absente — les 3
-        // documents officiels consultés (EN/DE/FR) ne publient que la largeur avec rétroviseurs
-        // déployés/repliés, jamais la carrosserie nue. Hauteur hors tout ajoutée depuis la même
-        // source (communiqué technique officiel Ford "TRANSIT COURIER – PRELIMINARY
-        // SPECIFICATIONS" — docs techniques vans/02_Compacts/Ford-TransitConnect-Courier/
-        // TransitCourier_Specs.pdf ; longueur et toutes les cotes "utile" déjà en base y
-        // correspondent exactement, confirmant la source) : "Overall height (unladen) with roof
-        // rails 1747mm" — valeur reprise telle quelle malgré la mention "with roof rails" (aucune
-        // valeur sans barres de toit publiée dans ce document).
+        // Transit Courier : largeur hors tout (sans rétroviseurs) absente des 3 documents officiels
+        // consultés (EN/DE/FR, qui ne publient que la largeur avec rétroviseurs). Ajoutée via
+        // comparateurs (nouvelle mission) : kitutilitaire.com + utilicare.eu, convergents au mm près
+        // (1764mm), transitcenter.fr confirmant par ailleurs l'absence de cette cote côté officiel.
+        // Hauteur hors tout ajoutée depuis la même source officielle (communiqué technique Ford
+        // "TRANSIT COURIER – PRELIMINARY SPECIFICATIONS" — docs techniques vans/02_Compacts/
+        // Ford-TransitConnect-Courier/TransitCourier_Specs.pdf ; longueur et toutes les cotes "utile"
+        // déjà en base y correspondent exactement, confirmant la source) : "Overall height (unladen)
+        // with roof rails 1747mm" — valeur reprise telle quelle malgré la mention "with roof rails"
+        // (aucune valeur sans barres de toit publiée dans ce document). Les comparateurs donnent
+        // 1770mm (écart ~23mm, probablement laden/avec barres — non retenu, source officielle prime).
         'Transit Courier (2014-présent)' => [
-            'L1H1' => ['longueur_m' => 4.157, 'hauteur_m' => 1.747, 'utile' => [
+            'L1H1' => ['longueur_m' => 4.157, 'largeur_m' => 1.764, 'hauteur_m' => 1.747, 'utile' => [
                 'longueur_m' => 1.620, 'largeur_m' => 1.488, 'hauteur_m' => 1.227,
                 'largeur_entre_roues_m' => 1.012, 'volume_m3' => 2.3,
                 'porte_laterale_largeur_m' => 0.453, 'porte_laterale_hauteur_m' => 1.044,
@@ -1456,10 +1508,34 @@ const VEHICULE_DIMENSIONS = [
         // depuis le même document (caract_2022.txt, docs techniques vans/04_Grands/Opel-Movano/),
         // colonne "Hauteur maximale (à vide)" des tableaux "Fourgon Tôlé" (version non-Heavy) — les
         // longueurs hors tout de ce document concordent exactement avec les valeurs ci-dessous.
+        // 'utile' ajouté via comparateurs (vehikit.com + kitutilitaire.com + comptoir-utilitaire.com,
+        // 3 sources convergentes) pour les gabarits déjà au catalogue ; L1H2/L3H3 ajoutés dans la
+        // foulée (mêmes comparateurs, valeurs identiques au mm près à Movano B de même hauteur —
+        // cohérent, carrosserie partagée). L2H1 et L4H2/L4H3 vus chez les comparateurs mais NON
+        // ajoutés : absents du catalogue (qui liste L2H3, pas L2H1) et contredisent la fiche
+        // officielle Opel de janvier 2022 déjà citée ("aucun L4 dans ce document") — écart non
+        // tranché, à ré-investiguer si besoin plutôt que fusionné à l'aveugle.
         'Movano C (2021-présent)' => [
-            'L1H1' => ['longueur_m' => 4.963, 'largeur_m' => 2.050, 'hauteur_m' => 2.254],
-            'L2H2' => ['longueur_m' => 5.413, 'largeur_m' => 2.050, 'hauteur_m' => 2.524],
-            'L3H2' => ['longueur_m' => 5.998, 'largeur_m' => 2.050, 'hauteur_m' => 2.524],
+            'L1H1' => ['longueur_m' => 4.963, 'largeur_m' => 2.050, 'hauteur_m' => 2.254, 'utile' => [
+                'longueur_m' => 2.670, 'largeur_m' => 1.870, 'hauteur_m' => 1.662,
+                'largeur_entre_roues_m' => 1.422,
+            ]],
+            'L1H2' => ['longueur_m' => 4.963, 'largeur_m' => 2.050, 'hauteur_m' => 2.522, 'utile' => [
+                'longueur_m' => 2.670, 'largeur_m' => 1.870, 'hauteur_m' => 1.932,
+                'largeur_entre_roues_m' => 1.422,
+            ]],
+            'L2H2' => ['longueur_m' => 5.413, 'largeur_m' => 2.050, 'hauteur_m' => 2.524, 'utile' => [
+                'longueur_m' => 3.120, 'largeur_m' => 1.870, 'hauteur_m' => 1.932,
+                'largeur_entre_roues_m' => 1.422,
+            ]],
+            'L3H2' => ['longueur_m' => 5.998, 'largeur_m' => 2.050, 'hauteur_m' => 2.524, 'utile' => [
+                'longueur_m' => 3.705, 'largeur_m' => 1.870, 'hauteur_m' => 1.932,
+                'largeur_entre_roues_m' => 1.422,
+            ]],
+            'L3H3' => ['longueur_m' => 5.998, 'largeur_m' => 2.050, 'hauteur_m' => 2.764, 'utile' => [
+                'longueur_m' => 3.705, 'largeur_m' => 1.870, 'hauteur_m' => 2.168,
+                'largeur_entre_roues_m' => 1.422,
+            ]],
         ],
         // Source officielle Opel France (brochure my19) + grilles tarifaires officielles
         // Opel/Stellantis 2023, lues via proxy d'extraction (opel.fr bloque les accès automatisés,
@@ -1472,14 +1548,23 @@ const VEHICULE_DIMENSIONS = [
         // traitement Jumpy II ci-dessus (valeur basse retenue), on retient le bas de la plage
         // applicable à chaque gabarit : L1H1, charge normale (plage basse 1796-1825mm) ; L2H1, seule
         // la version à charge utile augmentée existe pour ce gabarit (plage 1849-1860mm).
+        // Largeur hors tout corrigée (1,848 m sur les deux gabarits, au lieu de 1,796/1,812 m) :
+        // la valeur L1H1 précédente était identique au mm près à sa propre hauteur_m (1,796 =
+        // 1,796), signe clair d'une erreur de transcription à la collecte initiale. Confirmée par
+        // comptoir-utilitaire.com (citant opel.fr) et automobiledimension.com, convergents sur une
+        // largeur unique indépendante de la longueur (physiquement cohérent). Hauteur utile corrigée
+        // (1,185 m au lieu de 1,236/1,243 m, écart ~55mm) : même source comptoir-utilitaire.com.
+        // largeur_entre_roues_m ajoutée (comparateur).
         'Combo (2018-présent)' => [
-            'L1H1' => ['longueur_m' => 4.403, 'largeur_m' => 1.796, 'hauteur_m' => 1.796, 'utile' => [
-                'longueur_m' => 1.810, 'hauteur_m' => 1.236, 'volume_m3' => 3.3,
+            'L1H1' => ['longueur_m' => 4.403, 'largeur_m' => 1.848, 'hauteur_m' => 1.796, 'utile' => [
+                'longueur_m' => 1.810, 'hauteur_m' => 1.185, 'volume_m3' => 3.3,
+                'largeur_entre_roues_m' => 1.229,
                 'porte_laterale_largeur_m' => 0.675, 'porte_laterale_hauteur_m' => 1.072,
                 'porte_arriere_largeur_m' => 1.241, 'porte_arriere_hauteur_m' => 1.196,
             ]],
-            'L2H1' => ['longueur_m' => 4.753, 'largeur_m' => 1.812, 'hauteur_m' => 1.849, 'utile' => [
-                'longueur_m' => 2.160, 'hauteur_m' => 1.243, 'volume_m3' => 3.9,
+            'L2H1' => ['longueur_m' => 4.753, 'largeur_m' => 1.848, 'hauteur_m' => 1.849, 'utile' => [
+                'longueur_m' => 2.160, 'hauteur_m' => 1.185, 'volume_m3' => 3.9,
+                'largeur_entre_roues_m' => 1.229,
                 'porte_laterale_largeur_m' => 0.759, 'porte_laterale_hauteur_m' => 1.072,
             ]],
         ],
@@ -1611,14 +1696,23 @@ const VEHICULE_DIMENSIONS = [
                 'porte_arriere_largeur_m' => 1.580, 'porte_arriere_hauteur_m' => 1.724,
             ]],
         ],
-        // Kubistar (2003-2009, rebadge Renault Kangoo I) : aucune fiche/cahier technique PDF
-        // officiel Nissan retrouvé malgré recherche approfondie (modèle antérieur à l'ère des
-        // e-brochures encore hébergées) — volontairement absent.
-        // Hauteur hors tout (brochure officielle Nissan Luxembourg, docs techniques vans/
-        // 02_Compacts/Nissan-NV200-Townstar/nv200_lu.pdf, tableau "Dimensions générales", "D Hauteur
-        // (à vide)").
+        // Kubistar (2003-2009, rebadge Renault Kangoo I) : toujours aucune fiche constructeur
+        // officielle retrouvée. Valeurs ci-dessous issues de comparateurs (nouvelle mission),
+        // convergentes sur plusieurs sources indépendantes (france-galerie.com, recoupé par
+        // vehiclescore.co.uk/anchorvans.co.uk/wheel-size.com) — confiance moyenne (pas une fiche
+        // Nissan). Un seul gabarit identifié ; cotes de portes et largeur entre roues non trouvées.
+        'Kubistar (2003-2009)' => [
+            'L1H1' => ['longueur_m' => 4.035, 'largeur_m' => 1.672, 'hauteur_m' => 1.825, 'utile' => [
+                'longueur_m' => 1.675, 'largeur_m' => 1.365, 'hauteur_m' => 1.257, 'volume_m3' => 2.8,
+            ]],
+        ],
+        // Hauteur hors tout corrigée (1,860 au lieu de 2,011) : la fiche officielle Nissan
+        // Luxembourg (nv200_lu.pdf) a deux lignes proches dans le même tableau "Dimensions
+        // générales" — "D Hauteur (à vide)" = 1860mm et "B Largeur avec rétroviseurs" = 2011mm —
+        // la valeur initialement enregistrée était en réalité celle de la ligne B, pas D (erreur de
+        // transcription). Confirmée par re-lecture directe du PDF + comparateur kitutilitaire.com.
         'NV200 (2009-présent)' => [
-            'L1H1' => ['longueur_m' => 4.400, 'largeur_m' => 1.695, 'hauteur_m' => 2.011, 'utile' => [
+            'L1H1' => ['longueur_m' => 4.400, 'largeur_m' => 1.695, 'hauteur_m' => 1.860, 'utile' => [
                 'longueur_m' => 2.040, 'largeur_m' => 1.500, 'hauteur_m' => 1.358,
                 'largeur_entre_roues_m' => 1.220, 'volume_m3' => 4.2,
                 'porte_laterale_largeur_m' => 0.693, 'porte_laterale_hauteur_m' => 1.171,
@@ -1682,14 +1776,27 @@ const VEHICULE_DIMENSIONS = [
         // (Peugeot Expert 2016+, 1282×1220mm) — probable confusion à l'extraction plutôt qu'une
         // vraie donnée Toyota, donc écartée par prudence. Hauteur hors tout ajoutée depuis la fiche
         // officielle media.toyota.co.uk (réf. 160208M) — docs techniques vans/03_Moyens/Toyota-Proace/.
+        // CORRIGÉ (comparateurs, nouvelle mission) : les valeurs précédemment enregistrées ici
+        // (longueur 4.805/5.135, hauteur 1.942, utile 2.254/2.584...) correspondaient en réalité à
+        // la génération PRÉCÉDENTE du Proace (2013-2016, rebadge Citroën Jumpy II/Peugeot Expert II)
+        // et non à "2016-présent" comme l'indiquait la clé — confondues à la collecte initiale.
+        // Confirmé par 3 comparateurs convergents (vandimensions.com, vehikit.com, kitutilitaire.com)
+        // que la vraie génération 2016+ (plateforme EMP2) a pour Compact/Medium 4,609/4,959 m — ce
+        // qui correspond exactement, au mm près, à Peugeot Expert (2016-présent) déjà en base
+        // (même plateforme, même carrosserie) : valeurs reprises de cette entrée par équivalence de
+        // plateforme (déjà la méthode utilisée ailleurs dans ce fichier pour ce trio de rebadges).
         'Proace (2016-présent)' => [
-            'L1H1' => ['longueur_m' => 4.805, 'largeur_m' => 1.920, 'hauteur_m' => 1.942, 'utile' => [
-                'longueur_m' => 2.254, 'largeur_m' => 1.602, 'hauteur_m' => 1.449,
-                'largeur_entre_roues_m' => 1.245, 'volume_m3' => 5.0,
+            'L1H1' => ['longueur_m' => 4.609, 'largeur_m' => 1.920, 'hauteur_m' => 1.895, 'utile' => [
+                'longueur_m' => 2.162, 'largeur_m' => 1.628, 'hauteur_m' => 1.397,
+                'largeur_entre_roues_m' => 1.258, 'volume_m3' => 4.6,
+                'porte_laterale_largeur_m' => 0.745, 'porte_laterale_hauteur_m' => 1.238,
+                'porte_arriere_largeur_m' => 1.282, 'porte_arriere_hauteur_m' => 1.220,
             ]],
-            'L2H1' => ['longueur_m' => 5.135, 'largeur_m' => 1.920, 'hauteur_m' => 1.942, 'utile' => [
-                'longueur_m' => 2.584, 'largeur_m' => 1.602, 'hauteur_m' => 1.449,
-                'largeur_entre_roues_m' => 1.245, 'volume_m3' => 6.0,
+            'L2H1' => ['longueur_m' => 4.959, 'largeur_m' => 1.920, 'hauteur_m' => 1.895, 'utile' => [
+                'longueur_m' => 2.512, 'largeur_m' => 1.628, 'hauteur_m' => 1.397,
+                'largeur_entre_roues_m' => 1.258, 'volume_m3' => 5.3,
+                'porte_laterale_largeur_m' => 0.935, 'porte_laterale_hauteur_m' => 1.241,
+                'porte_arriere_largeur_m' => 1.282, 'porte_arriere_hauteur_m' => 1.220,
             ]],
         ],
         // Proace City : plateforme Stellantis "K9" partagée avec Berlingo/Partner/Combo/Doblo, mais
@@ -1780,7 +1887,16 @@ const VEHICULE_DIMENSIONS = [
                 'porte_laterale_largeur_m' => 1.260, 'porte_laterale_hauteur_m' => 1.800,
                 'porte_arriere_largeur_m' => 1.530, 'porte_arriere_hauteur_m' => 1.800,
             ]],
-            'L2H3' => ['longueur_m' => 6.180, 'largeur_m' => 2.052, 'utile' => ['volume_m3' => 13.4]],
+            // hauteur_m + détail utile ajoutés via comparateurs (vehikit.com + meilleurutilitaire.com,
+            // recoupés par la longueur et le volume déjà officiels pour identifier la bonne ligne —
+            // ces sites décalent leur propre nomenclature L/H par rapport à Iveco officiel. Largeur
+            // utile non ajoutée : comparateurs donnent 1,800 m uniformément pour toute la gamme
+            // (valeur arrondie générique, pas spécifique au gabarit), incohérente avec les 1,740 m
+            // officiels des gabarits voisins — laissée absente plutôt que de trancher sans source.
+            'L2H3' => ['longueur_m' => 6.180, 'largeur_m' => 2.052, 'hauteur_m' => 2.780, 'utile' => [
+                'longueur_m' => 3.540, 'hauteur_m' => 2.100,
+                'largeur_entre_roues_m' => 1.317, 'volume_m3' => 13.4,
+            ]],
             'L3H2' => ['longueur_m' => 7.252, 'largeur_m' => 2.052, 'hauteur_m' => 2.663, 'utile' => [
                 'longueur_m' => 4.680, 'largeur_m' => 1.740, 'hauteur_m' => 1.900,
                 'largeur_entre_roues_m' => 1.317, 'volume_m3' => 16.0,
@@ -1793,7 +1909,10 @@ const VEHICULE_DIMENSIONS = [
                 'porte_laterale_largeur_m' => 1.260, 'porte_laterale_hauteur_m' => 1.800,
                 'porte_arriere_largeur_m' => 1.530, 'porte_arriere_hauteur_m' => 2.000,
             ]],
-            'L4H2' => ['longueur_m' => 7.680, 'largeur_m' => 2.052, 'utile' => ['volume_m3' => 17.5]],
+            'L4H2' => ['longueur_m' => 7.680, 'largeur_m' => 2.052, 'hauteur_m' => 2.580, 'utile' => [
+                'longueur_m' => 5.125, 'hauteur_m' => 1.900,
+                'largeur_entre_roues_m' => 1.317, 'volume_m3' => 17.5,
+            ]],
             'L4H3' => ['longueur_m' => 7.674, 'largeur_m' => 2.052, 'hauteur_m' => 2.945, 'utile' => [
                 'longueur_m' => 5.125, 'largeur_m' => 1.740, 'hauteur_m' => 2.100,
                 'largeur_entre_roues_m' => 1.032, 'volume_m3' => 19.6,

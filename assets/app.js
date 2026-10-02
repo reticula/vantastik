@@ -1416,13 +1416,14 @@
                 if (gabaritDimensionsEl) {
                     gabaritDimensionsEl.textContent = dims
                         ? 'Longueur hors tout ' + formatM(dims.longueur_m) + ' · largeur hors tout ' + formatM(dims.largeur_m)
+                            + (dims.hauteur_m ? ' · hauteur hors tout ' + formatM(dims.hauteur_m) : '')
                         : '';
                 }
 
                 if (ficheTechniqueCard && ficheTechniqueGrid) {
                     var u = dims ? (dims.utile || {}) : {};
                     var tiles = !dims ? '' : [
-                        kpiDimsTile('Hors tout', [['Longueur', formatM(dims.longueur_m)], ['Largeur', formatM(dims.largeur_m)]], SCHEMA_HORS_TOUT),
+                        kpiDimsTile('Hors tout', [['Longueur', formatM(dims.longueur_m)], ['Largeur', formatM(dims.largeur_m)], ['Hauteur', formatM(dims.hauteur_m)]], SCHEMA_HORS_TOUT),
                         kpiDimsTile('Zone de chargement', [['Longueur', formatM(u.longueur_m)], ['Largeur', formatM(u.largeur_m)], ['Hauteur', formatM(u.hauteur_m)]], SCHEMA_ZONE_CHARGEMENT),
                         kpiDimsTile('Porte latérale coulissante', [['Largeur', formatM(u.porte_laterale_largeur_m)], ['Hauteur', formatM(u.porte_laterale_hauteur_m)]], SCHEMA_PORTE_LATERALE),
                         kpiDimsTile('Porte arrière', [['Largeur', formatM(u.porte_arriere_largeur_m)], ['Hauteur', formatM(u.porte_arriere_hauteur_m)]], SCHEMA_PORTE_ARRIERE),

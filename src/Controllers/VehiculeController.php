@@ -242,12 +242,7 @@ function vehicule_delete(array $params): void
     Csrf::verifyOrFail();
     $id = (int)$params['id'];
 
-    vehicule_photo_delete(vehicule_find($id)['photo'] ?? null);
-    $photosStmt = db()->prepare('SELECT chemin FROM galerie_photos WHERE vehicule_id = ?');
-    $photosStmt->execute([$id]);
-    foreach ($photosStmt->fetchAll(PDO::FETCH_COLUMN) as $chemin) {
-        vehicule_photo_delete($chemin);
-    }
+    vehicule_delete_files(db(), $id);
     db()->prepare('DELETE FROM vehicules WHERE id = ?')->execute([$id]);
     if (($_SESSION['vehicule_id'] ?? null) == $id) {
         unset($_SESSION['vehicule_id']);
@@ -363,22 +358,23 @@ function vehicule_save_from_post(?int $id): int
             : $clean;
     }
 
-    // Longueur/largeur hors tout déduites de marque+modèle+gabarit (voir VehiculeDimensions.php)
-    // plutôt que saisies : recalculées à chaque enregistrement pour rester à jour si le gabarit
-    // change, null si la combinaison n'est pas encore documentée.
+    // Longueur/largeur/hauteur hors tout déduites de marque+modèle+gabarit (voir
+    // VehiculeDimensions.php) plutôt que saisies : recalculées à chaque enregistrement pour rester
+    // à jour si le gabarit change, null si la combinaison n'est pas encore documentée.
     $dimensions = vehicule_dimensions_lookup($data['marque'], $data['modele'], $data['gabarit']);
     $data['longueur_hors_tout_m'] = $dimensions['longueur_m'] ?? null;
     $data['largeur_hors_tout_m'] = $dimensions['largeur_m'] ?? null;
+    $data['hauteur_hors_tout_m'] = $dimensions['hauteur_m'] ?? null;
 
     vehicule_valider_champs($data, $id);
 
     if ($id === null) {
         db()->prepare('INSERT INTO vehicules (nom_van, marque, modele, motorisation, carburant, gabarit,
-                longueur_hors_tout_m, largeur_hors_tout_m, numero_chassis,
+                longueur_hors_tout_m, largeur_hors_tout_m, hauteur_hors_tout_m, numero_chassis,
                 plaque_immatriculation, date_premiere_immatriculation, date_achat, prix_achat, kilometrage_achat,
                 ptac_kg, poids_vide_kg, notes)
             VALUES (:nom_van, :marque, :modele, :motorisation, :carburant, :gabarit,
-                :longueur_hors_tout_m, :largeur_hors_tout_m, :numero_chassis,
+                :longueur_hors_tout_m, :largeur_hors_tout_m, :hauteur_hors_tout_m, :numero_chassis,
                 :plaque_immatriculation, :date_premiere_immatriculation, :date_achat, :prix_achat, :kilometrage_achat,
                 :ptac_kg, :poids_vide_kg, :notes)')
             ->execute($data);
@@ -390,6 +386,7 @@ function vehicule_save_from_post(?int $id): int
         db()->prepare('UPDATE vehicules SET nom_van = :nom_van, marque = :marque, modele = :modele,
                 motorisation = :motorisation, carburant = :carburant, gabarit = :gabarit,
                 longueur_hors_tout_m = :longueur_hors_tout_m, largeur_hors_tout_m = :largeur_hors_tout_m,
+                hauteur_hors_tout_m = :hauteur_hors_tout_m,
                 numero_chassis = :numero_chassis,
                 plaque_immatriculation = :plaque_immatriculation,
                 date_premiere_immatriculation = :date_premiere_immatriculation, date_achat = :date_achat,

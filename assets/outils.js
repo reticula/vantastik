@@ -66,10 +66,6 @@
             { nom: 'Pompe à eau', qte: 1, w: 60, h: 0.25, cycle: 100 },
             { nom: 'Recharge téléphones (USB)', qte: 2, w: 15, h: 2, cycle: 100 },
             { nom: 'Ventilateur de toit', qte: 1, w: 30, h: 3, cycle: 100 }
-        ],
-        aeration: [
-            { nom: 'Grille basse', pos: 'basse', qte: 1, d: '', l: '', pct: 100 },
-            { nom: 'Lanterneau', pos: 'haute', qte: 1, d: '', l: '', pct: 100 }
         ]
     };
 
@@ -150,18 +146,6 @@
                 '<td class="num"><input type="number" data-k="h" step="0.25" min="0" max="24" value="' + esc(r.h) + '" aria-label="Heures par jour"></td>' +
                 '<td class="num"><input type="number" data-k="cycle" step="5" min="0" max="100" value="' + esc(r.cycle === undefined ? 100 : r.cycle) + '" aria-label="Cycle de fonctionnement (%)"></td>' +
                 '<td class="num" data-row-out>—</td>';
-        },
-        aeration: function (r) {
-            return '<td><input type="text" data-k="nom" value="' + esc(r.nom) + '" aria-label="Ouverture"></td>' +
-                '<td><select data-k="pos" aria-label="Position">' +
-                    '<option value="basse"' + (r.pos === 'basse' ? ' selected' : '') + '>Basse</option>' +
-                    '<option value="haute"' + (r.pos === 'haute' ? ' selected' : '') + '>Haute</option>' +
-                '</select></td>' +
-                '<td class="num"><input type="number" data-k="qte" step="1" min="0" value="' + esc(r.qte) + '" aria-label="Quantité"></td>' +
-                '<td class="num"><input type="number" data-k="d" step="any" min="0" value="' + esc(r.d) + '" aria-label="Diamètre ou longueur (mm)"></td>' +
-                '<td class="num"><input type="number" data-k="l" step="any" min="0" value="' + esc(r.l) + '" placeholder="rond" aria-label="Largeur (mm)"></td>' +
-                '<td class="num"><input type="number" data-k="pct" step="1" min="0" max="100" value="' + esc(r.pct) + '" aria-label="Passage libre (%)"></td>' +
-                '<td class="num" data-row-out>—</td>';
         }
     };
 
@@ -170,8 +154,7 @@
         '<path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>';
 
     var EMPTY_ROW = {
-        bilan: { nom: '', qte: 1, w: '', h: '', cycle: 100 },
-        aeration: { nom: '', pos: 'basse', qte: 1, d: '', l: '', pct: 100 }
+        bilan: { nom: '', qte: 1, w: '', h: '', cycle: 100 }
     };
 
     function esc(v) {
@@ -180,6 +163,7 @@
     }
 
     function renderRows(name) {
+        if (name === 'aeration') { renderOuvertures(); return; }
         var tbody = document.querySelector('[data-rows="' + name + '"]');
         if (!tbody) return;
         var rows = state.rows[name] || DEFAULT_ROWS[name];
@@ -225,7 +209,6 @@
     });
 
     renderRows('bilan');
-    renderRows('aeration');
 
     // ---------------------------------------------------------------- Segments réutilisables
     // Motif commun à "wva" et "cable" : une tension choisie parmi quelques boutons (pas de
@@ -298,8 +281,8 @@
 
     // Recalcule le remplissage visuel (--range-progress, voir assets/app.js) d'un curseur dont la
     // valeur vient d'être posée directement (slider.value = v, sans passer par setSliderValue) —
-    // cas de Surface ↔ diamètre, où le champ non actif est recalculé à chaque frappe sans devoir
-    // déclencher d'évènement 'input' (qui romprait le suivi du champ "pilote", voir diaDernier).
+    // cas de Surface ↔ diamètre, où le curseur masqué (celui qui ne pilote pas) est recalculé à
+    // chaque saisie sans déclencher d'évènement 'input' superflu.
     function updateRangeFill(slider) {
         if (!slider) return;
         var min = parseFloat(slider.min) || 0, max = parseFloat(slider.max);
@@ -841,27 +824,20 @@
         wireTension('aer-pos', 'aer-haute-pos', 'toit');
         wireValueInput('aer-longueur-display', 'aer-longueur');
         wireValueInput('aer-largeur-display', 'aer-largeur');
+        // Premier passage au format "une carte par ouverture" : on garde les anciennes lignes qui
+        // ont de vraies dimensions (les placeholders vides de l'ancien tableau n'avaient aucun effet
+        // sur le calcul) ; sans rien à reprendre, on part d'une aération basse et d'une haute.
+        if (state.fields['aeration-format'] !== 2) {
+            var reprises = (state.rows.aeration || []).filter(function (r) { return surfaceBrute(r) > 0; }).map(normaliserOuverture);
+            state.rows.aeration = reprises.length ? reprises : ouverturesParDefaut();
+            state.fields['aeration-format'] = 2;
+            save();
+        }
     }
 
-    // Dimensions hors tout reprises de la fiche véhicule (voir OutilsController::outils_show) :
-    // même mécanique que "Reprendre le bilan" (data-from-bilan/data-sync), mais sans recalcul à
-    // chaque compute() — contrairement au bilan, ces valeurs ne changent jamais pendant la session,
-    // donc le bouton se contente de réappliquer data-vehicule-value posé au rendu PHP.
-    function syncVehiculeBtn() {
-        document.querySelectorAll('[data-sync-vehicule]').forEach(function (btn) {
-            var brise = btn.getAttribute('data-sync-vehicule').split(',').some(function (id) {
-                return state.linked['veh-' + id] === false;
-            });
-            btn.hidden = !brise;
-        });
-    }
-    document.querySelectorAll('[data-from-vehicule]').forEach(function (el) {
-        el.addEventListener('input', function () {
-            state.linked['veh-' + el.id] = false;
-            save();
-            syncVehiculeBtn();
-        });
-    });
+    // Dimensions hors tout reprises de la fiche véhicule (voir OutilsController::outils_show) : le
+    // bouton, toujours visible, réapplique data-vehicule-value posé au rendu PHP. Les valeurs
+    // saisies à la main sont mémorisées comme n'importe quel champ data-persist.
     document.querySelectorAll('[data-sync-vehicule]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             btn.getAttribute('data-sync-vehicule').split(',').forEach(function (id) {
@@ -869,22 +845,134 @@
                 if (!el) return;
                 el.value = el.getAttribute('data-vehicule-value');
                 updateRangeFill(el);
-                state.linked['veh-' + id] = true;
+                delete state.fields[id]; // plus de valeur mémorisée : la fiche véhicule reprend la main
             });
             save();
             compute();
-            syncVehiculeBtn();
         });
     });
-    syncVehiculeBtn();
 
-    function surfaceOuverture(r) {
-        var d = rowNum(r, 'd'), l = rowNum(r, 'l'), qte = rowNum(r, 'qte'), pct = rowNum(r, 'pct');
+    // Surface brute d'une ouverture (cm²) : rectangle d × l, ou disque de diamètre d si elle est
+    // ronde (largeur ignorée). Une ligne sans indicateur "rond" (ancien format) est ronde quand sa
+    // largeur est vide.
+    function surfaceBrute(r) {
+        var d = rowNum(r, 'd'), l = rowNum(r, 'l');
         if (!isFinite(d) || d <= 0) return NaN;
+        return ((!r.rond && isFinite(l) && l > 0) ? d * l : Math.PI * d * d / 4) / 100;
+    }
+
+    // Surface utile (cm²) de toutes les ouvertures d'une ligne : brute × quantité × passage libre.
+    function surfaceOuverture(r) {
+        var brute = surfaceBrute(r), qte = rowNum(r, 'qte'), pct = rowNum(r, 'pct');
+        if (!isFinite(brute)) return NaN;
         if (!isFinite(qte)) qte = 1;
         if (!isFinite(pct)) pct = 100;
-        var mm2 = (isFinite(l) && l > 0) ? d * l : Math.PI * d * d / 4;
-        return mm2 / 100 * qte * pct / 100;
+        return brute * qte * pct / 100;
+    }
+
+    // Ouvertures proposées au premier affichage : une aération basse et une haute.
+    function ouverturesParDefaut() {
+        return [
+            { pos: 'basse', rond: false, d: 200, l: 100, pct: 100, qte: 1 },
+            { pos: 'haute', rond: false, d: 400, l: 400, pct: 100, qte: 1 }
+        ];
+    }
+
+    // Complète une ligne (ancien format, instantané enregistré...) pour que tous ses champs soient
+    // utilisables par les curseurs : la largeur est conservée même quand l'ouverture est ronde,
+    // pour la retrouver en repassant en rectangulaire.
+    function normaliserOuverture(r) {
+        var d = rowNum(r, 'd'), l = rowNum(r, 'l'), pct = rowNum(r, 'pct'), qte = rowNum(r, 'qte');
+        r.pos = r.pos === 'haute' ? 'haute' : 'basse';
+        r.rond = r.rond === undefined ? !(l > 0) : !!r.rond;
+        r.d = d > 0 ? d : 200;
+        r.l = l > 0 ? l : 100;
+        r.pct = isFinite(pct) ? Math.min(Math.max(pct, 0), 100) : 100;
+        r.qte = qte >= 1 ? qte : 1;
+        return r;
+    }
+
+    // Un bloc "titre + valeur éditable + curseur" pour la carte d'une ouverture.
+    function blocCurseurOuverture(id, titre, unite, max, valeur, classes, blocAttr, titreAttr) {
+        return '<div class="wva-block' + classes + '"' + blocAttr + '>' +
+            '<div class="wva-block-header"><span class="wva-block-title"' + titreAttr + '>' + titre + '</span>' +
+            '<span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="' + id + '-display" value="' + esc(valeur) + '"> ' + unite + '</span></div>' +
+            '<input type="range" id="' + id + '" min="0" max="' + max + '" step="1" value="' + esc(valeur) + '" class="wva-slider">' +
+            '<div class="wva-slider-scale"><span>0 ' + unite + '</span><span>' + max + ' ' + unite + '</span></div></div>';
+    }
+
+    // Une carte-formulaire par ouverture, modifiable sur place : position, rond/rectangulaire,
+    // dimensions et passage libre. Chaque champ met à jour la ligne correspondante de
+    // state.rows.aeration ; les valeurs affichées et la surface sont rafraîchies par computeAeration().
+    function renderOuvertures() {
+        var box = document.querySelector('[data-aer-list]');
+        if (!box) return;
+        var rows = state.rows.aeration = state.rows.aeration || [];
+        rows.forEach(normaliserOuverture);
+        box.innerHTML = '';
+        rows.forEach(function (r, i) {
+            var p = 'aer-o' + i + '-';
+            var carte = document.createElement('div');
+            carte.className = 'aer-card';
+            carte.setAttribute('data-aer-card', '');
+            carte.innerHTML =
+                '<div class="aer-card-head">' +
+                    '<div class="wva-segmented wva-segmented-compact" data-aer-pos>' +
+                        '<button type="button" class="wva-segment' + (r.pos === 'basse' ? ' active' : '') + '" data-value="basse">Basse</button>' +
+                        '<button type="button" class="wva-segment' + (r.pos === 'haute' ? ' active' : '') + '" data-value="haute">Haute</button>' +
+                    '</div>' +
+                    '<label class="aer-rond">Rond <span class="toggle-switch"><input type="checkbox" data-aer-rond' + (r.rond ? ' checked' : '') + ' aria-label="Ouverture ronde">' +
+                        '<span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span></label>' +
+                    '<div class="aer-card-surface"><span class="wva-stat-label">Surface</span><span class="aer-card-surface-value" data-aer-surface>—</span></div>' +
+                    '<button type="button" class="btn btn-sm btn-icon" data-aer-remove aria-label="Retirer l\'ouverture" title="Retirer l\'ouverture">' + ICON_TRASH + '</button>' +
+                '</div>' +
+                '<div class="wva-block-row">' +
+                    blocCurseurOuverture(p + 'd', r.rond ? 'Diamètre' : 'Longueur', 'mm', 800, r.d, '', '', ' data-aer-d-label') +
+                    blocCurseurOuverture(p + 'l', 'Largeur', 'mm', 800, r.l, '', ' data-aer-l-block', '') +
+                    blocCurseurOuverture(p + 'pct', 'Passage libre', '%', 100, r.pct, '', '', '') +
+                '</div>';
+            box.appendChild(carte);
+
+            ['d', 'l', 'pct'].forEach(function (k) {
+                var slider = $(p + k);
+                wireValueInput(p + k + '-display', p + k);
+                slider.addEventListener('input', function () {
+                    r[k] = parseFloat(slider.value);
+                    save();
+                });
+                updateRangeFill(slider);
+            });
+            carte.querySelectorAll('[data-aer-pos] .wva-segment').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    r.pos = btn.getAttribute('data-value');
+                    carte.querySelectorAll('[data-aer-pos] .wva-segment').forEach(function (b) { b.classList.toggle('active', b === btn); });
+                    save();
+                    compute();
+                });
+            });
+            carte.querySelector('[data-aer-rond]').addEventListener('change', function (e) {
+                r.rond = e.target.checked;
+                r.l = parseFloat($(p + 'l').value);
+                save();
+            });
+            carte.querySelector('[data-aer-remove]').addEventListener('click', function () {
+                rows.splice(i, 1);
+                save();
+                renderOuvertures();
+                compute();
+            });
+        });
+    }
+
+    var aerAddBtn = document.querySelector('[data-aer-add]');
+    if (aerAddBtn) {
+        aerAddBtn.addEventListener('click', function () {
+            state.rows.aeration.push({ pos: 'basse', rond: false, d: 200, l: 100, pct: 100, qte: 1 });
+            save();
+            renderOuvertures();
+            compute();
+        });
+        renderOuvertures();
     }
 
     // Exigences haute/basse (cm²) pour les dimensions saisies, ou null si incomplètes ou hors
@@ -917,12 +1005,19 @@
         syncDisplay('aer-largeur-display', round(num($('aer-largeur')), 2));
 
         var totals = { basse: 0, haute: 0 };
-        var trs = document.querySelectorAll('[data-rows="aeration"] tr');
-        (state.rows.aeration || []).forEach(function (r, idx) {
+        var cartes = document.querySelectorAll('[data-aer-card]');
+        (state.rows.aeration || []).forEach(function (r, i) {
             var s = surfaceOuverture(r);
             if (isFinite(s)) totals[r.pos === 'haute' ? 'haute' : 'basse'] += s;
-            var cell = trs[idx] && trs[idx].querySelector('[data-row-out]');
-            if (cell) cell.textContent = fmt(s, 1);
+            var carte = cartes[i];
+            if (!carte) return;
+            var p = 'aer-o' + i + '-';
+            ['d', 'l', 'pct'].forEach(function (k) { syncDisplay(p + k + '-display', round(num($(p + k)), 0)); });
+            var blocL = carte.querySelector('[data-aer-l-block]');
+            if (blocL) blocL.hidden = !!r.rond;
+            var titreD = carte.querySelector('[data-aer-d-label]');
+            if (titreD) titreD.textContent = r.rond ? 'Diamètre' : 'Longueur';
+            carte.querySelector('[data-aer-surface]').textContent = isFinite(s) ? fmt(s, 1) + ' cm²' : '—';
         });
 
         var exigences = exigencesAeration();
@@ -956,24 +1051,30 @@
 
     // ---------------------------------------------------------------- Surface ↔ diamètre
 
-    var diaDernier = state.fields['dia-dernier'] || 's';
+    // Un seul des deux curseurs est affiché, l'autre grandeur en est déduite : la bascule "Je connais"
+    // dit lequel pilote (mode mémorisé sous mode-diametre, comme pour wva/cable).
+    var diaMode;
     if ($('dia-s')) {
-        ['dia-s', 'dia-d'].forEach(function (id) {
-            $(id).addEventListener('input', function () {
-                diaDernier = id === 'dia-s' ? 's' : 'd';
-                state.fields['dia-dernier'] = diaDernier;
-                save();
-            });
-        });
+        diaMode = wireMode('diametre', {
+            s: document.querySelector('[data-dia-block-s]'),
+            d: document.querySelector('[data-dia-block-d]')
+        }, 's');
         wireValueInput('dia-s-display', 'dia-s');
         wireValueInput('dia-d-display', 'dia-d');
         wireValueInput('dia-trou-display', 'dia-trou');
+        // Tailles de scies cloches courantes : raccourcis vers le curseur "Diamètre de trou disponible".
+        document.querySelectorAll('[data-dia-cloches] .wva-segment').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                setSliderValue($('dia-trou'), btn.getAttribute('data-value'));
+                compute();
+            });
+        });
     }
 
     function computeDiametre() {
         if (!$('dia-s')) return;
         var s = num($('dia-s')), d = num($('dia-d')), trou = num($('dia-trou'));
-        if (diaDernier === 's') {
+        if (diaMode.get() === 's') {
             if (valid(s)) { d = Math.sqrt(s * 100 * 4 / Math.PI); $('dia-d').value = round(d, 1); updateRangeFill($('dia-d')); }
         } else if (valid(d)) {
             s = Math.PI * d * d / 4 / 100; $('dia-s').value = round(s, 2); updateRangeFill($('dia-s'));
@@ -981,11 +1082,14 @@
         syncDisplay('dia-s-display', round(s, 2));
         syncDisplay('dia-d-display', round(d, 1));
         syncDisplay('dia-trou-display', round(trou, 1));
+        document.querySelectorAll('[data-dia-cloches] .wva-segment').forEach(function (btn) {
+            btn.classList.toggle('active', Number(btn.getAttribute('data-value')) === trou);
+        });
         if (!valid(s, trou)) { out('dia-nb', '—'); out('dia-detail', ''); return; }
         var sTrou = Math.PI * trou * trou / 4 / 100;
         var nb = Math.ceil(s / sTrou - 1e-9);
         out('dia-nb', nb + ' trou' + (nb > 1 ? 's' : '') + ' de Ø ' + fmt(trou, 1) + ' mm');
-        out('dia-detail', 'Un trou de Ø ' + fmt(trou, 1) + ' mm = ' + fmt(sTrou, 2) + ' cm² · total obtenu ' + fmt(nb * sTrou, 1) +
+        out('dia-detail', 'Surface cible ' + fmt(s, 2) + ' cm² (≈ Ø ' + fmt(d, 1) + ' mm). Un trou de Ø ' + fmt(trou, 1) + ' mm = ' + fmt(sTrou, 2) + ' cm² · total obtenu ' + fmt(nb * sTrou, 1) +
             ' cm² (surface nue, avant grille).');
     }
 
@@ -1043,6 +1147,7 @@
             if (mode) {
                 if (saveOutilId === 'wva' && wvaMode) wvaMode.set(mode);
                 if (saveOutilId === 'cable' && cableMode) cableMode.set(mode);
+                if (saveOutilId === 'diametre' && diaMode) diaMode.set(mode);
             }
         }
 
