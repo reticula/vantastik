@@ -42,6 +42,34 @@
         } catch (e) {}
     })();
 
+    // Dates modifiables en ligne dans les tableaux (voir date_inline_input() dans src/helpers.php) :
+    // se soumettent seules, mais PAS sur l'évènement 'change' natif d'un <input type="date"> --
+    // celui-ci se déclenche à chaque segment de date qui devient valide pendant la frappe clavier
+    // (jour, mois, puis année progressivement : "2", "20", "202" forment chacun une année valide),
+    // pas seulement une fois la date entière saisie, et aucune temporisation ne s'est montrée fiable
+    // (le temps entre deux chiffres tapés posément peut dépasser n'importe quel délai raisonnable).
+    // La validation n'a donc lieu que sur une action explicite de l'utilisateur : touche Entrée, ou
+    // perte de focus (tabulation, clic ailleurs, ou sélection d'une date dans le calendrier natif,
+    // qui ne referme le champ qu'ensuite). La valeur d'origine est comparée pour ne pas soumettre
+    // (et donc recharger la page) quand le champ perd le focus sans avoir été modifié.
+    function submitDateInlineIfChanged(input) {
+        if (input.value !== input.defaultValue) {
+            input.form.submit();
+        }
+    }
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter') return;
+        var input = event.target;
+        if (!(input.matches && input.matches('.date-inline-input'))) return;
+        event.preventDefault();
+        submitDateInlineIfChanged(input);
+    });
+    document.addEventListener('blur', function (event) {
+        var input = event.target;
+        if (!(input.matches && input.matches('.date-inline-input'))) return;
+        submitDateInlineIfChanged(input);
+    }, true); // 'blur' ne remonte pas (pas de bubbling) : écoute en phase de capture sur document
+
     // Persistance des filtres (voir le script en tête de views/layout.php, qui mémorise/réapplique
     // la query string d'une page filtrable) : un clic sur "Réinitialiser" efface la mémorisation
     // AVANT de suivre le lien, sinon la page filtrée serait aussitôt réappliquée au chargement

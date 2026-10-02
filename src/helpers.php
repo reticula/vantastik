@@ -533,6 +533,36 @@ function safe_retour(string|array $prefix, string $fallback): string
 }
 
 /**
+ * Signale qu'un champ précis d'un enregistrement précis a échoué une validation (ex. cohérence de
+ * dates), pour le surligner en rouge après redirection — en plus du toast Flash, qui dit quoi mais
+ * pas où. Un seul slot (pas de tableau) : une erreur de validation bloque déjà la redirection avant
+ * qu'une deuxième puisse survenir dans la même requête.
+ */
+function set_field_error(string $entite, int $id, string $champ): void
+{
+    $_SESSION['field_error'] = ['entite' => $entite, 'id' => $id, 'champ' => $champ];
+}
+
+/**
+ * Récupère et vide l'erreur de champ signalée par set_field_error() (même convention que
+ * Flash::pull() : lue une seule fois, pour ne pas resurgir sur un rechargement ultérieur sans
+ * rapport). À appeler une fois par affichage de page, pas à chaque champ — le résultat se compare
+ * ensuite champ par champ (voir livraisons/index.php).
+ */
+function pull_field_error(): ?array
+{
+    $erreur = $_SESSION['field_error'] ?? null;
+    unset($_SESSION['field_error']);
+    return $erreur;
+}
+
+/** Vrai si l'erreur récupérée via pull_field_error() concerne précisément ce champ. */
+function field_error_matches(?array $erreur, string $entite, int $id, string $champ): bool
+{
+    return $erreur !== null && $erreur['entite'] === $entite && $erreur['id'] === $id && $erreur['champ'] === $champ;
+}
+
+/**
  * Chemin de base de l'application dans l'URL, ex. '' si installée à la racine du domaine,
  * '/van' si installée dans un sous-dossier (ex. https://exemple.fr/van/). Auto-détecté à
  * partir du script exécuté (fonctionne avec la réécriture .htaccess vers index.php), avec
@@ -991,17 +1021,26 @@ function badge_select(string $type, string $valeur, string $action): string
 }
 
 /**
- * Variante date de badge_select() : un <input type="date"> qui se soumet seul au changement, pour
- * corriger une date directement dans un tableau sans ouvrir la fiche complète. $action doit
- * pointer vers un contrôleur dédié qui recharge l'enregistrement existant et ne remplace que la
- * ou les dates avant de rappeler sa fonction de sauvegarde habituelle (voir phase_update_dates(),
- * task_update_dates(), livraison_update_dates()) — mêmes garanties que badge_select().
+ * Variante date de badge_select() : un <input type="date"> pour corriger une date directement dans
+ * un tableau sans ouvrir la fiche complète. $action doit pointer vers un contrôleur dédié qui
+ * recharge l'enregistrement existant et ne remplace que la ou les dates avant de rappeler sa
+ * fonction de sauvegarde habituelle (voir phase_update_dates(), task_update_dates(),
+ * livraison_update_dates()) — mêmes garanties que badge_select().
  * $autresChamps reprend les autres champs date attendus par cette action (ex. phase_update_dates()
  * remplace date_debut ET date_fin ensemble) en champs cachés avec leur valeur actuelle inchangée,
  * pour qu'éditer une seule colonne du tableau n'efface pas l'autre date faute d'avoir été soumise.
+ * Pas d'onchange="this.form.submit()" en ligne comme pour badge_select() : un <input type="date">
+ * déclenche 'change' à chaque segment de date qui devient valide pendant la frappe clavier (jour,
+ * mois, puis année progressivement — "2", "20", "202" forment chacun une année valide), pas
+ * seulement une fois la date entière saisie, et aucune temporisation ne s'est montrée fiable. La
+ * soumission n'a donc lieu que sur Entrée ou perte de focus (voir assets/app.js), jamais sur
+ * 'change' seul.
  * @param array<string,?string> $autresChamps name => valeur actuelle, hors $champ lui-même
+ * @param bool $erreur Surligne le champ en rouge (voir set_field_error()/pull_field_error()) —
+ *        distinct de .row-en-retard/.row-bloquee (bordure rouge déjà utilisée pour ces lignes) par
+ *        un fond rouge clair en plus, pour ne pas se confondre avec un simple retard.
  */
-function date_inline_input(string $champ, ?string $valeur, string $action, array $autresChamps = []): string
+function date_inline_input(string $champ, ?string $valeur, string $action, array $autresChamps = [], bool $erreur = false): string
 {
     $hidden = '';
     foreach ($autresChamps as $name => $autreValeur) {
@@ -1010,14 +1049,15 @@ function date_inline_input(string $champ, ?string $valeur, string $action, array
     return sprintf(
         '<form method="post" action="%s" class="date-inline-form">%s%s' .
         '<input type="hidden" name="_retour" value="%s">' .
-        '<input type="date" name="%s" value="%s" class="date-inline-input" onchange="this.form.submit()">' .
+        '<input type="date" name="%s" value="%s" class="date-inline-input%s">' .
         '</form>',
         h($action),
         Csrf::field(),
         $hidden,
         h(current_path_with_query()),
         h($champ),
-        h($valeur)
+        h($valeur),
+        $erreur ? ' date-inline-input-error' : ''
     );
 }
 

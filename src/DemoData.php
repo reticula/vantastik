@@ -181,8 +181,8 @@ function load_demo_data(PDO $pdo): array
         $pdo->prepare('INSERT INTO vehicules
             (nom_van, marque, modele, motorisation, carburant, gabarit, numero_chassis, plaque_immatriculation,
              date_premiere_immatriculation, date_achat, prix_achat, kilometrage_achat, ptac_kg, poids_vide_kg,
-             photo, notes, ordre, est_exemple)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)')
+             longueur_hors_tout_m, largeur_hors_tout_m, photo, notes, ordre, est_exemple)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)')
             ->execute([
                 'Bertha (exemple)',
                 'Volkswagen',
@@ -198,6 +198,8 @@ function load_demo_data(PDO $pdo): array
                 35000,
                 3080,
                 2150,
+                5.30,
+                1.90,
                 '/uploads/vehicules/demo-t6.webp',
                 'Véhicule de démonstration.',
                 0,

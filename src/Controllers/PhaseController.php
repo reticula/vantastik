@@ -37,6 +37,7 @@ function phase_index(array $params): void
         'phases' => $phases,
         'tachesParPhase' => $tachesParPhase,
         'statuts' => listes_valeurs('statut_tache'),
+        'fieldError' => pull_field_error(),
     ]);
 }
 
@@ -95,6 +96,7 @@ function phase_update_statut(array $params): void
         'date_debut' => $existing['date_debut'] ?? '',
         'date_fin' => $existing['date_fin'] ?? '',
         'notes' => $existing['notes'] ?? '',
+        '_retour' => $retour,
     ];
     phase_save($id);
     redirect($retour);
@@ -124,6 +126,7 @@ function phase_update_dates(array $params): void
         'date_debut' => post_str('date_debut'),
         'date_fin' => post_str('date_fin'),
         'notes' => $existing['notes'] ?? '',
+        '_retour' => $retour,
     ];
     phase_save($id);
     redirect($retour);
@@ -223,6 +226,18 @@ function phase_save(?int $id): void
         'date_fin' => post_str('date_fin'),
         'notes' => post_str('notes'),
     ];
+
+    // Redirige vers la page d'origine (pas la fiche d'édition complète) et signale le champ en
+    // cause via set_field_error(), pour le surligner sur place plutôt que de forcer l'ouverture
+    // d'un formulaire pour corriger une simple date — même principe que livraison_save() dans
+    // LivraisonController.php et task_save() dans TaskController.php.
+    if ($data['date_debut'] && $data['date_fin'] && $data['date_fin'] < $data['date_debut']) {
+        Flash::error('La date de fin ne peut pas être antérieure à la date de début.');
+        if ($id !== null) {
+            set_field_error('phase', $id, 'date_fin');
+        }
+        redirect(safe_retour('/phases', '/phases'));
+    }
 
     if ($id === null) {
         $data['vehicule_id'] = $vehiculeId;

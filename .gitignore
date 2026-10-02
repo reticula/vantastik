@@ -4,6 +4,7 @@ vendor/
 storage/
 *.zip
 *.xlsx
+docs techniques vans/
 uploads/*
 !uploads/vehicules/
 uploads/vehicules/*

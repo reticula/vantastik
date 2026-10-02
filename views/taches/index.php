@@ -90,7 +90,7 @@
                             ]) ?></td>
                             <td><?= date_inline_input('echeance', $t['echeance'], '/taches/' . $t['id'] . '/dates', [
                                 'date_debut' => $t['date_debut'],
-                            ]) ?></td>
+                            ], field_error_matches($fieldError, 'task', $t['id'], 'echeance')) ?></td>
                         <?php endif; ?>
                         <td class="num duree-col"><?= $t['duree_jours'] !== null ? (int)$t['duree_jours'] . ' j' : '—' ?></td>
                         <td class="num"><?= badge_select('statut_tache', $t['statut'], '/taches/' . $t['id'] . '/statut') ?></td>
@@ -227,7 +227,7 @@
                     <?php else: ?>
                         <td><?= date_inline_input('echeance', $t['echeance'], '/taches/' . $t['id'] . '/dates', [
                             'date_debut' => $t['date_debut'],
-                        ]) ?></td>
+                        ], field_error_matches($fieldError, 'task', $t['id'], 'echeance')) ?></td>
                     <?php endif; ?>
                     <td class="num">
                         <?php if ($t['echeance'] === null): ?>

@@ -116,6 +116,7 @@ function task_index(array $params): void
         'recherche' => $recherche,
         'tri' => $tri,
         'direction' => $direction,
+        'fieldError' => pull_field_error(),
     ]);
 }
 
@@ -193,6 +194,7 @@ function task_update_statut(array $params): void
         'echeance' => $existing['echeance'] ?? '',
         'notes' => $existing['notes'] ?? '',
         'alerte' => $existing['alerte_active'] ? '1' : '',
+        '_retour' => $retour,
     ];
     task_save($id);
     redirect($retour);
@@ -228,6 +230,7 @@ function task_update_dates(array $params): void
         'echeance' => post_str('echeance'),
         'notes' => $existing['notes'] ?? '',
         'alerte' => $existing['alerte_active'] ? '1' : '',
+        '_retour' => $retour,
     ];
     task_save($id);
     redirect($retour);
@@ -346,6 +349,18 @@ function task_save(?int $id): void
         'notes' => post_str('notes'),
         'alerte_active' => $alerteActive ? 1 : 0,
     ];
+
+    // Redirige vers la page d'origine (pas la fiche d'édition complète) et signale le champ en
+    // cause via set_field_error(), pour le surligner sur place plutôt que de forcer l'ouverture
+    // d'un formulaire pour corriger une simple date — même principe que livraison_save() dans
+    // LivraisonController.php.
+    if ($data['date_debut'] && $data['echeance'] && $data['echeance'] < $data['date_debut']) {
+        Flash::error("L'échéance ne peut pas être antérieure à la date de début.");
+        if ($id !== null) {
+            set_field_error('task', $id, 'echeance');
+        }
+        redirect(safe_retour('/taches', '/taches'));
+    }
 
     if ($id === null) {
         // Pas de champ "ordre" dans le formulaire (inutilisé) : les nouvelles tâches démarrent à 0,

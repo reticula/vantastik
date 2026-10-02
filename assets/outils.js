@@ -30,13 +30,20 @@
     var FUSIBLES = [1, 2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100, 125, 150, 175, 200, 225, 250, 300];
 
     // Ensoleillement moyen journalier sur plan horizontal (kWh/m²/jour ≈ heures équivalentes
-    // plein soleil), ordres de grandeur pour la France métropolitaine.
+    // plein soleil), ordres de grandeur par grande zone climatique (pas de découpage officiel).
+    // Le tropical varie peu entre "saisons" (surtout une alternance sec/humide, pas d'hiver).
     var ENSOLEILLEMENT = {
         nord: { ete: 5.0, mi: 3.0, hiver: 0.9 },
         centre: { ete: 5.5, mi: 3.5, hiver: 1.3 },
-        sud: { ete: 6.5, mi: 4.5, hiver: 2.2 }
+        sud: { ete: 6.5, mi: 4.5, hiver: 2.2 },
+        medit: { ete: 6.8, mi: 4.8, hiver: 2.5 },
+        desert: { ete: 7.5, mi: 6.5, hiver: 4.5 },
+        tropical: { ete: 5.5, mi: 5.5, hiver: 5.0 }
     };
     var RENDEMENT_SOLAIRE = 0.75;
+    // Calibres courants de régulateurs de charge (A) : PWM/MPPT bas de gamme jusqu'aux modèles
+    // pour grosses installations.
+    var REGULATEURS = [5, 10, 15, 20, 30, 40, 50, 60, 80, 100, 120, 150];
 
     // Surfaces minimales d'aération permanente (cm²) selon la surface projetée au sol (m²),
     // d'après la norme NF EN 721 — "haute" pour une aération en toit, doublée si elle est
@@ -637,7 +644,7 @@
         // "Reprendre le bilan" n'apparaît qu'une fois ce lien rompu.
         document.querySelectorAll('[data-from-bilan]').forEach(function (el) {
             var lie = state.linked[el.id] !== false;
-            if (lie) el.value = Math.round(bilanWh);
+            if (lie) { el.value = Math.round(bilanWh); updateRangeFill(el); }
             var btn = document.querySelector('[data-sync="' + el.id + '"]');
             if (btn) btn.hidden = lie;
         });
@@ -657,9 +664,20 @@
             state.linked[champ.id] = true;
             save();
             compute();
-            champ.focus();
         });
     });
+
+    // Repris automatique depuis la cartouche "Voir le bilan énergétique" (?sync=batt-wh ou
+    // ?sync=sol-wh, voir views/outils/show.php) : équivaut à cliquer soi-même sur "Reprendre les
+    // données du bilan énergétique" en arrivant sur la page, même si le champ avait été détaché
+    // manuellement lors d'une visite précédente.
+    (function () {
+        var champId = new URLSearchParams(location.search).get('sync');
+        if (!champId || !$(champId)) return;
+        state.linked[champId] = true;
+        save();
+        history.replaceState(null, '', location.pathname);
+    })();
 
     // ---------------------------------------------------------------- Batterie
 
@@ -687,33 +705,95 @@
     if ($('sol-wh')) {
         wireTension('sol-region', 'sol-region', 'centre');
         wireTension('sol-saison', 'sol-saison', 'ete');
+        wireTension('sol-u', 'sol-u', '12');
+        wireTension('sol-taille', 'sol-taille', '0');
         wireValueInput('sol-wh-display', 'sol-wh');
         wireValueInput('sol-wc-display', 'sol-wc');
+        wireValueInput('sol-heures-display', 'sol-heures');
     }
 
     function computeSolaire() {
         if (!$('sol-wh')) return;
-        var wh = num($('sol-wh')), wc = num($('sol-wc'));
+        var wh = num($('sol-wh')), wc = num($('sol-wc')), u = num($('sol-u'));
+        var taille = num($('sol-taille'));
         syncDisplay('sol-wh-display', round(wh, 0));
         syncDisplay('sol-wc-display', round(wc, 0));
-        var region = ENSOLEILLEMENT[$('sol-region').value] || ENSOLEILLEMENT.centre;
-        var h = region[$('sol-saison').value] || region.ete;
+
+        var isCustom = $('sol-region').value === 'custom';
+        var saisonBlock = document.querySelector('[data-wva-saison-block]');
+        var heuresBlock = document.querySelector('[data-wva-custom-heures]');
+        if (saisonBlock) saisonBlock.hidden = isCustom;
+        if (heuresBlock) heuresBlock.hidden = !isCustom;
+
+        var h;
+        if (isCustom) {
+            h = num($('sol-heures'));
+            syncDisplay('sol-heures-display', round(h, 1));
+        } else {
+            var region = ENSOLEILLEMENT[$('sol-region').value] || ENSOLEILLEMENT.centre;
+            h = region[$('sol-saison').value] || region.ete;
+        }
         var prodParWc = h * RENDEMENT_SOLAIRE;
 
-        if (valid(wh)) {
-            out('sol-besoin', fmt(Math.ceil(wh / prodParWc / 10) * 10, 0) + ' Wc');
-            out('sol-detail', '≈ ' + fmt(h, 1) + ' h équivalent plein soleil par jour, soit ' + fmt(prodParWc, 2) + ' Wh produits par Wc installé.');
+        var besoinWc = NaN;
+        if (valid(wh) && isFinite(prodParWc) && prodParWc > 0) {
+            besoinWc = wh / prodParWc;
+            if (taille > 0) {
+                var nbPanneaux = Math.ceil(besoinWc / taille);
+                besoinWc = nbPanneaux * taille;
+                out('sol-besoin', fmt(besoinWc, 0) + ' W');
+                out('sol-detail', nbPanneaux + ' × ' + fmt(taille, 0) + ' W');
+            } else {
+                besoinWc = Math.ceil(besoinWc / 10) * 10;
+                out('sol-besoin', fmt(besoinWc, 0) + ' Wc');
+                out('sol-detail', '≈ ' + fmt(h, 1) + ' h équivalent plein soleil par jour, soit ' + fmt(prodParWc, 2) + ' Wh produits par Wc installé.');
+            }
         } else {
             out('sol-besoin', '—');
             out('sol-detail', 'Indiquez un besoin journalier.');
         }
 
+        if (valid(besoinWc, u)) {
+            var courantRegul = besoinWc / u * 1.25;
+            var calibreRegul = REGULATEURS.find(function (r) { return r >= courantRegul; });
+            out('sol-regulateur', calibreRegul ? fmt(calibreRegul, 0) + ' A' : '> ' + fmt(REGULATEURS[REGULATEURS.length - 1], 0) + ' A');
+            out('sol-regulateur-detail', '@ ' + fmt(u, 0) + ' V · besoin ≥ ' + fmt(courantRegul, 1) + ' A');
+        } else {
+            out('sol-regulateur', '—');
+            out('sol-regulateur-detail', '');
+        }
+
+        var excedentBox = document.querySelector('[data-state-target="excedent"]');
+        var banniere = document.querySelector('[data-outil="solaire"] [data-out="sol-banniere"]');
+        var resultat = document.querySelector('[data-outil="solaire"] [data-wva-resultat]');
         if (valid(wc)) {
             var prod = wc * prodParWc;
-            out('sol-prod', fmt(wc, 0) + ' Wc produiraient ≈ ' + fmt(prod, 0) + ' Wh / jour' +
-                (valid(wh) ? ', soit ' + fmt(prod / wh * 100, 0) + ' % du besoin.' : '.'));
+            out('sol-prod-wh', fmt(prod, 0) + ' Wh');
+            out('sol-prod-detail', 'Soleil effectif : ' + fmt(h, 1) + ' h/j');
+            if (valid(wh)) {
+                var excedent = prod - wh;
+                out('sol-excedent', (excedent >= 0 ? '+' : '') + fmt(excedent, 0) + ' Wh');
+                setState(excedentBox, excedent >= 0 ? 'ok' : 'danger');
+                out('sol-banniere', excedent >= 0
+                    ? 'Votre installation actuelle couvre le besoin journalier.'
+                    : 'Production insuffisante : il manque ' + fmt(-excedent, 0) + ' Wh / jour.');
+                if (banniere) banniere.classList.toggle('is-danger', excedent < 0);
+                if (resultat) resultat.classList.toggle('is-danger', excedent < 0);
+            } else {
+                out('sol-excedent', '—');
+                setState(excedentBox, null);
+                out('sol-banniere', '');
+                if (banniere) banniere.classList.remove('is-danger');
+                if (resultat) resultat.classList.remove('is-danger');
+            }
         } else {
-            out('sol-prod', '');
+            out('sol-prod-wh', '—');
+            out('sol-prod-detail', 'Indiquez la puissance déjà installée pour comparer.');
+            out('sol-excedent', '—');
+            setState(excedentBox, null);
+            out('sol-banniere', '');
+            if (banniere) banniere.classList.remove('is-danger');
+            if (resultat) resultat.classList.remove('is-danger');
         }
     }
 
@@ -762,6 +842,41 @@
         wireValueInput('aer-longueur-display', 'aer-longueur');
         wireValueInput('aer-largeur-display', 'aer-largeur');
     }
+
+    // Dimensions hors tout reprises de la fiche véhicule (voir OutilsController::outils_show) :
+    // même mécanique que "Reprendre le bilan" (data-from-bilan/data-sync), mais sans recalcul à
+    // chaque compute() — contrairement au bilan, ces valeurs ne changent jamais pendant la session,
+    // donc le bouton se contente de réappliquer data-vehicule-value posé au rendu PHP.
+    function syncVehiculeBtn() {
+        document.querySelectorAll('[data-sync-vehicule]').forEach(function (btn) {
+            var brise = btn.getAttribute('data-sync-vehicule').split(',').some(function (id) {
+                return state.linked['veh-' + id] === false;
+            });
+            btn.hidden = !brise;
+        });
+    }
+    document.querySelectorAll('[data-from-vehicule]').forEach(function (el) {
+        el.addEventListener('input', function () {
+            state.linked['veh-' + el.id] = false;
+            save();
+            syncVehiculeBtn();
+        });
+    });
+    document.querySelectorAll('[data-sync-vehicule]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            btn.getAttribute('data-sync-vehicule').split(',').forEach(function (id) {
+                var el = $(id);
+                if (!el) return;
+                el.value = el.getAttribute('data-vehicule-value');
+                updateRangeFill(el);
+                state.linked['veh-' + id] = true;
+            });
+            save();
+            compute();
+            syncVehiculeBtn();
+        });
+    });
+    syncVehiculeBtn();
 
     function surfaceOuverture(r) {
         var d = rowNum(r, 'd'), l = rowNum(r, 'l'), qte = rowNum(r, 'qte'), pct = rowNum(r, 'pct');

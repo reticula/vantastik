@@ -4,6 +4,7 @@
 /** @var int|null $poidsVide */
 /** @var float|null $longueurHorsTout */
 /** @var float|null $largeurHorsTout */
+/** @var string $vehiculeNom */
 /** @var float $poidsAjoute */
 
 // Page dédiée d'un calculateur (une par outil, /outils/{id}). Le formulaire ci-dessous n'est
@@ -357,11 +358,19 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     </div>
                     <p class="field-hint">Ce total alimente aussi le calculateur Panneaux solaires.</p>
                 </div>
-                <a href="/outils/batterie" class="outil-suggest">
+                <a href="/outils/batterie?sync=batt-wh" class="outil-suggest">
                     <span class="outil-suggest-icon"><?= icon('battery-charging') ?></span>
                     <span class="outil-suggest-body">
                         <span class="outil-suggest-title">Estimer la capacité de batterie nécessaire</span>
                         <span class="outil-suggest-sub">Dimensionnez votre parc de batteries à partir de ce besoin journalier.</span>
+                    </span>
+                    <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+                </a>
+                <a href="/outils/solaire?sync=sol-wh" class="outil-suggest">
+                    <span class="outil-suggest-icon"><?= icon('sun') ?></span>
+                    <span class="outil-suggest-body">
+                        <span class="outil-suggest-title">Dimensionner les panneaux solaires</span>
+                        <span class="outil-suggest-sub">Une fois la capacité de batterie estimée, calculez la puissance crête à installer.</span>
                     </span>
                     <?= icon('chevron-right', 'outil-suggest-chevron') ?>
                 </a>
@@ -379,7 +388,7 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 </div>
                 <input type="range" id="batt-wh" min="0" max="10000" step="10" value="0" data-persist data-from-bilan class="wva-slider">
                 <div class="wva-slider-scale"><span>0 Wh</span><span>10 000 Wh</span></div>
-                <button type="button" class="outil-link" data-sync="batt-wh">Reprendre le bilan</button>
+                <button type="button" class="btn btn-sm" data-sync="batt-wh"><?= icon('refresh-cw') ?> Reprendre les données du bilan énergétique</button>
             </div>
 
             <div class="wva-block">
@@ -449,22 +458,26 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 </div>
                 <input type="range" id="sol-wh" min="0" max="10000" step="10" value="0" data-persist data-from-bilan class="wva-slider">
                 <div class="wva-slider-scale"><span>0 Wh</span><span>10 000 Wh</span></div>
-                <button type="button" class="outil-link" data-sync="sol-wh">Reprendre le bilan</button>
+                <button type="button" class="btn btn-sm" data-sync="sol-wh"><?= icon('refresh-cw') ?> Reprendre les données du bilan énergétique</button>
             </div>
 
             <div class="wva-block">
                 <div class="wva-block-header">
-                    <span class="wva-block-title">Région</span>
+                    <span class="wva-block-title">Région d'ensoleillement</span>
                 </div>
-                <div class="wva-segmented wva-segmented-tension" data-tension-group="sol-region">
-                    <button type="button" class="wva-segment" data-value="nord">Nord</button>
-                    <button type="button" class="wva-segment active" data-value="centre">Centre / Ouest</button>
-                    <button type="button" class="wva-segment" data-value="sud">Sud</button>
+                <div class="wva-segmented wva-segmented-mode" data-tension-group="sol-region">
+                    <button type="button" class="wva-segment" data-value="nord">Europe du Nord / Royaume-Uni</button>
+                    <button type="button" class="wva-segment active" data-value="centre">Europe centrale</button>
+                    <button type="button" class="wva-segment" data-value="sud">Europe du Sud</button>
+                    <button type="button" class="wva-segment" data-value="medit">Méditerranée</button>
+                    <button type="button" class="wva-segment" data-value="desert">Désert</button>
+                    <button type="button" class="wva-segment" data-value="tropical">Tropical</button>
+                    <button type="button" class="wva-segment" data-value="custom">Heures personnalisées</button>
                 </div>
                 <input type="hidden" id="sol-region" value="centre" data-persist>
             </div>
 
-            <div class="wva-block">
+            <div class="wva-block" data-wva-saison-block>
                 <div class="wva-block-header">
                     <span class="wva-block-title">Saison</span>
                 </div>
@@ -476,6 +489,27 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 <input type="hidden" id="sol-saison" value="ete" data-persist>
             </div>
 
+            <div class="wva-block" data-wva-custom-heures hidden>
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Heures d'ensoleillement effectif</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="sol-heures-display" value="4"> h/j</span>
+                </div>
+                <input type="range" id="sol-heures" min="0" max="10" step="0.1" value="4" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 h</span><span>10 h</span></div>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Tension du système</span>
+                </div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="sol-u">
+                    <button type="button" class="wva-segment active" data-value="12">12V</button>
+                    <button type="button" class="wva-segment" data-value="24">24V</button>
+                    <button type="button" class="wva-segment" data-value="48">48V</button>
+                </div>
+                <input type="hidden" id="sol-u" value="12" data-persist>
+            </div>
+
             <div class="wva-block">
                 <div class="wva-block-header">
                     <span class="wva-block-title">Puissance déjà installée</span>
@@ -485,20 +519,70 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 <div class="wva-slider-scale"><span>0 Wc</span><span>2000 Wc</span></div>
                 <span class="field-hint">0 = aucun panneau installé pour l'instant.</span>
             </div>
+
+            <details class="outil-details">
+                <summary>Paramètres avancés</summary>
+                <div class="wva-block" style="margin-top:.75rem">
+                    <div class="wva-block-header">
+                        <span class="wva-block-title">Taille de panneau préférée</span>
+                    </div>
+                    <div class="wva-segmented wva-segmented-tension" data-tension-group="sol-taille">
+                        <button type="button" class="wva-segment active" data-value="0">Auto</button>
+                        <button type="button" class="wva-segment" data-value="50">50W</button>
+                        <button type="button" class="wva-segment" data-value="100">100W</button>
+                        <button type="button" class="wva-segment" data-value="150">150W</button>
+                        <button type="button" class="wva-segment" data-value="200">200W</button>
+                        <button type="button" class="wva-segment" data-value="300">300W</button>
+                        <button type="button" class="wva-segment" data-value="400">400W</button>
+                        <button type="button" class="wva-segment" data-value="450">450W</button>
+                    </div>
+                    <input type="hidden" id="sol-taille" value="0" data-persist>
+                    <span class="field-hint">Exprime l'installation recommandée en nombre de panneaux de cette puissance plutôt qu'en Wc bruts.</span>
+                </div>
+            </details>
             <?php $blocCalculsEnregistres(); ?>
             </div>
 
-            <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
-                <div class="wva-resultat-cards">
-                    <div class="wva-stat">
-                        <span class="wva-stat-label">Puissance crête nécessaire</span>
-                        <span class="wva-stat-value" data-out="sol-besoin">—</span>
-                        <span class="wva-stat-sub" data-out="sol-detail"></span>
+            <div class="wva-resultat-col">
+                <div class="wva-resultat" data-wva-resultat>
+                    <div class="wva-resultat-header">
+                        <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
+                        <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
+                        Résultat
                     </div>
+                    <div class="wva-banniere" data-out="sol-banniere"></div>
+                    <div class="wva-resultat-cards">
+                        <div class="wva-stat is-ok">
+                            <span class="wva-stat-label">Installation recommandée</span>
+                            <span class="wva-stat-value" data-out="sol-besoin">—</span>
+                            <span class="wva-stat-sub" data-out="sol-detail"></span>
+                        </div>
+                        <div class="wva-stat is-ok">
+                            <span class="wva-stat-label">Régulateur de charge</span>
+                            <span class="wva-stat-value" data-out="sol-regulateur">—</span>
+                            <span class="wva-stat-sub" data-out="sol-regulateur-detail"></span>
+                        </div>
+                        <div class="wva-stat is-ok">
+                            <span class="wva-stat-label">Production quotidienne</span>
+                            <span class="wva-stat-value" data-out="sol-prod-wh">—</span>
+                            <span class="wva-stat-sub" data-out="sol-prod-detail"></span>
+                        </div>
+                        <div class="wva-stat" data-state-target="excedent">
+                            <span class="wva-stat-label">Excédent</span>
+                            <span class="wva-stat-value" data-out="sol-excedent">—</span>
+                            <span class="wva-stat-sub">vs besoin journalier</span>
+                        </div>
+                    </div>
+                    <p class="field-hint">Ensoleillement moyen pour des panneaux posés à plat sur le toit, avec environ 25 % de pertes (température, régulateur, câblage).</p>
                 </div>
-                <p class="field-hint" data-out="sol-prod"></p>
-                <p class="field-hint">Ensoleillement moyen pour des panneaux posés à plat sur le toit, avec environ 25 % de pertes (température, régulateur, câblage).</p>
+                <a href="/outils/bilan" class="outil-suggest">
+                    <span class="outil-suggest-icon"><?= icon('list-checks') ?></span>
+                    <span class="outil-suggest-body">
+                        <span class="outil-suggest-title">Voir le bilan énergétique</span>
+                        <span class="outil-suggest-sub">Retrouvez le détail de vos appareils et de leur consommation journalière.</span>
+                    </span>
+                    <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+                </a>
             </div>
         </form>
     <?php break;
@@ -614,7 +698,7 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     <span class="wva-block-title">Longueur hors tout</span>
                     <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="aer-longueur-display" value="0"> m</span>
                 </div>
-                <input type="range" id="aer-longueur" min="0" max="8" step="0.05" value="<?= h((string)($longueurHorsTout ?? 0)) ?>" data-persist class="wva-slider">
+                <input type="range" id="aer-longueur" min="0" max="8" step="0.05" value="<?= h((string)($longueurHorsTout ?? 0)) ?>" data-vehicule-value="<?= h((string)($longueurHorsTout ?? 0)) ?>" data-persist data-from-vehicule class="wva-slider">
                 <div class="wva-slider-scale"><span>0 m</span><span>8 m</span></div>
             </div>
 
@@ -623,8 +707,9 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     <span class="wva-block-title">Largeur hors tout</span>
                     <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="aer-largeur-display" value="0"> m</span>
                 </div>
-                <input type="range" id="aer-largeur" min="0" max="3" step="0.05" value="<?= h((string)($largeurHorsTout ?? 0)) ?>" data-persist class="wva-slider">
+                <input type="range" id="aer-largeur" min="0" max="3" step="0.05" value="<?= h((string)($largeurHorsTout ?? 0)) ?>" data-vehicule-value="<?= h((string)($largeurHorsTout ?? 0)) ?>" data-persist data-from-vehicule class="wva-slider">
                 <div class="wva-slider-scale"><span>0 m</span><span>3 m</span></div>
+                <button type="button" class="btn btn-sm" data-sync-vehicule="aer-longueur,aer-largeur" hidden><?= icon('refresh-cw') ?> Reprendre les données techniques de <?= h($vehiculeNom) ?></button>
             </div>
 
             <div class="wva-block">

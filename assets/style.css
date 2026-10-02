@@ -862,6 +862,20 @@ tr.row-en-retard .date-inline-input::-webkit-calendar-picker-indicator {
     filter: invert(29%) sepia(96%) saturate(1955%) hue-rotate(343deg) brightness(89%) contrast(93%);
 }
 
+/* Date rejetée par la validation serveur (chronologie commande/prévue/reçue incohérente, voir
+   livraison_save() dans LivraisonController.php) : même bordure rouge qu'une ligne en retard, mais
+   avec un fond rouge clair en plus pour ne pas se confondre avec ce simple retard — double classe
+   + !important pour l'emporter sur tr.row-en-retard/tr.row-bloquee ci-dessus si les deux
+   coïncident sur la même ligne. */
+.date-inline-input.date-inline-input-error {
+    color: var(--danger) !important;
+    border-color: var(--danger) !important;
+    background: color-mix(in srgb, var(--danger) 12%, var(--surface)) !important;
+}
+.date-inline-input.date-inline-input-error::-webkit-calendar-picker-indicator {
+    filter: invert(29%) sepia(96%) saturate(1955%) hue-rotate(343deg) brightness(89%) contrast(93%);
+}
+
 /* Phases (voir phases/index.php) : même principe que les livraisons ci-dessus, sur le statut de
    la phase plutôt que sur un retard — vert "Terminé", rouge "Bloqué". Les dates d'une phase
    "Terminé" sont gelées en texte simple (.date-static, comme les tâches "Terminé" en vue
@@ -2910,22 +2924,6 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 }
 .outil > p { margin: 0; }
 .outil .form-actions { margin-top: 0; }
-/* Action en forme de lien dans un libellé ("Reprendre le bilan") — pas .link-button, réservé à
-   la barre du haut (texte blanc translucide, survol rouge). */
-.outil-link {
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-    font-size: .78rem;
-    color: var(--primary-accent);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-    white-space: nowrap;
-}
-.outil-link:hover { text-decoration-thickness: 2px; }
-.outil-link:focus-visible { outline: 2px solid var(--primary-accent); outline-offset: 2px; border-radius: 3px; }
 /* Carte de suggestion vers un autre outil (ex. bilan -> capacité de batterie). */
 .outil-suggest {
     display: flex;

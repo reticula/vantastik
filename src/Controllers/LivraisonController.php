@@ -71,6 +71,7 @@ function livraison_index(array $params): void
         'recherche' => $recherche,
         'tri' => $tri,
         'direction' => $direction,
+        'fieldError' => pull_field_error(),
     ]);
 }
 
@@ -168,6 +169,12 @@ function livraison_update_dates(array $params): void
     // Lu avant d'écraser $_POST ci-dessous (safe_retour() lirait sinon la reconstitution de
     // l'enregistrement plutôt que la vraie page d'origine).
     $retour = safe_retour('/livraisons', '/livraisons');
+    $dateReelle = post_str('date_livraison_reelle');
+
+    // Même déduction que le formulaire complet (voir assets/app.js, qui ne s'applique pas ici :
+    // cette mini-form n'a pas de <select name="statut">) : une date de réception saisie marque la
+    // livraison reçue, sans attendre un changement de statut manuel séparé.
+    $statut = $dateReelle ? 'Livré' : $existing['statut'];
 
     $_POST = [
         'article' => $existing['article'],
@@ -175,9 +182,13 @@ function livraison_update_dates(array $params): void
         'fournisseur' => $existing['fournisseur'] ?? '',
         'date_commande' => post_str('date_commande'),
         'date_livraison_prevue' => post_str('date_livraison_prevue'),
-        'date_livraison_reelle' => post_str('date_livraison_reelle'),
-        'statut' => $existing['statut'],
+        'date_livraison_reelle' => $dateReelle,
+        'statut' => $statut,
         'notes' => $existing['notes'] ?? '',
+        // Repris tel quel (déjà lu dans $retour ci-dessus) : livraison_save() en a besoin pour son
+        // propre safe_retour() en cas d'erreur de validation des dates, sinon perdu comme $retour
+        // l'aurait été sans la lecture anticipée plus haut.
+        '_retour' => $retour,
     ];
     livraison_save($id);
     redirect($retour);
@@ -329,6 +340,36 @@ function livraison_save(?int $id): void
         'statut' => post_str('statut', 'Commandé'),
         'notes' => post_str('notes'),
     ];
+
+    // Chronologie commande → prévue → reçue : chaque date ne peut pas être antérieure à celle qui
+    // la précède logiquement, quand les deux sont renseignées (l'une des deux absente = rien à
+    // comparer). Vérifié ici plutôt que côté client seul : ce contrôleur est aussi le point de
+    // passage de l'édition en ligne des dates (voir livraison_update_dates()), sans formulaire
+    // complet pour porter une validation HTML/JS.
+    // Redirige vers la page d'origine (pas la fiche d'édition complète) et signale le champ en
+    // cause via set_field_error(), pour le surligner sur place plutôt que de forcer l'ouverture
+    // d'un formulaire pour corriger une simple date (retour utilisateur).
+    if ($data['date_commande'] && $data['date_livraison_prevue'] && $data['date_livraison_prevue'] < $data['date_commande']) {
+        Flash::error('La date de livraison prévue ne peut pas être antérieure à la date de commande.');
+        if ($id !== null) {
+            set_field_error('livraison', $id, 'date_livraison_prevue');
+        }
+        redirect(safe_retour('/livraisons', '/livraisons'));
+    }
+    if ($data['date_commande'] && $data['date_livraison_reelle'] && $data['date_livraison_reelle'] < $data['date_commande']) {
+        Flash::error('La date de livraison reçue ne peut pas être antérieure à la date de commande.');
+        if ($id !== null) {
+            set_field_error('livraison', $id, 'date_livraison_reelle');
+        }
+        redirect(safe_retour('/livraisons', '/livraisons'));
+    }
+    if ($data['date_livraison_prevue'] && $data['date_livraison_reelle'] && $data['date_livraison_reelle'] < $data['date_livraison_prevue']) {
+        Flash::error('La date de livraison reçue ne peut pas être antérieure à la date de livraison prévue.');
+        if ($id !== null) {
+            set_field_error('livraison', $id, 'date_livraison_reelle');
+        }
+        redirect(safe_retour('/livraisons', '/livraisons'));
+    }
 
     if ($id === null) {
         $data['vehicule_id'] = $vehiculeId;

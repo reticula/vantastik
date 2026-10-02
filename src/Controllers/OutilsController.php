@@ -65,9 +65,10 @@ function outils_show(array $params): void
     }
 
     $vehiculeId = current_vehicule_id();
-    $stmt = db()->prepare('SELECT ptac_kg, poids_vide_kg, longueur_hors_tout_m, largeur_hors_tout_m FROM vehicules WHERE id = ?');
+    $stmt = db()->prepare('SELECT ptac_kg, poids_vide_kg, longueur_hors_tout_m, largeur_hors_tout_m, nom_van, marque, modele FROM vehicules WHERE id = ?');
     $stmt->execute([$vehiculeId]);
     $vehicule = $stmt->fetch() ?: [];
+    $vehiculeNom = $vehicule ? vehicule_label($vehicule) : 'votre véhicule';
 
     // "Section de câble" propose d'ajouter directement le câble (rouge/noir) et le fusible
     // calculés à Pièces & coûts (voir la section Matériel dans views/outils/show.php), rangés sans
@@ -94,6 +95,7 @@ function outils_show(array $params): void
         'poidsVide' => !empty($vehicule['poids_vide_kg']) ? (int)$vehicule['poids_vide_kg'] : null,
         'longueurHorsTout' => !empty($vehicule['longueur_hors_tout_m']) ? (float)$vehicule['longueur_hors_tout_m'] : null,
         'largeurHorsTout' => !empty($vehicule['largeur_hors_tout_m']) ? (float)$vehicule['largeur_hors_tout_m'] : null,
+        'vehiculeNom' => $vehiculeNom,
         'poidsAjoute' => round(poids_ajoute_total($vehiculeId), 1),
         'categorieDefautId' => $categorieDefautId,
     ]);

@@ -80,11 +80,11 @@
                     <td><?= date_inline_input('date_livraison_prevue', $l['date_livraison_prevue'], '/livraisons/' . $l['id'] . '/dates', [
                         'date_commande' => $l['date_commande'],
                         'date_livraison_reelle' => $l['date_livraison_reelle'],
-                    ]) ?></td>
+                    ], field_error_matches($fieldError, 'livraison', $l['id'], 'date_livraison_prevue')) ?></td>
                     <td><?= date_inline_input('date_livraison_reelle', $l['date_livraison_reelle'], '/livraisons/' . $l['id'] . '/dates', [
                         'date_commande' => $l['date_commande'],
                         'date_livraison_prevue' => $l['date_livraison_prevue'],
-                    ]) ?></td>
+                    ], field_error_matches($fieldError, 'livraison', $l['id'], 'date_livraison_reelle')) ?></td>
                 <?php endif; ?>
                 <td><?= badge_select('statut_livraison', $l['statut'], '/livraisons/' . $l['id'] . '/statut') ?></td>
                 <td class="num retard-col">

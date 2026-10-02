@@ -85,7 +85,7 @@
                     ]) ?></td>
                     <td><?= date_inline_input('date_fin', $phase['date_fin'], '/phases/' . $phase['id'] . '/dates', [
                         'date_debut' => $phase['date_debut'],
-                    ]) ?></td>
+                    ], field_error_matches($fieldError, 'phase', $phase['id'], 'date_fin')) ?></td>
                 <?php endif; ?>
                 <td class="notes-cell" title="<?= h($phase['notes']) ?>"><?= h($phase['notes']) ?></td>
                 <td class="row-actions">

@@ -6,7 +6,7 @@ const MARQUES = [
     'Ford', 'Opel', 'Iveco', 'Toyota', 'Nissan', 'MAN', 'Volvo',
 ];
 /** Gabarits courants des fourgons aménageables (longueur/hauteur). */
-const GABARITS = ['L1H1', 'L1H2', 'L2H1', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3'];
+const GABARITS = ['L1H1', 'L1H2', 'L2H1', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3', 'L4H4', 'L5H3', 'L5H4'];
 
 /**
  * Catalogue modèle → motorisations/gabarits des utilitaires/vans les plus utilisés en
@@ -24,7 +24,10 @@ const VEHICULE_CATALOG = [
         'Transporter T5 (2003-2015)' => ['motorisations' => ['1.9 TDI 84', '1.9 TDI 102', '2.0 TDI 84', '2.0 TDI 102', '2.0 TDI 114', '2.0 TDI 140', '2.5 TDI 130', '2.5 TDI 174'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
         'Transporter T6 (2015-2019)' => ['motorisations' => ['2.0 TDI 84', '2.0 TDI 102', '2.0 TDI 110', '2.0 TDI 150', '2.0 TDI 199', '2.0 TSI 150'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
         'Transporter T6.1 (2019-2024)' => ['motorisations' => ['2.0 TDI 90', '2.0 TDI 110', '2.0 TDI 150', '2.0 TDI 199'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
-        'Crafter (2017-présent)' => ['motorisations' => ['2.0 TDI 102', '2.0 TDI 122', '2.0 TDI 140', '2.0 TDI 163', '2.0 TDI 177', 'e-Crafter (35.8 kWh)'], 'gabarits' => ['L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        // Gabarits corrigés : le Crafter 2017+ n'a jamais eu d'empattement "L2" (seulement
+        // L3/L4/L5, toit bas H2 réservé à L3, toit super-surélevé H4 réservé à L4/L5) — voir
+        // src/VehiculeDimensions.php pour le détail et les sources.
+        'Crafter (2017-présent)' => ['motorisations' => ['2.0 TDI 102', '2.0 TDI 122', '2.0 TDI 140', '2.0 TDI 163', '2.0 TDI 177', 'e-Crafter (35.8 kWh)'], 'gabarits' => ['L3H2', 'L3H3', 'L4H3', 'L4H4', 'L5H3', 'L5H4']],
         'LT (1996-2006)' => ['motorisations' => ['2.4 D 75', '2.5 TDI 95', '2.5 TDI 102', '2.8 TDI 122'], 'gabarits' => ['L2H2', 'L3H2', 'L3H3']],
         'California (2003-présent)' => ['motorisations' => ['2.0 TDI 110', '2.0 TDI 150', '2.0 TDI 199'], 'gabarits' => ['L1H1', 'L2H1']],
         'Caddy III/IV (2004-2020)' => ['motorisations' => ['1.6 TDI 75', '1.6 TDI 102', '2.0 TDI 75', '2.0 TDI 102', '1.4 TSI 125'], 'gabarits' => ['L1H1', 'L2H1']],
@@ -39,9 +42,16 @@ const VEHICULE_CATALOG = [
         'Vito (W638, 1996-2003)' => ['motorisations' => ['2.0 108 CDI', '2.2 110 CDI', '2.2 112 CDI', '2.3 108 D', '2.3 110 D'], 'gabarits' => ['L1H1', 'L2H1']],
         'Vito (W639, 2003-2014)' => ['motorisations' => ['2.2 CDI 109', '2.2 CDI 116', '2.2 CDI 120', '3.0 CDI 224'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
         'Vito (2014-présent)' => ['motorisations' => ['1.6 CDI 88', '1.6 CDI 114', '2.0 CDI 116', '2.0 CDI 140', '2.0 CDI 163', '2.0 CDI 190', 'eVito (66 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
-        'Sprinter (W901-905, 1995-2006)' => ['motorisations' => ['2.3 D 601', '2.9 TDI 602', '2.1 CDI 313', '2.1 CDI 316'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2', 'L3H2']],
+        // Pas de gabarit L/H : cette génération n'a jamais eu de nomenclature L1H1/L2H1/etc. chez
+        // Mercedes (empattements en mm + "Normaldach"/"Hochdach"), apparue seulement avec le W906
+        // en 2006 — voir src/VehiculeDimensions.php. Laissé en saisie libre plutôt qu'une
+        // correspondance inventée.
+        'Sprinter (W901-905, 1995-2006)' => ['motorisations' => ['2.3 D 601', '2.9 TDI 602', '2.1 CDI 313', '2.1 CDI 316'], 'gabarits' => []],
         'Sprinter (W906, 2006-2018)' => ['motorisations' => ['2.1 CDI 209', '2.1 CDI 213', '2.1 CDI 216', '2.1 CDI 219', '3.0 CDI 224'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3']],
-        'Sprinter (2018-présent)' => ['motorisations' => ['1.9 CDI 114', '1.9 CDI 143', '2.0 CDI 102', '2.0 CDI 114', '2.0 CDI 143', '2.0 CDI 163', '2.1 CDI 95', '2.1 CDI 129', '2.1 CDI 163', '3.0 CDI 190', 'eSprinter (55 kWh)', 'eSprinter (113 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        // Gabarits corrigés : le Fourgon Sprinter actuel n'est vendu (France) qu'en 3 configurations
+        // réelles (confirmé par le configurateur officiel Mercedes-Benz) — pas de matrice complète
+        // L1-L4 × H1-H3 ni de toit H3 sur le Fourgon.
+        'Sprinter (2018-présent)' => ['motorisations' => ['1.9 CDI 114', '1.9 CDI 143', '2.0 CDI 102', '2.0 CDI 114', '2.0 CDI 143', '2.0 CDI 163', '2.1 CDI 95', '2.1 CDI 129', '2.1 CDI 163', '3.0 CDI 190', 'eSprinter (55 kWh)', 'eSprinter (113 kWh)'], 'gabarits' => ['L1H1', 'L3H2', 'L4H2']],
         'Citan I (2012-2021)' => ['motorisations' => ['1.5 dCi 75', '1.5 dCi 90', '1.5 dCi 110', '1.3 Turbo 102', '1.3 Turbo 131'], 'gabarits' => ['L1H1', 'L2H1']],
         'Citan II (2021-présent)' => ['motorisations' => ['1.3 Turbo 102', '1.3 Turbo 131', '1.5 dCi 95', '1.5 dCi 116', 'eCitan (44 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
     ],
@@ -64,7 +74,9 @@ const VEHICULE_CATALOG = [
         'Jumpy II (2007-2016)' => ['motorisations' => ['1.6 HDi 90', '2.0 HDi 120', '2.0 HDi 128', '2.2 HDi 128'], 'gabarits' => ['L1H1', 'L2H1']],
         'Jumpy (2016-présent)' => ['motorisations' => ['1.6 BlueHDi 95', '1.6 BlueHDi 115', '2.0 BlueHDi 120', '2.0 BlueHDi 150', '2.0 BlueHDi 180', 'ë-Jumpy (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Jumper II (2006-2014)' => ['motorisations' => ['2.0 HDi 84', '2.2 HDi 101', '2.2 HDi 120', '2.8 HDi 128'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2']],
-        'Jumper (2014-présent)' => ['motorisations' => ['2.0 BlueHDi 110', '2.0 BlueHDi 120', '2.0 BlueHDi 130', '2.0 BlueHDi 140', '2.2 BlueHDi 140', '2.2 BlueHDi 160', '2.2 BlueHDi 165', '3.0 HDi 157', '3.0 HDi 177', 'ë-Jumper (37 kWh)', 'ë-Jumper (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        // Gabarit corrigé : L2H3 n'existe pas (le toit surélevé H3 n'est monté que sur L3/L4) ;
+        // L2H1 existe en revanche et manquait — voir src/VehiculeDimensions.php.
+        'Jumper (2014-présent)' => ['motorisations' => ['2.0 BlueHDi 110', '2.0 BlueHDi 120', '2.0 BlueHDi 130', '2.0 BlueHDi 140', '2.2 BlueHDi 140', '2.2 BlueHDi 160', '2.2 BlueHDi 165', '3.0 HDi 157', '3.0 HDi 177', 'ë-Jumper (37 kWh)', 'ë-Jumper (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H1', 'L2H2', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
     ],
     'Peugeot' => [
         'Partner I (1996-2018)' => ['motorisations' => ['1.9 D 69', '1.9 D 71', '2.0 HDi 90', '1.6 HDi 75', '1.6 HDi 90'], 'gabarits' => ['L1H1']],
@@ -73,25 +85,30 @@ const VEHICULE_CATALOG = [
         'Expert II (2007-2016)' => ['motorisations' => ['1.6 HDi 90', '2.0 HDi 120', '2.0 HDi 128', '2.2 HDi 128'], 'gabarits' => ['L1H1', 'L2H1']],
         'Expert (2016-présent)' => ['motorisations' => ['1.6 BlueHDi 95', '1.6 BlueHDi 115', '2.0 BlueHDi 120', '2.0 BlueHDi 150', '2.0 BlueHDi 180', 'e-Expert (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Boxer II (2006-2014)' => ['motorisations' => ['2.0 HDi 84', '2.2 HDi 101', '2.2 HDi 120', '2.8 HDi 128'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2']],
-        'Boxer (2014-présent)' => ['motorisations' => ['2.0 BlueHDi 110', '2.0 BlueHDi 120', '2.0 BlueHDi 130', '2.0 BlueHDi 140', '2.2 BlueHDi 140', '2.2 BlueHDi 160', '2.2 BlueHDi 165', '3.0 HDi 157', '3.0 HDi 177', 'e-Boxer (37 kWh)', 'e-Boxer (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        // Gabarit corrigé : L2H3 n'existe pas (le toit surélevé H3 n'est monté que sur L3/L4) —
+        // voir src/VehiculeDimensions.php.
+        'Boxer (2014-présent)' => ['motorisations' => ['2.0 BlueHDi 110', '2.0 BlueHDi 120', '2.0 BlueHDi 130', '2.0 BlueHDi 140', '2.2 BlueHDi 140', '2.2 BlueHDi 160', '2.2 BlueHDi 165', '3.0 HDi 157', '3.0 HDi 177', 'e-Boxer (37 kWh)', 'e-Boxer (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
     ],
     'Fiat' => [
         'Doblo (2010-présent)' => ['motorisations' => ['1.3 Multijet 95', '1.6 Multijet 90', '1.6 Multijet 105', '1.6 Multijet 120', '1.4 T-Jet 120', 'E-Doblo (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Fiorino (2007-présent)' => ['motorisations' => ['1.3 Multijet 75', '1.4 Multijet 70'], 'gabarits' => ['L1H1']],
         'Scudo (2016-présent)' => ['motorisations' => ['1.6 Multijet 95', '1.6 Multijet 120', '2.0 Multijet 120', '2.0 Multijet 150', '2.0 Multijet 180', 'E-Scudo (75 kWh)'], 'gabarits' => ['L2', 'L3']],
         'Ducato II (1994-2006)' => ['motorisations' => ['2.0 JTD 84', '2.3 JTD 110', '2.3 Multijet 120', '2.8 JTD 128'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2']],
-        'Ducato (2006-présent)' => ['motorisations' => ['2.0 Multijet 115', '2.0 Multijet 130', '2.3 Multijet 110', '2.3 Multijet 120', '2.3 Multijet 130', '2.3 Multijet 140', '2.3 Multijet 150', '3.0 Multijet 157', '3.0 Multijet 177', 'E-Ducato (47 kWh)', 'E-Ducato (79 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        // Gabarit corrigé : L2H3 n'existe pas (le toit surélevé H3 n'est monté que sur L3/L4) ;
+        // L2H1 existe en revanche et manquait — voir src/VehiculeDimensions.php.
+        'Ducato (2006-présent)' => ['motorisations' => ['2.0 Multijet 115', '2.0 Multijet 130', '2.3 Multijet 110', '2.3 Multijet 120', '2.3 Multijet 130', '2.3 Multijet 140', '2.3 Multijet 150', '3.0 Multijet 157', '3.0 Multijet 177', 'E-Ducato (47 kWh)', 'E-Ducato (79 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H1', 'L2H2', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
     ],
     'Ford' => [
         'Transit Courier (2014-présent)' => ['motorisations' => ['1.5 TDCi 75', '1.5 TDCi 100', '1.0 EcoBoost 100'], 'gabarits' => ['L1H1']],
         'Transit Connect (2013-présent)' => ['motorisations' => ['1.5 TDCi 75', '1.5 TDCi 100', '1.5 TDCi 120', '1.0 EcoBoost 100'], 'gabarits' => ['L1H1', 'L2H1']],
-        'Transit (2000-2013)' => ['motorisations' => ['2.2 TDCi 100', '2.2 TDCi 125', '2.2 TDCi 155', '2.4 TDCi 100', '2.4 TDCi 140'], 'gabarits' => ['L1H1', 'L2H2', 'L3H2', 'L3H3', 'L4H2']],
+        'Transit (2000-2013)' => ['motorisations' => ['2.2 TDCi 100', '2.2 TDCi 125', '2.2 TDCi 155', '2.4 TDCi 100', '2.4 TDCi 140'], 'gabarits' => ['L1H1', 'L2H2', 'L3H2', 'L3H3', 'L4H3']],
         'Transit Custom (2012-2017)' => ['motorisations' => ['2.0 TDCi 105', '2.0 TDCi 125', '2.0 TDCi 130', '2.0 TDCi 155', '2.0 TDCi 170'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
         'Transit Custom (2017-2022)' => ['motorisations' => ['2.0 EcoBlue 105', '2.0 EcoBlue 130', '2.0 EcoBlue 170', '2.0 EcoBlue 185', 'Plug-in Hybrid 126', 'E-Transit Custom (75 kWh)'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
         'Transit Custom (2023-présent)' => ['motorisations' => ['2.0 EcoBlue 110', '2.0 EcoBlue 136', '2.0 EcoBlue 170', 'E-Transit Custom (74 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
-        'Transit (2000-2013)' => ['motorisations' => ['2.2 TDCi 100', '2.2 TDCi 125', '2.2 TDCi 155', '2.4 TDCi 100', '2.4 TDCi 140'], 'gabarits' => ['L1H1', 'L2H2', 'L3H2', 'L3H3', 'L4H2']],
-        'Transit (2014-2019)' => ['motorisations' => ['2.0 TDCi 105', '2.0 TDCi 130', '2.0 TDCi 170'], 'gabarits' => ['L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
-        'Transit (2019-présent)' => ['motorisations' => ['2.0 EcoBlue 105', '2.0 EcoBlue 130', '2.0 EcoBlue 170', '2.0 EcoBlue 185', 'E-Transit (68 kWh)'], 'gabarits' => ['L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        // Gabarit corrigé : "L4H2" n'existe pas — le Transit rallongé ("Jumbo"/L4) n'a jamais été
+        // proposé qu'avec le toit haut H3, sur les 3 générations — voir src/VehiculeDimensions.php.
+        'Transit (2014-2019)' => ['motorisations' => ['2.0 TDCi 105', '2.0 TDCi 130', '2.0 TDCi 170'], 'gabarits' => ['L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H3']],
+        'Transit (2019-présent)' => ['motorisations' => ['2.0 EcoBlue 105', '2.0 EcoBlue 130', '2.0 EcoBlue 170', '2.0 EcoBlue 185', 'E-Transit (68 kWh)'], 'gabarits' => ['L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H3']],
     ],
     'Opel' => [
         'Combo (2018-présent)' => ['motorisations' => ['1.5 Turbo D 75', '1.5 Turbo D 100', '1.5 Turbo D 130', 'Combo-e (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
@@ -99,7 +116,11 @@ const VEHICULE_CATALOG = [
         'Vivaro B (2014-2019)' => ['motorisations' => ['1.6 CDTI 90', '1.6 CDTI 95', '1.6 CDTI 120', '1.6 CDTI 125', '1.6 Biturbo CDTI 145'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
         'Vivaro C (2019-présent)' => ['motorisations' => ['1.5 Turbo D 100', '1.5 Turbo D 120', '2.0 Turbo D 122', '2.0 Turbo D 145', '2.0 Turbo D 180', 'Vivaro-e (50 kWh)', 'Vivaro-e (75 kWh)'], 'gabarits' => ['L1', 'L2']],
         'Movano A (1998-2010)' => ['motorisations' => ['2.2 DTI 90', '2.5 CDTI 100', '2.5 CDTI 120', '2.5 CDTI 146'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3']],
-        'Movano (2010-présent)' => ['motorisations' => ['2.3 CDTI 110', '2.3 CDTI 135', '2.3 CDTI 145', '2.3 CDTI 163', '2.3 CDTI 170', 'Movano-e (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        // Scindé en deux générations aux dimensions hors tout différentes (plateformes distinctes) :
+        // Movano B (Renault Master III) et Movano C (Renault Master IV, "Nouveau Movano", sans
+        // gabarit L4 dans la gamme actuelle) — voir src/VehiculeDimensions.php.
+        'Movano B (2010-2021)' => ['motorisations' => ['2.3 CDTI 110', '2.3 CDTI 135', '2.3 CDTI 145', '2.3 CDTI 163', '2.3 CDTI 170'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        'Movano C (2021-présent)' => ['motorisations' => ['2.0 Blue dCi 110', '2.0 Blue dCi 130', '2.0 Blue dCi 150', '2.0 Blue dCi 170', 'Movano-e (70 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3']],
     ],
     'Nissan' => [
         'Kubistar (2003-2009)' => ['motorisations' => ['1.5 dCi 65', '1.5 dCi 80'], 'gabarits' => ['L1H1']],
@@ -108,8 +129,13 @@ const VEHICULE_CATALOG = [
         'Townstar (2022-présent)' => ['motorisations' => ['1.3 TCe 130', 'Blue dCi 95', 'Blue dCi 115', 'Électrique 122 (45 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
         'Primastar (2001-2014)' => ['motorisations' => ['1.9 dCi 82', '1.9 dCi 101', '2.0 dCi 90', '2.5 dCi 135'], 'gabarits' => ['L1H1', 'L2H1']],
         'NV300 (2016-présent)' => ['motorisations' => ['1.6 dCi 95', '1.6 dCi 120', '1.6 dCi 145', '2.0 dCi 130', '2.0 dCi 150', '2.0 dCi 170'], 'gabarits' => ['L1H1', 'L2H1', 'L2H2']],
-        'Interstar (2002-2010)' => ['motorisations' => ['2.2 dCi 90', '2.5 dCi 100', '2.5 dCi 120', '2.5 dCi 150'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3']],
-        'NV400 (2010-présent)' => ['motorisations' => ['2.3 dCi 110', '2.3 dCi 135', '2.3 dCi 145', '2.3 dCi 150', '2.3 dCi 170'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        // Gabarits corrigés : L1H2 et L2H3 n'existent pas (empattement court jamais proposé en toit
+        // mi-haut, empattement moyen jamais proposé en toit haut) ; L3H2/L3H3 existent et
+        // manquaient — voir src/VehiculeDimensions.php.
+        'Interstar (2002-2010)' => ['motorisations' => ['2.2 dCi 90', '2.5 dCi 100', '2.5 dCi 120', '2.5 dCi 150'], 'gabarits' => ['L1H1', 'L2H2', 'L3H2', 'L3H3']],
+        // Gabarit corrigé : L2H3 n'existe pas (gamme officielle = 7 volumes de chargement, pas de
+        // toit surélevé sur l'empattement L2) — voir src/VehiculeDimensions.php.
+        'NV400 (2010-présent)' => ['motorisations' => ['2.3 dCi 110', '2.3 dCi 135', '2.3 dCi 145', '2.3 dCi 150', '2.3 dCi 170'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
     ],
     'Toyota' => [
         'Proace City (2019-présent)' => ['motorisations' => ['1.5 D-4D 100', '1.5 D-4D 130', 'Proace City Electric (50 kWh)'], 'gabarits' => ['L1H1', 'L2H1']],
@@ -118,7 +144,9 @@ const VEHICULE_CATALOG = [
     ],
     'Iveco' => [
         'Daily (2000-2014)' => ['motorisations' => ['2.3 MultiJet 95', '2.3 MultiJet 106', '2.3 MultiJet 116', '3.0 MultiJet 146', '3.0 MultiJet 170'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L3H2', 'L3H3']],
-        'Daily (2014-présent)' => ['motorisations' => ['2.3 MultiJet 106', '2.3 MultiJet 116', '2.3 MultiJet 136', '2.3 MultiJet 146', '3.0 MultiJet 156', '3.0 MultiJet 176', '3.0 MultiJet 210', 'eDaily (74/107 kWh)'], 'gabarits' => ['L1H1', 'L1H2', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
+        // Gabarit corrigé : L1H2 n'existe pas (l'empattement le plus court n'est proposé qu'en
+        // toit normal H1) — voir src/VehiculeDimensions.php.
+        'Daily (2014-présent)' => ['motorisations' => ['2.3 MultiJet 106', '2.3 MultiJet 116', '2.3 MultiJet 136', '2.3 MultiJet 146', '3.0 MultiJet 156', '3.0 MultiJet 176', '3.0 MultiJet 210', 'eDaily (74/107 kWh)'], 'gabarits' => ['L1H1', 'L2H2', 'L2H3', 'L3H2', 'L3H3', 'L4H2', 'L4H3']],
     ],
 ];
 
