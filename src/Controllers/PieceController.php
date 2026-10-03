@@ -138,9 +138,10 @@ function piece_update(array $params): void
     }
     piece_save($id, $existing);
     // Le formulaire complet (popover "Modifier") est aussi ouvert depuis /repartition-masses (les
-    // trois onglets y ouvrent la même popover que /pieces pour assigner une zone) : les deux
-    // préfixes sont acceptés pour renvoyer sur la bonne page.
-    redirect(safe_retour(['/pieces', '/repartition-masses'], '/pieces'));
+    // trois onglets y ouvrent la même popover que /pieces pour assigner une zone) et depuis le
+    // bilan énergétique (/outils/bilan, consommateurs issus des pièces) : ces préfixes sont
+    // acceptés pour renvoyer sur la bonne page.
+    redirect(safe_retour(['/pieces', '/repartition-masses', '/outils'], '/pieces'));
 }
 
 /**
@@ -158,6 +159,7 @@ function piece_post_from_existing(array $existing): array
         'cout_unit_prevu' => (string)$existing['cout_unit_prevu'],
         'cout_unit_reel' => $existing['cout_unit_reel'] !== null ? (string)$existing['cout_unit_reel'] : '',
         'poids_unitaire_kg' => $existing['poids_unitaire_kg'] !== null ? (string)$existing['poids_unitaire_kg'] : '',
+        'conso_w' => $existing['conso_w'] !== null ? (string)$existing['conso_w'] : '',
         'zones_masse' => $existing['zones_masse'] !== null && $existing['zones_masse'] !== ''
             ? explode(',', $existing['zones_masse']) : [],
         // Inversé : le formulaire pièce présente un toggle "actif" (voir pieces/_form.php),
@@ -281,6 +283,9 @@ function piece_save(?int $id, ?array $existing = null): int
         'cout_unit_prevu' => post_float('cout_unit_prevu', 0) ?: ($coutUnitReel ?? 0),
         'cout_unit_reel' => $coutUnitReel,
         'poids_unitaire_kg' => post_str('poids_unitaire_kg') !== null ? post_float('poids_unitaire_kg', 0) : null,
+        // Comme poids_unitaire_kg : NULL (pas 0) quand non renseigné — une consommation inconnue
+        // ne doit pas être confondue avec un appareil qui ne consomme réellement rien.
+        'conso_w' => post_str('conso_w') !== null ? post_float('conso_w', 0) : null,
         'zones_masse' => $zones ? implode(',', $zones) : null,
         // 'poids_actif' (pas 'poids_exclu') : nom du champ tel que posté par le toggle du
         // formulaire pièce (voir views/pieces/_form.php) — coché veut dire "suivi actif".
@@ -294,8 +299,8 @@ function piece_save(?int $id, ?array $existing = null): int
     if ($id === null) {
         $data['vehicule_id'] = $vehiculeId;
         db()->prepare('INSERT INTO pieces
-            (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, cout_unit_reel, poids_unitaire_kg, zones_masse, poids_exclu, fournisseur, statut, paye, notes)
-            VALUES (:vehicule_id, :categorie_id, :nom, :quantite, :cout_unit_prevu, :cout_unit_reel, :poids_unitaire_kg, :zones_masse, :poids_exclu, :fournisseur, :statut, :paye, :notes)')
+            (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, cout_unit_reel, poids_unitaire_kg, conso_w, zones_masse, poids_exclu, fournisseur, statut, paye, notes)
+            VALUES (:vehicule_id, :categorie_id, :nom, :quantite, :cout_unit_prevu, :cout_unit_reel, :poids_unitaire_kg, :conso_w, :zones_masse, :poids_exclu, :fournisseur, :statut, :paye, :notes)')
             ->execute($data);
         $savedId = (int)db()->lastInsertId();
         $message = 'Pièce ajoutée.';
@@ -303,7 +308,7 @@ function piece_save(?int $id, ?array $existing = null): int
         $data['id'] = $id;
         db()->prepare('UPDATE pieces SET categorie_id = :categorie_id, nom = :nom, quantite = :quantite,
                 cout_unit_prevu = :cout_unit_prevu, cout_unit_reel = :cout_unit_reel,
-                poids_unitaire_kg = :poids_unitaire_kg, zones_masse = :zones_masse, poids_exclu = :poids_exclu,
+                poids_unitaire_kg = :poids_unitaire_kg, conso_w = :conso_w, zones_masse = :zones_masse, poids_exclu = :poids_exclu,
                 fournisseur = :fournisseur, statut = :statut, paye = :paye, notes = :notes
             WHERE id = :id')->execute($data);
         $savedId = $id;

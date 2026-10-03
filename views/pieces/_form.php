@@ -25,6 +25,10 @@ $categorieNomsById = array_column($categories, 'nom', 'id');
 $categorieNomActuelle = $categorieNomsById[(int)($piece['categorie_id'] ?? 0)] ?? null;
 $categorieSansPoids = $categorieNomActuelle !== null && in_array($categorieNomActuelle, CATEGORIES_SANS_POIDS_PAR_DEFAUT, true);
 $poidsActif = $isNew ? !$categorieSansPoids : empty($piece['poids_exclu']);
+// Champ "Consommation (W)" : visible seulement pour les catégories électriques/électroniques (voir
+// CATEGORIES_AVEC_CONSO_W dans helpers.php) — app.js réapplique ce même critère au changement de
+// catégorie, sur le nom affiché par chaque <option> (voir data-conso-w ci-dessous).
+$categorieAvecConsoW = $categorieNomActuelle !== null && in_array($categorieNomActuelle, CATEGORIES_AVEC_CONSO_W, true);
 ?>
 <form method="post" action="<?= h($action) ?>" class="piece-form">
     <?= Csrf::field() ?>
@@ -62,7 +66,7 @@ $poidsActif = $isNew ? !$categorieSansPoids : empty($piece['poids_exclu']);
                 <select id="categorie_id-<?= $uid ?>" name="categorie_id" required>
                     <option value="" disabled <?= empty($piece['categorie_id']) ? 'selected' : '' ?>>— Aucune —</option>
                     <?php foreach ($categories as $c): ?>
-                        <option value="<?= $c['id'] ?>" data-sans-poids="<?= in_array($c['nom'], CATEGORIES_SANS_POIDS_PAR_DEFAUT, true) ? '1' : '0' ?>" <?= (int)($piece['categorie_id'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= h($c['nom']) ?></option>
+                        <option value="<?= $c['id'] ?>" data-sans-poids="<?= in_array($c['nom'], CATEGORIES_SANS_POIDS_PAR_DEFAUT, true) ? '1' : '0' ?>" data-conso-w="<?= in_array($c['nom'], CATEGORIES_AVEC_CONSO_W, true) ? '1' : '0' ?>" <?= (int)($piece['categorie_id'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= h($c['nom']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -100,6 +104,13 @@ $poidsActif = $isNew ? !$categorieSansPoids : empty($piece['poids_exclu']);
                     <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
                 </label>
             </div>
+            </div>
+            <div class="field" data-conso-w-field <?= $categorieAvecConsoW ? '' : 'hidden' ?>>
+                <label for="conso_w-<?= $uid ?>">Consommation (W)</label>
+                <div class="input-with-suffix">
+                    <input type="number" step="1" min="0" class="input-conso-w" id="conso_w-<?= $uid ?>" name="conso_w" placeholder="Consommation" value="<?= h((string)($piece['conso_w'] ?? '')) ?>">
+                    <span class="input-suffix">W</span>
+                </div>
             </div>
         </div>
         <div class="piece-form-van">

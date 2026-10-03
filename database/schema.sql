@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS pieces (
     poids_unitaire_kg DECIMAL(7,2) NULL,
     zones_masse VARCHAR(64) NULL,
     poids_exclu TINYINT(1) NOT NULL DEFAULT 0,
+    conso_w DECIMAL(7,2) NULL,
     fournisseur VARCHAR(2048) NULL,
     statut VARCHAR(50) NOT NULL DEFAULT 'À prévoir',
     paye TINYINT(1) NOT NULL DEFAULT 0,

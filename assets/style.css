@@ -54,6 +54,9 @@ html, body {
     font-family: "Rethink Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     font-size: 15px;
     line-height: 1.5;
+    /* Rethink Sans substitue (0)-(9) par un chiffre cerclé via une ligature contextuelle :
+       désactive toutes les ligatures pour garder les parenthèses + chiffre tels quels. */
+    font-variant-ligatures: none;
 }
 
 a { color: var(--primary-accent); }
@@ -1353,6 +1356,12 @@ th.notes-cell { width: 160px; max-width: 160px; }
 }
 
 .field { display: flex; flex-direction: column; gap: .2rem; }
+/* display:flex ci-dessus a la même spécificité que [hidden] (0,1,0 chacun) mais l'emporte quand
+   même : une règle d'auteur prime toujours sur la feuille de style du navigateur, quelle que soit
+   la spécificité — l'attribut hidden posé sur un .field (ex. data-conso-w-field, voir
+   views/pieces/_form.php et app.js) restait donc sans effet visuel (constaté — voir capture
+   utilisateur). Même règle déjà appliquée à .piece-bookmarklet-box plus bas pour la même raison. */
+.field[hidden] { display: none; }
 /* Page Véhicule seulement (pas global) : espace label/champ réduit de moitié. */
 .vehicule-form .field { gap: .1rem; }
 .field label { font-size: .82rem; font-weight: 600; color: var(--text-muted); }
@@ -1470,6 +1479,9 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
    placeholder "Poids unitaire" — mais doit rester capable de rétrécir en dessous (min-width:0)
    dans le panneau latéral étroit du formulaire pièce, à côté du schéma du van. */
 .input-with-suffix .input-poids { flex: 1 1 auto; min-width: 0; max-width: 8rem; }
+/* Même usage que .input-poids ci-dessus, pour le champ "Consommation (W)" (catégories électriques/
+   électroniques uniquement, voir CATEGORIES_AVEC_CONSO_W). */
+.input-with-suffix .input-conso-w { flex: 1 1 auto; min-width: 0; max-width: 8rem; }
 .field input[type="file"] { padding: .4rem; border: 1px dashed var(--border); background: var(--bg); }
 .field input[type="checkbox"] { width: auto; flex-shrink: 0; }
 
@@ -2916,7 +2928,7 @@ dialog.popover[open] { display: flex; flex-direction: column; }
     }
     .outil-wva[data-outil="aeration"] > .aer-col-dims { grid-area: dims; }
     .outil-wva[data-outil="aeration"] > .aer-col-form { grid-area: form; }
-    .outil-wva[data-outil="aeration"] > .wva-resultat { grid-area: result; }
+    .outil-wva[data-outil="aeration"] > .wva-resultat-col { grid-area: result; }
 }
 @media (min-width: 1440px) {
     .outil-wva[data-outil="aeration"] {
@@ -2983,6 +2995,33 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 }
 .outil-table td.num input { text-align: right; min-width: 4.5rem; }
 .outil-table td:first-child input { min-width: 11rem; }
+/* Bilan énergétique : intertitres "Depuis vos pièces" / "Ajoutés ici", et nom des consommateurs
+   issus de Pièces & coûts (lien vers la fiche, non modifiable ici). */
+.outil-table tr.outil-table-group td {
+    padding-top: .75rem;
+    font-size: .75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+}
+.outil-table-piece { display: inline-block; min-width: 11rem; color: var(--text); font-weight: 500; }
+.outil-table-piece:hover { color: var(--primary-accent); }
+/* Bilan sans aucun consommateur : invitation à compléter, à la place du tableau. */
+.bilan-vide {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: 1rem;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-muted);
+}
+.bilan-vide[hidden] { display: none; }
+.bilan-vide .icon { flex-shrink: 0; width: 1.4rem; height: 1.4rem; color: var(--primary-accent); }
+.bilan-vide p { margin: 0; font-size: .9rem; }
 
 /* Convertisseur W ↔ A (views/outils/index.php, id "wva") : catalogue de consommateurs courants,
    tension à 5 boutons (12/24/48/120/230 V, pas de curseur — inutile, ce sont les seules tensions
@@ -3221,10 +3260,20 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 /* Calculs enregistrés (views/outils/show.php, tous les calculateurs sauf le convertisseur W↔A) :
    nomme et sauvegarde un instantané des champs data-persist (+ lignes state.rows le cas échéant,
    bilan/aeration) de l'outil courant dans le navigateur — voir data-outil-save dans
-   assets/outils.js. Rien n'est envoyé au serveur, comme le reste de la page Outils. Posé sous les
-   champs de saisie, dans la colonne de gauche pour wva/cable (.wva-controls) qui en ont deux — pas
-   sa propre carte, juste séparé par un filet au-dessus. */
-.outil-save { display: flex; flex-direction: column; gap: .6rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+   assets/outils.js. Rien n'est envoyé au serveur, comme le reste de la page Outils. Posé dans la
+   colonne de droite (.wva-resultat-col), sous le résultat : sa propre carte, comme les liens vers
+   les autres outils (.outil-suggest) qui peuvent le suivre. */
+.outil-save {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    margin-top: 1rem;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
 .outil-save-title { font-size: .82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; }
 .outil-save-row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .15rem; }
 .outil-save-row input[type="text"] { flex: 1 1 220px; min-width: 0; }

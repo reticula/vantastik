@@ -103,6 +103,22 @@ function ensure_pieces_poids_exclu_column(PDO $pdo): void
 }
 
 /**
+ * Ajoute pieces.conso_w : consommation électrique (en watts) d'une pièce, affichée dans le
+ * formulaire uniquement pour les catégories électriques (voir CATEGORIES_AVEC_CONSO_W dans
+ * helpers.php) — informatif, pas encore agrégé ailleurs dans l'appli. Absent des installations
+ * antérieures à cette fonctionnalité.
+ */
+function ensure_pieces_conso_w_column(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pieces' AND COLUMN_NAME = 'conso_w'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec("ALTER TABLE pieces ADD COLUMN conso_w DECIMAL(7,2) NULL AFTER poids_exclu");
+    }
+}
+
+/**
  * Convertit en WebP les photos de galerie encore en JPEG/PNG, et génère la vignette manquante
  * pour toute photo qui n'en a pas encore — que ce soit une photo tout juste convertie ci-dessus,
  * ou une photo déjà en WebP fournie avant l'ajout des vignettes (ex. photos d'exemple). Par

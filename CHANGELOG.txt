@@ -1,5 +1,11 @@
 # Vantastik — Journal des modifications
 
+## 0.15.1 (2026-10-03)
+- Nouveau : Pièces & coûts — champ "Consommation (W)" pour les catégories électriques (Électricité, Electronique, Électroménager).
+- Nouveau : Outils — le bilan énergétique reprend automatiquement les appareils de Pièces & coûts, et leurs puissances sont proposées en tête du catalogue (W ↔ A, section de câble).
+- Nouveau : Outils — "Capacité de batterie" et "Panneaux solaires" : bouton "Ajouter aux pièces" (batterie, panneaux, régulateur) ; curseurs d'énergie au pas de 1 Wh.
+- Amélioration : van d'exemple — consommations renseignées sur le réfrigérateur et la multiprise 12 V.
+
 ## 0.15.0 (2026-10-02)
 - Nouveau : base de dimensions véhicule étendue (hauteur hors tout, utilitaires Iveco) et utilisée par les calculateurs Outils.
 - Nouveau : Outils — "Surface ↔ diamètre" se règle au choix par la surface ou le diamètre, avec les tailles de scies cloches courantes ; "Aérations" liste les ouvertures sous forme de cartes.

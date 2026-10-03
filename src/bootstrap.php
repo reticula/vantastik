@@ -60,6 +60,7 @@ ensure_vehicule_dimensions_columns(db());
 ensure_vehicule_hauteur_column(db());
 ensure_pieces_cout_reel_nullable(db());
 ensure_pieces_poids_exclu_column(db());
+ensure_pieces_conso_w_column(db());
 ensure_livraison_pieces_table(db());
 ensure_galerie_photos_webp(db());
 ensure_vehicule_photos_webp(db());

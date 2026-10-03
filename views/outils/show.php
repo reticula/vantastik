@@ -6,6 +6,9 @@
 /** @var float|null $largeurHorsTout */
 /** @var string $vehiculeNom */
 /** @var float $poidsAjoute */
+/** @var int|null $categorieDefautId */
+/** @var array<int, array{id:int, nom:string, qte:float, w:float}> $consoPieces */
+/** @var array{pieces?:array, categories?:array, statuts?:array} $edition  bilan uniquement */
 
 // Page dédiée d'un calculateur (une par outil, /outils/{id}). Le formulaire ci-dessous n'est
 // jamais soumis (pas d'action, pas de CSRF) : assets/outils.js recalcule tout à la saisie, et
@@ -19,8 +22,8 @@
 // le relais avec un défilement horizontal.
 
 // "Calculs enregistrés" (nommer et retrouver un instantané des champs, voir assets/outils.js) :
-// sous le formulaire de saisie de chaque outil — dans la colonne de gauche pour wva/cable, qui en
-// ont deux — sauf le convertisseur W↔A, où il n'a pas sa place.
+// dans la colonne de droite (.wva-resultat-col), sous le résultat qu'il permet de retrouver —
+// sauf le convertisseur W↔A, où il n'a pas sa place.
 $blocCalculsEnregistres = function () use ($outil): void { ?>
     <div class="outil-save" data-outil-save="<?= h($outil['id']) ?>">
         <span class="outil-save-title">Sauvegarder</span>
@@ -29,10 +32,64 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
             <button type="button" class="btn btn-primary btn-sm" id="outil-save-btn"><?= icon('save') ?> Enregistrer</button>
         </div>
         <details class="outil-save-list">
-            <summary>Calculs enregistrés (<span id="outil-save-count">0</span>)</summary>
+            <?php /* Libellé dans un seul <span> : summary est en display:flex (voir details > summary
+                     dans style.css), qui sinon sépare texte, compteur et parenthèses en éléments distincts. */ ?>
+            <summary><span>Calculs enregistrés (<span id="outil-save-count">0</span>)</span></summary>
             <div id="outil-save-items" class="outil-save-items"></div>
         </details>
     </div>
+<?php };
+
+// Catalogue de consommateurs (valeur "puissance|tension"), partagé entre le convertisseur W ↔ A
+// et la section de câble (voir le câblage de wva-catalogue/cable-catalogue dans assets/outils.js).
+// En tête, les pièces de l'utilisateur dont la consommation est renseignée (puissance totale
+// installée = quantité × W ; tension laissée vide, inconnue : celle choisie dans l'outil reste en
+// place), puis, clairement séparés, les consommateurs types.
+$catalogueConsommateurs = function (string $id) use ($consoPieces): void {
+    $fmtW = fn(float $v) => rtrim(rtrim(number_format($v, 1, ',', ' '), '0'), ',');
+    ?>
+                <select id="<?= h($id) ?>">
+                    <option value="">— Personnalisé —</option>
+                    <?php if ($consoPieces): ?>
+                    <optgroup label="Vos pièces (Pièces &amp; coûts)">
+                        <?php foreach ($consoPieces as $p):
+                            $total = $p['qte'] * $p['w'];
+                            $qteTxt = $p['qte'] != 1 ? ' ×' . $fmtW($p['qte']) : ''; ?>
+                        <option value="<?= h((string)$total) ?>|"><?= h($p['nom'] . $qteTxt) ?> (<?= $fmtW($total) ?> W)</option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                    <option disabled>──────── Consommateurs types ────────</option>
+                    <?php endif; ?>
+                    <optgroup label="Types · Réfrigération">
+                        <option value="55|12">Réfrigérateur à compresseur (55 W)</option>
+                        <option value="45|12">Congélateur portable (45 W)</option>
+                        <option value="130|230">Frigo à absorption, résistance (130 W)</option>
+                    </optgroup>
+                    <optgroup label="Types · Éclairage &amp; confort (12/24 V)">
+                        <option value="12|12">Éclairage LED (12 W)</option>
+                        <option value="60|12">Pompe à eau (60 W)</option>
+                        <option value="30|12">Ventilateur de toit (30 W)</option>
+                        <option value="15|12">Recharge téléphones, USB (15 W)</option>
+                        <option value="60|12">Kit Internet satellite (60 W)</option>
+                    </optgroup>
+                    <optgroup label="Types · Numérique">
+                        <option value="65|230">Chargeur ordinateur portable (65 W)</option>
+                        <option value="35|12">Téléviseur LED (35 W)</option>
+                    </optgroup>
+                    <optgroup label="Types · Cuisine (230 V, via onduleur)">
+                        <option value="2000|230">Plaque à induction (2000 W)</option>
+                        <option value="1000|230">Micro-ondes (1000 W)</option>
+                        <option value="2000|230">Bouilloire électrique (2000 W)</option>
+                        <option value="900|230">Machine à café (900 W)</option>
+                        <option value="800|230">Grille-pain (800 W)</option>
+                    </optgroup>
+                    <optgroup label="Types · Électroménager (230 V, via onduleur)">
+                        <option value="1500|230">Sèche-cheveux (1500 W)</option>
+                        <option value="1200|230">Aspirateur (1200 W)</option>
+                        <option value="400|230">Lave-linge portable (400 W)</option>
+                        <option value="1500|230">Chauffage d'appoint (1500 W)</option>
+                    </optgroup>
+                </select>
 <?php };
 ?>
 <div class="toolbar">
@@ -50,38 +107,7 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
             <div class="field">
                 <label for="wva-catalogue"><?= icon('search') ?> Choisissez un consommateur dans le catalogue</label>
                 <span class="field-hint">Exemples à titre indicatif : les puissances varient selon la marque et le modèle, vérifiez la plaque signalétique ou la notice de votre appareil.</span>
-                <select id="wva-catalogue">
-                    <option value="">— Personnalisé —</option>
-                    <optgroup label="Réfrigération">
-                        <option value="55|12">Réfrigérateur à compresseur (55 W)</option>
-                        <option value="45|12">Congélateur portable (45 W)</option>
-                        <option value="130|230">Frigo à absorption, résistance (130 W)</option>
-                    </optgroup>
-                    <optgroup label="Éclairage & confort (12/24 V)">
-                        <option value="12|12">Éclairage LED (12 W)</option>
-                        <option value="60|12">Pompe à eau (60 W)</option>
-                        <option value="30|12">Ventilateur de toit (30 W)</option>
-                        <option value="15|12">Recharge téléphones, USB (15 W)</option>
-                        <option value="60|12">Kit Internet satellite (60 W)</option>
-                    </optgroup>
-                    <optgroup label="Numérique">
-                        <option value="65|230">Chargeur ordinateur portable (65 W)</option>
-                        <option value="35|12">Téléviseur LED (35 W)</option>
-                    </optgroup>
-                    <optgroup label="Cuisine (230 V, via onduleur)">
-                        <option value="2000|230">Plaque à induction (2000 W)</option>
-                        <option value="1000|230">Micro-ondes (1000 W)</option>
-                        <option value="2000|230">Bouilloire électrique (2000 W)</option>
-                        <option value="900|230">Machine à café (900 W)</option>
-                        <option value="800|230">Grille-pain (800 W)</option>
-                    </optgroup>
-                    <optgroup label="Électroménager (230 V, via onduleur)">
-                        <option value="1500|230">Sèche-cheveux (1500 W)</option>
-                        <option value="1200|230">Aspirateur (1200 W)</option>
-                        <option value="400|230">Lave-linge portable (400 W)</option>
-                        <option value="1500|230">Chauffage d'appoint (1500 W)</option>
-                    </optgroup>
-                </select>
+                <?php $catalogueConsommateurs('wva-catalogue'); ?>
             </div>
 
             <div class="wva-block">
@@ -152,6 +178,12 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
         <div class="outil outil-wva" data-outil="cable">
             <div class="wva-controls">
             <p class="field-hint">Câble cuivre. La longueur est celle d'un seul conducteur : l'aller-retour est calculé automatiquement.</p>
+
+            <div class="field">
+                <label for="cable-catalogue"><?= icon('search') ?> Choisissez un consommateur dans le catalogue</label>
+                <span class="field-hint">Reprend la puissance de l'appareil, la tension reste celle de votre circuit : pour un appareil 230 V branché sur un convertisseur, c'est le câble batterie → convertisseur qui est dimensionné. Puissances indicatives, vérifiez la plaque signalétique.</span>
+                <?php $catalogueConsommateurs('cable-catalogue'); ?>
+            </div>
 
             <div class="wva-block">
                 <div class="wva-block-header">
@@ -224,9 +256,9 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 </div>
                 <span class="field-hint">Activé : la longueur ci-dessus est un aller simple, doublée automatiquement pour le retour par un câble négatif dédié. Désactivé : longueur prise telle quelle (retour par la carrosserie/le châssis).</span>
             </details>
-            <?php $blocCalculsEnregistres(); ?>
             </div>
 
+            <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
                 <div class="wva-resultat-header">
                     <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
@@ -314,13 +346,15 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 <p class="field-hint">Créez une catégorie « Électricité » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter ce matériel à vos pièces.</p>
                 <?php endif; ?>
             </div>
+            <?php $blocCalculsEnregistres(); ?>
+            </div>
         </div>
     <?php break;
 
     case 'bilan': ?>
         <form class="outil outil-wva" data-outil="bilan" onsubmit="return false">
             <div class="wva-controls">
-            <p class="field-hint">Listez vos appareils. Le cycle est la part du temps où l'appareil consomme vraiment sa puissance : 100 % pour une lampe allumée, mais un réfrigérateur à compresseur branché 24 h/24 ne fait tourner son compresseur qu'environ 25 à 40 % du temps selon la chaleur et l'isolation. La fiche technique du fabricant donne souvent sa consommation réelle en Wh/24 h, plus fiable.</p>
+            <p class="field-hint">Les appareils dont la consommation est renseignée dans Pièces &amp; coûts sont repris automatiquement : indiquez leurs heures d'utilisation. Ajoutez ici les autres. Le cycle est la part du temps où l'appareil consomme vraiment sa puissance : 100 % pour une lampe allumée, mais un réfrigérateur à compresseur branché 24 h/24 ne fait tourner son compresseur qu'environ 25 à 40 % du temps selon la chaleur et l'isolation. La fiche technique du fabricant donne souvent sa consommation réelle en Wh/24 h, plus fiable.</p>
             <div class="wva-block">
                 <div class="wva-block-header">
                     <span class="wva-block-title">Tension batterie</span>
@@ -332,18 +366,24 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 </div>
                 <input type="hidden" id="bilan-u" value="12" data-persist>
             </div>
-            <div class="table-scroll">
+            <?php /* Rien à afficher (aucune pièce avec consommation, aucun appareil ajouté ici) : un
+                     simple message à la place du tableau, affiché/masqué par assets/outils.js. */ ?>
+            <div class="bilan-vide" data-bilan-vide hidden>
+                <?= icon('plug-zap') ?>
+                <p>Aucun consommateur pour l'instant. Complétez le bilan ici avec « Ajouter un appareil », ou renseignez la consommation (W) de vos appareils dans <a href="/pieces">Pièces &amp; coûts</a> : ils apparaîtront automatiquement dans ce bilan.</p>
+            </div>
+            <div class="table-scroll" data-bilan-table>
                 <table class="outil-table">
                     <thead>
                     <tr><th>Appareil</th><th class="num">Qté</th><th class="num">Puissance (W)</th><th class="num">Heures / jour</th><th class="num">Cycle (%)</th><th class="num">Wh / jour</th><th></th></tr>
                     </thead>
+                    <tbody data-rows="bilan-pieces"></tbody>
                     <tbody data-rows="bilan"></tbody>
                 </table>
             </div>
             <div class="form-actions">
-                <button type="button" class="btn btn-sm" data-add-row="bilan"><?= icon('plus') ?> Ajouter un appareil</button>
+                <button type="button" class="btn btn-sm btn-primary" data-add-row="bilan"><?= icon('plus') ?> Ajouter un appareil</button>
             </div>
-            <?php $blocCalculsEnregistres(); ?>
             </div>
 
             <div class="wva-resultat-col">
@@ -358,6 +398,7 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     </div>
                     <p class="field-hint">Ce total alimente aussi le calculateur Panneaux solaires.</p>
                 </div>
+                <?php $blocCalculsEnregistres(); ?>
                 <a href="/outils/batterie?sync=batt-wh" class="outil-suggest">
                     <span class="outil-suggest-icon"><?= icon('battery-charging') ?></span>
                     <span class="outil-suggest-body">
@@ -379,14 +420,17 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
     <?php break;
 
     case 'batterie': ?>
-        <form class="outil outil-wva" data-outil="batterie" onsubmit="return false">
+        <?php /* <div> et non <form> (comme "cable") : le bloc "Ajouter aux pièces" contient son
+                 propre <form> (POST /pieces), qu'un <form> englobant rendrait invalide — le
+                 navigateur l'ignorerait et le bouton soumettrait le formulaire extérieur. */ ?>
+        <div class="outil outil-wva" data-outil="batterie">
             <div class="wva-controls">
             <div class="wva-block">
                 <div class="wva-block-header">
                     <span class="wva-block-title">Besoin journalier</span>
                     <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="batt-wh-display" value="0"> Wh</span>
                 </div>
-                <input type="range" id="batt-wh" min="0" max="10000" step="10" value="0" data-persist data-from-bilan class="wva-slider">
+                <input type="range" id="batt-wh" min="0" max="10000" step="1" value="0" data-persist data-from-bilan class="wva-slider">
                 <div class="wva-slider-scale"><span>0 Wh</span><span>10 000 Wh</span></div>
                 <button type="button" class="btn btn-sm" data-sync="batt-wh"><?= icon('refresh-cw') ?> Reprendre les données du bilan énergétique</button>
             </div>
@@ -422,7 +466,6 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 </div>
                 <input type="hidden" id="batt-techno" value="0.9" data-persist>
             </div>
-            <?php $blocCalculsEnregistres(); ?>
             </div>
 
             <div class="wva-resultat-col">
@@ -435,7 +478,32 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                         </div>
                     </div>
                     <p class="field-hint" data-out="batt-detail"></p>
+
+                    <?php if ($categorieDefautId): ?>
+                    <div class="wva-materiel">
+                        <div class="wva-materiel-header"><?= icon('shopping-cart') ?> Ajouter aux pièces</div>
+                        <div class="wva-materiel-groups">
+                            <div class="wva-materiel-group">
+                                <span class="wva-materiel-label">Batterie</span>
+                                <span class="wva-materiel-detail" data-out="materiel-batterie-detail">—</span>
+                                <div class="wva-materiel-buttons">
+                                    <form method="post" action="/pieces" class="wva-materiel-form" data-ajax-piece>
+                                        <?= Csrf::field() ?>
+                                        <input type="hidden" name="ajax" value="1">
+                                        <input type="hidden" name="categorie_id" value="<?= (int)$categorieDefautId ?>">
+                                        <input type="hidden" name="nom" data-materiel="batterie-nom">
+                                        <input type="hidden" name="quantite" data-materiel="batterie-quantite">
+                                        <button type="submit" class="wva-materiel-btn" data-materiel-submit="batterie" disabled><?= icon('plus') ?> Ajouter</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <?php else: ?>
+                    <p class="field-hint">Créez une catégorie « Électricité » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter cette batterie à vos pièces.</p>
+                    <?php endif; ?>
                 </div>
+                <?php $blocCalculsEnregistres(); ?>
                 <a href="/outils/bilan" class="outil-suggest">
                     <span class="outil-suggest-icon"><?= icon('list-checks') ?></span>
                     <span class="outil-suggest-body">
@@ -445,18 +513,19 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     <?= icon('chevron-right', 'outil-suggest-chevron') ?>
                 </a>
             </div>
-        </form>
+        </div>
     <?php break;
 
     case 'solaire': ?>
-        <form class="outil outil-wva" data-outil="solaire" onsubmit="return false">
+        <?php /* <div> et non <form> : contient les <form> "Ajouter aux pièces" (voir "batterie"). */ ?>
+        <div class="outil outil-wva" data-outil="solaire">
             <div class="wva-controls">
             <div class="wva-block">
                 <div class="wva-block-header">
                     <span class="wva-block-title">Besoin journalier</span>
                     <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="sol-wh-display" value="0"> Wh</span>
                 </div>
-                <input type="range" id="sol-wh" min="0" max="10000" step="10" value="0" data-persist data-from-bilan class="wva-slider">
+                <input type="range" id="sol-wh" min="0" max="10000" step="1" value="0" data-persist data-from-bilan class="wva-slider">
                 <div class="wva-slider-scale"><span>0 Wh</span><span>10 000 Wh</span></div>
                 <button type="button" class="btn btn-sm" data-sync="sol-wh"><?= icon('refresh-cw') ?> Reprendre les données du bilan énergétique</button>
             </div>
@@ -540,7 +609,6 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     <span class="field-hint">Exprime l'installation recommandée en nombre de panneaux de cette puissance plutôt qu'en Wc bruts.</span>
                 </div>
             </details>
-            <?php $blocCalculsEnregistres(); ?>
             </div>
 
             <div class="wva-resultat-col">
@@ -574,7 +642,46 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                         </div>
                     </div>
                     <p class="field-hint">Ensoleillement moyen pour des panneaux posés à plat sur le toit, avec environ 25 % de pertes (température, régulateur, câblage).</p>
+
+                    <?php if ($categorieDefautId): ?>
+                    <div class="wva-materiel">
+                        <div class="wva-materiel-header"><?= icon('shopping-cart') ?> Ajouter aux pièces</div>
+                        <div class="wva-materiel-groups">
+                            <div class="wva-materiel-group">
+                                <span class="wva-materiel-label">Panneaux solaires</span>
+                                <span class="wva-materiel-detail" data-out="materiel-panneaux-detail">—</span>
+                                <div class="wva-materiel-buttons">
+                                    <form method="post" action="/pieces" class="wva-materiel-form" data-ajax-piece>
+                                        <?= Csrf::field() ?>
+                                        <input type="hidden" name="ajax" value="1">
+                                        <input type="hidden" name="categorie_id" value="<?= (int)$categorieDefautId ?>">
+                                        <input type="hidden" name="nom" data-materiel="panneaux-nom">
+                                        <input type="hidden" name="quantite" data-materiel="panneaux-quantite">
+                                        <button type="submit" class="wva-materiel-btn" data-materiel-submit="panneaux" disabled><?= icon('plus') ?> Ajouter</button>
+                                    </form>
+                                </div>
+                            </div>
+                            <div class="wva-materiel-group">
+                                <span class="wva-materiel-label">Régulateur de charge</span>
+                                <span class="wva-materiel-detail" data-out="materiel-regulateur-detail">—</span>
+                                <div class="wva-materiel-buttons">
+                                    <form method="post" action="/pieces" class="wva-materiel-form" data-ajax-piece>
+                                        <?= Csrf::field() ?>
+                                        <input type="hidden" name="ajax" value="1">
+                                        <input type="hidden" name="categorie_id" value="<?= (int)$categorieDefautId ?>">
+                                        <input type="hidden" name="nom" data-materiel="regulateur-nom">
+                                        <input type="hidden" name="quantite" value="1">
+                                        <button type="submit" class="wva-materiel-btn" data-materiel-submit="regulateur" disabled><?= icon('plus') ?> Ajouter</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <?php else: ?>
+                    <p class="field-hint">Créez une catégorie « Électricité » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter ce matériel à vos pièces.</p>
+                    <?php endif; ?>
                 </div>
+                <?php $blocCalculsEnregistres(); ?>
                 <a href="/outils/bilan" class="outil-suggest">
                     <span class="outil-suggest-icon"><?= icon('list-checks') ?></span>
                     <span class="outil-suggest-body">
@@ -584,7 +691,7 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     <?= icon('chevron-right', 'outil-suggest-chevron') ?>
                 </a>
             </div>
-        </form>
+        </div>
     <?php break;
 
     case 'charge': ?>
@@ -652,9 +759,9 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 <input type="range" id="cu-bagages" min="0" max="300" step="5" value="50" data-persist class="wva-slider">
                 <div class="wva-slider-scale"><span>0 kg</span><span>300 kg</span></div>
             </div>
-            <?php $blocCalculsEnregistres(); ?>
             </div>
 
+            <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat data-state-target>
                 <div class="wva-resultat-header">
                     <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
@@ -669,6 +776,8 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 </div>
                 <p class="field-hint" data-out="cu-detail"></p>
                 <p class="field-hint">Le poids à vide de la carte grise (champ G) inclut en principe déjà le conducteur (75 kg) et le carburant à 90 %.</p>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
             </div>
         </form>
     <?php break;
@@ -707,7 +816,6 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 </div>
                 <input type="hidden" id="aer-haute-pos" value="toit" data-persist>
             </div>
-            <?php $blocCalculsEnregistres(); ?>
             </div>
 
             <div class="wva-controls aer-col-form">
@@ -717,6 +825,7 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
             <button type="button" class="btn btn-primary btn-sm" data-aer-add><?= icon('plus') ?> Ajouter</button>
             </div>
 
+            <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
                 <div class="wva-resultat-header">
                     <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
@@ -736,6 +845,8 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                         <span class="wva-stat-sub" data-out="aer-haute-detail"></span>
                     </div>
                 </div>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
             </div>
         </form>
     <?php break;
@@ -787,9 +898,9 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                 </div>
                 <span class="field-hint">Tailles de scies cloches courantes, ou toute autre grille ronde standard : saisissez sa valeur au curseur.</span>
             </div>
-            <?php $blocCalculsEnregistres(); ?>
             </div>
 
+            <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
                 <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
                 <div class="wva-resultat-cards">
@@ -799,6 +910,8 @@ $blocCalculsEnregistres = function () use ($outil): void { ?>
                     </div>
                 </div>
                 <p class="field-hint" data-out="dia-detail"></p>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
             </div>
         </form>
     <?php break;
@@ -810,5 +923,27 @@ endswitch; ?>
     <option value="48"></option>
     <option value="230"></option>
 </datalist>
+
+<?php /* Bilan : popovers d'édition des consommateurs issus des pièces (ouverts depuis leur nom dans
+         le tableau, voir renderPieceRows() dans assets/outils.js). Hors du <form> du bilan : un
+         formulaire ne peut pas en contenir un autre. Après enregistrement, retour sur cette page
+         (_retour, voir piece_update()). */ ?>
+<?php foreach ($edition['pieces'] ?? [] as $p): ?>
+    <dialog id="edit-piece-<?= (int)$p['id'] ?>" class="popover">
+        <div class="popover-header">
+            <h3>Modifier la pièce</h3>
+            <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+        </div>
+        <div class="popover-body">
+            <?php View::partial('pieces/_form', [
+                'piece' => $p, 'categories' => $edition['categories'], 'statuts' => $edition['statuts'],
+                'action' => '/pieces/' . $p['id'], 'cancelPopover' => true,
+            ]); ?>
+        </div>
+    </dialog>
+<?php endforeach; ?>
+
+<?php /* Consommateurs issus de Pièces & coûts, pour le bilan énergétique (voir OutilsController::outils_show). */ ?>
+<script type="application/json" id="outils-conso-pieces"><?= json_encode($consoPieces, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
 
 <script src="/assets/outils.js?v=<?= @filemtime(dirname(__DIR__, 2) . '/assets/outils.js') ?: time() ?>" defer></script>

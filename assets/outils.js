@@ -59,15 +59,39 @@
     // où l'appareil consomme réellement sa puissance nominale — 100 % pour une lampe, mais un
     // réfrigérateur à compresseur branché 24 h/24 ne fait tourner son compresseur qu'une partie
     // du temps (environ 25 à 40 % selon la température extérieure et l'isolation).
-    var DEFAULT_ROWS = {
-        bilan: [
-            { nom: 'Réfrigérateur à compresseur', qte: 1, w: 55, h: 24, cycle: 30 },
-            { nom: 'Éclairage LED', qte: 1, w: 12, h: 4, cycle: 100 },
-            { nom: 'Pompe à eau', qte: 1, w: 60, h: 0.25, cycle: 100 },
-            { nom: 'Recharge téléphones (USB)', qte: 2, w: 15, h: 2, cycle: 100 },
-            { nom: 'Ventilateur de toit', qte: 1, w: 30, h: 3, cycle: 100 }
-        ]
+    // Plus d'exemples pré-remplis : le bilan part des consommateurs saisis dans Pièces & coûts
+    // (voir CONSO_PIECES plus bas), complétés à la main si besoin.
+    var DEFAULT_ROWS = { bilan: [] };
+
+    // Anciens exemples par défaut du bilan (avant la reprise des pièces) : une liste mémorisée qui
+    // leur est strictement identique n'a jamais été personnalisée, elle est donc vidée au
+    // chargement (voir plus bas) plutôt que de mêler ces exemples aux vrais consommateurs.
+    var ANCIENS_EXEMPLES_BILAN = [
+        'Réfrigérateur à compresseur|1|55|24|30',
+        'Éclairage LED|1|12|4|100',
+        'Pompe à eau|1|60|0.25|100',
+        'Recharge téléphones (USB)|2|15|2|100',
+        'Ventilateur de toit|1|30|3|100'
+    ].join('/');
+
+    // Consommateurs électriques issus de Pièces & coûts (id, nom, qte, w), fournis par
+    // OutilsController::outils_show() dans #outils-conso-pieces.
+    var CONSO_PIECES = [];
+    try {
+        var consoEl = document.getElementById('outils-conso-pieces');
+        if (consoEl) CONSO_PIECES = JSON.parse(consoEl.textContent) || [];
+    } catch (e) {}
+
+    // Tailles de batteries courantes (Ah), pour proposer un modèle standard dans "Ajouter aux
+    // pièces" de l'outil Capacité de batterie.
+    var TAILLES_BATTERIE = {
+        lithium: [50, 100, 120, 150, 200, 230, 280, 300],
+        plomb: [60, 75, 80, 95, 100, 110, 120, 140, 160, 200, 230]
     };
+
+    // Puissances de panneaux solaires courantes (Wc), mêmes valeurs que le choix "Taille de
+    // panneau" de l'outil Panneaux solaires.
+    var TAILLES_PANNEAU = [50, 100, 150, 200, 300, 400, 450];
 
     // ---------------------------------------------------------------- Utilitaires
 
@@ -103,13 +127,16 @@
 
     // ---------------------------------------------------------------- Mémorisation locale
 
-    var state = { fields: {}, rows: {}, linked: {} };
+    // bilanPieces : heures/cycle saisis pour chaque consommateur issu des pièces, par id de pièce
+    // (nom, quantité et puissance restent ceux de la pièce, toujours relus depuis le serveur).
+    var state = { fields: {}, rows: {}, linked: {}, bilanPieces: {} };
     try {
         var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         if (saved && typeof saved === 'object') {
             state.fields = saved.fields || {};
             state.rows = saved.rows || {};
             state.linked = saved.linked || {};
+            state.bilanPieces = saved.bilanPieces || {};
         }
     } catch (e) {}
 
@@ -120,6 +147,13 @@
             r.w = 55; r.h = 24; r.cycle = 30;
         }
     });
+
+    // Anciens exemples par défaut jamais modifiés (voir ANCIENS_EXEMPLES_BILAN) : vidés.
+    if (state.rows.bilan && state.rows.bilan.map(function (r) {
+        return [r.nom, r.qte, r.w, r.h, r.cycle === undefined ? 100 : r.cycle].join('|');
+    }).join('/') === ANCIENS_EXEMPLES_BILAN) {
+        state.rows.bilan = [];
+    }
 
     function save() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -166,11 +200,17 @@
         if (name === 'aeration') { renderOuvertures(); return; }
         var tbody = document.querySelector('[data-rows="' + name + '"]');
         if (!tbody) return;
-        var rows = state.rows[name] || DEFAULT_ROWS[name];
+        var rows = state.rows[name] || DEFAULT_ROWS[name].slice();
         state.rows[name] = rows;
         tbody.innerHTML = '';
+        // Bilan : intertitre "Ajoutés ici" seulement s'il y a aussi des lignes issues des pièces
+        // au-dessus (voir renderPieceRows()), pour distinguer les deux origines.
+        if (name === 'bilan' && CONSO_PIECES.length && rows.length) {
+            tbody.insertAdjacentHTML('beforeend', '<tr class="outil-table-group"><td colspan="7">Ajoutés ici</td></tr>');
+        }
         rows.forEach(function (r, i) {
             var tr = document.createElement('tr');
+            tr.setAttribute('data-row', '');
             tr.innerHTML = ROW_TEMPLATES[name](r) +
                 '<td class="num"><button type="button" class="btn btn-sm btn-icon" data-remove-row aria-label="Retirer la ligne" title="Retirer la ligne">' + ICON_TRASH + '</button></td>';
             tr.addEventListener('input', function (e) {
@@ -203,11 +243,55 @@
             save();
             renderRows(name);
             compute();
-            var inputs = document.querySelectorAll('[data-rows="' + name + '"] tr:last-child input');
+            var inputs = document.querySelectorAll('[data-rows="' + name + '"] tr[data-row]:last-child input');
             if (inputs[0]) inputs[0].focus();
         });
     });
 
+    // Consommateurs issus de Pièces & coûts : nom, quantité et puissance en lecture seule (ils se
+    // modifient sur la fiche de la pièce), seuls heures et cycle se saisissent ici — mémorisés par
+    // id de pièce dans state.bilanPieces. Pas de suppression : retirer la consommation (ou la
+    // pièce) dans Pièces & coûts, ou mettre 0 h.
+    function renderPieceRows() {
+        var tbody = document.querySelector('[data-rows="bilan-pieces"]');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        if (!CONSO_PIECES.length) return;
+        tbody.insertAdjacentHTML('beforeend', '<tr class="outil-table-group"><td colspan="7">Depuis vos pièces</td></tr>');
+        CONSO_PIECES.forEach(function (p) {
+            var reglage = state.bilanPieces[p.id] || {};
+            var tr = document.createElement('tr');
+            tr.setAttribute('data-piece-row', p.id);
+            tr.innerHTML = '<td><button type="button" class="row-nom-btn outil-table-piece" data-edit-piece="' + esc(p.id) + '" title="Modifier « ' + esc(p.nom) + ' »">' + esc(p.nom) + '</button></td>' +
+                '<td class="num">' + fmt(p.qte, 2) + '</td>' +
+                '<td class="num">' + fmt(p.w, 1) + '</td>' +
+                '<td class="num"><input type="number" data-k="h" step="0.25" min="0" max="24" value="' + esc(reglage.h) + '" placeholder="h / j" aria-label="Heures par jour : ' + esc(p.nom) + '"></td>' +
+                '<td class="num"><input type="number" data-k="cycle" step="5" min="0" max="100" value="' + esc(reglage.cycle === undefined ? 100 : reglage.cycle) + '" aria-label="Cycle de fonctionnement (%) : ' + esc(p.nom) + '"></td>' +
+                '<td class="num" data-row-out>—</td><td></td>';
+            // Popover d'édition de la pièce (rendue côté serveur, voir views/outils/show.php) :
+            // ouverte ici plutôt que via data-open-popover, qu'assets/app.js ne câble qu'au
+            // chargement — avant que ces lignes générées par ce script n'existent.
+            tr.querySelector('[data-edit-piece]').addEventListener('click', function () {
+                var dialog = document.getElementById('edit-piece-' + p.id);
+                if (dialog && typeof dialog.showModal === 'function') {
+                    dialog.showModal();
+                } else {
+                    location.href = '/pieces/' + encodeURIComponent(p.id) + '/edit';
+                }
+            });
+            tr.addEventListener('input', function (e) {
+                var k = e.target.getAttribute('data-k');
+                if (!k) return;
+                state.bilanPieces[p.id] = state.bilanPieces[p.id] || {};
+                state.bilanPieces[p.id][k] = e.target.value;
+                save();
+                compute();
+            });
+            tbody.appendChild(tr);
+        });
+    }
+
+    renderPieceRows();
     renderRows('bilan');
 
     // ---------------------------------------------------------------- Segments réutilisables
@@ -356,7 +440,8 @@
             $('wva-catalogue').value = v;
             state.fields['wva-p'] = parts[0];
             wvaMode.set('p');
-            setWvaTension(parts[1]);
+            // Pièces de l'utilisateur : tension inconnue (valeur "W|"), celle choisie reste en place.
+            if (parts[1]) setWvaTension(parts[1]);
             compute();
         });
 
@@ -430,6 +515,31 @@
             w: document.querySelector('[data-cable-input="w"]')
         }, 'a');
         wireTension('cable', 'cable-u', 12);
+
+        // Catalogue de consommateurs (même liste que le convertisseur W ↔ A) : reprend la
+        // puissance en mode Watts, mais pas la tension — celle du circuit à câbler reste celle
+        // choisie (un appareil 230 V sur convertisseur se câble côté batterie, en 12/24/48 V).
+        var cableCatalogue = $('cable-catalogue');
+        if (cableCatalogue) {
+            cableCatalogue.addEventListener('change', function () {
+                var v = cableCatalogue.value;
+                if (!v) return;
+                cableMode.set('w');
+                setSliderValue($('cable-w'), v.split('|')[0]);
+                // setSliderValue déclenche 'input' sur cable-w, qui remet le catalogue sur
+                // "Personnalisé" (listener juste en dessous) : on restaure la sélection.
+                cableCatalogue.value = v;
+                state.fields['cable-w'] = $('cable-w').value;
+                save();
+                compute();
+            });
+            ['cable-i', 'cable-w'].forEach(function (id) {
+                $(id).addEventListener('input', function () { cableCatalogue.value = ''; });
+            });
+            document.querySelectorAll('[data-mode-group="cable"] .wva-segment').forEach(function (btn) {
+                btn.addEventListener('click', function () { cableCatalogue.value = ''; });
+            });
+        }
 
         wireValueInput('cable-l-display', 'cable-l');
         wireValueInput('cable-chute-display', 'cable-chute');
@@ -610,16 +720,34 @@
     function computeBilan() {
         var u = num($('bilan-u'));
         var rows = state.rows.bilan || [];
-        var trs = document.querySelectorAll('[data-rows="bilan"] tr');
+        var trs = document.querySelectorAll('[data-rows="bilan"] tr[data-row]');
         bilanWh = 0;
-        rows.forEach(function (r, idx) {
-            var qte = rowNum(r, 'qte'), w = rowNum(r, 'w'), h = rowNum(r, 'h'), cycle = rowNum(r, 'cycle');
+        function whLigne(qte, w, h, cycle) {
             if (!isFinite(cycle)) cycle = 100;
-            var wh = (isFinite(qte) && isFinite(w) && isFinite(h)) ? qte * w * h * cycle / 100 : NaN;
+            return (isFinite(qte) && isFinite(w) && isFinite(h)) ? qte * w * h * cycle / 100 : NaN;
+        }
+        // Consommateurs issus des pièces (toujours comptés, même hors de la page bilan : batterie
+        // et solaire s'y synchronisent), puis lignes ajoutées à la main.
+        CONSO_PIECES.forEach(function (p) {
+            var reglage = state.bilanPieces[p.id] || {};
+            var wh = whLigne(p.qte, p.w, rowNum(reglage, 'h'), rowNum(reglage, 'cycle'));
+            if (isFinite(wh)) bilanWh += wh;
+            var cell = document.querySelector('[data-piece-row="' + p.id + '"] [data-row-out]');
+            if (cell) cell.textContent = fmt(wh, 0);
+        });
+        rows.forEach(function (r, idx) {
+            var wh = whLigne(rowNum(r, 'qte'), rowNum(r, 'w'), rowNum(r, 'h'), rowNum(r, 'cycle'));
             if (isFinite(wh)) bilanWh += wh;
             var cell = trs[idx] && trs[idx].querySelector('[data-row-out]');
             if (cell) cell.textContent = fmt(wh, 0);
         });
+
+        // Rien à lister : message d'invitation à la place du tableau (voir data-bilan-vide).
+        var vide = !CONSO_PIECES.length && !rows.length;
+        var videEl = document.querySelector('[data-bilan-vide]');
+        var tableEl = document.querySelector('[data-bilan-table]');
+        if (videEl) videEl.hidden = !vide;
+        if (tableEl) tableEl.hidden = vide;
         out('bilan-wh', fmt(bilanWh, 0) + ' Wh / jour');
         out('bilan-ah', valid(u) ? '≈ ' + fmt(bilanWh / u, 1) + ' Ah / jour en ' + fmt(u) + ' V' : '');
 
@@ -676,11 +804,42 @@
         var wh = num($('batt-wh')), jours = num($('batt-jours')), u = num($('batt-u')), dod = num($('batt-techno'));
         syncDisplay('batt-wh-display', round(wh, 0));
         syncDisplay('batt-jours-display', round(jours, 1));
-        if (!valid(wh, jours, u, dod)) { out('batt-ah', '—'); out('batt-detail', ''); return; }
+        if (!valid(wh, jours, u, dod)) {
+            out('batt-ah', '—'); out('batt-detail', '');
+            updateMaterielBatterie(null);
+            return;
+        }
         var ah = wh * jours / (u * dod);
         out('batt-ah', fmt(Math.ceil(ah), 0) + ' Ah');
         out('batt-detail', fmt(wh * jours / 1000, 2) + ' kWh utiles sur ' + fmt(jours) + ' jour(s), soit ' +
             fmt(wh * jours / dod / 1000, 2) + ' kWh de capacité nominale en ' + fmt(u) + ' V.');
+        updateMaterielBatterie(Math.ceil(ah), u, dod >= 0.9);
+    }
+
+    // "Ajouter aux pièces" (outil Capacité de batterie) : arrondit la capacité minimale à une
+    // taille de batterie courante (TAILLES_BATTERIE) ; au-delà de la plus grande, plusieurs
+    // batteries identiques en parallèle (même tension), la quantité allant dans celle de la pièce.
+    function updateMaterielBatterie(ahMin, u, lithium) {
+        var nomEl = document.querySelector('[data-materiel="batterie-nom"]');
+        var qteEl = document.querySelector('[data-materiel="batterie-quantite"]');
+        var btn = document.querySelector('[data-materiel-submit="batterie"]');
+        if (!nomEl) return;
+        if (!ahMin) {
+            nomEl.value = ''; qteEl.value = '';
+            out('materiel-batterie-detail', '—');
+            if (btn) btn.disabled = true;
+            return;
+        }
+        var tailles = lithium ? TAILLES_BATTERIE.lithium : TAILLES_BATTERIE.plomb;
+        var max = tailles[tailles.length - 1];
+        var nb = Math.max(1, Math.ceil(ahMin / max));
+        var taille = tailles.find(function (t) { return t * nb >= ahMin; }) || max;
+        var techno = lithium ? 'lithium LiFePO4' : 'plomb / AGM';
+        nomEl.value = 'Batterie ' + techno + ' ' + fmt(u, 0) + ' V ' + taille + ' Ah';
+        qteEl.value = nb;
+        out('materiel-batterie-detail', (nb > 1 ? nb + ' × ' + taille + ' Ah en parallèle (' + (nb * taille) + ' Ah)' : '1 × ' + taille + ' Ah') +
+            ' — taille courante pour ' + fmt(ahMin, 0) + ' Ah minimum');
+        if (btn) btn.disabled = false;
     }
 
     // ---------------------------------------------------------------- Solaire
@@ -718,33 +877,37 @@
         }
         var prodParWc = h * RENDEMENT_SOLAIRE;
 
-        var besoinWc = NaN;
+        // Besoin brut (arrondi à 10 Wc), puis configuration de panneaux réelle qui le couvre (voir
+        // configPanneaux()) : c'est elle — la puissance effectivement installée — qui dimensionne
+        // le régulateur, dans le résultat comme dans "Ajouter aux pièces", pour qu'il encaisse
+        // tout ce que les panneaux produisent.
+        var besoinWc = NaN, config = null;
         if (valid(wh) && isFinite(prodParWc) && prodParWc > 0) {
-            besoinWc = wh / prodParWc;
+            besoinWc = Math.ceil(wh / prodParWc / 10) * 10;
+            config = configPanneaux(besoinWc, taille);
             if (taille > 0) {
-                var nbPanneaux = Math.ceil(besoinWc / taille);
-                besoinWc = nbPanneaux * taille;
-                out('sol-besoin', fmt(besoinWc, 0) + ' W');
-                out('sol-detail', nbPanneaux + ' × ' + fmt(taille, 0) + ' W');
+                out('sol-besoin', fmt(config.installe, 0) + ' W');
+                out('sol-detail', config.nb + ' × ' + fmt(taille, 0) + ' W');
             } else {
-                besoinWc = Math.ceil(besoinWc / 10) * 10;
                 out('sol-besoin', fmt(besoinWc, 0) + ' Wc');
-                out('sol-detail', '≈ ' + fmt(h, 1) + ' h équivalent plein soleil par jour, soit ' + fmt(prodParWc, 2) + ' Wh produits par Wc installé.');
+                out('sol-detail', 'soit ' + config.nb + ' × ' + config.puissance + ' Wc · ≈ ' + fmt(h, 1) + ' h équivalent plein soleil par jour, ' + fmt(prodParWc, 2) + ' Wh produits par Wc installé.');
             }
         } else {
             out('sol-besoin', '—');
             out('sol-detail', 'Indiquez un besoin journalier.');
         }
 
-        if (valid(besoinWc, u)) {
-            var courantRegul = besoinWc / u * 1.25;
-            var calibreRegul = REGULATEURS.find(function (r) { return r >= courantRegul; });
+        var calibreRegul = null;
+        if (config && valid(u)) {
+            var courantRegul = config.installe / u * 1.25;
+            calibreRegul = REGULATEURS.find(function (r) { return r >= courantRegul; }) || null;
             out('sol-regulateur', calibreRegul ? fmt(calibreRegul, 0) + ' A' : '> ' + fmt(REGULATEURS[REGULATEURS.length - 1], 0) + ' A');
-            out('sol-regulateur-detail', '@ ' + fmt(u, 0) + ' V · besoin ≥ ' + fmt(courantRegul, 1) + ' A');
+            out('sol-regulateur-detail', '@ ' + fmt(u, 0) + ' V · pour ' + fmt(config.installe, 0) + ' Wc installés (≥ ' + fmt(courantRegul, 1) + ' A)');
         } else {
             out('sol-regulateur', '—');
             out('sol-regulateur-detail', '');
         }
+        updateMaterielSolaire(config, besoinWc, taille, calibreRegul, u);
 
         var excedentBox = document.querySelector('[data-state-target="excedent"]');
         var banniere = document.querySelector('[data-outil="solaire"] [data-out="sol-banniere"]');
@@ -777,6 +940,58 @@
             out('sol-banniere', '');
             if (banniere) banniere.classList.remove('is-danger');
             if (resultat) resultat.classList.remove('is-danger');
+        }
+    }
+
+    // Panneaux réellement à installer pour couvrir besoinWc : taille choisie dans les paramètres
+    // avancés (sol-taille), sinon une puissance courante (TAILLES_PANNEAU) — un seul panneau si
+    // possible, sinon plusieurs identiques. Source unique du résultat (installation, régulateur)
+    // et de "Ajouter aux pièces".
+    function configPanneaux(besoinWc, taille) {
+        var nb, puissance;
+        if (taille > 0) {
+            puissance = taille;
+            nb = Math.ceil(besoinWc / taille);
+        } else {
+            var max = TAILLES_PANNEAU[TAILLES_PANNEAU.length - 1];
+            nb = Math.max(1, Math.ceil(besoinWc / max));
+            puissance = TAILLES_PANNEAU.find(function (t) { return t * nb >= besoinWc; }) || max;
+        }
+        return { nb: nb, puissance: puissance, installe: nb * puissance };
+    }
+
+    // "Ajouter aux pièces" (outil Panneaux solaires) : panneaux et régulateur de charge, même
+    // principe que la batterie (voir updateMaterielBatterie()), repris tels que calculés dans le
+    // résultat (configPanneaux(), calibre du régulateur) — la quantité de panneaux va dans celle
+    // de la pièce.
+    function updateMaterielSolaire(config, besoinWc, taille, calibreRegul, u) {
+        var panNom = document.querySelector('[data-materiel="panneaux-nom"]');
+        if (!panNom) return;
+        var panQte = document.querySelector('[data-materiel="panneaux-quantite"]');
+        var panBtn = document.querySelector('[data-materiel-submit="panneaux"]');
+        var regNom = document.querySelector('[data-materiel="regulateur-nom"]');
+        var regBtn = document.querySelector('[data-materiel-submit="regulateur"]');
+
+        if (config) {
+            panNom.value = 'Panneau solaire ' + config.puissance + ' Wc';
+            panQte.value = config.nb;
+            out('materiel-panneaux-detail', config.nb + ' × ' + config.puissance + ' Wc (' + fmt(config.installe, 0) + ' Wc)' +
+                (taille > 0 ? '' : ' — puissance courante pour ' + fmt(besoinWc, 0) + ' Wc minimum'));
+            if (panBtn) panBtn.disabled = false;
+        } else {
+            panNom.value = ''; panQte.value = '';
+            out('materiel-panneaux-detail', '—');
+            if (panBtn) panBtn.disabled = true;
+        }
+
+        if (calibreRegul) {
+            regNom.value = 'Régulateur de charge MPPT ' + calibreRegul + ' A (' + fmt(u, 0) + ' V)';
+            out('materiel-regulateur-detail', 'MPPT ' + calibreRegul + ' A, batterie ' + fmt(u, 0) + ' V — pour ' + fmt(config.installe, 0) + ' Wc installés');
+            if (regBtn) regBtn.disabled = false;
+        } else {
+            regNom.value = '';
+            out('materiel-regulateur-detail', config ? 'Au-delà du plus gros calibre courant : plusieurs régulateurs à prévoir.' : '—');
+            if (regBtn) regBtn.disabled = true;
         }
     }
 
@@ -1185,6 +1400,10 @@
                         state.rows[saveOutilId] = JSON.parse(JSON.stringify(entry.rows));
                         renderRows(saveOutilId);
                     }
+                    if (entry.bilanPieces) {
+                        state.bilanPieces = JSON.parse(JSON.stringify(entry.bilanPieces));
+                        renderPieceRows();
+                    }
                     save();
                     compute();
                 });
@@ -1217,7 +1436,9 @@
                     nom: nom,
                     savedAt: new Date().toISOString(),
                     fields: collectFields(),
-                    rows: state.rows[saveOutilId] ? JSON.parse(JSON.stringify(state.rows[saveOutilId])) : null
+                    rows: state.rows[saveOutilId] ? JSON.parse(JSON.stringify(state.rows[saveOutilId])) : null,
+                    // Bilan : heures/cycle des consommateurs issus des pièces (voir renderPieceRows()).
+                    bilanPieces: saveOutilId === 'bilan' ? JSON.parse(JSON.stringify(state.bilanPieces)) : null
                 });
                 persistSaved();
                 saveNom.value = '';

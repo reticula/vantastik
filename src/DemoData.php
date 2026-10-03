@@ -321,35 +321,35 @@ function load_demo_data(PDO $pdo): array
 
         // --- Pièces & coûts ---
         $pieces = [
-            ['Isolation', 'Rouleaux laine de bois', 6.0, 45.0, 47.0, 'Isodev', 'Livré', 1, 'Murs et plafond', 4.5, 'C2,C3', 0],
-            ['Électricité', 'Coffret + disjoncteurs', 1.0, 140.0, 145.0, 'Solar Store', 'Livré', 1, 'Distribution principale', 6.0, 'G1', 0],
-            ['Panneaux solaires', 'Kit panneau 200W', 2.0, 210.0, 205.0, 'SolarPro', 'Commandé', 1, 'Montage toit', 12.0, 'C1', 0],
-            ['Ventilation', 'Ventilateur de toit', 1.0, 250.0, null, 'VentCo', 'À prévoir', 0, 'Découpe à prévoir', 3.5, 'C4', 0],
-            ['Mobilier', 'Panneaux contreplaqué bouleau', 8.0, 38.0, 40.0, 'Menuiserie Store', 'En cours', 1, 'Meuble + plateforme lit', 9.0, 'D3,D4', 0],
-            ['Plomberie', 'Kit pompe + réservoir eau', 1.0, 175.0, 180.0, 'VanWater', 'Commandé', 0, 'Circuit eau fraîche', 18.0, 'G2', 0],
-            ['Sol', 'Revêtement vinyle', 1.0, 220.0, 200.0, 'FloorDirect', 'Livré', 1, 'Résistant aux rayures', 15.0, 'C1,C2,C3,C4', 0],
-            ['Vitrage', 'Fenêtre latérale', 2.0, 300.0, 310.0, 'WindowPro', 'En cours', 0, 'Vérifier les cotes', 8.0, 'D2', 0],
-            ['Sécurité', 'Extincteur + détecteur gaz', 1.0, 80.0, 78.0, 'SafeRoad', 'Livré', 1, 'Kit sécurité', 2.5, 'G1', 0],
-            ['Outillage', 'Kit sertissage rivnuts', 1.0, 75.0, 72.0, 'FixIt', 'Livré', 1, 'Réutilisable', 3.0, 'D1', 0],
-            ['Fixations', 'Assortiment vis inox', 1.0, 60.0, 63.0, 'FixIt', 'Livré', 1, 'Pour panneaux', 1.5, 'D1', 0],
-            ['Finitions', 'Kit habillage et joints', 1.0, 130.0, null, 'InteriorPro', 'À prévoir', 0, 'Phase finale', 5.0, 'C3', 0],
-            ['Électroménager', 'Réfrigérateur portable', 1.0, 550.0, null, 'CoolVan', 'Commandé', 0, 'Basse consommation', 25.0, 'G4', 0],
-            ['Extérieur', 'Galerie de toit', 1.0, 160.0, null, 'RackWorks', 'À prévoir', 0, 'Support solaire', 14.0, 'C1', 0],
-            ['Documentation', 'Pochette dossier technique', 1.0, 40.0, 38.0, 'OfficeSupply', 'Livré', 1, 'Factures + photos', 0.5, 'D1', 0],
-            ['Tests', 'Multimètre de test', 1.0, 25.0, null, 'ElecTools', 'À prévoir', 0, 'Reçu endommagé, renvoyé pour remboursement', 0.3, null, 0],
-            ['Confort', 'Coussins et housses banquette', 1.0, 95.0, 89.0, 'CoziVan', 'Livré', 1, 'Tissu déperlant, mousse HR', 4.0, 'C3', 0],
-            ['Consommable', 'Visserie et consommables d\'atelier', 1.0, 35.0, 32.0, 'FixIt', 'Livré', 1, 'Vis, colle, silicone... réapprovisionné au fil du chantier', 2.0, null, 1],
-            ['Electronique', 'Multiprise 12V + chargeurs USB', 1.0, 45.0, null, 'Solar Store', 'Commandé', 0, 'Pour le poste de charge', 0.6, 'C2', 0],
-            ['Entretien', 'Nécessaire d\'entretien courant', 1.0, 25.0, null, 'AutoPieces', 'À prévoir', 0, 'Filtres, liquides, chiffons', null, null, 0],
-            ['Mécanique', 'Kit de réparation courroie', 1.0, 55.0, null, 'AutoPieces', 'À prévoir', 0, 'Pour un dépannage sur la route', null, null, 0],
+            ['Isolation', 'Rouleaux laine de bois', 6.0, 45.0, 47.0, 'Isodev', 'Livré', 1, 'Murs et plafond', 4.5, 'C2,C3', 0, null],
+            ['Électricité', 'Coffret + disjoncteurs', 1.0, 140.0, 145.0, 'Solar Store', 'Livré', 1, 'Distribution principale', 6.0, 'G1', 0, null],
+            ['Panneaux solaires', 'Kit panneau 200W', 2.0, 210.0, 205.0, 'SolarPro', 'Commandé', 1, 'Montage toit', 12.0, 'C1', 0, null],
+            ['Ventilation', 'Ventilateur de toit', 1.0, 250.0, null, 'VentCo', 'À prévoir', 0, 'Découpe à prévoir', 3.5, 'C4', 0, null],
+            ['Mobilier', 'Panneaux contreplaqué bouleau', 8.0, 38.0, 40.0, 'Menuiserie Store', 'En cours', 1, 'Meuble + plateforme lit', 9.0, 'D3,D4', 0, null],
+            ['Plomberie', 'Kit pompe + réservoir eau', 1.0, 175.0, 180.0, 'VanWater', 'Commandé', 0, 'Circuit eau fraîche', 18.0, 'G2', 0, null],
+            ['Sol', 'Revêtement vinyle', 1.0, 220.0, 200.0, 'FloorDirect', 'Livré', 1, 'Résistant aux rayures', 15.0, 'C1,C2,C3,C4', 0, null],
+            ['Vitrage', 'Fenêtre latérale', 2.0, 300.0, 310.0, 'WindowPro', 'En cours', 0, 'Vérifier les cotes', 8.0, 'D2', 0, null],
+            ['Sécurité', 'Extincteur + détecteur gaz', 1.0, 80.0, 78.0, 'SafeRoad', 'Livré', 1, 'Kit sécurité', 2.5, 'G1', 0, null],
+            ['Outillage', 'Kit sertissage rivnuts', 1.0, 75.0, 72.0, 'FixIt', 'Livré', 1, 'Réutilisable', 3.0, 'D1', 0, null],
+            ['Fixations', 'Assortiment vis inox', 1.0, 60.0, 63.0, 'FixIt', 'Livré', 1, 'Pour panneaux', 1.5, 'D1', 0, null],
+            ['Finitions', 'Kit habillage et joints', 1.0, 130.0, null, 'InteriorPro', 'À prévoir', 0, 'Phase finale', 5.0, 'C3', 0, null],
+            ['Électroménager', 'Réfrigérateur portable', 1.0, 550.0, null, 'CoolVan', 'Commandé', 0, 'Basse consommation', 25.0, 'G4', 0, 45.0],
+            ['Extérieur', 'Galerie de toit', 1.0, 160.0, null, 'RackWorks', 'À prévoir', 0, 'Support solaire', 14.0, 'C1', 0, null],
+            ['Documentation', 'Pochette dossier technique', 1.0, 40.0, 38.0, 'OfficeSupply', 'Livré', 1, 'Factures + photos', 0.5, 'D1', 0, null],
+            ['Tests', 'Multimètre de test', 1.0, 25.0, null, 'ElecTools', 'À prévoir', 0, 'Reçu endommagé, renvoyé pour remboursement', 0.3, null, 0, null],
+            ['Confort', 'Coussins et housses banquette', 1.0, 95.0, 89.0, 'CoziVan', 'Livré', 1, 'Tissu déperlant, mousse HR', 4.0, 'C3', 0, null],
+            ['Consommable', 'Visserie et consommables d\'atelier', 1.0, 35.0, 32.0, 'FixIt', 'Livré', 1, 'Vis, colle, silicone... réapprovisionné au fil du chantier', 2.0, null, 1, null],
+            ['Electronique', 'Multiprise 12V + chargeurs USB', 1.0, 45.0, null, 'Solar Store', 'Commandé', 0, 'Pour le poste de charge', 0.6, 'C2', 0, 36.0],
+            ['Entretien', 'Nécessaire d\'entretien courant', 1.0, 25.0, null, 'AutoPieces', 'À prévoir', 0, 'Filtres, liquides, chiffons', null, null, 0, null],
+            ['Mécanique', 'Kit de réparation courroie', 1.0, 55.0, null, 'AutoPieces', 'À prévoir', 0, 'Pour un dépannage sur la route', null, null, 0, null],
         ];
         $stmt = $pdo->prepare('INSERT INTO pieces
-            (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, cout_unit_reel, fournisseur, statut, paye, notes, poids_unitaire_kg, zones_masse, poids_exclu)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, cout_unit_reel, fournisseur, statut, paye, notes, poids_unitaire_kg, zones_masse, poids_exclu, conso_w)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $pieceIdByCategorie = [];
         foreach ($pieces as $p) {
-            [$catNom, $nom, $qte, $prevu, $reel, $fourn, $statut, $paye, $notes, $poids, $zones, $poidsExclu] = $p;
-            $stmt->execute([$vehiculeId, $categorieId[$catNom], $nom, $qte, $prevu, $reel, $fourn, $statut, $paye, $notes, $poids, $zones, $poidsExclu]);
+            [$catNom, $nom, $qte, $prevu, $reel, $fourn, $statut, $paye, $notes, $poids, $zones, $poidsExclu, $consoW] = $p;
+            $stmt->execute([$vehiculeId, $categorieId[$catNom], $nom, $qte, $prevu, $reel, $fourn, $statut, $paye, $notes, $poids, $zones, $poidsExclu, $consoW]);
             $pieceIdByCategorie[$catNom] = (int)$pdo->lastInsertId();
         }
 

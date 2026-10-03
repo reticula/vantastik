@@ -2774,6 +2774,40 @@
     });
 })();
 
+// Pièces & coûts : le champ "Consommation (W)" (voir views/pieces/_form.php) n'a de sens que pour
+// certaines catégories (électriques/électroniques — voir CATEGORIES_AVEC_CONSO_W dans helpers.php,
+// qui marque chaque <option> via data-conso-w). Même principe que le toggle poids_actif ci-dessus,
+// en plus simple : pas de valeur "neutre" à restaurer au ré-affichage, donc on vide le champ à la
+// fermeture plutôt que de le désactiver — une valeur orpheline resterait sinon soumise telle
+// quelle pour une catégorie où elle n'a plus de sens.
+// Resynchronisé aussi au chargement (pas seulement sur "change") : après un retour arrière ou un
+// simple rechargement, certains navigateurs restaurent la valeur précédemment choisie dans un
+// <select> sans rejouer l'événement "change" — l'attribut "hidden" rendu par le serveur (figé au
+// moment du rendu initial) se retrouvait alors désynchronisé de la catégorie réellement affichée
+// (constaté — voir capture utilisateur).
+(function () {
+    'use strict';
+
+    function appliquerVisibilite(select, field, input) {
+        var option = select.options[select.selectedIndex];
+        var visible = !!(option && option.dataset.consoW === '1');
+        field.hidden = !visible;
+        if (!visible) input.value = '';
+    }
+
+    document.querySelectorAll('.piece-form').forEach(function (form) {
+        var field = form.querySelector('[data-conso-w-field]');
+        var select = form.querySelector('select[name="categorie_id"]');
+        var input = field ? field.querySelector('input[name="conso_w"]') : null;
+        if (!field || !select || !input) return;
+
+        appliquerVisibilite(select, field, input);
+        select.addEventListener('change', function () {
+            appliquerVisibilite(select, field, input);
+        });
+    });
+})();
+
 // Page Aide (views/aide/index.php) : filtre les sections (et leurs entrées du sommaire) sur le
 // texte saisi, sans tenir compte des accents ni de la casse ; message "aucune rubrique" si rien
 // ne correspond. Purement local, aucune requête.

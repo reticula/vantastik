@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.15.0';
+const APP_VERSION = '0.15.1';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -1339,6 +1339,14 @@ const POIDS_PASSAGER_KG = 75.0;
 const CATEGORIES_SANS_POIDS_PAR_DEFAUT = [
     'Consommable', 'Documentation', 'Entretien', 'Mécanique', 'Outillage', 'Tests', 'Planification',
 ];
+
+/**
+ * Catégories dont les pièces ont typiquement une consommation électrique à suivre (en watts) : le
+ * champ "Consommation (W)" n'apparaît dans le formulaire pièce que pour l'une d'elles (voir
+ * data-conso-w sur chaque <option> et app.js) — purement indicatif, non agrégé ailleurs pour
+ * l'instant (pas de calcul de bilan électrique dans l'appli).
+ */
+const CATEGORIES_AVEC_CONSO_W = ['Électricité', 'Electronique', 'Électroménager'];
 
 /**
  * Grille des zones de répartition des masses dans le van (3 colonnes gauche/centre/droite

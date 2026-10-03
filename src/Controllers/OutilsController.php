@@ -74,8 +74,10 @@ function outils_show(array $params): void
     // calculés à Pièces & coûts (voir la section Matériel dans views/outils/show.php), rangés sans
     // demander la catégorie : on est déjà dans la thématique Électricité, elle est donc déduite
     // automatiquement (par nom, ou la première catégorie à défaut).
+    // Même principe pour "Capacité de batterie" (batterie dimensionnée) et "Panneaux solaires"
+    // (panneaux et régulateur de charge).
     $categorieDefautId = null;
-    if ($outil['id'] === 'cable') {
+    if (in_array($outil['id'], ['cable', 'batterie', 'solaire'], true)) {
         $categories = db()->query('SELECT id, nom FROM categories ORDER BY ordre')->fetchAll();
         foreach ($categories as $c) {
             if (mb_stripos($c['nom'], 'lectri') !== false) {
@@ -88,6 +90,34 @@ function outils_show(array $params): void
         }
     }
 
+    // Consommateurs électriques déjà saisis dans Pièces & coûts (consommation en W renseignée, voir
+    // pieces.conso_w) : en tête du catalogue de consommateurs (W ↔ A, section de câble) et repris
+    // automatiquement dans le bilan énergétique. Fournis à toutes les pages d'outils, pas seulement
+    // au bilan : batterie et solaire recalculent eux aussi le total du bilan pour s'y synchroniser.
+    $consoStmt = db()->prepare('SELECT * FROM pieces
+        WHERE vehicule_id = ? AND conso_w IS NOT NULL AND conso_w > 0
+        ORDER BY nom');
+    $consoStmt->execute([$vehiculeId]);
+    $consoPiecesCompletes = $consoStmt->fetchAll();
+
+    // Bilan : chaque consommateur issu des pièces s'ouvre en popover d'édition (même formulaire que
+    // /pieces, voir views/pieces/_form.php), d'où les pièces complètes, catégories et statuts.
+    $edition = [];
+    if ($outil['id'] === 'bilan' && $consoPiecesCompletes) {
+        $edition = [
+            'pieces' => $consoPiecesCompletes,
+            'categories' => db()->query('SELECT id, nom FROM categories ORDER BY ordre')->fetchAll(),
+            'statuts' => listes_valeurs('statut_piece'),
+        ];
+    }
+
+    $consoPieces = array_map(fn($p) => [
+        'id' => (int)$p['id'],
+        'nom' => (string)$p['nom'],
+        'qte' => (float)$p['quantite'] > 0 ? (float)$p['quantite'] : 1.0,
+        'w' => (float)$p['conso_w'],
+    ], $consoPiecesCompletes);
+
     View::render('outils/show', [
         'pageTitle' => $outil['nom'],
         'outil' => $outil,
@@ -98,5 +128,7 @@ function outils_show(array $params): void
         'vehiculeNom' => $vehiculeNom,
         'poidsAjoute' => round(poids_ajoute_total($vehiculeId), 1),
         'categorieDefautId' => $categorieDefautId,
+        'consoPieces' => $consoPieces,
+        'edition' => $edition,
     ]);
 }
