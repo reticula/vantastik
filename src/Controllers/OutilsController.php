@@ -22,6 +22,9 @@ function outils_catalogue(): array
             ['id' => 'bilan', 'icon' => 'plug-zap', 'nom' => 'Bilan énergétique', 'sous_titre' => 'Consommation journalière de vos appareils, en Wh et en Ah.'],
             ['id' => 'batterie', 'icon' => 'battery-charging', 'nom' => 'Capacité de batterie', 'sous_titre' => 'Capacité minimale selon votre besoin et l\'autonomie visée.'],
             ['id' => 'solaire', 'icon' => 'sun', 'nom' => 'Panneaux solaires', 'sous_titre' => 'Puissance crête nécessaire selon la région et la saison.'],
+            ['id' => 'recharge', 'icon' => 'timer', 'nom' => 'Temps de recharge', 'sous_titre' => 'Durée de recharge par booster, chargeur 230 V ou solaire.'],
+            ['id' => 'onduleur', 'icon' => 'power', 'nom' => 'Convertisseur 12 V → 230 V', 'sous_titre' => 'Puissance du convertisseur et courant côté batterie selon vos appareils 230 V.'],
+            ['id' => 'fusible', 'icon' => 'shield-check', 'nom' => 'Calibre de fusible', 'sous_titre' => 'Calibre adapté à un circuit, et vérification du câble déjà posé.'],
         ]],
         'masses' => ['Masses', 'weight', [
             ['id' => 'charge', 'icon' => 'weight', 'nom' => 'Charge utile restante', 'sous_titre' => 'Marge disponible une fois chargé : passagers, eau, gaz, bagages.'],
@@ -49,6 +52,11 @@ function outils_index(array $params): void
 function outils_show(array $params): void
 {
     $id = $params['id'] ?? '';
+    // La check-list VASP a d'abord été un outil, avant de devenir une fonctionnalité à part
+    // (voir VaspController.php) : les anciens liens y mènent toujours.
+    if ($id === 'vasp') {
+        redirect('/homologation');
+    }
     $outil = null;
     foreach (outils_catalogue() as [, , $outils]) {
         foreach ($outils as $o) {
@@ -74,10 +82,11 @@ function outils_show(array $params): void
     // calculés à Pièces & coûts (voir la section Matériel dans views/outils/show.php), rangés sans
     // demander la catégorie : on est déjà dans la thématique Électricité, elle est donc déduite
     // automatiquement (par nom, ou la première catégorie à défaut).
-    // Même principe pour "Capacité de batterie" (batterie dimensionnée) et "Panneaux solaires"
-    // (panneaux et régulateur de charge).
+    // Même principe pour "Capacité de batterie" (batterie dimensionnée), "Panneaux solaires"
+    // (panneaux et régulateur de charge), "Temps de recharge" (booster, chargeur 230 V),
+    // "Convertisseur 12 V → 230 V" (convertisseur, fusible) et "Calibre de fusible".
     $categorieDefautId = null;
-    if (in_array($outil['id'], ['cable', 'batterie', 'solaire'], true)) {
+    if (in_array($outil['id'], ['cable', 'batterie', 'solaire', 'recharge', 'onduleur', 'fusible'], true)) {
         $categories = db()->query('SELECT id, nom FROM categories ORDER BY ordre')->fetchAll();
         foreach ($categories as $c) {
             if (mb_stripos($c['nom'], 'lectri') !== false) {

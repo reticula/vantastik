@@ -193,7 +193,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
 <?php if (!empty($vehicule)): ?>
 <div class="vf-page-side">
     <h1 class="vf-side-title-mobile"><?= icon('gauge') ?> Suivi du kilométrage</h1>
-    <form method="post" action="/vehicule/<?= $vehicule['id'] ?>/kilometrage" class="vf-col">
+    <form method="post" action="/vehicule/<?= $vehicule['id'] ?>/kilometrage" class="card vf-col">
         <?= Csrf::field() ?>
         <div class="vf-inline-2">
             <div class="field">

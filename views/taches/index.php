@@ -77,6 +77,7 @@
                         <td class="numero-col"><?= h($t['numero']) ?></td>
                         <td>
                             <button type="button" class="row-nom-btn" data-open-popover="edit-task-<?= $t['id'] ?>" title="Modifier « <?= h($t['titre']) ?> »">
+                                <?php if (!empty($t['alerte_active'])): ?><span class="task-alerte-icon" title="Alerte activée"><?= icon('bell') ?></span><?php endif; ?>
                                 <?= h($t['titre']) ?>
                             </button>
                         </td>
@@ -217,6 +218,7 @@
                     <td class="numero-col"><?= h($t['numero']) ?></td>
                     <td>
                         <button type="button" class="row-nom-btn" data-open-popover="edit-task-<?= $t['id'] ?>" title="Modifier « <?= h($t['titre']) ?> »">
+                            <?php if (!empty($t['alerte_active'])): ?><span class="task-alerte-icon" title="Alerte activée"><?= icon('bell') ?></span><?php endif; ?>
                             <?= h($t['titre']) ?>
                         </button>
                     </td>

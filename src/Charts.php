@@ -72,6 +72,47 @@ final class Charts
     }
 
     /**
+     * Jauge d'avancement façon "jauge de carburant" de tableau de bord : demi-cadran gradué (vide
+     * à gauche, plein à droite), arc coloré et aiguille animés au chargement (voir .progress-gauge
+     * dans style.css — l'angle et le remplissage sont pilotés par la variable CSS --pct).
+     * L'arc passe au vert à 100 %.
+     */
+    public static function progressGauge(int $pct, string $label): string
+    {
+        $pct = max(0, min(100, $pct));
+        $cx = 100;
+        $cy = 100;
+
+        $svg = sprintf(
+            '<svg class="progress-gauge%s" viewBox="0 0 200 118" role="img" aria-label="%s" style="--pct:%d">',
+            $pct >= 100 ? ' is-full' : '',
+            h($label),
+            $pct
+        );
+        $svg .= '<path class="progress-gauge-track" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" />';
+        if ($pct > 0) {
+            $svg .= '<path class="progress-gauge-arc" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" />';
+        }
+        // Graduations tous les 25 % (de 180° à 0°).
+        for ($i = 0; $i <= 4; $i++) {
+            $angle = deg2rad(180 - $i * 45);
+            $svg .= sprintf(
+                '<line class="progress-gauge-tick" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" />',
+                $cx + 66 * cos($angle),
+                $cy - 66 * sin($angle),
+                $cx + 74 * cos($angle),
+                $cy - 74 * sin($angle)
+            );
+        }
+        $svg .= '<text class="progress-gauge-end" x="20" y="116" text-anchor="middle">0</text>';
+        $svg .= '<text class="progress-gauge-end" x="180" y="116" text-anchor="middle">100</text>';
+        $svg .= '<g class="progress-gauge-needle"><polygon points="100,95 100,105 36,100" /></g>';
+        $svg .= '<circle class="progress-gauge-hub" cx="100" cy="100" r="7" />';
+
+        return $svg . '</svg>';
+    }
+
+    /**
      * Graphique en barres horizontales, une paire prévu/réel par ligne.
      * @param array<int, array{label:string, prevu:float, reel:float}> $rows
      */
@@ -736,6 +777,7 @@ final class Charts
                                     <div class="gantt-bar" data-task-id="<?= $t['id'] ?>" data-date-debut="<?= h($s->format('Y-m-d')) ?>" data-echeance="<?= h($e->format('Y-m-d')) ?>" style="left:<?= $left ?>px;width:<?= $width ?>px;--bar-track:<?= self::tint($couleur, .78) ?>;--bar-border:<?= h($couleur) ?>">
                                         <div class="gantt-bar-handle gantt-bar-handle-start"></div>
                                         <div class="gantt-bar-fill" style="width:<?= $pct ?>%;background:<?= h($couleur) ?>"></div>
+                                        <?php if (!empty($t['alerte_active'])): ?><span class="gantt-bar-alerte" title="Alerte activée"><?= icon('bell') ?></span><?php endif; ?>
                                         <div class="gantt-bar-handle gantt-bar-handle-end"></div>
                                     </div>
                                 </div>

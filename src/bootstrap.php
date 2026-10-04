@@ -67,3 +67,4 @@ ensure_vehicule_photos_webp(db());
 ensure_signets_table(db());
 ensure_kilometrages_table(db());
 ensure_tasks_alerte_columns(db());
+ensure_vasp_checklist_table(db());

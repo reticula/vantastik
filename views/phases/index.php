@@ -14,6 +14,17 @@
     </div>
 </details>
 
+<?php
+// Avancement global (colonne de droite, même carte de synthèse que Homologation — voir
+// .phases-layout dans style.css) : même mesure que la colonne Avancement de chaque ligne, cumulée
+// sur toutes les phases (tâches terminées / tâches liées).
+$totalTaches = (int)array_sum(array_column($phases, 'nb_taches'));
+$totalTerminees = (int)array_sum(array_column($phases, 'nb_terminees'));
+$pctGlobal = $totalTaches > 0 ? (int)round($totalTerminees / $totalTaches * 100) : 0;
+$nbPhasesTerminees = count(array_filter($phases, fn($p) => $p['statut'] === 'Terminé'));
+?>
+<div class="phases-layout">
+<div class="phases-list-col">
 <?php if ($vue === 'gantt'): ?>
 
     <?php if (empty($phases)): ?>
@@ -107,6 +118,20 @@
     </div>
 </div>
 <?php endif; ?>
+</div>
+
+<?php if (!empty($phases)): ?>
+<div class="card phases-side">
+    <h3 class="mt-0">Avancement global</h3>
+    <div class="phases-avancement">
+        <?= Charts::progressGauge($pctGlobal, 'Avancement global des phases : ' . $pctGlobal . ' %') ?>
+        <span class="phases-pct"><?= $pctGlobal ?> %</span>
+        <span class="field-hint"><?= $totalTerminees ?> / <?= $totalTaches ?> tâches terminées</span>
+        <span class="field-hint"><?= $nbPhasesTerminees ?> / <?= count($phases) ?> phases terminées</span>
+    </div>
+</div>
+<?php endif; ?>
+</div>
 
 <?php foreach ($phases as $phase): ?>
 <dialog id="edit-phase-<?= $phase['id'] ?>" class="popover">

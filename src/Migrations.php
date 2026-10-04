@@ -259,6 +259,21 @@ function ensure_kilometrages_table(PDO $pdo): void
 }
 
 /**
+ * Crée vasp_checklist : état de la check-list d'homologation VASP de chaque véhicule (outil
+ * /outils/vasp, voir outils_vasp_save() dans OutilsController.php). Absente des installations
+ * antérieures à cette fonctionnalité.
+ */
+function ensure_vasp_checklist_table(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS vasp_checklist (
+        vehicule_id INT UNSIGNED NOT NULL PRIMARY KEY,
+        donnees TEXT NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_vasp_checklist_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+
+/**
  * Ajoute tasks.alerte_active et tasks.alerte_snooze_until (voir TaskController::task_alerte_snooze()/
  * task_alerte_desactiver()) : la notification d'échéance proche affichée dans le layout (voir
  * taches_alertes_actives() dans helpers.php) a besoin de savoir, par tâche, si l'alerte est armée

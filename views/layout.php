@@ -35,6 +35,7 @@ $navItems = [
     '/pieces' => ['Pièces & coûts', 'shopping-cart'],
     '/livraisons' => ['Livraisons', 'package'],
     '/repartition-masses' => ['Répartition des masses', 'weight'],
+    '/homologation' => ['Homologation', 'clipboard-check'],
     '/outils' => ['Outils', 'wrench'],
     '/galerie' => ['Galerie photos', 'image'],
     '/signets' => ['Signets', 'bookmark'],
@@ -95,8 +96,34 @@ $navItems = [
 // jusqu'à un clic explicite sur "Réinitialiser" (voir data-reset-filters plus bas dans
 // assets/app.js), qui efface la mémorisation avant de suivre le lien. Uniquement les pages qui
 // ont réellement des filtres/recherche/tri (pas Phases ni Galerie, qui n'en ont pas).
+// Les filtres mémorisés sont aussi oubliés après 2 h sans aucune action de l'utilisateur
+// (chargement de page, clic ou frappe clavier), pour repartir d'une vue complète.
 (function () {
     var FILTER_PAGES = ['/taches', '/pieces', '/livraisons', '/signets', '/repartition-masses'];
+    var IDLE_MS = 2 * 60 * 60 * 1000;
+    var ACTIVITY_KEY = 'filters:last_activity';
+    try {
+        var now = Date.now();
+        var last = parseInt(localStorage.getItem(ACTIVITY_KEY), 10);
+        if (last && now - last > IDLE_MS) {
+            for (var k = localStorage.length - 1; k >= 0; k--) {
+                var name = localStorage.key(k);
+                if (name && name.indexOf('filters:') === 0 && name !== ACTIVITY_KEY) {
+                    localStorage.removeItem(name);
+                }
+            }
+        }
+        localStorage.setItem(ACTIVITY_KEY, String(now));
+        var lastWrite = now;
+        var touch = function () {
+            var t = Date.now();
+            if (t - lastWrite < 30000) return;
+            lastWrite = t;
+            try { localStorage.setItem(ACTIVITY_KEY, String(t)); } catch (e) {}
+        };
+        document.addEventListener('click', touch, true);
+        document.addEventListener('keydown', touch, true);
+    } catch (e) {}
     var path = location.pathname;
     var page = null;
     for (var i = 0; i < FILTER_PAGES.length; i++) {

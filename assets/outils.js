@@ -61,7 +61,7 @@
     // du temps (environ 25 à 40 % selon la température extérieure et l'isolation).
     // Plus d'exemples pré-remplis : le bilan part des consommateurs saisis dans Pièces & coûts
     // (voir CONSO_PIECES plus bas), complétés à la main si besoin.
-    var DEFAULT_ROWS = { bilan: [] };
+    var DEFAULT_ROWS = { bilan: [], onduleur: [] };
 
     // Anciens exemples par défaut du bilan (avant la reprise des pièces) : une liste mémorisée qui
     // leur est strictement identique n'a jamais été personnalisée, elle est donc vidée au
@@ -93,9 +93,32 @@
     // panneau" de l'outil Panneaux solaires.
     var TAILLES_PANNEAU = [50, 100, 150, 200, 300, 400, 450];
 
+    // Puissances nominales courantes de convertisseurs 12/24/48 V → 230 V (W). La pointe admise
+    // (quelques secondes, démarrage d'un moteur) est supposée égale à 2 × la puissance nominale,
+    // valeur courante des modèles pur sinus.
+    var TAILLES_CONVERTISSEUR = [300, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000, 3500, 4000, 5000];
+    var POINTE_CONVERTISSEUR = 2;
+
+    // Coefficient de pointe au démarrage des appareils 230 V (outil Convertisseur) : résistif
+    // (bouilloire, plaque, chauffage), électronique (alimentation à découpage, micro-ondes),
+    // moteur/compresseur (réfrigérateur, aspirateur, outillage). Ordres de grandeur.
+    var DEMARRAGES = { r: 1, e: 2, m: 3 };
+
+    // Recharge : rendement de charge, courant de charge maximal accepté (en fraction de la
+    // capacité, "C") et, pour le plomb, courant moyen pendant l'absorption (derniers 20 %)
+    // rapporté au courant nominal de la source.
+    var RECHARGE = {
+        lithium: { rendement: 0.95, cMax: 0.5 },
+        plomb: { rendement: 0.85, cMax: 0.2, seuilAbsorption: 80, courantAbsorption: 0.4 }
+    };
+
     // ---------------------------------------------------------------- Utilitaires
 
     function $(id) { return document.getElementById(id); }
+
+    // URL interne construite côté navigateur : préfixée du dossier d'installation (window.APP_BASE,
+    // voir layout.php) — le HTML rendu par PHP l'est déjà par rewrite_base_path(), pas le JS.
+    function url(chemin) { return (window.APP_BASE || '') + chemin; }
 
     function num(el) {
         if (!el) return NaN;
@@ -180,6 +203,19 @@
                 '<td class="num"><input type="number" data-k="h" step="0.25" min="0" max="24" value="' + esc(r.h) + '" aria-label="Heures par jour"></td>' +
                 '<td class="num"><input type="number" data-k="cycle" step="5" min="0" max="100" value="' + esc(r.cycle === undefined ? 100 : r.cycle) + '" aria-label="Cycle de fonctionnement (%)"></td>' +
                 '<td class="num" data-row-out>—</td>';
+        },
+        // Convertisseur 12 V → 230 V : appareils utilisés en même temps (voir DEMARRAGES).
+        onduleur: function (r) {
+            var dem = r.dem || 'r';
+            return '<td><input type="text" data-k="nom" value="' + esc(r.nom) + '" aria-label="Appareil"></td>' +
+                '<td class="num"><input type="number" data-k="qte" step="1" min="0" value="' + esc(r.qte) + '" aria-label="Quantité"></td>' +
+                '<td class="num"><input type="number" data-k="w" step="any" min="0" value="' + esc(r.w) + '" aria-label="Puissance (W)"></td>' +
+                '<td><select data-k="dem" aria-label="Démarrage">' +
+                    '<option value="r"' + (dem === 'r' ? ' selected' : '') + '>Résistif ×1</option>' +
+                    '<option value="e"' + (dem === 'e' ? ' selected' : '') + '>Électronique ×2</option>' +
+                    '<option value="m"' + (dem === 'm' ? ' selected' : '') + '>Moteur ×3</option>' +
+                '</select></td>' +
+                '<td class="num" data-row-out>—</td>';
         }
     };
 
@@ -188,7 +224,8 @@
         '<path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>';
 
     var EMPTY_ROW = {
-        bilan: { nom: '', qte: 1, w: '', h: '', cycle: 100 }
+        bilan: { nom: '', qte: 1, w: '', h: '', cycle: 100 },
+        onduleur: { nom: '', qte: 1, w: '', dem: 'r' }
     };
 
     function esc(v) {
@@ -276,7 +313,7 @@
                 if (dialog && typeof dialog.showModal === 'function') {
                     dialog.showModal();
                 } else {
-                    location.href = '/pieces/' + encodeURIComponent(p.id) + '/edit';
+                    location.href = url('/pieces/' + encodeURIComponent(p.id) + '/edit');
                 }
             });
             tr.addEventListener('input', function (e) {
@@ -293,6 +330,7 @@
 
     renderPieceRows();
     renderRows('bilan');
+    renderRows('onduleur');
 
     // ---------------------------------------------------------------- Segments réutilisables
     // Motif commun à "wva" et "cable" : une tension choisie parmi quelques boutons (pas de
@@ -322,6 +360,9 @@
     // mécanisme est générique) : pilotent un champ caché (id inputId), mémorisé comme les autres
     // champs. Valeur lue en texte brut (pas num()) : certains groupes stockent une chaîne
     // (ex. "centre", "sud"), que parseFloat renverrait toujours à NaN.
+    // Registre de tous les groupes câblés, pour resynchroniser leurs boutons actifs après le
+    // chargement d'un calcul enregistré (voir resyncToolUi()).
+    var GROUPES_SEGMENTS = [];
     function wireTension(name, inputId, defaut) {
         var select = segmentGroup('[data-tension-group="' + name + '"] .wva-segment', 'data-value', function (v) {
             $(inputId).value = v;
@@ -329,6 +370,7 @@
             save();
         });
         select($(inputId).value || defaut);
+        GROUPES_SEGMENTS.push({ name: name, inputId: inputId });
         return select;
     }
 
@@ -514,7 +556,26 @@
             a: document.querySelector('[data-cable-input="a"]'),
             w: document.querySelector('[data-cable-input="w"]')
         }, 'a');
-        wireTension('cable', 'cable-u', 12);
+        var setCableTension = wireTension('cable', 'cable-u', 12);
+
+        // Arrivée depuis un autre outil (Convertisseur 12 V → 230 V, Calibre de fusible) avec
+        // ?i=<ampères>&u=<volts> : pré-remplit l'intensité et la tension, puis nettoie l'URL pour
+        // qu'un rechargement de la page ne réécrase pas une saisie faite entre-temps.
+        (function () {
+            var params = new URLSearchParams(location.search);
+            var iParam = parseFloat(params.get('i')), uParam = params.get('u');
+            if (!isFinite(iParam) && !uParam) return;
+            if (uParam && document.querySelector('[data-tension-group="cable"] .wva-segment[data-value="' + uParam + '"]')) {
+                setCableTension(uParam);
+            }
+            if (isFinite(iParam) && iParam > 0) {
+                cableMode.set('a');
+                setSliderValue($('cable-i'), iParam);
+                state.fields['cable-i'] = $('cable-i').value;
+            }
+            save();
+            history.replaceState(null, '', location.pathname);
+        })();
 
         // Catalogue de consommateurs (même liste que le convertisseur W ↔ A) : reprend la
         // puissance en mode Watts, mais pas la tension — celle du circuit à câbler reste celle
@@ -584,7 +645,7 @@
                     if (window.showToast) {
                         window.showToast('success', (data.nom || 'Pièce') + ' ajoutée à vos pièces.', {
                             label: 'Modifier la pièce',
-                            url: '/pieces/' + data.id + '/edit'
+                            url: url('/pieces/' + data.id + '/edit')
                         });
                     }
                 })
@@ -696,15 +757,15 @@
         out('cable-banniere', 'La section recommandée respecte la chute de tension admise.');
 
         if (fusibleBlock) fusibleBlock.hidden = !fusible;
-        out('cable-fusible-calibre', fusible ? fmt(fusible, 0) + ' A' : '—');
+        out('cable-fusible-calibre', fusible ? fmt(fusible, 1) + ' A' : '—');
         out('cable-fusible-type', fusible ? fuseType(fusible) : '');
 
         updateMateriel(
             'Câble batterie %pole% ' + fmt(retenue[0], 2) + ' mm² (' + fmt(u, 0) + ' V, ' + fmt(i, 1) + ' A)',
             fmt(retenue[0], 2) + ' mm² · ' + fmt(l, 1) + ' m',
             true,
-            fusible ? 'Fusible ' + fmt(fusible, 0) + ' A – ' + fuseType(fusible) : '',
-            fusible ? fmt(fusible, 0) + ' A · ' + fuseType(fusible) : 'Pas de calibre standard pour cette intensité.',
+            fusible ? 'Fusible ' + fmt(fusible, 1) + ' A – ' + fuseType(fusible) : '',
+            fusible ? fmt(fusible, 1) + ' A · ' + fuseType(fusible) : 'Pas de calibre standard pour cette intensité.',
             !!fusible,
             fmt(l, 1) + ' m',
             l
@@ -816,6 +877,17 @@
         updateMaterielBatterie(Math.ceil(ah), u, dod >= 0.9);
     }
 
+    // Batteries courantes couvrant ahMin : une seule de la plus petite taille suffisante, sinon
+    // plusieurs identiques en parallèle. Partagé avec l'outil Temps de recharge, qui reprend cette
+    // capacité installée (voir capaciteOutilBatterie()).
+    function configBatterie(ahMin, lithium) {
+        var tailles = lithium ? TAILLES_BATTERIE.lithium : TAILLES_BATTERIE.plomb;
+        var max = tailles[tailles.length - 1];
+        var nb = Math.max(1, Math.ceil(ahMin / max));
+        var taille = tailles.find(function (t) { return t * nb >= ahMin; }) || max;
+        return { nb: nb, taille: taille, total: nb * taille };
+    }
+
     // "Ajouter aux pièces" (outil Capacité de batterie) : arrondit la capacité minimale à une
     // taille de batterie courante (TAILLES_BATTERIE) ; au-delà de la plus grande, plusieurs
     // batteries identiques en parallèle (même tension), la quantité allant dans celle de la pièce.
@@ -830,10 +902,8 @@
             if (btn) btn.disabled = true;
             return;
         }
-        var tailles = lithium ? TAILLES_BATTERIE.lithium : TAILLES_BATTERIE.plomb;
-        var max = tailles[tailles.length - 1];
-        var nb = Math.max(1, Math.ceil(ahMin / max));
-        var taille = tailles.find(function (t) { return t * nb >= ahMin; }) || max;
+        var config = configBatterie(ahMin, lithium);
+        var nb = config.nb, taille = config.taille;
         var techno = lithium ? 'lithium LiFePO4' : 'plomb / AGM';
         nomEl.value = 'Batterie ' + techno + ' ' + fmt(u, 0) + ' V ' + taille + ' Ah';
         qteEl.value = nb;
@@ -995,6 +1065,402 @@
         }
     }
 
+    // Remplit un élément "Ajouter aux pièces" générique ($materielGroupe dans
+    // views/outils/show.php) : nom, quantité, texte de détail, bouton actif seulement si un nom
+    // est fourni.
+    function setMateriel(cle, nom, quantite, detail) {
+        var nomEl = document.querySelector('[data-materiel="' + cle + '-nom"]');
+        if (!nomEl) return;
+        var qteEl = document.querySelector('[data-materiel="' + cle + '-quantite"]');
+        var btn = document.querySelector('[data-materiel-submit="' + cle + '"]');
+        nomEl.value = nom || '';
+        if (qteEl) qteEl.value = quantite || 1;
+        out('materiel-' + cle + '-detail', detail || '—');
+        if (btn) btn.disabled = !nom;
+    }
+
+    // Durée lisible : "45 min", "3 h 10", ou en jours au-delà de 48 h.
+    function fmtDuree(h) {
+        if (!isFinite(h) || h < 0) return '—';
+        if (h >= 48) return fmt(h / 24, 1) + ' jours';
+        var totalMin = Math.round(h * 60);
+        if (totalMin < 60) return totalMin + ' min';
+        var hh = Math.floor(totalMin / 60), mm = totalMin % 60;
+        return hh + ' h' + (mm ? ' ' + (mm < 10 ? '0' : '') + mm : '');
+    }
+
+    // Catalogue de consommateurs (même liste que W ↔ A et Section de câble) sur un autre outil :
+    // à la sélection, onPick(puissance W, nom, tension) puis retour sur "Personnalisé" sauf si
+    // keepSelection (la sélection reste alors affichée jusqu'à ce qu'un curseur bouge).
+    function wireCatalogue(selectId, onPick, keepSelection) {
+        var select = $(selectId);
+        if (!select) return null;
+        select.addEventListener('change', function () {
+            var v = select.value;
+            if (!v) return;
+            var option = select.options[select.selectedIndex];
+            var parts = v.split('|');
+            // Libellé sans la puissance finale "(1 000 W)", déjà reprise à part.
+            var nom = option.textContent.replace(/\s*\([^()]*W\)\s*$/, '').trim();
+            onPick(parseFloat(parts[0]), nom, parts[1] || '');
+            if (!keepSelection) select.value = '';
+            else select.value = v;
+            compute();
+        });
+        return select;
+    }
+
+    // ---------------------------------------------------------------- Temps de recharge
+
+    // Capacité installée proposée par l'outil Capacité de batterie (taille courante, voir
+    // configBatterie()), recalculée à partir de ses champs mémorisés — et du bilan si son besoin
+    // journalier y est encore lié. null si cet outil n'a rien à proposer.
+    function capaciteOutilBatterie() {
+        var f = state.fields;
+        var wh = state.linked['batt-wh'] !== false ? bilanWh : parseFloat(f['batt-wh']);
+        var jours = parseFloat(f['batt-jours']) || 2;
+        var u = parseFloat(f['batt-u']) || 12;
+        var dod = parseFloat(f['batt-techno']) || 0.9;
+        if (!valid(wh, jours, u, dod)) return null;
+        return configBatterie(Math.ceil(wh * jours / (u * dod)), dod >= 0.9).total;
+    }
+
+    if ($('rech-ah')) {
+        // Première visite : tension et technologie reprises de l'outil Capacité de batterie.
+        if (state.fields['rech-u'] === undefined && state.fields['batt-u']) $('rech-u').value = state.fields['batt-u'];
+        if (state.fields['rech-techno'] === undefined && state.fields['batt-techno']) {
+            $('rech-techno').value = parseFloat(state.fields['batt-techno']) >= 0.9 ? 'lithium' : 'plomb';
+        }
+        wireTension('rech-u', 'rech-u', '12');
+        wireTension('rech-techno', 'rech-techno', 'lithium');
+        wireTension('rech-booster-a', 'rech-booster-a', '30');
+        wireTension('rech-chargeur-a', 'rech-chargeur-a', '20');
+        ['rech-ah', 'rech-soc', 'rech-route', 'rech-sol-wc', 'rech-sol-h'].forEach(function (id) {
+            wireValueInput(id + '-display', id);
+        });
+
+        // Capacité liée à l'outil batterie tant qu'elle n'est pas modifiée à la main (même
+        // principe que "Reprendre les données du bilan", voir data-from-bilan).
+        $('rech-ah').addEventListener('input', function () {
+            state.linked['rech-ah'] = false;
+            save();
+        });
+        document.querySelectorAll('[data-sync-batterie]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                state.linked['rech-ah'] = true;
+                save();
+                compute();
+            });
+        });
+    }
+
+    // Durée (h) pour apporter le manque de charge avec une source de courant iSource (A) :
+    // courant plafonné à ce que la batterie accepte ; en plomb, la partie au-dessus du seuil
+    // d'absorption se charge à courant réduit.
+    function dureeRecharge(aCharger, capacite, soc, iSource, techno) {
+        var p = RECHARGE[techno];
+        var iMax = capacite * p.cMax;
+        var i = Math.min(iSource, iMax);
+        var h;
+        if (techno === 'plomb') {
+            var bulk = capacite * Math.max(0, p.seuilAbsorption - soc) / 100;
+            var absorption = aCharger - bulk;
+            h = bulk / p.rendement / i + absorption / p.rendement / (i * p.courantAbsorption);
+        } else {
+            h = aCharger / p.rendement / i;
+        }
+        return { h: h, limite: iSource > iMax, iMax: iMax };
+    }
+
+    function computeRecharge() {
+        if (!$('rech-ah')) return;
+
+        // Synchronisation avec l'outil Capacité de batterie.
+        var capOutil = capaciteOutilBatterie();
+        var lie = state.linked['rech-ah'] !== false;
+        if (lie && capOutil) { $('rech-ah').value = capOutil; updateRangeFill($('rech-ah')); }
+        var syncBtn = document.querySelector('[data-sync-batterie]');
+        if (syncBtn) syncBtn.hidden = !capOutil || (lie || Math.abs(num($('rech-ah')) - capOutil) < 1);
+
+        var capacite = num($('rech-ah')), u = num($('rech-u')), soc = num($('rech-soc'));
+        var techno = $('rech-techno').value === 'plomb' ? 'plomb' : 'lithium';
+        var route = num($('rech-route'));
+        var wc = num($('rech-sol-wc')), hSol = num($('rech-sol-h'));
+        ['rech-ah', 'rech-soc', 'rech-sol-wc'].forEach(function (id) { syncDisplay(id + '-display', round(num($(id)), 0)); });
+        syncDisplay('rech-route-display', round(route, 1));
+        syncDisplay('rech-sol-h-display', round(hSol, 1));
+
+        var sources = {
+            booster: $('rech-booster-on').checked,
+            chargeur: $('rech-chargeur-on').checked,
+            sol: $('rech-sol-on').checked
+        };
+        Object.keys(sources).forEach(function (k) {
+            var reglages = document.querySelector('[data-rech-reglages="' + k + '"]');
+            var carte = document.querySelector('[data-rech-carte="' + k + '"]');
+            if (reglages) reglages.hidden = !sources[k];
+            if (carte) carte.hidden = !sources[k];
+        });
+
+        var iBooster = num($('rech-booster-a')), iChargeur = num($('rech-chargeur-a'));
+        setMateriel('booster', sources.booster && valid(iBooster, u) ? 'Chargeur booster DC-DC ' + fmt(iBooster, 0) + ' A (' + fmt(u, 0) + ' V)' : '', 1,
+            sources.booster ? fmt(iBooster, 0) + ' A, batterie ' + fmt(u, 0) + ' V' : 'Source désactivée');
+        setMateriel('chargeur', sources.chargeur && valid(iChargeur, u) ? 'Chargeur de batterie 230 V ' + fmt(iChargeur, 0) + ' A (' + fmt(u, 0) + ' V)' : '', 1,
+            sources.chargeur ? fmt(iChargeur, 0) + ' A, batterie ' + fmt(u, 0) + ' V' : 'Source désactivée');
+
+        if (!valid(capacite, u) || !isFinite(soc)) {
+            out('rech-a-charger', '—'); out('rech-a-charger-detail', 'Indiquez la capacité de la batterie.');
+            ['booster', 'chargeur', 'sol'].forEach(function (k) { out('rech-t-' + k, '—'); out('rech-t-' + k + '-detail', ''); });
+            out('rech-banniere', '');
+            return;
+        }
+
+        var aCharger = capacite * (100 - soc) / 100;
+        out('rech-a-charger', fmt(aCharger, 0) + ' Ah');
+        out('rech-a-charger-detail', 'de ' + fmt(soc, 0) + ' % à 100 % · ' + fmt(aCharger * u / 1000, 2) + ' kWh');
+
+        var plafonds = [], plusRapide = null;
+        function retenir(nom, h) { if (isFinite(h) && (!plusRapide || h < plusRapide.h)) plusRapide = { nom: nom, h: h }; }
+
+        if (sources.booster && valid(iBooster)) {
+            var b = dureeRecharge(aCharger, capacite, soc, iBooster, techno);
+            out('rech-t-booster', fmtDuree(b.h));
+            out('rech-t-booster-detail', 'à ' + fmt(Math.min(iBooster, b.iMax), 0) + ' A' +
+                (valid(route) ? ' · ≈ ' + fmt(b.h / route, 1) + ' jour(s) à ' + fmt(route, 1) + ' h de route' : ''));
+            if (b.limite) plafonds.push('booster');
+            retenir('le booster DC-DC', b.h);
+        }
+        if (sources.chargeur && valid(iChargeur)) {
+            var c = dureeRecharge(aCharger, capacite, soc, iChargeur, techno);
+            out('rech-t-chargeur', fmtDuree(c.h));
+            out('rech-t-chargeur-detail', 'à ' + fmt(Math.min(iChargeur, c.iMax), 0) + ' A');
+            if (c.limite) plafonds.push('chargeur');
+            retenir('le chargeur 230 V', c.h);
+        }
+        if (sources.sol) {
+            var ahJour = valid(wc, hSol) ? wc * hSol * RENDEMENT_SOLAIRE / u : NaN;
+            if (valid(ahJour)) {
+                var jours = aCharger / RECHARGE[techno].rendement / ahJour;
+                out('rech-t-sol', fmt(jours, 1) + ' jour' + (jours >= 2 ? 's' : ''));
+                out('rech-t-sol-detail', '≈ ' + fmt(ahJour, 0) + ' Ah / jour (' + fmt(wc, 0) + ' Wc × ' + fmt(hSol, 1) + ' h)');
+                // Comparé aux autres sources en heures de soleil effectives, pas en heures d'horloge.
+            } else {
+                out('rech-t-sol', '—');
+                out('rech-t-sol-detail', 'Indiquez la puissance installée.');
+            }
+        }
+
+        if (!sources.booster && !sources.chargeur && !sources.sol) {
+            out('rech-banniere', 'Activez au moins une source de recharge.');
+        } else if (plafonds.length) {
+            out('rech-banniere', 'Courant plafonné à ' + fmt(capacite * RECHARGE[techno].cMax, 0) + ' A : au-delà, la batterie ne l\'accepte pas (' +
+                (techno === 'lithium' ? '0,5 C en lithium' : '0,2 C en plomb') + ').');
+        } else if (plusRapide) {
+            out('rech-banniere', 'Recharge la plus rapide : ' + plusRapide.nom + ', en ' + fmtDuree(plusRapide.h) + '.');
+        } else {
+            out('rech-banniere', '');
+        }
+    }
+
+    // ---------------------------------------------------------------- Convertisseur 12 V → 230 V
+
+    // Type de démarrage deviné d'après le nom d'un appareil ajouté depuis le catalogue (modifiable
+    // ensuite dans le tableau).
+    function devinerDemarrage(nom) {
+        if (/frigo|réfrig|refrig|congél|congel|compress|aspira|lave|pompe|ventil|perceuse|scie|meuleuse|moteur|clim/i.test(nom)) return 'm';
+        if (/ordinateur|portable|télé|tele|tv|micro-ondes|écran|ecran|console|internet|satellite|chargeur|usb/i.test(nom)) return 'e';
+        return 'r';
+    }
+
+    if ($('ond-u')) {
+        wireTension('ond-u', 'ond-u', '12');
+        wireValueInput('ond-rendement-display', 'ond-rendement');
+        wireValueInput('ond-marge-display', 'ond-marge');
+        wireCatalogue('ond-catalogue', function (w, nom) {
+            state.rows.onduleur = state.rows.onduleur || [];
+            state.rows.onduleur.push({ nom: nom, qte: 1, w: w, dem: devinerDemarrage(nom) });
+            save();
+            renderRows('onduleur');
+        });
+    }
+
+    function computeOnduleur() {
+        if (!$('ond-u')) return;
+        var u = num($('ond-u')), rendement = num($('ond-rendement')) / 100, marge = num($('ond-marge')) / 100;
+        syncDisplay('ond-rendement-display', round(rendement * 100, 0));
+        syncDisplay('ond-marge-display', round(marge * 100, 0));
+
+        var rows = state.rows.onduleur || [];
+        var trs = document.querySelectorAll('[data-rows="onduleur"] tr[data-row]');
+        var continu = 0, surplusDemarrage = 0, plusGros = null;
+        rows.forEach(function (r, idx) {
+            var qte = rowNum(r, 'qte'), w = rowNum(r, 'w');
+            var total = isFinite(qte) && isFinite(w) ? qte * w : NaN;
+            var cell = trs[idx] && trs[idx].querySelector('[data-row-out]');
+            if (cell) cell.textContent = fmt(total, 0);
+            if (!isFinite(total) || total <= 0) return;
+            continu += total;
+            // Un seul appareil démarre à la fois : la pointe est la puissance continue plus le
+            // surplus de démarrage du plus exigeant.
+            var surplus = total * ((DEMARRAGES[r.dem] || 1) - 1);
+            if (surplus > surplusDemarrage) { surplusDemarrage = surplus; plusGros = r.nom || 'un appareil'; }
+        });
+
+        var vide = !rows.length;
+        var videEl = document.querySelector('[data-ond-vide]');
+        var tableEl = document.querySelector('[data-ond-table]');
+        if (videEl) videEl.hidden = !vide;
+        if (tableEl) tableEl.hidden = vide;
+
+        var resultat = document.querySelector('[data-outil="onduleur"] [data-wva-resultat]');
+        var banniere = document.querySelector('[data-outil="onduleur"] [data-out="ond-banniere"]');
+        if (banniere) banniere.classList.remove('is-danger');
+        if (resultat) resultat.classList.remove('is-danger');
+        var lien = document.querySelector('[data-ond-lien-cable]');
+
+        if (!valid(continu, u, rendement)) {
+            ['ond-taille', 'ond-continu', 'ond-pointe', 'ond-courant'].forEach(function (k) { out(k, '—'); out(k + '-detail', ''); });
+            out('ond-banniere', '');
+            setMateriel('onduleur', ''); setMateriel('ond-fusible', '');
+            if (lien) lien.setAttribute('href', url('/outils/cable'));
+            out('ond-lien-cable-sub', 'Section de câble pour le courant calculé ici.');
+            return;
+        }
+
+        var pointe = continu + surplusDemarrage;
+        var taille = TAILLES_CONVERTISSEUR.find(function (t) {
+            return t >= continu * (1 + marge) && t * POINTE_CONVERTISSEUR >= pointe;
+        });
+        var iContinu = continu / (u * rendement);
+        var iPointe = pointe / (u * rendement);
+
+        out('ond-continu', fmt(continu, 0) + ' W');
+        out('ond-continu-detail', rows.length + ' appareil' + (rows.length > 1 ? 's' : '') + ' en même temps');
+        out('ond-pointe', fmt(pointe, 0) + ' W');
+        out('ond-pointe-detail', surplusDemarrage > 0 ? 'au démarrage de ' + plusGros : 'appareils résistifs : pas de pointe');
+        out('ond-courant', fmt(iContinu, 0) + ' A');
+        out('ond-courant-detail', 'pointe ≈ ' + fmt(iPointe, 0) + ' A · rendement ' + fmt(rendement * 100, 0) + ' %');
+
+        if (!taille) {
+            out('ond-taille', '> ' + fmt(TAILLES_CONVERTISSEUR[TAILLES_CONVERTISSEUR.length - 1], 0) + ' W');
+            out('ond-taille-detail', 'Au-delà des tailles courantes');
+            out('ond-banniere', 'Puissance trop élevée pour un convertisseur courant : réduisez les appareils utilisés en même temps.');
+            if (banniere) banniere.classList.add('is-danger');
+            if (resultat) resultat.classList.add('is-danger');
+            setMateriel('onduleur', ''); setMateriel('ond-fusible', '');
+            return;
+        }
+
+        // Fusible et câble dimensionnés sur la puissance nominale du convertisseur (ce qu'il peut
+        // tirer de la batterie si l'on y branche plus tard davantage d'appareils), pas sur l'usage
+        // actuel.
+        var iNominal = taille / (u * rendement);
+        var fusible = FUSIBLES.find(function (f) { return f >= iNominal * 1.25; });
+        out('ond-taille', fmt(taille, 0) + ' W');
+        out('ond-taille-detail', 'pur sinus · pointe admise ≈ ' + fmt(taille * POINTE_CONVERTISSEUR, 0) + ' W');
+        out('ond-banniere', iNominal > 150 && u < 24
+            ? 'Plus de 150 A côté batterie à pleine puissance : câbles très gros et pertes importantes, un système 24 V serait plus adapté.'
+            : 'Convertisseur pur sinus de ' + fmt(taille, 0) + ' W conseillé.');
+
+        setMateriel('onduleur', 'Convertisseur pur sinus ' + fmt(taille, 0) + ' W (' + fmt(u, 0) + ' V)', 1,
+            fmt(taille, 0) + ' W pur sinus, entrée ' + fmt(u, 0) + ' V');
+        setMateriel('ond-fusible', fusible ? 'Fusible ' + fmt(fusible, 1) + ' A – ' + fuseType(fusible) : '', 1,
+            fusible ? fmt(fusible, 1) + ' A · ' + fuseType(fusible) + ' (' + fmt(iNominal, 0) + ' A à pleine puissance)' : 'Au-delà des calibres courants');
+
+        if (lien) lien.setAttribute('href', url('/outils/cable?i=' + round(iNominal, 1) + '&u=' + u));
+        out('ond-lien-cable-sub', fmt(iNominal, 0) + ' A à pleine puissance du convertisseur (' + fmt(taille, 0) + ' W en ' + fmt(u, 0) + ' V).');
+    }
+
+    // ---------------------------------------------------------------- Calibre de fusible
+
+    var fusCatalogue = null;
+    if ($('fus-u')) {
+        wireTension('fus-u', 'fus-u', '12');
+        wireTension('fus-section', 'fus-section', '6');
+        wireValueInput('fus-i-display', 'fus-i');
+        // Consommateur du catalogue : sa puissance convertie en intensité à la tension choisie.
+        fusCatalogue = wireCatalogue('fus-catalogue', function (w) {
+            var u = num($('fus-u'));
+            if (!valid(w, u)) return;
+            setSliderValue($('fus-i'), round(w / u, 1));
+            state.fields['fus-i'] = $('fus-i').value;
+            save();
+        }, true);
+        // Le curseur bouge (y compris via setSliderValue juste au-dessus, avant que la sélection
+        // ne soit réaffichée par wireCatalogue) : retour sur "Personnalisé".
+        $('fus-i').addEventListener('input', function () { if (fusCatalogue) fusCatalogue.value = ''; });
+    }
+
+    function computeFusible() {
+        if (!$('fus-u')) return;
+        var u = num($('fus-u')), i = num($('fus-i')), section = parseFloat($('fus-section').value) || 0;
+        syncDisplay('fus-i-display', round(i, 1));
+        out('fus-i-equiv', valid(i, u) ? '= ' + fmt(i * u, 0) + ' W à ' + fmt(u, 0) + ' V' : '');
+
+        var resultat = document.querySelector('[data-outil="fusible"] [data-wva-resultat]');
+        var banniere = document.querySelector('[data-outil="fusible"] [data-out="fus-banniere"]');
+        var carteCable = document.querySelector('[data-state-target="fus-cable"]');
+        if (banniere) banniere.classList.remove('is-danger');
+        if (resultat) resultat.classList.remove('is-danger');
+        setState(carteCable, null);
+        var lien = document.querySelector('[data-fus-lien-cable]');
+        if (lien) lien.setAttribute('href', url(valid(i, u) ? '/outils/cable?i=' + round(i, 1) + '&u=' + u : '/outils/cable'));
+
+        if (!valid(i)) {
+            ['fus-calibre', 'fus-type', 'fus-cable', 'fus-section-min'].forEach(function (k) { out(k, '—'); });
+            out('fus-calibre-detail', 'Indiquez l\'intensité du circuit.'); out('fus-cable-detail', '');
+            out('fus-banniere', '');
+            setMateriel('fus', '');
+            return;
+        }
+
+        var calibre = FUSIBLES.find(function (f) { return f >= i * 1.25; });
+        if (!calibre) {
+            out('fus-calibre', '> ' + FUSIBLES[FUSIBLES.length - 1] + ' A');
+            out('fus-calibre-detail', 'Au-delà des calibres courants');
+            ['fus-type', 'fus-cable', 'fus-section-min'].forEach(function (k) { out(k, '—'); });
+            out('fus-cable-detail', '');
+            out('fus-banniere', 'Intensité trop élevée : répartissez la charge sur plusieurs circuits protégés séparément.');
+            if (banniere) banniere.classList.add('is-danger');
+            if (resultat) resultat.classList.add('is-danger');
+            setMateriel('fus', '');
+            return;
+        }
+
+        var sectionMin = SECTIONS.find(function (s) { return s[1] >= calibre; });
+        out('fus-calibre', fmt(calibre, 1) + ' A');
+        out('fus-calibre-detail', fmt(i, 1) + ' A × 1,25 = ' + fmt(i * 1.25, 1) + ' A');
+        out('fus-type', fuseType(calibre));
+        out('fus-section-min', sectionMin ? fmt(sectionMin[0], 2) + ' mm²' : '> 120 mm²');
+        setMateriel('fus', 'Fusible ' + fmt(calibre, 1) + ' A – ' + fuseType(calibre), 1, fmt(calibre, 1) + ' A · ' + fuseType(calibre));
+
+        var cable = section > 0 ? SECTIONS.find(function (s) { return s[0] === section; }) : null;
+        if (!cable) {
+            out('fus-cable', '—');
+            out('fus-cable-detail', 'Section non renseignée');
+            out('fus-banniere', 'Calibre ' + fmt(calibre, 1) + ' A : le câble doit faire au moins ' + (sectionMin ? fmt(sectionMin[0], 2) + ' mm²' : '120 mm²') + '.');
+            return;
+        }
+
+        var admissible = cable[1];
+        var calibreMax = FUSIBLES.filter(function (f) { return f <= admissible; }).pop();
+        if (admissible >= calibre) {
+            out('fus-cable', 'Protégé');
+            out('fus-cable-detail', fmt(section, 2) + ' mm² ≈ ' + admissible + ' A admissibles · calibre max ' + fmt(calibreMax, 1) + ' A');
+            setState(carteCable, 'ok');
+            out('fus-banniere', 'Le câble de ' + fmt(section, 2) + ' mm² est protégé par un fusible de ' + fmt(calibre, 1) + ' A.');
+        } else {
+            out('fus-cable', 'Sous-dimensionné');
+            out('fus-cable-detail', fmt(section, 2) + ' mm² ≈ ' + admissible + ' A admissibles seulement');
+            setState(carteCable, 'danger');
+            out('fus-banniere', 'Un fusible de ' + fmt(calibre, 1) + ' A ne protège pas un câble de ' + fmt(section, 2) + ' mm² : passez à ' +
+                (sectionMin ? fmt(sectionMin[0], 2) + ' mm²' : 'une section supérieure') +
+                (calibreMax ? ', ou limitez ce circuit à ' + fmt(calibreMax / 1.25, 1) + ' A (fusible ' + fmt(calibreMax, 1) + ' A).' : '.'));
+            if (banniere) banniere.classList.add('is-danger');
+            if (resultat) resultat.classList.add('is-danger');
+        }
+    }
+
     // ---------------------------------------------------------------- Charge utile
 
     var CU_KG_PAR_PERSONNE = 75;
@@ -1051,8 +1517,25 @@
     }
 
     // Dimensions hors tout reprises de la fiche véhicule (voir OutilsController::outils_show) : le
-    // bouton, toujours visible, réapplique data-vehicule-value posé au rendu PHP. Les valeurs
-    // saisies à la main sont mémorisées comme n'importe quel champ data-persist.
+    // bouton réapplique data-vehicule-value posé au rendu PHP. Les valeurs saisies à la main sont
+    // mémorisées comme n'importe quel champ data-persist. Comme "Reprendre les données du bilan"
+    // (batterie, solaire), il n'apparaît que si l'utilisateur s'en est écarté — et jamais si la
+    // fiche véhicule n'a pas de dimensions à reprendre. Appelée à chaque compute().
+    function majBoutonsVehicule() {
+        document.querySelectorAll('[data-sync-vehicule]').forEach(function (btn) {
+            var ecart = btn.getAttribute('data-sync-vehicule').split(',').some(function (id) {
+                var el = $(id);
+                if (!el) return false;
+                var ref = parseFloat(el.getAttribute('data-vehicule-value'));
+                // Tolérance d'un demi-pas : le curseur arrondit la valeur de la fiche à son pas
+                // (ex. 2,03 m → 2,05 m avec step 0.05), sans que ce soit un vrai écart.
+                var tolerance = (parseFloat(el.step) || 0) / 2 + 1e-6;
+                return isFinite(ref) && ref > 0 && Math.abs(num(el) - ref) > tolerance;
+            });
+            btn.hidden = !ecart;
+        });
+    }
+
     document.querySelectorAll('[data-sync-vehicule]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             btn.getAttribute('data-sync-vehicule').split(',').forEach(function (id) {
@@ -1352,12 +1835,15 @@
         // pas : eux ne se mettent à jour que via les sélecteurs des boutons (clic), jamais en
         // modifiant directement une valeur. On les rejoue ici pour resynchroniser l'affichage.
         function resyncToolUi() {
-            var tensionInput = $(saveOutilId + '-u');
-            if (tensionInput) {
-                document.querySelectorAll('[data-tension-group="' + saveOutilId + '"] .wva-segment').forEach(function (btn) {
-                    btn.classList.toggle('active', btn.getAttribute('data-value') === String(tensionInput.value));
+            // Tous les groupes de boutons à choix unique (tension, technologie, région, calibres…),
+            // d'après la valeur de leur champ caché — pas seulement la tension de l'outil.
+            GROUPES_SEGMENTS.forEach(function (g) {
+                var input = $(g.inputId);
+                if (!input) return;
+                document.querySelectorAll('[data-tension-group="' + g.name + '"] .wva-segment').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-value') === String(input.value));
                 });
-            }
+            });
             var mode = state.fields['mode-' + saveOutilId];
             if (mode) {
                 if (saveOutilId === 'wva' && wvaMode) wvaMode.set(mode);
@@ -1460,6 +1946,10 @@
         computeCharge();
         computeAeration();
         computeDiametre();
+        computeRecharge();
+        computeOnduleur();
+        computeFusible();
+        majBoutonsVehicule();
     }
 
     document.querySelectorAll('[data-outil]').forEach(function (form) {

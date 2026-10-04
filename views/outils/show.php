@@ -91,6 +91,41 @@ $catalogueConsommateurs = function (string $id) use ($consoPieces): void {
                     </optgroup>
                 </select>
 <?php };
+
+// Un élément de "Ajouter aux pièces" (recharge, convertisseur, fusible — les outils plus anciens
+// écrivent encore le leur en dur) : mini-formulaire POST /pieces soumis en AJAX (data-ajax-piece,
+// voir assets/outils.js), nom et quantité remplis par le script selon le calcul
+// (data-materiel="<clé>-nom" / "<clé>-quantite"), bouton désactivé tant qu'il n'y a rien à ajouter.
+$materielGroupe = function (string $cle, string $libelle) use ($categorieDefautId): void { ?>
+                            <div class="wva-materiel-group" data-materiel-groupe="<?= h($cle) ?>">
+                                <span class="wva-materiel-label"><?= h($libelle) ?></span>
+                                <span class="wva-materiel-detail" data-out="materiel-<?= h($cle) ?>-detail">—</span>
+                                <div class="wva-materiel-buttons">
+                                    <form method="post" action="/pieces" class="wva-materiel-form" data-ajax-piece>
+                                        <?= Csrf::field() ?>
+                                        <input type="hidden" name="ajax" value="1">
+                                        <input type="hidden" name="categorie_id" value="<?= (int)$categorieDefautId ?>">
+                                        <input type="hidden" name="nom" data-materiel="<?= h($cle) ?>-nom">
+                                        <input type="hidden" name="quantite" value="1" data-materiel="<?= h($cle) ?>-quantite">
+                                        <button type="submit" class="wva-materiel-btn" data-materiel-submit="<?= h($cle) ?>" disabled><?= icon('plus') ?> Ajouter</button>
+                                    </form>
+                                </div>
+                            </div>
+<?php };
+
+// Bloc "Ajouter aux pièces" complet autour d'un ou plusieurs $materielGroupe ([clé => libellé]),
+// ou l'invitation à créer la catégorie Électricité si aucune n'a pu être déduite.
+$blocMateriel = function (array $groupes) use ($categorieDefautId, $materielGroupe): void {
+    if (!$categorieDefautId): ?>
+                    <p class="field-hint">Créez une catégorie « Électricité » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter ce matériel à vos pièces.</p>
+    <?php return; endif; ?>
+                    <div class="wva-materiel">
+                        <div class="wva-materiel-header"><?= icon('shopping-cart') ?> Ajouter aux pièces</div>
+                        <div class="wva-materiel-groups">
+                            <?php foreach ($groupes as $cle => $libelle) { $materielGroupe($cle, $libelle); } ?>
+                        </div>
+                    </div>
+<?php };
 ?>
 <div class="toolbar">
     <h1><?= icon($outil['icon']) ?> <?= h($outil['nom']) ?></h1>
@@ -915,6 +950,366 @@ $catalogueConsommateurs = function (string $id) use ($consoPieces): void {
             </div>
         </form>
     <?php break;
+
+    case 'recharge': ?>
+        <?php /* <div> et non <form> : contient les <form> "Ajouter aux pièces" (voir "batterie"). */ ?>
+        <div class="outil outil-wva" data-outil="recharge">
+            <div class="wva-controls">
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Capacité de la batterie</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="rech-ah-display" value="100"> Ah</span>
+                </div>
+                <input type="range" id="rech-ah" min="0" max="1000" step="5" value="100" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 Ah</span><span>1 000 Ah</span></div>
+                <button type="button" class="btn btn-sm" data-sync-batterie="rech-ah" hidden><?= icon('refresh-cw') ?> Reprendre la capacité de l'outil Capacité de batterie</button>
+            </div>
+
+            <div class="wva-block-pair">
+                <div class="wva-block">
+                    <div class="wva-block-header"><span class="wva-block-title">Tension</span></div>
+                    <div class="wva-segmented wva-segmented-tension" data-tension-group="rech-u">
+                        <button type="button" class="wva-segment active" data-value="12">12V</button>
+                        <button type="button" class="wva-segment" data-value="24">24V</button>
+                        <button type="button" class="wva-segment" data-value="48">48V</button>
+                    </div>
+                    <input type="hidden" id="rech-u" value="12" data-persist>
+                </div>
+                <div class="wva-block">
+                    <div class="wva-block-header"><span class="wva-block-title">Technologie</span></div>
+                    <div class="wva-segmented wva-segmented-tension" data-tension-group="rech-techno">
+                        <button type="button" class="wva-segment" data-value="plomb">Plomb / AGM</button>
+                        <button type="button" class="wva-segment active" data-value="lithium">Lithium</button>
+                    </div>
+                    <input type="hidden" id="rech-techno" value="lithium" data-persist>
+                </div>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">État de charge au départ</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="rech-soc-display" value="20"> %</span>
+                </div>
+                <input type="range" id="rech-soc" min="0" max="95" step="5" value="20" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 % (vide)</span><span>95 %</span></div>
+            </div>
+
+            <span class="aer-form-title">Sources de recharge</span>
+
+            <div class="wva-block rech-source">
+                <div class="field-checkbox">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="rech-booster-on" checked data-persist>
+                        <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                    </label>
+                    <label for="rech-booster-on"><strong>Booster DC-DC</strong> (alternateur, en roulant)</label>
+                </div>
+                <div data-rech-reglages="booster">
+                    <div class="wva-segmented wva-segmented-tension" data-tension-group="rech-booster-a">
+                        <?php foreach ([20, 30, 40, 50, 60] as $a): ?>
+                            <button type="button" class="wva-segment<?= $a === 30 ? ' active' : '' ?>" data-value="<?= $a ?>"><?= $a ?> A</button>
+                        <?php endforeach; ?>
+                    </div>
+                    <input type="hidden" id="rech-booster-a" value="30" data-persist>
+                    <div class="wva-block-header" style="margin-top:.6rem">
+                        <span class="field-hint">Temps de route par jour</span>
+                        <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="rech-route-display" value="2"> h</span>
+                    </div>
+                    <input type="range" id="rech-route" min="0.5" max="10" step="0.5" value="2" data-persist class="wva-slider">
+                </div>
+            </div>
+
+            <div class="wva-block rech-source">
+                <div class="field-checkbox">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="rech-chargeur-on" checked data-persist>
+                        <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                    </label>
+                    <label for="rech-chargeur-on"><strong>Chargeur 230 V</strong> (branchement secteur, camping)</label>
+                </div>
+                <div data-rech-reglages="chargeur">
+                    <div class="wva-segmented wva-segmented-tension" data-tension-group="rech-chargeur-a">
+                        <?php foreach ([10, 15, 20, 25, 30, 40, 50] as $a): ?>
+                            <button type="button" class="wva-segment<?= $a === 20 ? ' active' : '' ?>" data-value="<?= $a ?>"><?= $a ?> A</button>
+                        <?php endforeach; ?>
+                    </div>
+                    <input type="hidden" id="rech-chargeur-a" value="20" data-persist>
+                </div>
+            </div>
+
+            <div class="wva-block rech-source">
+                <div class="field-checkbox">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="rech-sol-on" checked data-persist>
+                        <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                    </label>
+                    <label for="rech-sol-on"><strong>Panneaux solaires</strong></label>
+                </div>
+                <div data-rech-reglages="sol">
+                    <div class="wva-block-header">
+                        <span class="field-hint">Puissance installée</span>
+                        <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="rech-sol-wc-display" value="200"> Wc</span>
+                    </div>
+                    <input type="range" id="rech-sol-wc" min="0" max="1500" step="10" value="200" data-persist class="wva-slider">
+                    <div class="wva-block-header" style="margin-top:.6rem">
+                        <span class="field-hint">Ensoleillement (heures équivalent plein soleil)</span>
+                        <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="rech-sol-h-display" value="4"> h/j</span>
+                    </div>
+                    <input type="range" id="rech-sol-h" min="0.5" max="8" step="0.5" value="4" data-persist class="wva-slider">
+                    <span class="field-hint">Environ 5 h en été, 3 h à la mi-saison, 1 h en hiver en France (voir l'outil Panneaux solaires).</span>
+                </div>
+            </div>
+            </div>
+
+            <div class="wva-resultat-col">
+                <div class="wva-resultat" data-wva-resultat>
+                    <div class="wva-resultat-header">
+                        <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
+                        <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
+                        Résultat
+                    </div>
+                    <div class="wva-banniere" data-out="rech-banniere"></div>
+                    <div class="wva-resultat-cards">
+                        <div class="wva-stat">
+                            <span class="wva-stat-label">À recharger</span>
+                            <span class="wva-stat-value" data-out="rech-a-charger">—</span>
+                            <span class="wva-stat-sub" data-out="rech-a-charger-detail"></span>
+                        </div>
+                        <div class="wva-stat" data-rech-carte="booster">
+                            <span class="wva-stat-label">Booster DC-DC</span>
+                            <span class="wva-stat-value" data-out="rech-t-booster">—</span>
+                            <span class="wva-stat-sub" data-out="rech-t-booster-detail"></span>
+                        </div>
+                        <div class="wva-stat" data-rech-carte="chargeur">
+                            <span class="wva-stat-label">Chargeur 230 V</span>
+                            <span class="wva-stat-value" data-out="rech-t-chargeur">—</span>
+                            <span class="wva-stat-sub" data-out="rech-t-chargeur-detail"></span>
+                        </div>
+                        <div class="wva-stat" data-rech-carte="sol">
+                            <span class="wva-stat-label">Solaire</span>
+                            <span class="wva-stat-value" data-out="rech-t-sol">—</span>
+                            <span class="wva-stat-sub" data-out="rech-t-sol-detail"></span>
+                        </div>
+                    </div>
+                    <p class="field-hint">Estimation : rendement de charge 95 % en lithium, 85 % en plomb. Le courant est plafonné à ce que la batterie accepte (0,5 C en lithium, 0,2 C en plomb). En plomb, les derniers 20 % se chargent lentement (phase d'absorption). La consommation pendant la recharge n'est pas déduite.</p>
+                    <?php $blocMateriel(['booster' => 'Booster DC-DC', 'chargeur' => 'Chargeur 230 V']); ?>
+                </div>
+                <?php $blocCalculsEnregistres(); ?>
+                <a href="/outils/batterie" class="outil-suggest">
+                    <span class="outil-suggest-icon"><?= icon('battery-charging') ?></span>
+                    <span class="outil-suggest-body">
+                        <span class="outil-suggest-title">Dimensionner la batterie</span>
+                        <span class="outil-suggest-sub">Capacité nécessaire selon votre bilan énergétique et l'autonomie visée.</span>
+                    </span>
+                    <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+                </a>
+                <a href="/outils/solaire" class="outil-suggest">
+                    <span class="outil-suggest-icon"><?= icon('sun') ?></span>
+                    <span class="outil-suggest-body">
+                        <span class="outil-suggest-title">Dimensionner les panneaux solaires</span>
+                        <span class="outil-suggest-sub">Puissance crête nécessaire selon la région et la saison.</span>
+                    </span>
+                    <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+                </a>
+            </div>
+        </div>
+    <?php break;
+
+    case 'onduleur': ?>
+        <?php /* <div> et non <form> : contient les <form> "Ajouter aux pièces" (voir "batterie"). */ ?>
+        <div class="outil outil-wva" data-outil="onduleur">
+            <div class="wva-controls">
+            <p class="field-hint">Listez les appareils 230 V que vous utiliserez <strong>en même temps</strong> : c'est leur somme qui dimensionne le convertisseur, pas le total de tous vos appareils. Le démarrage indique la pointe de puissance à l'allumage : ×1 pour un appareil résistif (bouilloire, plaque, chauffage), ×2 pour l'électronique (ordinateur, téléviseur, micro-ondes), ×3 pour un moteur ou un compresseur (réfrigérateur, aspirateur, lave-linge, outillage).</p>
+
+            <div class="wva-block">
+                <div class="wva-block-header"><span class="wva-block-title">Tension batterie</span></div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="ond-u">
+                    <button type="button" class="wva-segment active" data-value="12">12V</button>
+                    <button type="button" class="wva-segment" data-value="24">24V</button>
+                    <button type="button" class="wva-segment" data-value="48">48V</button>
+                </div>
+                <input type="hidden" id="ond-u" value="12" data-persist>
+            </div>
+
+            <div class="field">
+                <label for="ond-catalogue"><?= icon('search') ?> Ajouter un appareil du catalogue</label>
+                <?php $catalogueConsommateurs('ond-catalogue'); ?>
+            </div>
+
+            <div class="bilan-vide" data-ond-vide hidden>
+                <?= icon('power') ?>
+                <p>Aucun appareil pour l'instant. Choisissez-en un dans le catalogue ci-dessus, ou ajoutez-le à la main.</p>
+            </div>
+            <div class="table-scroll" data-ond-table>
+                <table class="outil-table">
+                    <thead>
+                    <tr><th>Appareil</th><th class="num">Qté</th><th class="num">Puissance (W)</th><th>Démarrage</th><th class="num">Total (W)</th><th></th></tr>
+                    </thead>
+                    <tbody data-rows="onduleur"></tbody>
+                </table>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-sm btn-primary" data-add-row="onduleur"><?= icon('plus') ?> Ajouter un appareil</button>
+            </div>
+
+            <details class="outil-details">
+                <summary>Paramètres avancés</summary>
+                <div class="wva-block" style="margin-top:.75rem">
+                    <div class="wva-block-header">
+                        <span class="wva-block-title">Rendement du convertisseur</span>
+                        <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="ond-rendement-display" value="90"> %</span>
+                    </div>
+                    <input type="range" id="ond-rendement" min="80" max="98" step="1" value="90" data-persist class="wva-slider">
+                    <span class="field-hint">Un convertisseur pur sinus de qualité tourne autour de 88 à 94 % à pleine charge.</span>
+                </div>
+                <div class="wva-block" style="margin-top:.85rem">
+                    <div class="wva-block-header">
+                        <span class="wva-block-title">Marge de sécurité</span>
+                        <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="ond-marge-display" value="25"> %</span>
+                    </div>
+                    <input type="range" id="ond-marge" min="0" max="50" step="5" value="25" data-persist class="wva-slider">
+                    <span class="field-hint">Évite de faire tourner le convertisseur en permanence à sa limite (échauffement, coupures).</span>
+                </div>
+            </details>
+            </div>
+
+            <div class="wva-resultat-col">
+                <div class="wva-resultat" data-wva-resultat>
+                    <div class="wva-resultat-header">
+                        <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
+                        <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
+                        Résultat
+                    </div>
+                    <div class="wva-banniere" data-out="ond-banniere"></div>
+                    <div class="wva-resultat-cards">
+                        <div class="wva-stat">
+                            <span class="wva-stat-label">Convertisseur conseillé</span>
+                            <span class="wva-stat-value" data-out="ond-taille">—</span>
+                            <span class="wva-stat-sub" data-out="ond-taille-detail"></span>
+                        </div>
+                        <div class="wva-stat">
+                            <span class="wva-stat-label">Puissance continue</span>
+                            <span class="wva-stat-value" data-out="ond-continu">—</span>
+                            <span class="wva-stat-sub" data-out="ond-continu-detail"></span>
+                        </div>
+                        <div class="wva-stat">
+                            <span class="wva-stat-label">Pointe au démarrage</span>
+                            <span class="wva-stat-value" data-out="ond-pointe">—</span>
+                            <span class="wva-stat-sub" data-out="ond-pointe-detail"></span>
+                        </div>
+                        <div class="wva-stat">
+                            <span class="wva-stat-label">Courant côté batterie</span>
+                            <span class="wva-stat-value" data-out="ond-courant">—</span>
+                            <span class="wva-stat-sub" data-out="ond-courant-detail"></span>
+                        </div>
+                    </div>
+                    <p class="field-hint">Préférez un convertisseur <strong>pur sinus</strong> : indispensable pour les moteurs, compresseurs et l'électronique sensible. La pointe admise est supposée égale à 2 fois la puissance nominale (valeur courante, à vérifier sur la fiche technique).</p>
+                    <?php $blocMateriel(['onduleur' => 'Convertisseur', 'ond-fusible' => 'Fusible batterie']); ?>
+                </div>
+                <?php $blocCalculsEnregistres(); ?>
+                <a href="/outils/cable" class="outil-suggest" data-ond-lien-cable>
+                    <span class="outil-suggest-icon"><?= icon('cable') ?></span>
+                    <span class="outil-suggest-body">
+                        <span class="outil-suggest-title">Dimensionner le câble batterie → convertisseur</span>
+                        <span class="outil-suggest-sub" data-out="ond-lien-cable-sub">Section de câble pour le courant calculé ici.</span>
+                    </span>
+                    <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+                </a>
+            </div>
+        </div>
+    <?php break;
+
+    case 'fusible': ?>
+        <?php /* <div> et non <form> : contient le <form> "Ajouter aux pièces" (voir "batterie"). */ ?>
+        <div class="outil outil-wva" data-outil="fusible">
+            <div class="wva-controls">
+            <p class="field-hint">Le fusible protège le <strong>câble</strong>, pas l'appareil : son calibre doit dépasser le courant normal du circuit, sans jamais dépasser ce que le câble supporte.</p>
+
+            <div class="field">
+                <label for="fus-catalogue"><?= icon('search') ?> Choisissez un consommateur dans le catalogue</label>
+                <span class="field-hint">Reprend sa puissance et la convertit en intensité à la tension du circuit choisie ci-dessous.</span>
+                <?php $catalogueConsommateurs('fus-catalogue'); ?>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header"><span class="wva-block-title">Tension du circuit</span></div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="fus-u">
+                    <button type="button" class="wva-segment active" data-value="12">12V</button>
+                    <button type="button" class="wva-segment" data-value="24">24V</button>
+                    <button type="button" class="wva-segment" data-value="48">48V</button>
+                    <button type="button" class="wva-segment" data-value="230">230V</button>
+                </div>
+                <input type="hidden" id="fus-u" value="12" data-persist>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Intensité du circuit</span>
+                    <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="fus-i-display" value="20"> A</span>
+                </div>
+                <input type="range" id="fus-i" min="0" max="300" step="0.5" value="20" data-persist class="wva-slider">
+                <div class="wva-slider-scale"><span>0 A</span><span>300 A</span></div>
+                <span class="wva-stat-sub" data-out="fus-i-equiv"></span>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header"><span class="wva-block-title">Section du câble en place</span></div>
+                <div class="wva-segmented wva-segmented-cloches" data-tension-group="fus-section">
+                    <button type="button" class="wva-segment" data-value="0">Inconnue</button>
+                    <?php foreach (['0.75', '1', '1.5', '2.5', '4', '6', '10', '16', '25', '35', '50', '70', '95', '120'] as $s): ?>
+                        <button type="button" class="wva-segment<?= $s === '6' ? ' active' : '' ?>" data-value="<?= $s ?>"><?= str_replace('.', ',', $s) ?> mm²</button>
+                    <?php endforeach; ?>
+                </div>
+                <input type="hidden" id="fus-section" value="6" data-persist>
+                <span class="field-hint">« Inconnue » : seul le calibre est calculé, avec la section minimale qu'il impose.</span>
+            </div>
+            </div>
+
+            <div class="wva-resultat-col">
+                <div class="wva-resultat" data-wva-resultat>
+                    <div class="wva-resultat-header">
+                        <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
+                        <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
+                        Résultat
+                    </div>
+                    <div class="wva-banniere" data-out="fus-banniere"></div>
+                    <div class="wva-resultat-cards">
+                        <div class="wva-stat">
+                            <span class="wva-stat-label">Calibre conseillé</span>
+                            <span class="wva-stat-value wva-stat-value-warn" data-out="fus-calibre">—</span>
+                            <span class="wva-stat-sub" data-out="fus-calibre-detail"></span>
+                        </div>
+                        <div class="wva-stat">
+                            <span class="wva-stat-label">Type</span>
+                            <span class="wva-stat-value" data-out="fus-type">—</span>
+                        </div>
+                        <div class="wva-stat" data-state-target="fus-cable">
+                            <span class="wva-stat-label">Câble</span>
+                            <span class="wva-stat-value" data-out="fus-cable">—</span>
+                            <span class="wva-stat-sub" data-out="fus-cable-detail"></span>
+                        </div>
+                        <div class="wva-stat">
+                            <span class="wva-stat-label">Section minimale</span>
+                            <span class="wva-stat-value" data-out="fus-section-min">—</span>
+                            <span class="wva-stat-sub">pour ce calibre</span>
+                        </div>
+                    </div>
+                    <p class="field-hint">Calibre = intensité × 1,25, arrondi au calibre courant supérieur. Intensités admissibles indicatives, câble souple isolé PVC à l'air libre (plus faibles en gaine ou en faisceau). Placez toujours le fusible au plus près de la batterie.</p>
+                    <?php $blocMateriel(['fus' => 'Fusible']); ?>
+                </div>
+                <?php $blocCalculsEnregistres(); ?>
+                <a href="/outils/cable" class="outil-suggest" data-fus-lien-cable>
+                    <span class="outil-suggest-icon"><?= icon('cable') ?></span>
+                    <span class="outil-suggest-body">
+                        <span class="outil-suggest-title">Dimensionner un nouveau câble</span>
+                        <span class="outil-suggest-sub">Section selon l'intensité, la longueur et la chute de tension admise.</span>
+                    </span>
+                    <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+                </a>
+            </div>
+        </div>
+    <?php break;
+
 endswitch; ?>
 
 <datalist id="outils-tensions">

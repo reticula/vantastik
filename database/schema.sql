@@ -218,6 +218,16 @@ CREATE TABLE IF NOT EXISTS roi_hypotheses (
     CONSTRAINT fk_roi_hypotheses_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Check-list d'homologation VASP (une ligne par véhicule, outil /outils/vasp) : statuts, notes et
+-- points ajoutés par l'utilisateur, en JSON (la liste par défaut vit dans le code, voir
+-- VASP_CHECKLIST dans OutilsController.php).
+CREATE TABLE IF NOT EXISTS vasp_checklist (
+    vehicule_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    donnees TEXT NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_vasp_checklist_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Scénarios de revente (multiplicateurs sur valeur de revente / coût total)
 CREATE TABLE IF NOT EXISTS roi_scenarios (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
