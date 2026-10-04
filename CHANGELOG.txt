@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.16.1 (2026-10-05)
+- Amélioration : page 404 illustrée (van animé, message et bouton de retour).
+- Amélioration : logo vertical allégé.
+
 ## 0.16.0 (2026-10-05)
 - Nouveau : page Homologation — check-list VASP (réception en autocaravane) par véhicule : statut et note par point, points personnalisés, enregistrée côté serveur. L'ancien outil VASP renvoie vers cette page.
 - Nouveau : Outils — "Temps de recharge", "Convertisseur 12 V → 230 V" et "Calibre de fusible", avec ajout du matériel aux pièces.
