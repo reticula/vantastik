@@ -1,3 +1,28 @@
+/* Polices hébergées localement (licence OFL, voir assets/fonts/OFL-*.txt) : seuls les fichiers
+   réellement utilisés — Rethink Sans variable (400–700 en roman) + italique 400, et Literata Bold
+   en coupe « display » (60 pt, à fort contraste) pour les h1. */
+@font-face {
+    font-family: "Rethink Sans";
+    src: url("fonts/RethinkSans-Variable.ttf") format("truetype");
+    font-weight: 300 800;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Rethink Sans";
+    src: url("fonts/RethinkSans-Italic.ttf") format("truetype");
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Literata";
+    src: url("fonts/Literata-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     color-scheme: light;
     --bg: #f2f0eb;
@@ -136,7 +161,7 @@ td input.input-ordre, .field input.input-ordre { width: 3.4rem; flex-shrink: 0; 
 }
 
 h1, h2, h3 { line-height: 1.25; }
-h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+h1 { font-family: "Literata", Georgia, "Times New Roman", serif; font-weight: 700; font-synthesis: none; font-size: 1.6rem; margin: 0 0 .25rem; }
 h2 { font-size: 1.15rem; margin: 1.75rem 0 .75rem; }
 h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
 
@@ -1786,6 +1811,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
     margin-bottom: 1.25rem;
 }
 .identity-grid .card { margin-bottom: 0; }
+/* Même écart sous le titre que sous chaque bloc du tableau de bord (1.25rem). */
+.dashboard-title { margin-bottom: 1.25rem; }
 
 /* Tableau de bord : "où en est-on ?" (phase active, échéances proches) — entre les compteurs
    agrégés (KPI) et les graphiques d'analyse, puisque ce sont les items concrets à traiter. */

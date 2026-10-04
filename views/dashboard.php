@@ -1,4 +1,4 @@
-<h1><?= icon('layout-dashboard') ?> Tableau de bord</h1>
+<h1 class="dashboard-title"><?= icon('layout-dashboard') ?> Tableau de bord</h1>
 <div class="identity-grid">
 <?php if (!empty($vehicule)): ?>
 <div class="card" style="display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center">
