@@ -318,3 +318,23 @@ function ensure_vehicule_photos_webp(PDO $pdo): void
             ->execute(['/uploads/vehicules/' . basename($newPath), $row['id']]);
     }
 }
+
+/**
+ * Crée outils_sauvegardes : calculs nommés enregistrés depuis les outils (bloc « Sauvegarder »,
+ * voir outils_sauvegarde_create() dans OutilsController.php), rattachés au véhicule. Ils vivaient
+ * auparavant dans le navigateur (localStorage) ; assets/outils.js importe ceux déjà présents.
+ * Absente des installations antérieures à cette fonctionnalité.
+ */
+function ensure_outils_sauvegardes_table(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS outils_sauvegardes (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        vehicule_id INT UNSIGNED NOT NULL,
+        outil VARCHAR(40) NOT NULL,
+        nom VARCHAR(60) NOT NULL,
+        donnees MEDIUMTEXT NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_outils_sauvegardes_vehicule_outil (vehicule_id, outil),
+        CONSTRAINT fk_outils_sauvegardes_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}

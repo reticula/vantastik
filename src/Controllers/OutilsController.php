@@ -16,6 +16,11 @@
 function outils_catalogue(): array
 {
     return [
+        'aeration' => ['Gaz & aération', 'wind', [
+            ['id' => 'aeration', 'icon' => 'wind', 'nom' => 'Aérations (VASP)', 'sous_titre' => 'Surfaces minimales NF EN 721 et vérification de vos ouvertures.'],
+            ['id' => 'diametre', 'icon' => 'diameter', 'nom' => 'Surface ↔ diamètre', 'sous_titre' => 'Taille de trou ou nombre de trous pour une surface donnée.'],
+            ['id' => 'gaz', 'icon' => 'flame', 'nom' => 'Autonomie gaz', 'sous_titre' => 'Durée d\'une bouteille de gaz selon la cuisine, l\'eau chaude, le chauffage et le frigo.'],
+        ]],
         'electricite' => ['Électricité', 'zap', [
             ['id' => 'wva', 'icon' => 'zap', 'nom' => 'Convertisseur W ↔ A', 'sous_titre' => 'Passer de la puissance à l\'intensité, en 12, 24 ou 230 V.'],
             ['id' => 'cable', 'icon' => 'cable', 'nom' => 'Section de câble', 'sous_titre' => 'Section conseillée selon l\'intensité et la longueur, avec le fusible adapté.'],
@@ -23,15 +28,15 @@ function outils_catalogue(): array
             ['id' => 'batterie', 'icon' => 'battery-charging', 'nom' => 'Capacité de batterie', 'sous_titre' => 'Capacité minimale selon votre besoin et l\'autonomie visée.'],
             ['id' => 'solaire', 'icon' => 'sun', 'nom' => 'Panneaux solaires', 'sous_titre' => 'Puissance crête nécessaire selon la région et la saison.'],
             ['id' => 'recharge', 'icon' => 'timer', 'nom' => 'Temps de recharge', 'sous_titre' => 'Durée de recharge par booster, chargeur 230 V ou solaire.'],
-            ['id' => 'onduleur', 'icon' => 'power', 'nom' => 'Convertisseur 12 V → 230 V', 'sous_titre' => 'Puissance du convertisseur et courant côté batterie selon vos appareils 230 V.'],
+            ['id' => 'onduleur', 'icon' => 'unplug', 'nom' => 'Convertisseur 12 V → 230 V', 'sous_titre' => 'Puissance du convertisseur et courant côté batterie selon vos appareils 230 V.'],
             ['id' => 'fusible', 'icon' => 'shield-check', 'nom' => 'Calibre de fusible', 'sous_titre' => 'Calibre adapté à un circuit, et vérification du câble déjà posé.'],
+        ]],
+        'isolation' => ['Isolation & finitions', 'paint-roller', [
+            ['id' => 'isolant', 'icon' => 'thermometer', 'nom' => 'Revêtement isolant', 'sous_titre' => 'Quantité d\'Armaflex, de liège (en panneaux ou projeté), de laine de mouton ou de XPS pour isoler le van, avec accessoires.'],
+            ['id' => 'feutrine', 'icon' => 'scroll', 'nom' => 'Feutrine & colle', 'sous_titre' => 'Feutrine à commander pour recouvrir l\'intérieur du van, et colle néoprène nécessaire.'],
         ]],
         'masses' => ['Masses', 'weight', [
             ['id' => 'charge', 'icon' => 'weight', 'nom' => 'Charge utile restante', 'sous_titre' => 'Marge disponible une fois chargé : passagers, eau, gaz, bagages.'],
-        ]],
-        'aeration' => ['Gaz & aération', 'wind', [
-            ['id' => 'aeration', 'icon' => 'wind', 'nom' => 'Aérations (VASP)', 'sous_titre' => 'Surfaces minimales NF EN 721 et vérification de vos ouvertures.'],
-            ['id' => 'diametre', 'icon' => 'diameter', 'nom' => 'Surface ↔ diamètre', 'sous_titre' => 'Taille de trou ou nombre de trous pour une surface donnée.'],
         ]],
     ];
 }
@@ -73,10 +78,17 @@ function outils_show(array $params): void
     }
 
     $vehiculeId = current_vehicule_id();
-    $stmt = db()->prepare('SELECT ptac_kg, poids_vide_kg, longueur_hors_tout_m, largeur_hors_tout_m, nom_van, marque, modele FROM vehicules WHERE id = ?');
+    $stmt = db()->prepare('SELECT ptac_kg, poids_vide_kg, longueur_hors_tout_m, largeur_hors_tout_m, nom_van, marque, modele, gabarit FROM vehicules WHERE id = ?');
     $stmt->execute([$vehiculeId]);
     $vehicule = $stmt->fetch() ?: [];
     $vehiculeNom = $vehicule ? vehicule_label($vehicule) : 'votre véhicule';
+
+    // Dimensions intérieures (zone de chargement) du gabarit, quand le constructeur les publie —
+    // reprises par "Feutrine & colle". Sans entrée dans VEHICULE_DIMENSIONS, null : l'utilisateur
+    // saisit lui-même ses cotes.
+    $dimensionsUtiles = $vehicule
+        ? (vehicule_dimensions_lookup($vehicule['marque'] ?? null, $vehicule['modele'] ?? null, $vehicule['gabarit'] ?? null)['utile'] ?? null)
+        : null;
 
     // "Section de câble" propose d'ajouter directement le câble (rouge/noir) et le fusible
     // calculés à Pièces & coûts (voir la section Matériel dans views/outils/show.php), rangés sans
@@ -85,13 +97,28 @@ function outils_show(array $params): void
     // Même principe pour "Capacité de batterie" (batterie dimensionnée), "Panneaux solaires"
     // (panneaux et régulateur de charge), "Temps de recharge" (booster, chargeur 230 V),
     // "Convertisseur 12 V → 230 V" (convertisseur, fusible) et "Calibre de fusible".
+    // "Feutrine & colle" (feutrine, colle néoprène) et "Revêtement isolant" (isolant, accessoires)
+    // proposent la même chose, rangée dans Finitions et Isolation (catégories créées par défaut).
     $categorieDefautId = null;
+    $categorieAttendue = 'Électricité';
+    $motsCategorie = null;
     if (in_array($outil['id'], ['cable', 'batterie', 'solaire', 'recharge', 'onduleur', 'fusible'], true)) {
+        $motsCategorie = ['lectri'];
+    } elseif ($outil['id'] === 'feutrine') {
+        $motsCategorie = ['finition', 'isol'];
+        $categorieAttendue = 'Finitions';
+    } elseif ($outil['id'] === 'isolant') {
+        $motsCategorie = ['isol'];
+        $categorieAttendue = 'Isolation';
+    }
+    if ($motsCategorie) {
         $categories = db()->query('SELECT id, nom FROM categories ORDER BY ordre')->fetchAll();
-        foreach ($categories as $c) {
-            if (mb_stripos($c['nom'], 'lectri') !== false) {
-                $categorieDefautId = (int)$c['id'];
-                break;
+        foreach ($motsCategorie as $mot) {
+            foreach ($categories as $c) {
+                if (mb_stripos($c['nom'], $mot) !== false) {
+                    $categorieDefautId = (int)$c['id'];
+                    break 2;
+                }
             }
         }
         if ($categorieDefautId === null && $categories) {
@@ -127,6 +154,28 @@ function outils_show(array $params): void
         'w' => (float)$p['conso_w'],
     ], $consoPiecesCompletes);
 
+    // Calculs nommés du bloc « Sauvegarder », propres au véhicule actif (voir outils_sauvegarde_create()).
+    $sauvegardes = [];
+    if ($vehiculeId) {
+        $sStmt = db()->prepare('SELECT id, nom, donnees, created_at FROM outils_sauvegardes
+            WHERE vehicule_id = ? AND outil = ? ORDER BY created_at DESC, id DESC');
+        $sStmt->execute([$vehiculeId, $outil['id']]);
+        foreach ($sStmt->fetchAll() as $r) {
+            $d = json_decode((string)$r['donnees'], true);
+            if (!is_array($d)) {
+                continue;
+            }
+            $sauvegardes[] = [
+                'id' => (int)$r['id'],
+                'nom' => (string)$r['nom'],
+                'savedAt' => date('c', strtotime((string)$r['created_at'])),
+                'fields' => $d['fields'] ?? new stdClass(),
+                'rows' => $d['rows'] ?? null,
+                'bilanPieces' => $d['bilanPieces'] ?? null,
+            ];
+        }
+    }
+
     View::render('outils/show', [
         'pageTitle' => $outil['nom'],
         'outil' => $outil,
@@ -135,9 +184,70 @@ function outils_show(array $params): void
         'longueurHorsTout' => !empty($vehicule['longueur_hors_tout_m']) ? (float)$vehicule['longueur_hors_tout_m'] : null,
         'largeurHorsTout' => !empty($vehicule['largeur_hors_tout_m']) ? (float)$vehicule['largeur_hors_tout_m'] : null,
         'vehiculeNom' => $vehiculeNom,
+        'dimensionsUtiles' => $dimensionsUtiles,
         'poidsAjoute' => round(poids_ajoute_total($vehiculeId), 1),
         'categorieDefautId' => $categorieDefautId,
+        'categorieAttendue' => $categorieAttendue,
         'consoPieces' => $consoPieces,
+        'sauvegardes' => $sauvegardes,
         'edition' => $edition,
     ]);
+}
+
+/** Réponse JSON des points d'accès « Sauvegarder » (appelés en arrière-plan par assets/outils.js). */
+function outils_sauvegarde_json(array $data, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json');
+    echo json_encode($data);
+}
+
+/**
+ * Enregistre un calcul nommé (champs, lignes de tableau, pièces du bilan : JSON opaque produit par
+ * assets/outils.js) pour l'outil {id} et le véhicule actif. saved_at, facultatif, conserve la date
+ * d'origine d'un calcul importé depuis l'ancien stockage du navigateur.
+ */
+function outils_sauvegarde_create(array $params): void
+{
+    Csrf::verifyOrFail();
+    $vehiculeId = current_vehicule_id();
+    $outilId = (string)($params['id'] ?? '');
+    $connu = false;
+    foreach (outils_catalogue() as [, , $outils]) {
+        foreach ($outils as $o) {
+            if ($o['id'] === $outilId) {
+                $connu = true;
+            }
+        }
+    }
+    $nom = mb_substr(trim((string)($_POST['nom'] ?? '')), 0, 60);
+    $donnees = (string)($_POST['donnees'] ?? '');
+    $decode = json_decode($donnees, true);
+    if (!$vehiculeId || !$connu || $nom === '' || strlen($donnees) > 500000 || !is_array($decode)) {
+        outils_sauvegarde_json(['ok' => false], 400);
+        return;
+    }
+
+    $ts = strtotime((string)($_POST['saved_at'] ?? ''));
+    if ($ts === false || $ts < strtotime('2000-01-01') || $ts > time() + 86400) {
+        $ts = time();
+    }
+    $stmt = db()->prepare('INSERT INTO outils_sauvegardes (vehicule_id, outil, nom, donnees, created_at) VALUES (?, ?, ?, ?, ?)');
+    $stmt->execute([$vehiculeId, $outilId, $nom, $donnees, date('Y-m-d H:i:s', $ts)]);
+
+    outils_sauvegarde_json(['ok' => true, 'id' => (int)db()->lastInsertId(), 'savedAt' => date('c', $ts)]);
+}
+
+/** Supprime un calcul enregistré — seulement s'il appartient au véhicule actif. */
+function outils_sauvegarde_delete(array $params): void
+{
+    Csrf::verifyOrFail();
+    $vehiculeId = current_vehicule_id();
+    if (!$vehiculeId) {
+        outils_sauvegarde_json(['ok' => false], 400);
+        return;
+    }
+    $stmt = db()->prepare('DELETE FROM outils_sauvegardes WHERE id = ? AND vehicule_id = ?');
+    $stmt->execute([(int)($params['id'] ?? 0), $vehiculeId]);
+    outils_sauvegarde_json(['ok' => true]);
 }

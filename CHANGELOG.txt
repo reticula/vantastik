@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.16.2 (2026-10-05)
+- Nouveau : Outils — "Autonomie gaz" et "Revêtement isolant" (Armaflex, liège, laine de mouton, XPS), avec ajout du matériel aux pièces.
+- Amélioration : Outils — calculs nommés enregistrés côté serveur, par véhicule (ceux du navigateur sont repris automatiquement).
+
 ## 0.16.1 (2026-10-05)
 - Amélioration : page 404 illustrée (van animé, message et bouton de retour).
 - Amélioration : logo vertical allégé.

@@ -228,6 +228,19 @@ CREATE TABLE IF NOT EXISTS vasp_checklist (
     CONSTRAINT fk_vasp_checklist_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Calculs nommés enregistrés depuis les outils (bloc « Sauvegarder »), par véhicule : champs, lignes
+-- de tableau et pièces du bilan en JSON.
+CREATE TABLE IF NOT EXISTS outils_sauvegardes (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    vehicule_id INT UNSIGNED NOT NULL,
+    outil VARCHAR(40) NOT NULL,
+    nom VARCHAR(60) NOT NULL,
+    donnees MEDIUMTEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_outils_sauvegardes_vehicule_outil (vehicule_id, outil),
+    CONSTRAINT fk_outils_sauvegardes_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Scénarios de revente (multiplicateurs sur valeur de revente / coût total)
 CREATE TABLE IF NOT EXISTS roi_scenarios (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

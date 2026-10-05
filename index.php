@@ -97,6 +97,8 @@ $router->post('/homologation/enregistrer', 'vasp_save');
 
 $router->get('/outils', 'outils_index');
 $router->get('/outils/{id}', 'outils_show');
+$router->post('/outils/{id}/sauvegardes', 'outils_sauvegarde_create');
+$router->post('/outils/sauvegardes/{id}/supprimer', 'outils_sauvegarde_delete');
 
 $router->get('/galerie', 'galerie_index');
 $router->post('/galerie', 'galerie_upload');

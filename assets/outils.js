@@ -1,7 +1,52 @@
 // Page Outils (views/outils/index.php) : calculateurs d'aménagement, entièrement côté navigateur.
 // Chaque carte est un <form data-outil="..."> jamais soumis ; tout est recalculé à chaque saisie.
 // Les valeurs des champs marqués data-persist et les lignes des tableaux (bilan énergétique,
-// ouvertures d'aération) sont mémorisées dans localStorage, uniquement pour ce navigateur.
+// ouvertures d'aération) sont mémorisées dans localStorage, uniquement pour ce navigateur. Les
+// calculs nommés du bloc « Sauvegarder », eux, sont enregistrés en base, par véhicule.
+// Page d'accueil des outils (views/outils/index.php) : l'onglet actif suit la thématique affichée.
+// Hors de l'IIFE ci-dessous, qui s'arrête dès qu'il n'y a pas de calculateur sur la page.
+(function () {
+    'use strict';
+
+    // ---------------------------------------------------------------- Onglets-ancres
+
+    // L'onglet actif suit la thématique visible : la dernière section dont le haut est passé
+    // sous les onglets (collés en haut au défilement), ou la dernière si on est tout en bas.
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-outils-tab]'));
+    if (!tabs.length) return;
+    var sections = tabs.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+
+    function setActiveTab(index) {
+        tabs.forEach(function (a, i) { a.classList.toggle('active', i === index); });
+    }
+
+    function onScroll() {
+        var nav = document.querySelector('.outils-tabs');
+        var limite = nav ? nav.getBoundingClientRect().bottom + 24 : 120;
+        var index = 0;
+        sections.forEach(function (s, i) {
+            if (s && s.getBoundingClientRect().top <= limite) index = i;
+        });
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+            index = sections.length - 1;
+        }
+        setActiveTab(index);
+    }
+
+    tabs.forEach(function (a, i) {
+        a.addEventListener('click', function (e) {
+            if (!sections[i]) return;
+            e.preventDefault();
+            sections[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+            history.replaceState(null, '', '#' + sections[i].id);
+            setActiveTab(i);
+        });
+    });
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+})();
+
 (function () {
     'use strict';
 
@@ -1079,6 +1124,14 @@
         if (btn) btn.disabled = !nom;
     }
 
+    // Comme setMateriel(), mais masque aussi tout le groupe quand il n'y a rien à ajouter (Revêtement
+    // isolant : les accessoires diffèrent d'un isolant à l'autre, inutile d'afficher ceux qui ne servent pas).
+    function setMaterielMasque(cle, nom, quantite, detail) {
+        setMateriel(cle, nom, quantite, detail);
+        var g = document.querySelector('[data-materiel-groupe="' + cle + '"]');
+        if (g) g.hidden = !nom;
+    }
+
     // Durée lisible : "45 min", "3 h 10", ou en jours au-delà de 48 h.
     function fmtDuree(h) {
         if (!isFinite(h) || h < 0) return '—';
@@ -1791,21 +1844,350 @@
             ' cm² (surface nue, avant grille).');
     }
 
+    // ---------------------------------------------------------------- Feutrine & colle
+
+    if ($('fe-l')) {
+        ['fe-l', 'fe-w', 'fe-h', 'fe-deduit', 'fe-nervures', 'fe-marge', 'fe-rouleau', 'fe-rendement'].forEach(function (id) {
+            wireValueInput(id + '-display', id);
+        });
+        wireTension('fe-pas', 'fe-pas', '2');
+        wireTension('fe-boite', 'fe-boite', '0.5');
+    }
+
+    // Même démarche que le calculateur Heode : surface des zones choisies (parois 2·L·h, plafond
+    // L·l, portes estimées à la moitié de la cloison arrière, cloison cabine l·h), + nervures et
+    // courbures, + marge de sécurité, arrondie au multiple de vente. La colle néoprène se calcule
+    // sur la surface avec nervures et marge, en nombre de bombes/boîtes selon leur rendement (m²).
+    function computeFeutrine() {
+        if (!$('fe-l')) return;
+        var l = num($('fe-l')), w = num($('fe-w')), h = num($('fe-h'));
+        [['fe-l', 2], ['fe-w', 2], ['fe-h', 2], ['fe-deduit', 1], ['fe-nervures', 0], ['fe-marge', 0], ['fe-rouleau', 2], ['fe-rendement', 1]].forEach(function (c) {
+            syncDisplay(c[0] + '-display', round(num($(c[0])), c[1]));
+        });
+        var deduit = num($('fe-deduit')), pctNerv = num($('fe-nervures')), pctMarge = num($('fe-marge'));
+        var rouleau = num($('fe-rouleau')), pas = num($('fe-pas')), rendement = num($('fe-rendement')), boite = num($('fe-boite'));
+
+        var zones = [
+            { id: 'fe-z-parois', nom: 'parois', m2: 2 * l * h },
+            { id: 'fe-z-plafond', nom: 'plafond', m2: l * w },
+            { id: 'fe-z-portes', nom: 'portes', m2: 0.5 * h * w },
+            { id: 'fe-z-cloison', nom: 'cloison cabine', m2: h * w }
+        ].filter(function (z) { return $(z.id).checked && isFinite(z.m2) && z.m2 > 0; });
+        var base = zones.reduce(function (s, z) { return s + z.m2; }, 0);
+        var net = Math.max(base - (isFinite(deduit) ? deduit : 0), 0);
+
+        if (!(net > 0)) {
+            out('fe-surface', '—'); out('fe-surface-detail', 'Renseignez les dimensions et au moins une zone.');
+            out('fe-felt', '—'); out('fe-felt-detail', '');
+            out('fe-glue', '—'); out('fe-glue-detail', '');
+            ['base', 'nerv', 'marge', 'total', 'arrondi'].forEach(function (k) { out('fe-d-' + k, '—'); });
+            setMateriel('fe-feutrine', ''); setMateriel('fe-colle', '');
+            return;
+        }
+        var nervures = net * (isFinite(pctNerv) ? pctNerv : 0) / 100;
+        var marge = (net + nervures) * (isFinite(pctMarge) ? pctMarge : 0) / 100;
+        var total = net + nervures + marge;
+        var multiple = pas > 0 ? pas : 1;
+        var feutre = Math.ceil(total / multiple - 1e-9) * multiple;
+
+        out('fe-surface', fmt(net, 1) + ' m²');
+        out('fe-surface-detail', zones.map(function (z) { return z.nom + ' ' + fmt(z.m2, 1); }).join(' · ') +
+            (deduit > 0 ? ' · − ' + fmt(deduit, 1) + ' déduits' : ''));
+        out('fe-felt', fmt(feutre, 0) + ' m²');
+        out('fe-felt-detail', valid(rouleau) ? '≈ ' + fmt(feutre / rouleau, 1) + ' m linéaires en rouleau de ' + fmt(rouleau, 2) + ' m' : '');
+        if (valid(rendement, boite)) {
+            var nb = Math.ceil(total / rendement - 1e-9);
+            var contenant = boite <= 0.75 ? 'bombe' : 'boîte';
+            out('fe-glue', nb + ' ' + contenant + (nb > 1 ? 's' : ''));
+            out('fe-glue-detail', 'de ' + fmt(boite, 2) + ' L (' + fmt(nb * boite, 2) + ' L au total) · ' + fmt(rendement, 1) + ' m² chacune en double encollage');
+        } else {
+            out('fe-glue', '—'); out('fe-glue-detail', 'Indiquez un rendement de colle.');
+        }
+        out('fe-d-base', fmt(net, 1) + ' m²');
+        out('fe-d-nerv-pct', fmt(isFinite(pctNerv) ? pctNerv : 0, 0));
+        out('fe-d-nerv', '+ ' + fmt(nervures, 1) + ' m²');
+        out('fe-d-marge-pct', fmt(isFinite(pctMarge) ? pctMarge : 0, 0));
+        out('fe-d-marge', '+ ' + fmt(marge, 1) + ' m²');
+        out('fe-d-total', fmt(total, 1) + ' m²');
+        out('fe-d-pas', fmt(multiple, 0));
+        out('fe-d-arrondi', fmt(feutre, 0) + ' m²');
+
+        // Ajouter aux pièces : feutrine au m², colle en nombre de bombes ou boîtes.
+        setMateriel('fe-feutrine', 'Feutrine ultra-extensible (au m²)', feutre, fmt(feutre, 0) + ' m²' + (valid(rouleau) ? ' · rouleau de ' + fmt(rouleau, 2) + ' m de large' : ''));
+        if (valid(rendement, boite)) {
+            var nbColle = Math.ceil(total / rendement - 1e-9);
+            setMateriel('fe-colle', 'Colle néoprène ' + (boite <= 0.75 ? 'en bombe' : 'en boîte') + ' de ' + fmt(boite, 2) + ' L', nbColle,
+                nbColle + ' × ' + fmt(boite, 2) + ' L · ' + fmt(rendement, 1) + ' m² chacune en double encollage');
+        } else {
+            setMateriel('fe-colle', '');
+        }
+    }
+
+    // ---------------------------------------------------------------- Revêtement isolant
+
+    if ($('iso-l')) {
+        ['iso-l', 'iso-w', 'iso-h', 'iso-deduit', 'iso-chutes', 'iso-ep', 'iso-cond', 'iso-conso', 'iso-pot', 'iso-renf'].forEach(function (id) {
+            wireValueInput(id + '-display', id);
+        });
+        wireTension('iso-mat', 'iso-mat', 'armaflex');
+        wireTension('iso-ep-a', 'iso-ep-a', '19');
+        wireTension('iso-ep-r', 'iso-ep-r', '6');
+        wireTension('iso-couches', 'iso-couches', '3');
+    }
+
+    // Armaflex : surfaces par rouleau (1 m de large) selon l'épaisseur, données Heode. Les autres
+    // isolants ont une épaisseur et un conditionnement libres, préremplis avec des valeurs courantes
+    // (liège en panneaux 1 × 0,5 m, laine de mouton en rouleau, XPS en panneau 1,25 × 0,6 m).
+    var ARMAFLEX_ROULEAUX = { 6: 15, 10: 10, 13: 8, 16: 7, 19: 6, 25: 4, 32: 3 };
+    var ISOLANTS = {
+        projete: { nom: 'Liège projeté', lambda: 0.05, unite: 'pot', unites: 'pots', hint: 'Liège projeté au pistolet en 2 à 3 couches fines (environ 1 mm chacune) : épouse toutes les formes, supprime les ponts thermiques, mais isole peu (λ ≈ 0,047 à 0,058) et demande compresseur et pistolet.' },
+        armaflex: { nom: 'Armaflex', lambda: 0.033, unite: 'rouleau', unites: 'rouleaux', hint: 'Mousse élastomère auto-adhésive (λ 0,033 W/(m·K)) : se colle directement sur la tôle nettoyée, jointoyée au ruban adhésif.' },
+        liege: { nom: 'Liège expansé', lambda: 0.040, unite: 'colis', unites: 'colis', ep: 30, cond: 3, colle: true, hint: 'Liège expansé en panneaux (λ ≈ 0,040) : bon déphasage l\'été, plus lourd (environ 120 kg/m³) ; à coller à la colle néoprène.' },
+        mouton: { nom: 'Laine de mouton', lambda: 0.040, unite: 'rouleau', unites: 'rouleaux', ep: 40, cond: 6, colle: false, hint: 'Laine de mouton (λ ≈ 0,038 à 0,042) : légère, régule l\'humidité ; se cale dans les cavités, sans collage.' },
+        xps: { nom: 'Polystyrène extrudé (XPS)', lambda: 0.032, unite: 'panneau', unites: 'panneaux', ep: 20, cond: 0.75, colle: true, hint: 'Polystyrène extrudé (λ ≈ 0,032) : le plus performant à épaisseur égale, mais sans régulation d\'humidité ; panneaux rigides à coller.' }
+    };
+    var isoMatPrec = null;
+
+    // Ajouter aux pièces : l'isolant, puis seulement les accessoires qui s'appliquent (ruban et
+    // nettoyant pour l'Armaflex, colle néoprène pour liège et XPS). null = rien à ajouter.
+    function majMaterielIsolant(m) {
+        setMaterielMasque('iso-isolant', m ? m.isolant : '', m ? m.qte : 1, m ? m.detail : '');
+        setMaterielMasque('iso-isolant2', m && m.isolant2 ? m.isolant2 : '', m ? m.qte2 : 1, m && m.isolant2 ? m.detail2 : '');
+        setMaterielMasque('iso-ruban', m && m.ruban ? 'Ruban adhésif Armaflex 15 m' : '', m ? m.ruban : 1, m && m.ruban ? m.ruban + ' × 15 m' : '');
+        setMaterielMasque('iso-nettoyant', m && m.nettoyant ? 'Nettoyant Armaflex Cleaner 1 L' : '', m ? m.nettoyant : 1, m && m.nettoyant ? m.nettoyant + ' × 1 L' : '');
+        setMaterielMasque('iso-colle', m && m.colle ? 'Colle néoprène en bombe de 0,5 L' : '', m ? m.colle : 1, m && m.colle ? m.colle + ' × 0,5 L · 2 m² chacune en double encollage' : '');
+    }
+
+    function computeIsolant() {
+        if (!$('iso-l')) return;
+        var mat = $('iso-mat').value in ISOLANTS ? $('iso-mat').value : 'armaflex';
+        var iso = ISOLANTS[mat];
+        var arma = mat === 'armaflex';
+        var projete = mat === 'projete';
+        // Changement d'isolant : épaisseur et conditionnement repassent aux valeurs courantes du
+        // nouveau matériau (pas au premier calcul, qui doit garder les valeurs mémorisées).
+        // isoMatPrec est mis à jour avant : setSliderValue déclenche un 'input', donc un nouveau calcul.
+        var changement = isoMatPrec !== null && isoMatPrec !== mat && !arma && !projete;
+        isoMatPrec = mat;
+        if (changement) {
+            setSliderValue($('iso-ep'), iso.ep);
+            setSliderValue($('iso-cond'), iso.cond);
+        }
+        document.querySelectorAll('[data-iso-arma]').forEach(function (el) { el.hidden = !arma; });
+        document.querySelectorAll('[data-iso-autre]').forEach(function (el) { el.hidden = arma || projete; });
+        document.querySelectorAll('[data-iso-projete]').forEach(function (el) { el.hidden = !projete; });
+        out('iso-mat-hint', iso.hint);
+        out('iso-cond-hint', 'Surface unitaire : celle d\'un rouleau, colis ou panneau, valeur indicative à reprendre de la fiche de votre produit.');
+
+        [['iso-l', 2], ['iso-w', 2], ['iso-h', 2], ['iso-deduit', 1], ['iso-chutes', 0], ['iso-ep', 0], ['iso-cond', 2], ['iso-conso', 1], ['iso-pot', 0], ['iso-renf', 0]].forEach(function (c) {
+            syncDisplay(c[0] + '-display', round(num($(c[0])), c[1]));
+        });
+        var l = num($('iso-l')), w = num($('iso-w')), h = num($('iso-h'));
+        var deduit = num($('iso-deduit')), pctChutes = num($('iso-chutes'));
+        if (!isFinite(pctChutes)) pctChutes = 0;
+        var couches = parseFloat($('iso-couches').value), conso = num($('iso-conso')), pot = num($('iso-pot'));
+        // Liège projeté : environ 1 mm d'épaisseur par couche.
+        var ep = arma ? parseFloat($('iso-ep-a').value) : projete ? couches : num($('iso-ep'));
+        var cond = arma ? ARMAFLEX_ROULEAUX[ep] : num($('iso-cond'));
+        // Armaflex : une partie de la surface (renforts, nervures, traverses) reçoit une épaisseur plus fine.
+        var pctRenf = arma ? num($('iso-renf')) : 0;
+        if (!isFinite(pctRenf) || pctRenf < 0) pctRenf = 0;
+        var epR = parseFloat($('iso-ep-r').value), condR = ARMAFLEX_ROULEAUX[epR];
+        document.querySelectorAll('[data-iso-d2]').forEach(function (el) { el.hidden = true; });
+
+        var zones = [
+            { id: 'iso-z-parois', nom: 'parois', m2: 2 * l * h },
+            { id: 'iso-z-plafond', nom: 'plafond', m2: l * w },
+            { id: 'iso-z-portes', nom: 'portes', m2: 0.5 * h * w },
+            { id: 'iso-z-cloison', nom: 'cloison cabine', m2: h * w },
+            { id: 'iso-z-plancher', nom: 'plancher', m2: l * w }
+        ].filter(function (z) { return $(z.id).checked && isFinite(z.m2) && z.m2 > 0; });
+        var base = zones.reduce(function (s, z) { return s + z.m2; }, 0);
+        var net = Math.max(base - (isFinite(deduit) ? deduit : 0), 0);
+
+        // Résistance thermique R = e / λ : indépendante des quantités, affichée dès que l'épaisseur est connue.
+        if (valid(ep)) {
+            out('iso-r', fmt(ep / 1000 / iso.lambda, 2) + ' m²·K/W');
+            out('iso-r-detail', 'λ ' + fmt(iso.lambda, 3) + ' W/(m·K) · ' + fmt(ep, 0) + ' mm' +
+                (arma && pctRenf > 0 ? ' · renforts ' + fmt(epR, 0) + ' mm : R ' + fmt(epR / 1000 / iso.lambda, 2) : ''));
+        } else {
+            out('iso-r', '—'); out('iso-r-detail', '');
+        }
+
+        if (!(net > 0)) {
+            out('iso-surface', '—'); out('iso-surface-detail', 'Renseignez les dimensions et au moins une zone.');
+            out('iso-prod', '—'); out('iso-prod-detail', '');
+            out('iso-acc', '—'); out('iso-acc-detail', '');
+            ['base', 'chutes', 'total', 'unites'].forEach(function (k) { out('iso-d-' + k, '—'); });
+            majMaterielIsolant(null);
+            return;
+        }
+        var chutes = net * pctChutes / 100;
+        var total = net + chutes;
+
+        out('iso-surface', fmt(net, 1) + ' m²');
+        out('iso-surface-detail', zones.map(function (z) { return z.nom + ' ' + fmt(z.m2, 1); }).join(' · ') +
+            (deduit > 0 ? ' · − ' + fmt(deduit, 1) + ' déduits' : ''));
+        out('iso-d-base', fmt(net, 1) + ' m²');
+        out('iso-d-chutes-pct', fmt(pctChutes, 0));
+        out('iso-d-chutes', '+ ' + fmt(chutes, 1) + ' m²');
+        out('iso-d-total', fmt(total, 1) + ' m²');
+
+        if (projete) {
+            // Heode / Vancore : environ 1 kg par m² et par couche, pot de 12 kg, +10 % pour les
+            // surfaces irrégulières (déjà couvert par les chutes et découpes).
+            if (!valid(couches, conso, pot)) {
+                out('iso-prod', '—'); out('iso-prod-detail', 'Indiquez les couches, la consommation et le pot.');
+                out('iso-acc', '—'); out('iso-acc-detail', ''); out('iso-d-unites', '—');
+                majMaterielIsolant(null);
+                return;
+            }
+            var kg = total * couches * conso;
+            var pots = Math.ceil(kg / pot - 1e-9);
+            out('iso-prod-label', 'Liège projeté à commander');
+            out('iso-prod', pots + ' pot' + (pots > 1 ? 's' : '') + ' de ' + fmt(pot, 0) + ' kg');
+            out('iso-prod-detail', fmt(kg, 1) + ' kg nécessaires (' + fmt(couches, 0) + ' couches × ' + fmt(conso, 1) + ' kg/m²) · ' + fmt(pots * pot, 0) + ' kg commandés');
+            out('iso-d-unites-label', 'Liège nécessaire (' + fmt(couches, 0) + ' couches × ' + fmt(conso, 1) + ' kg/m²)');
+            out('iso-d-unites', fmt(kg, 1) + ' kg → ' + pots + ' × ' + fmt(pot, 0) + ' = ' + fmt(pots * pot, 0) + ' kg');
+            out('iso-acc', 'Outillage');
+            out('iso-acc-detail', 'Pistolet à liège (buse 6 mm), compresseur de 50 à 100 L (3,5 à 4 bar) et malaxeur ; séchage à prévoir entre les couches');
+            majMaterielIsolant({ isolant: 'Liège projeté, pot de ' + fmt(pot, 0) + ' kg', qte: pots, detail: pots + ' × ' + fmt(pot, 0) + ' kg (' + fmt(kg, 1) + ' kg nécessaires)' });
+            return;
+        }
+        if (!valid(cond)) {
+            out('iso-prod', '—'); out('iso-prod-detail', 'Indiquez la surface d\'un conditionnement.');
+            out('iso-acc', '—'); out('iso-acc-detail', ''); out('iso-d-unites', '—');
+            majMaterielIsolant(null);
+            return;
+        }
+        var totalR = arma && valid(condR) ? total * pctRenf / 100 : 0;
+        var totalP = total - totalR;
+        var nb = Math.ceil(totalP / cond - 1e-9);
+        var nbR = totalR > 0 ? Math.ceil(totalR / condR - 1e-9) : 0;
+        var nbTot = nb + nbR;
+        var libelle = nbTot > 1 ? iso.unites : iso.unite;
+        out('iso-prod-label', (arma ? 'Armaflex ' : '') + 'à commander');
+        if (nbR > 0) {
+            out('iso-prod', nb + ' + ' + nbR + ' ' + libelle);
+            out('iso-prod-detail', 'parois ' + fmt(ep, 0) + ' mm : ' + nb + ' × ' + fmt(cond, 0) + ' m² · renforts ' + fmt(epR, 0) + ' mm : ' + nbR + ' × ' + fmt(condR, 0) + ' m²');
+            out('iso-d-parois-label', 'dont parois (' + fmt(ep, 0) + ' mm)');
+            out('iso-d-parois', fmt(totalP, 1) + ' m²');
+            out('iso-d-renf-label', 'dont renforts (' + fmt(epR, 0) + ' mm, ' + fmt(pctRenf, 0) + ' %)');
+            out('iso-d-renf', fmt(totalR, 1) + ' m²');
+            out('iso-d-unites-label', 'Parois ' + fmt(ep, 0) + ' mm (' + fmt(totalP, 1) + ' m²) : ' + (nb > 1 ? iso.unites : iso.unite) + ' de ' + fmt(cond, 0) + ' m²');
+            out('iso-d-unites', nb + ' × ' + fmt(cond, 0) + ' = ' + fmt(nb * cond, 0) + ' m²');
+            out('iso-d-unites2-label', 'Renforts ' + fmt(epR, 0) + ' mm (' + fmt(totalR, 1) + ' m²) : ' + (nbR > 1 ? iso.unites : iso.unite) + ' de ' + fmt(condR, 0) + ' m²');
+            out('iso-d-unites2', nbR + ' × ' + fmt(condR, 0) + ' = ' + fmt(nbR * condR, 0) + ' m²');
+            document.querySelectorAll('[data-iso-d2]').forEach(function (el) { el.hidden = false; });
+        } else {
+            out('iso-prod', nb + ' ' + libelle);
+            out('iso-prod-detail', 'de ' + fmt(cond, 2) + ' m² · ' + fmt(ep, 0) + ' mm · ' + fmt(nb * cond, 1) + ' m² au total');
+            out('iso-d-unites-label', 'Arrondi : ' + libelle + ' de ' + fmt(cond, 2) + ' m²');
+            out('iso-d-unites', nb + ' × ' + fmt(cond, 2) + ' = ' + fmt(nb * cond, 1) + ' m²');
+        }
+
+        if (arma) {
+            // Heode : 1 rouleau de ruban adhésif (15 m) par rouleau d'Armaflex ; nettoyant
+            // Armaflex Cleaner indispensable avant collage, 1 L pour un L1H1 à un L3H2 (≈ 30 m²).
+            var bidons = Math.max(1, Math.ceil(total / 30 - 1e-9));
+            out('iso-acc', nbTot + ' ruban' + (nbTot > 1 ? 's' : '') + ' · ' + bidons + ' L cleaner');
+            out('iso-acc-detail', 'Ruban adhésif de 15 m (1 par rouleau) et nettoyant Armaflex Cleaner de 1 L pour dégraisser la tôle');
+            majMaterielIsolant({ isolant: 'Armaflex ' + fmt(ep, 0) + ' mm, rouleau de ' + fmt(cond, 0) + ' m² (1 m de large)', qte: nb, detail: nb + ' × ' + fmt(cond, 0) + ' m² · ' + fmt(ep, 0) + ' mm',
+                ruban: nbTot, nettoyant: bidons,
+                isolant2: nbR > 0 ? 'Armaflex ' + fmt(epR, 0) + ' mm (renforts), rouleau de ' + fmt(condR, 0) + ' m² (1 m de large)' : '', qte2: nbR, detail2: nbR + ' × ' + fmt(condR, 0) + ' m² · ' + fmt(epR, 0) + ' mm' });
+        } else if (iso.colle) {
+            // Même hypothèse que Feutrine & colle : bombe de 0,5 L pour 2 m² en double encollage.
+            var bombes = Math.ceil(total / 2 - 1e-9);
+            out('iso-acc', bombes + ' bombe' + (bombes > 1 ? 's' : '') + ' de colle');
+            out('iso-acc-detail', 'Colle néoprène de 0,5 L, 2 m² chacune en double encollage');
+            majMaterielIsolant({ isolant: iso.nom + ' ' + fmt(ep, 0) + ' mm, ' + iso.unite + ' de ' + fmt(cond, 2) + ' m²', qte: nb, detail: nb + ' × ' + fmt(cond, 2) + ' m² · ' + fmt(ep, 0) + ' mm', colle: bombes });
+        } else {
+            out('iso-acc', 'Aucun');
+            out('iso-acc-detail', 'Isolant à caler dans les cavités ; prévoyez un maintien (filet, panneau de finition)');
+            majMaterielIsolant({ isolant: iso.nom + ' ' + fmt(ep, 0) + ' mm, ' + iso.unite + ' de ' + fmt(cond, 2) + ' m²', qte: nb, detail: nb + ' × ' + fmt(cond, 2) + ' m² · ' + fmt(ep, 0) + ' mm' });
+        }
+    }
+
+    // ---------------------------------------------------------------- Autonomie gaz
+
+    if ($('gz-kg')) {
+        ['gz-kg', 'gz-nb', 'gz-cuis-min', 'gz-cuis-kw', 'gz-eau', 'gz-chauf-h', 'gz-frigo-h', 'gz-reste', 'gz-cuis-gkw', 'gz-chauf-gh', 'gz-eau-gl', 'gz-frigo-gj'].forEach(function (id) {
+            wireValueInput(id + '-display', id);
+        });
+        // Formats de bouteille courants : raccourcis vers le curseur de contenance.
+        document.querySelectorAll('[data-gz-bouteilles] .wva-segment').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                setSliderValue($('gz-kg'), btn.getAttribute('data-value'));
+                compute();
+            });
+        });
+    }
+
+    // Consommation journalière = cuisine (minutes × kW × g/h par kW) + eau chaude (litres × g/L) +
+    // chauffage (heures × g/h) + frigo au gaz (heures / 24 × g par jour), puis gaz disponible
+    // (contenance × nombre de bouteilles × niveau restant) / consommation = jours d'autonomie.
+    function computeGaz() {
+        if (!$('gz-kg')) return;
+        [['gz-kg', 2], ['gz-nb', 0], ['gz-cuis-min', 0], ['gz-cuis-kw', 1], ['gz-eau', 0], ['gz-chauf-h', 1], ['gz-frigo-h', 0], ['gz-reste', 0], ['gz-cuis-gkw', 0], ['gz-chauf-gh', 0], ['gz-eau-gl', 0], ['gz-frigo-gj', 0]].forEach(function (c) {
+            syncDisplay(c[0] + '-display', round(num($(c[0])), c[1]));
+        });
+        var kg = num($('gz-kg')), nb = num($('gz-nb')), reste = num($('gz-reste'));
+        document.querySelectorAll('[data-gz-bouteilles] .wva-segment').forEach(function (btn) {
+            btn.classList.toggle('active', Number(btn.getAttribute('data-value')) === kg);
+        });
+        function v(id) { var n = num($(id)); return isFinite(n) && n > 0 ? n : 0; }
+        var cuis = v('gz-cuis-min') / 60 * v('gz-cuis-kw') * v('gz-cuis-gkw');
+        var eau = v('gz-eau') * v('gz-eau-gl');
+        var chauf = v('gz-chauf-h') * v('gz-chauf-gh');
+        var frigo = v('gz-frigo-h') / 24 * v('gz-frigo-gj');
+        var total = cuis + eau + chauf + frigo;
+        var g = function (n) { return fmt(n, 0) + ' g'; };
+        out('gz-d-cuis', g(cuis)); out('gz-d-eau', g(eau)); out('gz-d-chauf', g(chauf)); out('gz-d-frigo', g(frigo));
+        out('gz-d-total', g(total));
+
+        var dispo = (isFinite(kg) ? kg : 0) * (isFinite(nb) ? nb : 0) * (isFinite(reste) ? reste : 100) / 100;
+        if (!(total > 0) || !(dispo > 0)) {
+            out('gz-jours', '—'); out('gz-jours-detail', total > 0 ? 'Indiquez la contenance et le nombre de bouteilles.' : 'Renseignez au moins un usage.');
+            out('gz-conso', total > 0 ? g(total) + ' / jour' : '—'); out('gz-conso-detail', '');
+            out('gz-mois', '—'); out('gz-mois-detail', '');
+            return;
+        }
+        var jours = dispo * 1000 / total;
+        out('gz-jours', fmt(jours, 1) + ' jour' + (jours >= 2 ? 's' : ''));
+        out('gz-jours-detail', fmt(dispo, 2) + ' kg de gaz' + (jours >= 60 ? ' · environ ' + fmt(jours / 30, 1) + ' mois' : (jours >= 14 ? ' · environ ' + fmt(jours / 7, 1) + ' semaines' : '')));
+        out('gz-conso', g(total) + ' / jour');
+        out('gz-conso-detail', '≈ ' + fmt(total * 30 / 1000, 1) + ' kg par mois');
+        var parMois = total * 30 / 1000 / kg;
+        out('gz-mois', isFinite(parMois) && kg > 0 ? fmt(parMois, 1) : '—');
+        out('gz-mois-detail', kg > 0 ? 'de ' + fmt(kg, 2) + ' kg (30 jours)' : '');
+    }
+
     // ---------------------------------------------------------------- Calculs enregistrés
 
     // Instantané nommé des champs data-persist (et des lignes state.rows le cas échéant, bilan et
-    // aeration) de l'outil courant, mémorisé dans le navigateur comme le reste de cette page —
-    // rien n'est envoyé au serveur. Un seul bloc, générique à tous les calculateurs : voir
-    // data-outil-save dans views/outils/show.php.
+    // aeration) de l'outil courant, enregistré en base pour le véhicule actif (table
+    // outils_sauvegardes, voir outils_sauvegarde_create() dans OutilsController.php). Un seul bloc,
+    // générique à tous les calculateurs : voir data-outil-save dans views/outils/show.php.
     var saveBlock = document.querySelector('[data-outil-save]');
     if (saveBlock) {
         var saveOutilId = saveBlock.getAttribute('data-outil-save');
+        // Ancien stockage (navigateur), importé en base plus bas puis vidé.
         var SAVE_KEY = 'outils:saved:' + saveOutilId;
         var savedList = [];
-        try { savedList = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) {}
+        try { savedList = JSON.parse(document.getElementById('outils-sauvegardes').textContent || '[]'); } catch (e) {}
+        var saveCsrfMeta = document.querySelector('meta[name="csrf-token"]');
+        var saveCsrf = saveCsrfMeta ? saveCsrfMeta.getAttribute('content') : '';
 
-        function persistSaved() {
-            try { localStorage.setItem(SAVE_KEY, JSON.stringify(savedList)); } catch (e) {}
+        function postSauvegarde(chemin, params) {
+            var body = new URLSearchParams(params || {});
+            body.set('_csrf', saveCsrf);
+            return fetch(url(chemin), { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+                .then(function (j) { return j && j.ok ? j : Promise.reject(new Error('refusé')); });
+        }
+
+        function triParDate() {
+            savedList.sort(function (a, b) { return (Date.parse(b.savedAt) || 0) - (Date.parse(a.savedAt) || 0) || b.id - a.id; });
         }
 
         function collectFields() {
@@ -1863,7 +2245,7 @@
             var itemsEl = document.getElementById('outil-save-items');
             if (!itemsEl) return;
             itemsEl.innerHTML = '';
-            savedList.forEach(function (entry, idx) {
+            savedList.forEach(function (entry) {
                 var row = document.createElement('div');
                 row.className = 'outil-save-item';
                 var label = document.createElement('span');
@@ -1900,9 +2282,10 @@
                 delBtn.setAttribute('aria-label', 'Supprimer « ' + entry.nom + ' »');
                 delBtn.innerHTML = ICON_TRASH;
                 delBtn.addEventListener('click', function () {
-                    savedList.splice(idx, 1);
-                    persistSaved();
-                    renderSaved();
+                    postSauvegarde('/outils/sauvegardes/' + entry.id + '/supprimer').then(function () {
+                        savedList = savedList.filter(function (e) { return e.id !== entry.id; });
+                        renderSaved();
+                    }).catch(function () { alert('Suppression impossible : vérifiez votre connexion et réessayez.'); });
                 });
                 actions.appendChild(loadBtn);
                 actions.appendChild(delBtn);
@@ -1918,21 +2301,52 @@
             saveBtn.addEventListener('click', function () {
                 var nom = saveNom.value.trim();
                 if (!nom) { saveNom.focus(); return; }
-                savedList.unshift({
-                    nom: nom,
-                    savedAt: new Date().toISOString(),
+                var instantane = {
                     fields: collectFields(),
                     rows: state.rows[saveOutilId] ? JSON.parse(JSON.stringify(state.rows[saveOutilId])) : null,
                     // Bilan : heures/cycle des consommateurs issus des pièces (voir renderPieceRows()).
                     bilanPieces: saveOutilId === 'bilan' ? JSON.parse(JSON.stringify(state.bilanPieces)) : null
-                });
-                persistSaved();
-                saveNom.value = '';
-                renderSaved();
+                };
+                saveBtn.disabled = true;
+                postSauvegarde('/outils/' + saveOutilId + '/sauvegardes', { nom: nom, donnees: JSON.stringify(instantane) }).then(function (j) {
+                    savedList.unshift({ id: j.id, nom: nom, savedAt: j.savedAt, fields: instantane.fields, rows: instantane.rows, bilanPieces: instantane.bilanPieces });
+                    saveNom.value = '';
+                    renderSaved();
+                }).catch(function () {
+                    alert('Enregistrement impossible : vérifiez votre connexion et réessayez.');
+                }).then(function () { saveBtn.disabled = false; });
             });
             saveNom.addEventListener('keydown', function (e) { if (e.key === 'Enter') saveBtn.click(); });
         }
         renderSaved();
+
+        // Calculs enregistrés avant le passage à la base : importés un par un (du plus ancien au plus
+        // récent, date d'origine conservée) sur le véhicule affiché, puis retirés du navigateur. Ce qui
+        // n'a pas pu partir y est remis, pour une nouvelle tentative à la prochaine visite.
+        var aImporter = [];
+        try { aImporter = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) {}
+        if (Array.isArray(aImporter) && aImporter.length) {
+            try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+            var file = aImporter.slice().reverse();
+            var importerSuivant = function () {
+                var e = file[0];
+                if (!e) return;
+                postSauvegarde('/outils/' + saveOutilId + '/sauvegardes', {
+                    nom: e.nom,
+                    donnees: JSON.stringify({ fields: e.fields || {}, rows: e.rows || null, bilanPieces: e.bilanPieces || null }),
+                    saved_at: e.savedAt || ''
+                }).then(function (j) {
+                    file.shift();
+                    savedList.push({ id: j.id, nom: e.nom, savedAt: j.savedAt, fields: e.fields || {}, rows: e.rows || null, bilanPieces: e.bilanPieces || null });
+                    triParDate();
+                    renderSaved();
+                    importerSuivant();
+                }).catch(function () {
+                    try { localStorage.setItem(SAVE_KEY, JSON.stringify(file.slice().reverse())); } catch (err) {}
+                });
+            };
+            importerSuivant();
+        }
     }
 
     // ---------------------------------------------------------------- Orchestration
@@ -1949,6 +2363,9 @@
         computeRecharge();
         computeOnduleur();
         computeFusible();
+        computeFeutrine();
+        computeIsolant();
+        computeGaz();
         majBoutonsVehicule();
     }
 
@@ -1958,41 +2375,4 @@
     });
 
     compute();
-
-    // ---------------------------------------------------------------- Onglets-ancres
-
-    // L'onglet actif suit la thématique visible : la dernière section dont le haut est passé
-    // sous les onglets (collés en haut au défilement), ou la dernière si on est tout en bas.
-    var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-outils-tab]'));
-    var sections = tabs.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
-
-    function setActiveTab(index) {
-        tabs.forEach(function (a, i) { a.classList.toggle('active', i === index); });
-    }
-
-    function onScroll() {
-        var nav = document.querySelector('.outils-tabs');
-        var limite = nav ? nav.getBoundingClientRect().bottom + 24 : 120;
-        var index = 0;
-        sections.forEach(function (s, i) {
-            if (s && s.getBoundingClientRect().top <= limite) index = i;
-        });
-        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-            index = sections.length - 1;
-        }
-        setActiveTab(index);
-    }
-
-    tabs.forEach(function (a, i) {
-        a.addEventListener('click', function (e) {
-            if (!sections[i]) return;
-            e.preventDefault();
-            sections[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
-            history.replaceState(null, '', '#' + sections[i].id);
-            setActiveTab(i);
-        });
-    });
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
 })();

@@ -31,3 +31,5 @@
     </div>
 </section>
 <?php endforeach; ?>
+
+<script src="/assets/outils.js?v=<?= @filemtime(dirname(__DIR__, 2) . '/assets/outils.js') ?: time() ?>" defer></script>

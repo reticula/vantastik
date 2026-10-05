@@ -5,9 +5,12 @@
 /** @var float|null $longueurHorsTout */
 /** @var float|null $largeurHorsTout */
 /** @var string $vehiculeNom */
+/** @var array|null $dimensionsUtiles  zone de chargement du gabarit (longueur_m, largeur_m, hauteur_m...), null si inconnue */
 /** @var float $poidsAjoute */
 /** @var int|null $categorieDefautId */
+/** @var string $categorieAttendue  catégorie de pièces visée par « Ajouter aux pièces » (Électricité, Finitions, Isolation) */
 /** @var array<int, array{id:int, nom:string, qte:float, w:float}> $consoPieces */
+/** @var array $sauvegardes  calculs nommés de cet outil pour le véhicule actif (bloc « Sauvegarder ») */
 /** @var array{pieces?:array, categories?:array, statuts?:array} $edition  bilan uniquement */
 
 // Page dédiée d'un calculateur (une par outil, /outils/{id}). Le formulaire ci-dessous n'est
@@ -114,14 +117,14 @@ $materielGroupe = function (string $cle, string $libelle) use ($categorieDefautI
 <?php };
 
 // Bloc "Ajouter aux pièces" complet autour d'un ou plusieurs $materielGroupe ([clé => libellé]),
-// ou l'invitation à créer la catégorie Électricité si aucune n'a pu être déduite.
-$blocMateriel = function (array $groupes) use ($categorieDefautId, $materielGroupe): void {
+// ou l'invitation à créer la catégorie visée (Électricité, Finitions ou Isolation) si aucune n'a pu être déduite.
+$blocMateriel = function (array $groupes, bool $surUneLigne = false) use ($categorieDefautId, $categorieAttendue, $materielGroupe): void {
     if (!$categorieDefautId): ?>
-                    <p class="field-hint">Créez une catégorie « Électricité » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter ce matériel à vos pièces.</p>
+                    <p class="field-hint">Créez une catégorie « <?= h($categorieAttendue) ?> » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter ce matériel à vos pièces.</p>
     <?php return; endif; ?>
                     <div class="wva-materiel">
                         <div class="wva-materiel-header"><?= icon('shopping-cart') ?> Ajouter aux pièces</div>
-                        <div class="wva-materiel-groups">
+                        <div class="wva-materiel-groups<?= $surUneLigne ? ' wva-materiel-groups-ligne' : '' ?>">
                             <?php foreach ($groupes as $cle => $libelle) { $materielGroupe($cle, $libelle); } ?>
                         </div>
                     </div>
@@ -135,6 +138,18 @@ $blocMateriel = function (array $groupes) use ($categorieDefautId, $materielGrou
 </div>
 <p class="text-muted outils-intro"><?= h($outil['sous_titre']) ?></p>
 
+<?php /* Curseur éditable (champ + glissière) partagé par Feutrine & colle et Revêtement isolant. */
+$curseurSurface = function (string $id, string $titre, string $unite, float $max, float $step, float $valeur, bool $vehicule = false): void { ?>
+    <div class="wva-block">
+        <div class="wva-block-header">
+            <span class="wva-block-title"><?= h($titre) ?></span>
+            <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="<?= h($id) ?>-display" value="<?= h((string)$valeur) ?>"> <?= h($unite) ?></span>
+        </div>
+        <input type="range" id="<?= h($id) ?>" min="0" max="<?= $max ?>" step="<?= $step ?>" value="<?= h((string)$valeur) ?>"<?= $vehicule ? ' data-vehicule-value="' . h((string)$valeur) . '"' : '' ?> data-persist class="wva-slider">
+        <div class="wva-slider-scale"><span>0 <?= h($unite) ?></span><span><?= h((string)$max) ?> <?= h($unite) ?></span></div>
+    </div>
+<?php };
+?>
 <?php switch ($outil['id']):
     case 'wva': ?>
         <form class="outil outil-wva" data-outil="wva" onsubmit="return false">
@@ -339,7 +354,7 @@ $blocMateriel = function (array $groupes) use ($categorieDefautId, $materielGrou
                 <?php if ($categorieDefautId): ?>
                 <div class="wva-materiel">
                     <div class="wva-materiel-header"><?= icon('shopping-cart') ?> Ajouter aux pièces</div>
-                    <div class="wva-materiel-groups">
+                    <div class="wva-materiel-groups<?= $surUneLigne ? ' wva-materiel-groups-ligne' : '' ?>">
                         <div class="wva-materiel-group">
                             <span class="wva-materiel-label">Câble de batterie</span>
                             <span class="wva-materiel-detail" data-out="materiel-cable-detail">—</span>
@@ -378,7 +393,7 @@ $blocMateriel = function (array $groupes) use ($categorieDefautId, $materielGrou
                     </div>
                 </div>
                 <?php else: ?>
-                <p class="field-hint">Créez une catégorie « Électricité » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter ce matériel à vos pièces.</p>
+                <p class="field-hint">Créez une catégorie « <?= h($categorieAttendue) ?> » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter ce matériel à vos pièces.</p>
                 <?php endif; ?>
             </div>
             <?php $blocCalculsEnregistres(); ?>
@@ -517,7 +532,7 @@ $blocMateriel = function (array $groupes) use ($categorieDefautId, $materielGrou
                     <?php if ($categorieDefautId): ?>
                     <div class="wva-materiel">
                         <div class="wva-materiel-header"><?= icon('shopping-cart') ?> Ajouter aux pièces</div>
-                        <div class="wva-materiel-groups">
+                        <div class="wva-materiel-groups<?= $surUneLigne ? ' wva-materiel-groups-ligne' : '' ?>">
                             <div class="wva-materiel-group">
                                 <span class="wva-materiel-label">Batterie</span>
                                 <span class="wva-materiel-detail" data-out="materiel-batterie-detail">—</span>
@@ -535,7 +550,7 @@ $blocMateriel = function (array $groupes) use ($categorieDefautId, $materielGrou
                         </div>
                     </div>
                     <?php else: ?>
-                    <p class="field-hint">Créez une catégorie « Électricité » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter cette batterie à vos pièces.</p>
+                    <p class="field-hint">Créez une catégorie « <?= h($categorieAttendue) ?> » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter cette batterie à vos pièces.</p>
                     <?php endif; ?>
                 </div>
                 <?php $blocCalculsEnregistres(); ?>
@@ -681,7 +696,7 @@ $blocMateriel = function (array $groupes) use ($categorieDefautId, $materielGrou
                     <?php if ($categorieDefautId): ?>
                     <div class="wva-materiel">
                         <div class="wva-materiel-header"><?= icon('shopping-cart') ?> Ajouter aux pièces</div>
-                        <div class="wva-materiel-groups">
+                        <div class="wva-materiel-groups<?= $surUneLigne ? ' wva-materiel-groups-ligne' : '' ?>">
                             <div class="wva-materiel-group">
                                 <span class="wva-materiel-label">Panneaux solaires</span>
                                 <span class="wva-materiel-detail" data-out="materiel-panneaux-detail">—</span>
@@ -713,7 +728,7 @@ $blocMateriel = function (array $groupes) use ($categorieDefautId, $materielGrou
                         </div>
                     </div>
                     <?php else: ?>
-                    <p class="field-hint">Créez une catégorie « Électricité » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter ce matériel à vos pièces.</p>
+                    <p class="field-hint">Créez une catégorie « <?= h($categorieAttendue) ?> » dans <a href="/parametres">Paramètres</a> pour pouvoir ajouter ce matériel à vos pièces.</p>
                     <?php endif; ?>
                 </div>
                 <?php $blocCalculsEnregistres(); ?>
@@ -1310,6 +1325,355 @@ $blocMateriel = function (array $groupes) use ($categorieDefautId, $materielGrou
         </div>
     <?php break;
 
+    case 'feutrine':
+        $feL = (float)($dimensionsUtiles['longueur_m'] ?? 0);
+        $feW = (float)($dimensionsUtiles['largeur_m'] ?? 0);
+        $feH = (float)($dimensionsUtiles['hauteur_m'] ?? 0); ?>
+        <form class="outil outil-wva" data-outil="feutrine" onsubmit="return false">
+            <div class="wva-controls">
+            <p class="field-hint"><?php if ($dimensionsUtiles): ?>Dimensions intérieures de la zone de chargement de <?= h($vehiculeNom) ?> (fiche constructeur) : ajustez-les si votre aménagement recouvre plus ou moins que cette zone.<?php else: ?>Les dimensions intérieures de <?= h($vehiculeNom) ?> ne sont pas connues : mesurez la zone à recouvrir (longueur, largeur et hauteur sous plafond).<?php endif; ?></p>
+
+            <div class="wva-block-row fe-dims">
+                <?php $curseurSurface('fe-l', 'Longueur', 'm', 7, 0.01, $feL, true); ?>
+                <?php $curseurSurface('fe-w', 'Largeur', 'm', 3, 0.01, $feW, true); ?>
+                <?php $curseurSurface('fe-h', 'Hauteur', 'm', 3, 0.01, $feH, true); ?>
+            </div>
+            <?php if ($dimensionsUtiles): ?>
+            <button type="button" class="btn btn-sm" data-sync-vehicule="fe-l,fe-w,fe-h"><?= icon('refresh-cw') ?> Reprendre les données techniques de <?= h($vehiculeNom) ?></button>
+            <?php endif; ?>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Zones à recouvrir</span>
+                </div>
+                <div class="wva-toggles">
+                    <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="fe-z-parois" checked data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> Parois latérales</label>
+                    <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="fe-z-plafond" checked data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> Plafond</label>
+                    <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="fe-z-portes" checked data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> Portes</label>
+                    <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="fe-z-cloison" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> Cloison cabine</label>
+                </div>
+            </div>
+
+            <?php $curseurSurface('fe-deduit', 'Surface à ne pas recouvrir', 'm²', 6, 0.1, 0); ?>
+            <span class="field-hint" style="margin-top:-.4rem">Fenêtres et autres ouvertures, à déduire de la surface. Ordre de grandeur : une fenêtre de van fait en moyenne environ 0,3 m² (par exemple 70 × 40 cm), à mesurer sur la vôtre.</span>
+
+            <details class="outil-details">
+                <summary>Paramètres avancés</summary>
+                <div style="margin-top:.75rem; display:flex; flex-direction:column; gap:1.1rem">
+                    <?php $curseurSurface('fe-nervures', 'Nervures, courbures, passages de roue', '%', 40, 1, 23); ?>
+                    <?php $curseurSurface('fe-marge', 'Marge de sécurité', '%', 30, 1, 11); ?>
+                    <?php $curseurSurface('fe-rouleau', 'Largeur du rouleau de feutrine', 'm', 2.5, 0.05, 2); ?>
+                    <div class="wva-block">
+                        <div class="wva-block-header">
+                            <span class="wva-block-title">Feutrine vendue par multiple de</span>
+                        </div>
+                        <div class="wva-segmented wva-segmented-tension" data-tension-group="fe-pas">
+                            <button type="button" class="wva-segment" data-value="1">1 m²</button>
+                            <button type="button" class="wva-segment active" data-value="2">2 m²</button>
+                        </div>
+                        <input type="hidden" id="fe-pas" value="2" data-persist>
+                    </div>
+                    <div class="wva-block">
+                        <div class="wva-block-header">
+                            <span class="wva-block-title">Contenance d'une bombe ou boîte de colle</span>
+                        </div>
+                        <div class="wva-segmented wva-segmented-tension" data-tension-group="fe-boite">
+                            <button type="button" class="wva-segment active" data-value="0.5">0,5 L</button>
+                            <button type="button" class="wva-segment" data-value="0.75">0,75 L</button>
+                            <button type="button" class="wva-segment" data-value="1">1 L</button>
+                            <button type="button" class="wva-segment" data-value="5">5 L</button>
+                        </div>
+                        <input type="hidden" id="fe-boite" value="0.5" data-persist>
+                    </div>
+                    <?php $curseurSurface('fe-rendement', 'Rendement d\'une bombe ou boîte (double encollage)', 'm²', 25, 0.5, 2); ?>
+                    <span class="field-hint" style="margin-top:-.4rem">Valeur indicative : 2 m² pour une bombe de 0,5 L, en double encollage (colle appliquée sur le support et sur la feutrine). Reprenez le rendement de la fiche de votre colle néoprène, et adaptez-le si vous changez de conditionnement.</span>
+                </div>
+            </details>
+            </div>
+
+            <div class="wva-resultat-col">
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Surface à recouvrir</span>
+                        <span class="wva-stat-value" data-out="fe-surface">—</span>
+                        <span class="wva-stat-sub" data-out="fe-surface-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Feutrine à commander</span>
+                        <span class="wva-stat-value" data-out="fe-felt">—</span>
+                        <span class="wva-stat-sub" data-out="fe-felt-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Colle néoprène</span>
+                        <span class="wva-stat-value" data-out="fe-glue">—</span>
+                        <span class="wva-stat-sub" data-out="fe-glue-detail"></span>
+                    </div>
+                </div>
+                <div class="fe-calc">
+                    <span class="wva-stat-label">Détail du calcul</span>
+                    <dl class="fe-calc-list">
+                        <div><dt>Surface de base</dt><dd data-out="fe-d-base">—</dd></div>
+                        <div><dt>+ Nervures et courbures (<span data-out="fe-d-nerv-pct">23</span> %)</dt><dd data-out="fe-d-nerv">—</dd></div>
+                        <div><dt>+ Marge de sécurité (<span data-out="fe-d-marge-pct">11</span> %)</dt><dd data-out="fe-d-marge">—</dd></div>
+                        <div class="is-total"><dt>= Surface nécessaire</dt><dd data-out="fe-d-total">—</dd></div>
+                        <div><dt>Arrondi (vente par <span data-out="fe-d-pas">2</span> m²)</dt><dd data-out="fe-d-arrondi">—</dd></div>
+                    </dl>
+                </div>
+                <p class="field-hint">Estimation indicative : parois = 2 × longueur × hauteur, plafond = longueur × largeur, portes estimées à la moitié de la cloison arrière, cloison cabine = largeur × hauteur. La colle est calculée sur la surface avec nervures et marge.</p>
+                <?php $blocMateriel(['fe-feutrine' => 'Feutrine', 'fe-colle' => 'Colle néoprène'], true); ?>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
+            </div>
+        </form>
+    <?php break;
+
+    case 'gaz': ?>
+        <form class="outil outil-wva" data-outil="gaz" onsubmit="return false">
+            <div class="wva-controls">
+            <p class="field-hint">Renseignez votre bouteille et ce que vous utilisez chaque jour : l'outil en déduit la consommation de gaz et la durée avant de la changer.</p>
+
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('gz-kg', 'Contenance d\'une bouteille', 'kg', 35, 0.05, 2.75); ?>
+                <?php $curseurSurface('gz-nb', 'Nombre de bouteilles', '', 4, 1, 1); ?>
+            </div>
+            <div class="wva-segmented wva-segmented-cloches" data-gz-bouteilles>
+                <?php foreach ([['1.8', 'Campingaz 904 · 1,8 kg'], ['2.75', 'Campingaz 907 · 2,75 kg'], ['5', '5 kg'], ['6', '6 kg'], ['11', '11 kg'], ['13', 'Propane 13 kg']] as [$kg, $lib]): ?>
+                    <button type="button" class="wva-segment" data-value="<?= $kg ?>"><?= h($lib) ?></button>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header"><span class="wva-block-title">Usages quotidiens</span></div>
+            </div>
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('gz-cuis-min', 'Cuisine', 'min/jour', 180, 5, 30); ?>
+                <?php $curseurSurface('gz-cuis-kw', 'Puissance des feux', 'kW', 5, 0.1, 1.5); ?>
+            </div>
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('gz-eau', 'Eau chaude', 'L/jour', 100, 1, 10); ?>
+                <?php $curseurSurface('gz-chauf-h', 'Chauffage', 'h/jour', 24, 0.5, 3); ?>
+            </div>
+
+            <details class="outil-details">
+                <summary>Paramètres avancés</summary>
+                <div style="margin-top:.75rem; display:flex; flex-direction:column; gap:1.1rem">
+                    <?php $curseurSurface('gz-frigo-h', 'Frigo à absorption en mode gaz', 'h/jour', 24, 1, 0); ?>
+                    <span class="field-hint" style="margin-top:-.4rem">Laissez 0 si votre frigo fonctionne à l'électricité (compresseur 12 V). Un frigo trimixte réglé sur le gaz tourne jusqu'à 24 h par jour.</span>
+                    <?php $curseurSurface('gz-reste', 'Gaz restant dans la bouteille', '%', 100, 5, 100); ?>
+                    <div class="wva-block-row fe-dims fe-dims-duo">
+                        <?php $curseurSurface('gz-cuis-gkw', 'Gaz par kW de feu', 'g/h', 150, 1, 75); ?>
+                        <?php $curseurSurface('gz-chauf-gh', 'Consommation du chauffage', 'g/h', 600, 10, 200); ?>
+                    </div>
+                    <div class="wva-block-row fe-dims fe-dims-duo">
+                        <?php $curseurSurface('gz-eau-gl', 'Gaz par litre d\'eau chaude', 'g/L', 30, 1, 10); ?>
+                        <?php $curseurSurface('gz-frigo-gj', 'Consommation du frigo', 'g/jour', 250, 5, 105); ?>
+                    </div>
+                    <span class="field-hint" style="margin-top:-.4rem">Valeurs courantes : un feu de 1 kW consomme environ 75 g/h de propane ; chauffer 10 L d'eau de 10 à 40 °C demande environ 100 g ; un chauffage Truma Combi 4 consomme de 160 à 320 g/h ; un frigo à absorption au gaz, de 80 à 130 g par jour. Reprenez les chiffres de vos appareils si vous les connaissez.</span>
+                </div>
+            </details>
+            </div>
+
+            <div class="wva-resultat-col">
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Autonomie</span>
+                        <span class="wva-stat-value" data-out="gz-jours">—</span>
+                        <span class="wva-stat-sub" data-out="gz-jours-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Consommation</span>
+                        <span class="wva-stat-value" data-out="gz-conso">—</span>
+                        <span class="wva-stat-sub" data-out="gz-conso-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Bouteilles par mois</span>
+                        <span class="wva-stat-value" data-out="gz-mois">—</span>
+                        <span class="wva-stat-sub" data-out="gz-mois-detail"></span>
+                    </div>
+                </div>
+                <div class="fe-calc">
+                    <span class="wva-stat-label">Détail de la consommation journalière</span>
+                    <dl class="fe-calc-list">
+                        <div><dt>Cuisine</dt><dd data-out="gz-d-cuis">—</dd></div>
+                        <div><dt>Eau chaude</dt><dd data-out="gz-d-eau">—</dd></div>
+                        <div><dt>Chauffage</dt><dd data-out="gz-d-chauf">—</dd></div>
+                        <div><dt>Frigo</dt><dd data-out="gz-d-frigo">—</dd></div>
+                        <div class="is-total"><dt>= Total</dt><dd data-out="gz-d-total">—</dd></div>
+                    </dl>
+                </div>
+                <p class="field-hint">Estimation indicative pour du propane ou du butane, à consommation constante : l'hiver, le chauffage pèse très lourd. Prévoyez une bouteille de rechange.</p>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
+            </div>
+        </form>
+    <?php break;
+    case 'isolant':
+        $isoL = (float)($dimensionsUtiles['longueur_m'] ?? 0);
+        $isoW = (float)($dimensionsUtiles['largeur_m'] ?? 0);
+        $isoH = (float)($dimensionsUtiles['hauteur_m'] ?? 0);
+        $toggleZone = function (string $id, string $libelle, bool $coche): void { ?>
+            <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="<?= h($id) ?>"<?= $coche ? ' checked' : '' ?> data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= h($libelle) ?></label>
+        <?php }; ?>
+        <form class="outil outil-wva" data-outil="isolant" onsubmit="return false">
+            <div class="wva-controls">
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Isolant</span>
+                </div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="iso-mat">
+                    <button type="button" class="wva-segment active" data-value="armaflex">Armaflex</button>
+                    <button type="button" class="wva-segment" data-value="liege">Liège</button>
+                    <button type="button" class="wva-segment" data-value="mouton">Laine de mouton</button>
+                    <button type="button" class="wva-segment" data-value="xps">XPS</button>
+                    <button type="button" class="wva-segment" data-value="projete">Liège projeté</button>
+                </div>
+                <input type="hidden" id="iso-mat" value="armaflex" data-persist>
+                <span class="field-hint" data-out="iso-mat-hint"></span>
+            </div>
+
+            <div class="wva-block" data-iso-arma>
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Épaisseur sur les parois</span>
+                </div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="iso-ep-a">
+                    <?php foreach ([6, 10, 13, 16, 19, 25, 32] as $ep): ?>
+                    <button type="button" class="wva-segment<?= $ep === 19 ? ' active' : '' ?>" data-value="<?= $ep ?>"><?= $ep ?> mm</button>
+                    <?php endforeach; ?>
+                </div>
+                <input type="hidden" id="iso-ep-a" value="19" data-persist>
+                <span class="field-hint">19 mm est l'épaisseur de référence pour les parois, le plafond et les portes d'un van. Rouleaux de 1 m de large, auto-adhésifs.</span>
+            </div>
+            <div class="wva-block" data-iso-arma>
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Épaisseur sur les renforts</span>
+                </div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="iso-ep-r">
+                    <?php foreach ([6, 10, 13] as $ep): ?>
+                    <button type="button" class="wva-segment<?= $ep === 6 ? ' active' : '' ?>" data-value="<?= $ep ?>"><?= $ep ?> mm</button>
+                    <?php endforeach; ?>
+                </div>
+                <input type="hidden" id="iso-ep-r" value="6" data-persist>
+            </div>
+            <div data-iso-projete hidden>
+                <div style="display:flex; flex-direction:column; gap:.6rem">
+                    <div class="wva-block">
+                        <div class="wva-block-header">
+                            <span class="wva-block-title">Nombre de couches</span>
+                        </div>
+                        <div class="wva-segmented wva-segmented-tension" data-tension-group="iso-couches">
+                            <button type="button" class="wva-segment" data-value="2">2</button>
+                            <button type="button" class="wva-segment active" data-value="3">3</button>
+                            <button type="button" class="wva-segment" data-value="4">4</button>
+                        </div>
+                        <input type="hidden" id="iso-couches" value="3" data-persist>
+                    </div>
+                    <div class="wva-block-row fe-dims fe-dims-duo">
+                        <?php $curseurSurface('iso-conso', 'Conso. par couche', 'kg/m²', 2, 0.1, 1); ?>
+                        <?php $curseurSurface('iso-pot', 'Contenance du pot', 'kg', 25, 1, 12); ?>
+                    </div>
+                    <span class="field-hint">Environ 1 mm d'épaisseur et 1 kg/m² par couche ; 2 couches au minimum, 3 idéalement. Pot de 12 kg usuel (Seacork, par exemple) ; adaptez la consommation à la fiche de votre produit.</span>
+                </div>
+            </div>
+            <div data-iso-autre hidden>
+                <div style="display:flex; flex-direction:column; gap:.6rem">
+                    <div class="wva-block-row fe-dims fe-dims-duo">
+                        <?php $curseurSurface('iso-ep', 'Épaisseur', 'mm', 100, 5, 30); ?>
+                        <?php $curseurSurface('iso-cond', 'Surface unitaire', 'm²', 12, 0.25, 3); ?>
+                    </div>
+                    <span class="field-hint">L'épaisseur n'influe pas sur la quantité à commander, seulement sur la résistance thermique (R) du résultat. <span data-out="iso-cond-hint"></span></span>
+                </div>
+            </div>
+
+            <p class="field-hint"><?php if ($dimensionsUtiles): ?>Dimensions intérieures de la zone de chargement de <?= h($vehiculeNom) ?> (fiche constructeur) : ajustez-les si votre aménagement isole plus ou moins que cette zone.<?php else: ?>Les dimensions intérieures de <?= h($vehiculeNom) ?> ne sont pas connues : mesurez la zone à isoler (longueur, largeur et hauteur sous plafond).<?php endif; ?></p>
+            <div class="wva-block-row fe-dims">
+                <?php $curseurSurface('iso-l', 'Longueur', 'm', 7, 0.01, $isoL, true); ?>
+                <?php $curseurSurface('iso-w', 'Largeur', 'm', 3, 0.01, $isoW, true); ?>
+                <?php $curseurSurface('iso-h', 'Hauteur', 'm', 3, 0.01, $isoH, true); ?>
+            </div>
+            <?php if ($dimensionsUtiles): ?>
+            <button type="button" class="btn btn-sm" data-sync-vehicule="iso-l,iso-w,iso-h"><?= icon('refresh-cw') ?> Reprendre les données techniques de <?= h($vehiculeNom) ?></button>
+            <?php endif; ?>
+
+            <div class="wva-block">
+                <div class="wva-block-header">
+                    <span class="wva-block-title">Zones à isoler</span>
+                </div>
+                <div class="wva-toggles">
+                    <?php $toggleZone('iso-z-parois', 'Parois latérales', true); ?>
+                    <?php $toggleZone('iso-z-plafond', 'Plafond', true); ?>
+                    <?php $toggleZone('iso-z-portes', 'Portes', true); ?>
+                    <?php $toggleZone('iso-z-cloison', 'Cloison cabine', false); ?>
+                    <?php $toggleZone('iso-z-plancher', 'Plancher', false); ?>
+                </div>
+            </div>
+
+            <?php $curseurSurface('iso-deduit', 'Surface à ne pas isoler', 'm²', 6, 0.1, 0); ?>
+            <span class="field-hint" style="margin-top:-.4rem">Fenêtres et autres ouvertures, à déduire de la surface (environ 0,3 m² pour une fenêtre de van moyenne, par exemple 70 × 40 cm).</span>
+
+            <details class="outil-details">
+                <summary>Paramètres avancés</summary>
+                <div style="margin-top:.75rem; display:flex; flex-direction:column; gap:1.1rem">
+                    <?php $curseurSurface('iso-chutes', 'Chutes et découpes', '%', 40, 1, 11); ?>
+                    <span class="field-hint" style="margin-top:-.4rem">Autour de 10 % redonne les quantités recommandées par Heode pour l'Armaflex 19 mm (par exemple 3 rouleaux de 6 m² pour un L2H1). Prévoyez plus si vous découpez beaucoup de petites pièces.</span>
+                    <div data-iso-arma>
+                        <div style="display:flex; flex-direction:column; gap:.6rem">
+                        <?php $curseurSurface('iso-renf', 'Part des renforts', '%', 40, 1, 15); ?>
+                        <span class="field-hint">Renforts, nervures et traverses, isolés en fine épaisseur (6 ou 10 mm) pour épouser leur relief. Le reste, passages de roue compris, est isolé dans l'épaisseur « parois ». Mettez 0 % pour tout isoler dans la même épaisseur.</span>
+                        </div>
+                    </div>
+                </div>
+            </details>
+            </div>
+
+            <div class="wva-resultat-col">
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Surface à isoler</span>
+                        <span class="wva-stat-value" data-out="iso-surface">—</span>
+                        <span class="wva-stat-sub" data-out="iso-surface-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label" data-out="iso-prod-label">Isolant à commander</span>
+                        <span class="wva-stat-value" data-out="iso-prod">—</span>
+                        <span class="wva-stat-sub" data-out="iso-prod-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Accessoires</span>
+                        <span class="wva-stat-value" data-out="iso-acc">—</span>
+                        <span class="wva-stat-sub" data-out="iso-acc-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Résistance thermique</span>
+                        <span class="wva-stat-value" data-out="iso-r">—</span>
+                        <span class="wva-stat-sub" data-out="iso-r-detail"></span>
+                    </div>
+                </div>
+                <div class="fe-calc">
+                    <span class="wva-stat-label">Détail du calcul</span>
+                    <dl class="fe-calc-list">
+                        <div><dt>Surface de base</dt><dd data-out="iso-d-base">—</dd></div>
+                        <div><dt>+ Chutes et découpes (<span data-out="iso-d-chutes-pct">11</span> %)</dt><dd data-out="iso-d-chutes">—</dd></div>
+                        <div class="is-total"><dt>= Surface nécessaire</dt><dd data-out="iso-d-total">—</dd></div>
+                        <div class="is-sub" data-iso-d2 hidden><dt data-out="iso-d-parois-label">dont parois</dt><dd data-out="iso-d-parois">—</dd></div>
+                        <div class="is-sub" data-iso-d2 hidden><dt data-out="iso-d-renf-label">dont renforts</dt><dd data-out="iso-d-renf">—</dd></div>
+                        <div><dt data-out="iso-d-unites-label">Rouleaux</dt><dd data-out="iso-d-unites">—</dd></div>
+                        <div data-iso-d2 hidden><dt data-out="iso-d-unites2-label">Renforts</dt><dd data-out="iso-d-unites2">—</dd></div>
+                    </dl>
+                </div>
+                <p class="field-hint">Estimation indicative : parois = 2 × longueur × hauteur, plafond et plancher = longueur × largeur, portes estimées à la moitié de la cloison arrière, cloison cabine = largeur × hauteur. Armaflex : rouleaux de 1 m de large (surface par rouleau selon l'épaisseur), un rouleau de ruban adhésif de 15 m par rouleau commandé, 1 L de nettoyant pour les surfaces à coller (1 bidon pour environ 30 m²) — données Heode. Autres isolants : conductivités thermiques moyennes, à vérifier sur la fiche du produit choisi.</p>
+                <?php $blocMateriel(['iso-isolant' => 'Isolant', 'iso-isolant2' => 'Isolant des renforts', 'iso-ruban' => 'Ruban adhésif', 'iso-nettoyant' => 'Nettoyant', 'iso-colle' => 'Colle néoprène'], true); ?>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
+            </div>
+        </form>
+    <?php break;
+
 endswitch; ?>
 
 <datalist id="outils-tensions">
@@ -1339,6 +1703,8 @@ endswitch; ?>
 <?php endforeach; ?>
 
 <?php /* Consommateurs issus de Pièces & coûts, pour le bilan énergétique (voir OutilsController::outils_show). */ ?>
+<?php /* Calculs nommés du bloc « Sauvegarder », rattachés au véhicule actif (voir outils_sauvegarde_create()). */ ?>
+<script type="application/json" id="outils-sauvegardes"><?= json_encode($sauvegardes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
 <script type="application/json" id="outils-conso-pieces"><?= json_encode($consoPieces, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
 
 <script src="/assets/outils.js?v=<?= @filemtime(dirname(__DIR__, 2) . '/assets/outils.js') ?: time() ?>" defer></script>
