@@ -64,38 +64,44 @@ function theme_colors(): array
 }
 
 /**
- * Favicon en SVG, coloré avec les couleurs personnalisées du site (mêmes tracés que
- * assets/favicon.svg, servi tel quel avant l'installation — voir install.php) : une teinte pour le
- * corps du van, une pour les roues, comme --primary/--primary-dark dérivés dans le <style> de
- * layout.php. Un favicon ne peut pas lire le data-theme du site (juste un attribut posé en JS après
- * coup sur une page déjà chargée, invisible à un fichier chargé à part) : seule la variante sombre
- * intégrée ici via prefers-color-scheme peut s'adapter automatiquement, et seulement à la
- * préférence système/navigateur, jamais au bouton clair/sombre manuel du site.
+ * Favicon en SVG, coloré avec les couleurs personnalisées du site : repart du fichier
+ * assets/favicon.svg (donc un favicon remplacé là est pris en compte tel quel — ce fichier reste
+ * aussi servi directement avant l'installation, voir install.php), dont chaque fill="#rrggbb" est
+ * remplacé par une classe : les teintes les plus sombres deviennent --primary-dark (détails), les
+ * plus claires --primary (corps), comme dans le <style> de layout.php. Un favicon ne peut pas lire
+ * le data-theme du site (juste un attribut posé en JS après coup sur une page déjà chargée,
+ * invisible à un fichier chargé à part) : seule la variante sombre intégrée ici via
+ * prefers-color-scheme peut s'adapter automatiquement, et seulement à la préférence
+ * système/navigateur, jamais au bouton clair/sombre manuel du site.
  */
 function render_favicon_svg(): string
 {
-    $t = theme_colors();
-    $body = $t['primary'];
-    $detail = $t['primary_dark'];
-    $bodyDark = $t['dark_primary'];
-    $detailDark = $t['dark_primary_dark'];
+    $svg = (string)@file_get_contents(project_root() . '/assets/favicon.svg');
 
-    return <<<SVG
-<svg width="640" height="640" viewBox="0 0 640 640" fill="none" xmlns="http://www.w3.org/2000/svg">
+    // Luminance de chaque couleur d'origine, pour répartir en "détail" (sombre) et "corps" (clair)
+    // selon le milieu de la plage — marche aussi bien avec 2 teintes qu'avec davantage.
+    preg_match_all('/fill="#([0-9a-fA-F]{6})"/', $svg, $m);
+    $lum = [];
+    foreach (array_unique($m[1]) as $hex) {
+        $lum[$hex] = 0.2126 * hexdec(substr($hex, 0, 2)) + 0.7152 * hexdec(substr($hex, 2, 2)) + 0.0722 * hexdec(substr($hex, 4, 2));
+    }
+    $seuil = $lum ? (min($lum) + max($lum)) / 2 : 0;
+    $svg = preg_replace_callback('/fill="#([0-9a-fA-F]{6})"/', function (array $match) use ($lum, $seuil): string {
+        return 'class="' . ($lum[$match[1]] < $seuil ? 'fav-detail' : 'fav-body') . '"';
+    }, $svg);
+
+    $t = theme_colors();
+    $style = <<<CSS
 <style>
-.fav-detail { fill: {$detail}; }
-.fav-body { fill: {$body}; }
+.fav-detail { fill: {$t['primary_dark']}; }
+.fav-body { fill: {$t['primary']}; }
 @media (prefers-color-scheme: dark) {
-    .fav-detail { fill: {$detailDark}; }
-    .fav-body { fill: {$bodyDark}; }
+    .fav-detail { fill: {$t['dark_primary_dark']}; }
+    .fav-body { fill: {$t['dark_primary']}; }
 }
 </style>
-<g transform="translate(640,0) scale(-1,1)">
-<path class="fav-detail" d="M96 456C96 458.7 96.1 461.4 96.4 464C100.4 508.9 138.1 544 184 544C229.9 544 267.6 508.9 271.6 464C271.8 461.4 272 458.7 272 456C272 407.4 232.6 368 184 368C135.4 368 96 407.4 96 456ZM224 456C224 478.1 206.1 496 184 496C161.9 496 144 478.1 144 456C144 433.9 161.9 416 184 416C206.1 416 224 433.9 224 456ZM368 456C368 458.7 368.1 461.4 368.4 464C372.4 508.9 410.1 544 456 544C501.9 544 539.6 508.9 543.6 464C543.8 461.4 544 458.7 544 456C544 407.4 504.6 368 456 368C407.4 368 368 407.4 368 456ZM496 456C496 478.1 478.1 496 456 496C433.9 496 416 478.1 416 456C416 433.9 433.9 416 456 416C478.1 416 496 433.9 496 456Z" />
-<path class="fav-body" d="M32 192C32 156.7 60.7 128 96 128H464C484.1 128 503.1 137.5 515.2 153.6L595.2 260.3C603.5 271.4 608 284.9 608 298.7V400C608 435.3 579.3 464 544 464H543.6C543.8 461.4 544 458.7 544 456C544 407.4 504.6 368 456 368C407.4 368 368 407.4 368 456C368 458.7 368.1 461.4 368.4 464H271.7C271.9 461.4 272.1 458.7 272.1 456C272.1 407.4 232.7 368 184.1 368C135.5 368 96.1 407.4 96.1 456C96.1 458.7 96.2 461.4 96.5 464H96.1C60.8 464 32.1 435.3 32.1 400L32 192ZM464 192H416V288H536L464 192Z" />
-</g>
-</svg>
-SVG;
+CSS;
+    return (string)preg_replace('/<svg\b[^>]*>/', '$0' . "\n" . $style, $svg, 1);
 }
 
 /** Assombrit une couleur hex vers le noir (0 = inchangée, 1 = noir) — pour dériver --primary-dark. */
