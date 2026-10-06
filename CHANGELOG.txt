@@ -1,5 +1,10 @@
 # Vantastik — Journal des modifications
 
+## 0.16.3 (2026-10-06)
+- Amélioration : Outils — "Autonomie gaz" propose les cartouches et bouteilles Campingaz courantes.
+- Amélioration : dates modifiables en ligne validées dès le choix dans le calendrier.
+- Correctif : Livraisons — une livraison peut être reçue avant la date prévue.
+
 ## 0.16.2 (2026-10-05)
 - Nouveau : Outils — "Autonomie gaz" et "Revêtement isolant" (Armaflex, liège, laine de mouton, XPS), avec ajout du matériel aux pièces.
 - Amélioration : Outils — calculs nommés enregistrés côté serveur, par véhicule (ceux du navigateur sont repris automatiquement).

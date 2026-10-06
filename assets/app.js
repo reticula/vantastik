@@ -49,18 +49,38 @@
     // pas seulement une fois la date entière saisie, et aucune temporisation ne s'est montrée fiable
     // (le temps entre deux chiffres tapés posément peut dépasser n'importe quel délai raisonnable).
     // La validation n'a donc lieu que sur une action explicite de l'utilisateur : touche Entrée, ou
-    // perte de focus (tabulation, clic ailleurs, ou sélection d'une date dans le calendrier natif,
-    // qui ne referme le champ qu'ensuite). La valeur d'origine est comparée pour ne pas soumettre
-    // (et donc recharger la page) quand le champ perd le focus sans avoir été modifié.
+    // perte de focus (tabulation, clic ailleurs). La valeur d'origine est comparée pour ne pas
+    // soumettre (et donc recharger la page) quand le champ perd le focus sans avoir été modifié.
+    // Exception : une date choisie dans le calendrier natif valide aussitôt le champ, sans attendre
+    // la perte de focus. Un 'change' sans frappe clavier préalable sur le champ ne peut venir que
+    // du calendrier (data-clavier est posé par keydown, retiré par un clic souris sur le champ) ;
+    // un 'change' après frappe clavier (segments de date, flèches haut/bas) reste ignoré.
     function submitDateInlineIfChanged(input) {
+        if (input.dataset.soumis) return;
         if (input.value !== input.defaultValue) {
+            input.dataset.soumis = '1';
             input.form.submit();
         }
     }
-    document.addEventListener('keydown', function (event) {
-        if (event.key !== 'Enter') return;
+    document.addEventListener('mousedown', function (event) {
+        var input = event.target;
+        if (input.matches && input.matches('.date-inline-input')) delete input.dataset.clavier;
+    }, true);
+    document.addEventListener('change', function (event) {
         var input = event.target;
         if (!(input.matches && input.matches('.date-inline-input'))) return;
+        if (input.dataset.clavier) return;
+        submitDateInlineIfChanged(input);
+    }, true);
+    document.addEventListener('keydown', function (event) {
+        var input = event.target;
+        if (!(input.matches && input.matches('.date-inline-input'))) return;
+        if (event.key !== 'Enter') {
+            if (event.key !== 'Tab' && event.key !== 'Escape' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+                input.dataset.clavier = '1';
+            }
+            return;
+        }
         event.preventDefault();
         submitDateInlineIfChanged(input);
     });

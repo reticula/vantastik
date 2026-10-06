@@ -1435,11 +1435,11 @@ $curseurSurface = function (string $id, string $titre, string $unite, float $max
             <p class="field-hint">Renseignez votre bouteille et ce que vous utilisez chaque jour : l'outil en déduit la consommation de gaz et la durée avant de la changer.</p>
 
             <div class="wva-block-row fe-dims fe-dims-duo">
-                <?php $curseurSurface('gz-kg', 'Contenance d\'une bouteille', 'kg', 35, 0.05, 2.75); ?>
+                <?php $curseurSurface('gz-kg', 'Contenance d\'une bouteille', 'kg', 35, 0.01, 2.75); ?>
                 <?php $curseurSurface('gz-nb', 'Nombre de bouteilles', '', 4, 1, 1); ?>
             </div>
             <div class="wva-segmented wva-segmented-cloches" data-gz-bouteilles>
-                <?php foreach ([['1.8', 'Campingaz 904 · 1,8 kg'], ['2.75', 'Campingaz 907 · 2,75 kg'], ['5', '5 kg'], ['6', '6 kg'], ['11', '11 kg'], ['13', 'Propane 13 kg']] as [$kg, $lib]): ?>
+                <?php foreach ([['0.22', 'Cartouche CP250 · 220 g'], ['0.4', 'Bouteille R901 · 0,4 kg'], ['1.8', 'Bouteille R904 · 1,8 kg'], ['2.75', 'Bouteille R907 · 2,75 kg'], ['5', 'Bouteille 5 kg'], ['6', 'Bouteille 6 kg'], ['11', 'Bouteille 11 kg'], ['13', 'Bouteille propane 13 kg']] as [$kg, $lib]): ?>
                     <button type="button" class="wva-segment" data-value="<?= $kg ?>"><?= h($lib) ?></button>
                 <?php endforeach; ?>
             </div>

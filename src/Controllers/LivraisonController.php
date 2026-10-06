@@ -341,9 +341,9 @@ function livraison_save(?int $id): void
         'notes' => post_str('notes'),
     ];
 
-    // Chronologie commande → prévue → reçue : chaque date ne peut pas être antérieure à celle qui
-    // la précède logiquement, quand les deux sont renseignées (l'une des deux absente = rien à
-    // comparer). Vérifié ici plutôt que côté client seul : ce contrôleur est aussi le point de
+    // Ni la date prévue ni la date reçue ne peuvent précéder la date de commande, quand les deux
+    // sont renseignées (l'une des deux absente = rien à comparer). En revanche une livraison peut
+    // arriver avant la date prévue : reçue < prévue est donc volontairement accepté. Vérifié ici plutôt que côté client seul : ce contrôleur est aussi le point de
     // passage de l'édition en ligne des dates (voir livraison_update_dates()), sans formulaire
     // complet pour porter une validation HTML/JS.
     // Redirige vers la page d'origine (pas la fiche d'édition complète) et signale le champ en
@@ -358,13 +358,6 @@ function livraison_save(?int $id): void
     }
     if ($data['date_commande'] && $data['date_livraison_reelle'] && $data['date_livraison_reelle'] < $data['date_commande']) {
         Flash::error('La date de livraison reçue ne peut pas être antérieure à la date de commande.');
-        if ($id !== null) {
-            set_field_error('livraison', $id, 'date_livraison_reelle');
-        }
-        redirect(safe_retour('/livraisons', '/livraisons'));
-    }
-    if ($data['date_livraison_prevue'] && $data['date_livraison_reelle'] && $data['date_livraison_reelle'] < $data['date_livraison_prevue']) {
-        Flash::error('La date de livraison reçue ne peut pas être antérieure à la date de livraison prévue.');
         if ($id !== null) {
             set_field_error('livraison', $id, 'date_livraison_reelle');
         }

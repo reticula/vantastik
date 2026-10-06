@@ -16,11 +16,6 @@
 function outils_catalogue(): array
 {
     return [
-        'aeration' => ['Gaz & aération', 'wind', [
-            ['id' => 'aeration', 'icon' => 'wind', 'nom' => 'Aérations (VASP)', 'sous_titre' => 'Surfaces minimales NF EN 721 et vérification de vos ouvertures.'],
-            ['id' => 'diametre', 'icon' => 'diameter', 'nom' => 'Surface ↔ diamètre', 'sous_titre' => 'Taille de trou ou nombre de trous pour une surface donnée.'],
-            ['id' => 'gaz', 'icon' => 'flame', 'nom' => 'Autonomie gaz', 'sous_titre' => 'Durée d\'une bouteille de gaz selon la cuisine, l\'eau chaude, le chauffage et le frigo.'],
-        ]],
         'electricite' => ['Électricité', 'zap', [
             ['id' => 'wva', 'icon' => 'zap', 'nom' => 'Convertisseur W ↔ A', 'sous_titre' => 'Passer de la puissance à l\'intensité, en 12, 24 ou 230 V.'],
             ['id' => 'cable', 'icon' => 'cable', 'nom' => 'Section de câble', 'sous_titre' => 'Section conseillée selon l\'intensité et la longueur, avec le fusible adapté.'],
@@ -30,6 +25,11 @@ function outils_catalogue(): array
             ['id' => 'recharge', 'icon' => 'timer', 'nom' => 'Temps de recharge', 'sous_titre' => 'Durée de recharge par booster, chargeur 230 V ou solaire.'],
             ['id' => 'onduleur', 'icon' => 'unplug', 'nom' => 'Convertisseur 12 V → 230 V', 'sous_titre' => 'Puissance du convertisseur et courant côté batterie selon vos appareils 230 V.'],
             ['id' => 'fusible', 'icon' => 'shield-check', 'nom' => 'Calibre de fusible', 'sous_titre' => 'Calibre adapté à un circuit, et vérification du câble déjà posé.'],
+        ]],
+        'aeration' => ['Gaz & aération', 'wind', [
+            ['id' => 'aeration', 'icon' => 'wind', 'nom' => 'Aérations (VASP)', 'sous_titre' => 'Surfaces minimales NF EN 721 et vérification de vos ouvertures.'],
+            ['id' => 'diametre', 'icon' => 'diameter', 'nom' => 'Surface ↔ diamètre', 'sous_titre' => 'Taille de trou ou nombre de trous pour une surface donnée.'],
+            ['id' => 'gaz', 'icon' => 'flame', 'nom' => 'Autonomie gaz', 'sous_titre' => 'Durée d\'une bouteille de gaz selon la cuisine, l\'eau chaude, le chauffage et le frigo.'],
         ]],
         'isolation' => ['Isolation & finitions', 'paint-roller', [
             ['id' => 'isolant', 'icon' => 'thermometer', 'nom' => 'Revêtement isolant', 'sous_titre' => 'Quantité d\'Armaflex, de liège (en panneaux ou projeté), de laine de mouton ou de XPS pour isoler le van, avec accessoires.'],
