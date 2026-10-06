@@ -55,10 +55,6 @@
         <div class="kpi-label">Postes en dépassement</div>
         <div class="kpi-value"><?= $postesEnDepassement ?></div>
     </div>
-    <div class="kpi <?= $roiBase >= 0 ? 'kpi-good' : 'kpi-danger' ?>">
-        <div class="kpi-label">ROI de base estimé</div>
-        <div class="kpi-value"><?= pct($roiBase) ?></div>
-    </div>
 </div>
 
 <div class="dashboard-focus-grid">

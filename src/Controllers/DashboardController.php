@@ -46,11 +46,6 @@ function dashboard_index(array $params): void
     $depassementStmt->execute([$vehiculeId]);
     $postesEnDepassement = (int)$depassementStmt->fetch()['c'];
 
-    $roiStmt = $pdo->prepare('SELECT valeur_revente_estimee FROM roi_hypotheses WHERE vehicule_id = ?');
-    $roiStmt->execute([$vehiculeId]);
-    $valeurRevente = (float)($roiStmt->fetch()['valeur_revente_estimee'] ?? 0);
-    $roiBase = $depenseReelle > 0 ? ($valeurRevente - $depenseReelle) / $depenseReelle * 100 : 0.0;
-
     $statutStmt = $pdo->prepare('SELECT statut, COUNT(*) AS c FROM tasks WHERE vehicule_id = ? GROUP BY statut');
     $statutStmt->execute([$vehiculeId]);
     $statutRows = $statutStmt->fetchAll();
@@ -199,7 +194,6 @@ function dashboard_index(array $params): void
         'tachesOuvertes' => $tachesOuvertes,
         'livraisonsEnAttente' => $livraisonsEnAttente,
         'postesEnDepassement' => $postesEnDepassement,
-        'roiBase' => $roiBase,
         'statutSegments' => $statutSegments,
         'coutsParPoste' => $coutsParPoste,
         'poidsAjoute' => $poidsAjoute,

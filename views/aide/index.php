@@ -20,7 +20,6 @@ $sections = [
     'galerie' => ['Galerie photos', 'image'],
     'signets' => ['Signets', 'bookmark'],
     'couts' => ['Coûts par poste', 'euro'],
-    'roi' => ['Prévision ROI', 'trending-up'],
     'parametres' => ['Paramètres', 'settings'],
     'compte' => ['Compte & sécurité', 'lock'],
 ];
@@ -71,7 +70,7 @@ $capture = function (string $nom, string $legende): void {
             </ul>
             <p>Le van d'exemple reste complètement séparé de vos propres véhicules. Vous pouvez le supprimer à tout moment depuis <a href="/parametres#donnees">Paramètres → Données d'exemple</a>.</p>
             <h3>Plusieurs véhicules</h3>
-            <p>Chaque véhicule a son propre chantier (phases, tâches, pièces, livraisons, galerie, signets, ROI), sans lien avec les autres. Le <strong>sélecteur en haut de l'écran</strong> change le véhicule actif ; toutes les pages affichent alors les données de ce véhicule. L'option « + Ajouter un véhicule » de ce même sélecteur en crée un nouveau.</p>
+            <p>Chaque véhicule a son propre chantier (phases, tâches, pièces, livraisons, galerie, signets), sans lien avec les autres. Le <strong>sélecteur en haut de l'écran</strong> change le véhicule actif ; toutes les pages affichent alors les données de ce véhicule. L'option « + Ajouter un véhicule » de ce même sélecteur en crée un nouveau.</p>
             <p>Sont communs à tous les véhicules : les catégories (postes budgétaires), les listes de statuts et de priorités, et les couleurs du site.</p>
             <h3>Par où commencer ?</h3>
             <ol>
@@ -124,7 +123,6 @@ $capture = function (string $nom, string $legende): void {
                     <li><strong>Avancement chantier</strong> : part des tâches terminées parmi celles rattachées à une phase.</li>
                     <li><strong>Tâches ouvertes</strong> et <strong>Livraisons en attente</strong> : ce qui reste à faire ou à recevoir (les livraisons remboursées ne comptent pas).</li>
                     <li><strong>Postes en dépassement</strong> : nombre de catégories dont la dépense réelle dépasse le prévu.</li>
-                    <li><strong>ROI de base estimé</strong> : rentabilité à la revente selon les hypothèses de la page <a href="#roi">Prévision ROI</a>.</li>
                 </ul>
                 <h3>Blocs</h3>
                 <ul>
@@ -420,26 +418,6 @@ $capture = function (string $nom, string $legende): void {
                 </ul>
                 </div>
                 <?php $capture('couts', 'Les coûts par poste : graphique prévu / réel et tableau des écarts.'); ?>
-            </div>
-        </section>
-
-        <section class="card aide-section" id="roi" data-aide-section>
-            <h2><?= icon('trending-up') ?> Prévision ROI</h2>
-            <div class="aide-section-cols">
-                <div class="aide-section-texte">
-                <p>Une estimation de la rentabilité à la revente du van aménagé.</p>
-                <h3>Hypothèses de base</h3>
-                <p>Valeur de revente estimée, durée de possession envisagée et notes. Le coût total prévu et le coût total réel sont repris automatiquement des pièces.</p>
-                <h3>Scénarios</h3>
-                <p>Chaque scénario applique deux multiplicateurs : un sur la valeur de revente et un sur le coût total (1 = inchangé, 1,1 = +10 %, 0,9 = −10 %). Exemple : un scénario « pessimiste » avec revente × 0,9 et coûts × 1,15. L'ordre d'affichage se règle dans chaque scénario.</p>
-                <ul>
-                    <li>Valeur de revente = valeur de base × multiplicateur de revente.</li>
-                    <li>Coût total = coût réel actuel × multiplicateur de coût.</li>
-                    <li>Profit = valeur de revente − coût total.</li>
-                    <li>ROI = profit ÷ coût total.</li>
-                </ul>
-                </div>
-                <?php $capture('roi', 'Les hypothèses de revente et les scénarios comparés.'); ?>
             </div>
         </section>
 

@@ -34,13 +34,14 @@ $navItems = [
     '/taches' => ['Tâches', 'list-checks'],
     '/pieces' => ['Pièces & coûts', 'shopping-cart'],
     '/livraisons' => ['Livraisons', 'package'],
+    '/couts-par-poste' => ['Coûts par poste', 'euro'],
     '/repartition-masses' => ['Répartition des masses', 'weight'],
     '/homologation' => ['Homologation', 'clipboard-check'],
     '/outils' => ['Outils', 'wrench'],
     '/galerie' => ['Galerie photos', 'image'],
     '/signets' => ['Signets', 'bookmark'],
-    '/couts-par-poste' => ['Coûts par poste', 'euro'],
-    '/roi' => ['Prévision ROI', 'trending-up'],
+    // Prévision ROI masquée du menu (pas d'usage pour le moment) : la page reste accessible sur /roi,
+    // réajouter ici '/roi' => ['Prévision ROI', 'trending-up'] pour la réafficher.
 ];
 ?><!doctype html>
 <html lang="fr">

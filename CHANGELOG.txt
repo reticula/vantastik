@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.16.4 (2026-10-06)
+- Amélioration : Prévision ROI masquée du menu, du tableau de bord et de l'aide.
+- Amélioration : Livraisons — à statut égal, les plus récentes en premier dans le tri par statut.
+
 ## 0.16.3 (2026-10-06)
 - Amélioration : Outils — "Autonomie gaz" propose les cartouches et bouteilles Campingaz courantes.
 - Amélioration : dates modifiables en ligne validées dès le choix dans le calendrier.

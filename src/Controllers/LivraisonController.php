@@ -44,6 +44,11 @@ function livraison_index(array $params): void
 
     $sqlDirection = strtoupper($direction);
     $orderBy = LIVRAISON_SORT_COLUMNS[$tri] . " $sqlDirection";
+    // Tri par statut : à statut égal, la livraison la plus récente (date reçue, à défaut prévue)
+    // d'abord, quel que soit le sens du tri sur le statut.
+    if ($tri === 'statut') {
+        $orderBy .= ', COALESCE(l.date_livraison_reelle, l.date_livraison_prevue) DESC, l.id DESC';
+    }
 
     $sql = "SELECT l.*,
             GREATEST(DATEDIFF(COALESCE(l.date_livraison_reelle, CURDATE()), l.date_livraison_prevue), 0) AS jours_retard,
