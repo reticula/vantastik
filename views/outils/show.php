@@ -139,17 +139,50 @@ $blocMateriel = function (array $groupes, bool $surUneLigne = false) use ($categ
 <p class="text-muted outils-intro"><?= h($outil['sous_titre']) ?></p>
 
 <?php /* Curseur éditable (champ + glissière) partagé par Feutrine & colle et Revêtement isolant. */
-$curseurSurface = function (string $id, string $titre, string $unite, float $max, float $step, float $valeur, bool $vehicule = false): void { ?>
+$curseurSurface = function (string $id, string $titre, string $unite, float $max, float $step, float $valeur, bool $vehicule = false, float $min = 0): void { ?>
     <div class="wva-block">
         <div class="wva-block-header">
             <span class="wva-block-title"><?= h($titre) ?></span>
             <span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="<?= h($id) ?>-display" value="<?= h((string)$valeur) ?>"> <?= h($unite) ?></span>
         </div>
-        <input type="range" id="<?= h($id) ?>" min="0" max="<?= $max ?>" step="<?= $step ?>" value="<?= h((string)$valeur) ?>"<?= $vehicule ? ' data-vehicule-value="' . h((string)$valeur) . '"' : '' ?> data-persist class="wva-slider">
-        <div class="wva-slider-scale"><span>0 <?= h($unite) ?></span><span><?= h((string)$max) ?> <?= h($unite) ?></span></div>
+        <input type="range" id="<?= h($id) ?>" min="<?= $min ?>" max="<?= $max ?>" step="<?= $step ?>" value="<?= h((string)$valeur) ?>"<?= $vehicule ? ' data-vehicule-value="' . h((string)$valeur) . '"' : '' ?> data-persist class="wva-slider">
+        <div class="wva-slider-scale"><span><?= h((string)$min) ?> <?= h($unite) ?></span><span><?= h((string)$max) ?> <?= h($unite) ?></span></div>
     </div>
 <?php };
 ?>
+<?php
+// Dimensions intérieures du véhicule (Éclairage, Chauffage, Ventilation) : longueur, largeur et
+// hauteur (facultative) préremplies d'après la fiche constructeur — voir $dimensionsUtiles dans
+// OutilsController::outils_show() — avec le bouton de retour aux données du véhicule.
+$dimsVehicule = function (string $p, bool $hauteur = true) use ($curseurSurface, $dimensionsUtiles, $vehiculeNom): void {
+    $l = (float)($dimensionsUtiles['longueur_m'] ?? 0);
+    $w = (float)($dimensionsUtiles['largeur_m'] ?? 0);
+    $h = (float)($dimensionsUtiles['hauteur_m'] ?? 0);
+    $ids = $p . '-l,' . $p . '-w' . ($hauteur ? ',' . $p . '-h' : ''); ?>
+    <p class="field-hint"><?php if ($dimensionsUtiles): ?>Dimensions intérieures de la zone de chargement de <?= h($vehiculeNom) ?> (fiche constructeur) : ajustez-les à la zone concernée.<?php else: ?>Les dimensions intérieures de <?= h($vehiculeNom) ?> ne sont pas connues : mesurez la zone concernée.<?php endif; ?></p>
+    <div class="wva-block-row fe-dims<?= $hauteur ? '' : ' fe-dims-duo' ?>">
+        <?php $curseurSurface($p . '-l', 'Longueur', 'm', 7, 0.01, $l, true); ?>
+        <?php $curseurSurface($p . '-w', 'Largeur', 'm', 3, 0.01, $w, true); ?>
+        <?php if ($hauteur) { $curseurSurface($p . '-h', 'Hauteur', 'm', 3, 0.01, $h, true); } ?>
+    </div>
+    <?php if ($dimensionsUtiles): ?>
+    <button type="button" class="btn btn-sm" data-sync-vehicule="<?= h($ids) ?>"><?= icon('refresh-cw') ?> Reprendre les données techniques de <?= h($vehiculeNom) ?></button>
+    <?php endif;
+};
+
+// Résistance thermique de l'isolant déjà posé (Chauffage, Ventilation) : curseur et raccourcis vers les
+// valeurs de l'outil Revêtement isolant (R = épaisseur / λ).
+$blocIsolationR = function (string $p) use ($curseurSurface): void { ?>
+    <?php $curseurSurface($p . '-r', 'Résistance thermique de l\'isolant', 'm²·K/W', 3, 0.05, 0.58); ?>
+    <div class="wva-segmented wva-segmented-cloches" data-set-slider="<?= h($p) ?>-r">
+        <?php foreach ([['0', 'Aucun'], ['0.58', 'Armaflex 19 mm'], ['0.63', 'XPS 20 mm'], ['0.75', 'Liège 30 mm'], ['1', 'Laine de mouton 40 mm']] as [$r, $lib]): ?>
+            <button type="button" class="wva-segment" data-value="<?= $r ?>"><?= h($lib) ?></button>
+        <?php endforeach; ?>
+    </div>
+    <span class="field-hint">Valeurs de l'outil <a href="/outils/isolant">Revêtement isolant</a> pour l'épaisseur indiquée ; saisissez la vôtre si besoin. Sans isolant, la tôle d'un van ne retient presque rien.</span>
+<?php };
+?>
+
 <?php switch ($outil['id']):
     case 'wva': ?>
         <form class="outil outil-wva" data-outil="wva" onsubmit="return false">
@@ -1511,6 +1544,432 @@ $curseurSurface = function (string $id, string $titre, string $unite, float $max
             </div>
         </form>
     <?php break;
+    case 'eclairage': ?>
+        <form class="outil outil-wva" data-outil="eclairage" onsubmit="return false">
+            <div class="wva-controls">
+            <?php $dimsVehicule('ecl', false); ?>
+
+            <?php $curseurSurface('ecl-lux', 'Éclairement visé', 'lux', 600, 10, 150); ?>
+            <div class="wva-segmented wva-segmented-cloches" data-set-slider="ecl-lux">
+                <?php foreach ([['100', 'Ambiance · 100'], ['150', 'Séjour · 150'], ['300', 'Cuisine · 300'], ['400', 'Lecture, bureau · 400']] as [$lux, $lib]): ?>
+                    <button type="button" class="wva-segment" data-value="<?= $lux ?>"><?= h($lib) ?></button>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="wva-block">
+                <div class="wva-block-header"><span class="wva-block-title">Type de luminaire</span></div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="ecl-type">
+                    <button type="button" class="wva-segment active" data-value="spot">Spots</button>
+                    <button type="button" class="wva-segment" data-value="bandeau">Bandeau LED</button>
+                </div>
+                <input type="hidden" id="ecl-type" value="spot" data-persist>
+            </div>
+
+            <div class="wva-block-row fe-dims fe-dims-duo" data-ecl-pour="spot">
+                <?php $curseurSurface('ecl-spot', 'Flux d\'un spot', 'lm', 1000, 10, 250); ?>
+                <?php $curseurSurface('ecl-spotw', 'Puissance d\'un spot', 'W', 15, 0.1, 3); ?>
+            </div>
+            <div class="wva-block-row fe-dims fe-dims-duo" data-ecl-pour="bandeau" hidden>
+                <?php $curseurSurface('ecl-bflux', 'Flux du bandeau', 'lm/m', 2000, 50, 900); ?>
+                <?php $curseurSurface('ecl-bpuis', 'Puissance du bandeau', 'W/m', 24, 0.1, 9.6); ?>
+            </div>
+            <span class="field-hint" style="margin-top:-.4rem" data-out="ecl-type-hint"></span>
+
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('ecl-heures', 'Allumage', 'h/jour', 12, 0.5, 4); ?>
+                <div class="wva-block">
+                    <div class="wva-block-header"><span class="wva-block-title">Tension du réseau</span></div>
+                    <div class="wva-segmented wva-segmented-tension" data-tension-group="ecl-u">
+                        <button type="button" class="wva-segment active" data-value="12">12 V</button>
+                        <button type="button" class="wva-segment" data-value="24">24 V</button>
+                    </div>
+                    <input type="hidden" id="ecl-u" value="12" data-persist>
+                </div>
+            </div>
+
+            <details class="outil-details">
+                <summary>Paramètres avancés</summary>
+                <div style="margin-top:.75rem; display:flex; flex-direction:column; gap:1.1rem">
+                    <?php $curseurSurface('ecl-cu', 'Facteur d\'utilisation', '%', 100, 5, 50); ?>
+                    <span class="field-hint" style="margin-top:-.4rem">Part du flux lumineux qui atteint réellement la zone (pertes sur les parois et le plafond) : environ 50 % dans un petit volume, davantage avec des parois claires.</span>
+                    <div data-ecl-pour="bandeau" hidden>
+                        <?php $curseurSurface('ecl-broul', 'Longueur d\'un rouleau de bandeau', 'm', 30, 0.5, 5); ?>
+                    </div>
+                </div>
+            </details>
+            </div>
+
+            <div class="wva-resultat-col">
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Flux lumineux</span>
+                        <span class="wva-stat-value" data-out="ecl-flux">—</span>
+                        <span class="wva-stat-sub" data-out="ecl-flux-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label" data-out="ecl-lum-label">Spots</span>
+                        <span class="wva-stat-value" data-out="ecl-spots">—</span>
+                        <span class="wva-stat-sub" data-out="ecl-spots-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Consommation</span>
+                        <span class="wva-stat-value" data-out="ecl-w">—</span>
+                        <span class="wva-stat-sub" data-out="ecl-w-detail"></span>
+                    </div>
+                </div>
+                <p class="field-hint">Méthode du flux : flux = éclairement × surface ÷ facteur d'utilisation. Surface = longueur × largeur de la zone. Spots : nombre = flux nécessaire ÷ flux d'un spot. Bandeau : longueur = flux nécessaire ÷ flux par mètre, vendu en rouleaux ; en 12 V, alimentez un bandeau par tronçons de 5 m au plus pour éviter la chute de luminosité. Valeurs indicatives : répartissez les luminaires de façon homogène et prévoyez un éclairage d'appoint au poste de lecture ou de cuisine.</p>
+                <?php $blocMateriel(['ecl-spots' => 'Luminaires LED']); ?>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
+            <a href="/outils/bilan" class="outil-suggest">
+                <span class="outil-suggest-icon"><?= icon('plug-zap') ?></span>
+                <span class="outil-suggest-body">
+                    <span class="outil-suggest-title">Reporter dans le bilan énergétique</span>
+                    <span class="outil-suggest-sub">Ajoutez cette consommation à celle de vos autres appareils pour dimensionner la batterie.</span>
+                </span>
+                <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+            </a>
+            </div>
+        </form>
+    <?php break;
+
+    case 'chauffage': ?>
+        <form class="outil outil-wva" data-outil="chauffage" onsubmit="return false">
+            <div class="wva-controls">
+            <?php $dimsVehicule('cha'); ?>
+            <?php $blocIsolationR('cha'); ?>
+
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('cha-tint', 'Température intérieure', '°C', 28, 0.5, 20, false, 10); ?>
+                <?php $curseurSurface('cha-text', 'Température extérieure mini', '°C', 20, 0.5, -5, false, -25); ?>
+            </div>
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('cha-fen', 'Surface vitrée', 'm²', 6, 0.1, 0.6); ?>
+                <?php $curseurSurface('cha-heures', 'Chauffage', 'h/jour', 24, 0.5, 6); ?>
+            </div>
+            <span class="field-hint" style="margin-top:-.4rem">Une fenêtre de van fait en moyenne environ 0,3 m². La température extérieure est la plus basse que vous voulez affronter : le chauffage est dimensionné pour elle.</span>
+
+            <details class="outil-details">
+                <summary>Paramètres avancés</summary>
+                <div style="margin-top:.75rem; display:flex; flex-direction:column; gap:1.1rem">
+                    <div class="wva-block-row fe-dims fe-dims-duo">
+                        <?php $curseurSurface('cha-pont', 'Ponts thermiques', '%', 60, 5, 20); ?>
+                        <?php $curseurSurface('cha-n', 'Renouvellement d\'air', 'vol/h', 4, 0.1, 1); ?>
+                    </div>
+                    <div class="wva-block-row fe-dims fe-dims-duo">
+                        <?php $curseurSurface('cha-ufen', 'U des vitrages', 'W/m²·K', 6, 0.1, 4); ?>
+                        <?php $curseurSurface('cha-charge', 'Charge moyenne', '%', 100, 5, 60); ?>
+                    </div>
+                    <?php $curseurSurface('cha-marge', 'Marge de puissance', '%', 50, 5, 15); ?>
+                    <span class="field-hint" style="margin-top:-.4rem">Les ponts thermiques (nervures, montants) majorent les pertes des parois. Un van moyennement étanche se renouvelle environ une fois par heure. Les vitrages simples d'un van ont un U d'environ 4 à 5. La charge moyenne est la part de sa puissance maximale que le chauffage fournit en régime établi (thermostat).</span>
+                </div>
+            </details>
+            </div>
+
+            <div class="wva-resultat-col">
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Pertes thermiques</span>
+                        <span class="wva-stat-value" data-out="cha-pertes">—</span>
+                        <span class="wva-stat-sub" data-out="cha-pertes-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Chauffage conseillé</span>
+                        <span class="wva-stat-value" data-out="cha-conseil">—</span>
+                        <span class="wva-stat-sub" data-out="cha-conseil-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Consommation</span>
+                        <span class="wva-stat-value" data-out="cha-conso">—</span>
+                        <span class="wva-stat-sub" data-out="cha-conso-detail"></span>
+                    </div>
+                </div>
+                <div class="fe-calc">
+                    <span class="wva-stat-label">Détail des pertes</span>
+                    <dl class="fe-calc-list">
+                        <div><dt>Parois, plafond et plancher</dt><dd data-out="cha-d-env">—</dd></div>
+                        <div><dt>Vitrages</dt><dd data-out="cha-d-fen">—</dd></div>
+                        <div><dt>Renouvellement d'air</dt><dd data-out="cha-d-air">—</dd></div>
+                        <div class="is-total"><dt>= Pertes totales</dt><dd data-out="cha-d-total">—</dd></div>
+                        <div><dt>+ Marge de puissance (<span data-out="cha-d-marge-pct">15</span> %)</dt><dd data-out="cha-d-marge">—</dd></div>
+                        <div class="is-total"><dt>= Puissance à installer</dt><dd data-out="cha-d-puissance">—</dd></div>
+                    </dl>
+                </div>
+                <p class="field-hint">Estimation indicative : pertes = (U × surface × (1 + ponts) + U vitrage × surface vitrée + 0,34 × volume × renouvellement) × écart de température, avec U = 1 ÷ (R de l'isolant + 0,17). L'énergie est celle du chauffage : diesel à 9,96 kWh/L et gaz à 12,8 kWh/kg, rendement de 85 %. Elle ne compte ni la production d'eau chaude ni l'électricité du ventilateur.</p>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
+            <a href="/outils/isolant" class="outil-suggest">
+                <span class="outil-suggest-icon"><?= icon('thermometer') ?></span>
+                <span class="outil-suggest-body">
+                    <span class="outil-suggest-title">Calculer l'isolant à poser</span>
+                    <span class="outil-suggest-sub">Rouleaux, accessoires et résistance thermique selon l'isolant choisi.</span>
+                </span>
+                <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+            </a>
+            <a href="/outils/gaz" class="outil-suggest">
+                <span class="outil-suggest-icon"><?= icon('flame') ?></span>
+                <span class="outil-suggest-body">
+                    <span class="outil-suggest-title">Calculer l'autonomie gaz</span>
+                    <span class="outil-suggest-sub">Durée de vos bouteilles avec un chauffage au gaz.</span>
+                </span>
+                <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+            </a>
+            </div>
+        </form>
+    <?php break;
+
+    case 'ventilation': ?>
+        <form class="outil outil-wva" data-outil="ventilation" onsubmit="return false">
+            <div class="wva-controls">
+            <?php $dimsVehicule('ven'); ?>
+            <?php $blocIsolationR('ven'); ?>
+
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('ven-pers', 'Personnes à bord', '', 6, 1, 2); ?>
+                <div class="wva-block">
+                    <div class="wva-block-header"><span class="wva-block-title">Situation</span></div>
+                    <div class="wva-segmented wva-segmented-tension" data-tension-group="ven-sit">
+                        <button type="button" class="wva-segment active" data-value="nuit">Nuit</button>
+                        <button type="button" class="wva-segment" data-value="jour">Journée</button>
+                    </div>
+                    <input type="hidden" id="ven-sit" value="nuit" data-persist>
+                </div>
+            </div>
+            <div class="wva-toggles">
+                <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="ven-cuis" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> Cuisine au gaz</label>
+                <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="ven-linge" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> Linge qui sèche</label>
+            </div>
+
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('ven-tint', 'Température intérieure', '°C', 28, 0.5, 18, false, 5); ?>
+                <?php $curseurSurface('ven-hr', 'Humidité intérieure visée', '%', 90, 1, 60, false, 30); ?>
+            </div>
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('ven-text', 'Température extérieure', '°C', 30, 0.5, 5, false, -20); ?>
+                <?php $curseurSurface('ven-hrext', 'Humidité extérieure', '%', 100, 1, 85, false, 20); ?>
+            </div>
+            <?php $curseurSurface('ven-dispo', 'Débit de votre ventilation', 'm³/h', 600, 5, 0); ?>
+            <span class="field-hint" style="margin-top:-.4rem">Facultatif : le débit de votre extracteur de toit ou de vos aérations, d'après leur fiche technique. Laissez 0 pour seulement connaître le besoin.</span>
+            </div>
+
+            <div class="wva-resultat-col">
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header">
+                    <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
+                    <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
+                    Résultat
+                </div>
+                <div class="wva-banniere" data-out="ven-banniere"></div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat" data-ven-carte-debit>
+                        <span class="wva-stat-label">Débit d'air à renouveler</span>
+                        <span class="wva-stat-value" data-out="ven-debit">—</span>
+                        <span class="wva-stat-sub" data-out="ven-debit-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Vapeur produite</span>
+                        <span class="wva-stat-value" data-out="ven-vapeur">—</span>
+                        <span class="wva-stat-sub" data-out="ven-vapeur-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Point de rosée</span>
+                        <span class="wva-stat-value" data-out="ven-rosee">—</span>
+                        <span class="wva-stat-sub" data-out="ven-rosee-detail"></span>
+                    </div>
+                    <div class="wva-stat" data-ven-carte-paroi>
+                        <span class="wva-stat-label">Température des parois</span>
+                        <span class="wva-stat-value" data-out="ven-paroi">—</span>
+                        <span class="wva-stat-sub" data-out="ven-paroi-detail"></span>
+                    </div>
+                </div>
+                <p class="field-hint">Estimation indicative. Vapeur : environ 40 g/h par personne la nuit, 55 g/h le jour, 180 g/h pour une cuisson au gaz, 250 g/h pour du linge qui sèche. Débit = vapeur ÷ (humidité absolue visée − humidité absolue extérieure). Les nervures et les montants métalliques sont plus froids que les parois : la condensation y apparaît en premier.</p>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
+            <a href="/outils/isolant" class="outil-suggest">
+                <span class="outil-suggest-icon"><?= icon('thermometer') ?></span>
+                <span class="outil-suggest-body">
+                    <span class="outil-suggest-title">Calculer l'isolant à poser</span>
+                    <span class="outil-suggest-sub">Une paroi mieux isolée reste plus chaude et condense moins.</span>
+                </span>
+                <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+            </a>
+            </div>
+        </form>
+    <?php break;
+
+    case 'eau': ?>
+        <form class="outil outil-wva" data-outil="eau" onsubmit="return false">
+            <div class="wva-controls">
+            <p class="field-hint">Estimez la consommation quotidienne de l'équipage : l'outil en déduit le volume d'eau propre à emporter, celui des eaux grises à stocker et le poids de l'eau.</p>
+
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('eau-pers', 'Personnes à bord', '', 8, 1, 2); ?>
+                <?php $curseurSurface('eau-jours', 'Autonomie souhaitée', 'jours', 14, 1, 3); ?>
+            </div>
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('eau-boire', 'Boisson et cuisine', 'L/pers/jour', 10, 0.5, 3); ?>
+                <?php $curseurSurface('eau-hyg', 'Toilette et vaisselle', 'L/pers/jour', 20, 0.5, 6); ?>
+            </div>
+            <div class="wva-block-row fe-dims fe-dims-duo">
+                <?php $curseurSurface('eau-douches', 'Douches', 'par pers/jour', 3, 0.1, 0.5); ?>
+                <?php $curseurSurface('eau-ldouche', 'Eau par douche', 'L', 60, 1, 10); ?>
+            </div>
+            <span class="field-hint" style="margin-top:-.4rem">Quelques repères : 2 à 4 L par personne et par jour pour boire et cuisiner, 5 à 10 L pour la toilette et la vaisselle, 6 à 10 L pour une douche économe (pommeau de van, eau coupée pendant le savonnage).</span>
+
+            <?php $curseurSurface('eau-cap', 'Réservoir d\'eau propre existant', 'L', 200, 5, 0); ?>
+            <span class="field-hint" style="margin-top:-.4rem">Facultatif : la capacité de votre réservoir, pour connaître son autonomie. Laissez 0 pour seulement dimensionner.</span>
+
+            <details class="outil-details">
+                <summary>Paramètres avancés</summary>
+                <div style="margin-top:.75rem; display:flex; flex-direction:column; gap:1.1rem">
+                    <div class="wva-block-row fe-dims fe-dims-duo">
+                        <?php $curseurSurface('eau-marge', 'Réserve de sécurité', '%', 50, 5, 15); ?>
+                        <?php $curseurSurface('eau-wc', 'Chasse des WC', 'L/pers/jour', 10, 0.5, 0); ?>
+                    </div>
+                    <?php $curseurSurface('eau-grises', 'Part rejetée en eaux grises', '%', 100, 5, 90); ?>
+                    <span class="field-hint" style="margin-top:-.4rem">Les WC à cassette ont leur propre réservoir : laissez 0 si votre chasse est sèche. Les eaux grises ne comptent que la toilette, la vaisselle et les douches (l'eau bue ou cuisinée n'y retourne pas).</span>
+                </div>
+            </details>
+            </div>
+
+            <div class="wva-resultat-col">
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header"><?= icon('check-circle') ?> Résultat</div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Consommation</span>
+                        <span class="wva-stat-value" data-out="eau-conso">—</span>
+                        <span class="wva-stat-sub" data-out="eau-conso-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Eau propre à emporter</span>
+                        <span class="wva-stat-value" data-out="eau-propre">—</span>
+                        <span class="wva-stat-sub" data-out="eau-propre-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Eaux grises</span>
+                        <span class="wva-stat-value" data-out="eau-grises">—</span>
+                        <span class="wva-stat-sub" data-out="eau-grises-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Poids de l'eau propre</span>
+                        <span class="wva-stat-value" data-out="eau-poids">—</span>
+                        <span class="wva-stat-sub" data-out="eau-poids-detail"></span>
+                    </div>
+                </div>
+                <p class="field-hint">Estimation indicative. Volume d'eau propre = consommation quotidienne × jours × (1 + réserve de sécurité) ; 1 litre d'eau pèse 1 kg. Réservoirs proposés dans les formats courants (10 à 200 L) : prenez le palier juste au-dessus.</p>
+                <?php $blocMateriel(['eau-propre' => 'Réservoir d\'eau propre', 'eau-grises' => 'Réservoir d\'eaux grises'], true); ?>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
+            <a href="/outils/charge" class="outil-suggest">
+                <span class="outil-suggest-icon"><?= icon('weight') ?></span>
+                <span class="outil-suggest-body">
+                    <span class="outil-suggest-title">Vérifier la charge utile</span>
+                    <span class="outil-suggest-sub">L'eau pèse lourd : voyez ce qu'il reste une fois le réservoir plein.</span>
+                </span>
+                <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+            </a>
+            </div>
+        </form>
+    <?php break;
+
+    case 'differentiel': ?>
+        <form class="outil outil-wva" data-outil="differentiel" onsubmit="return false">
+            <div class="wva-controls">
+            <p class="field-hint">Cochez les appareils 230 V que vous utiliserez en même temps : l'outil en déduit le courant, le calibre du disjoncteur et du différentiel à installer pour la partie 230 V.</p>
+
+            <div class="wva-block">
+                <div class="wva-block-header"><span class="wva-block-title">Appareils utilisés simultanément</span></div>
+                <div class="wva-toggles wva-toggles-colonne">
+                    <?php foreach ([
+                        ['dif-a-charge', 'Chargeur de batterie 230 V', 600, true],
+                        ['dif-a-prises', 'Prises : ordinateur, téléphones', 300, true],
+                        ['dif-a-frigo', 'Frigo 230 V', 150, false],
+                        ['dif-a-bouilloire', 'Bouilloire ou cafetière', 2000, false],
+                        ['dif-a-micro', 'Micro-ondes', 1000, false],
+                        ['dif-a-induction', 'Plaque à induction', 2000, false],
+                        ['dif-a-chauffage', 'Chauffage électrique d\'appoint', 1500, false],
+                        ['dif-a-clim', 'Climatisation', 1000, false],
+                    ] as [$id, $lib, $w, $coche]): ?>
+                    <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="<?= h($id) ?>" data-dif-w="<?= $w ?>"<?= $coche ? ' checked' : '' ?> data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= h($lib) ?> <span class="text-muted">(≈ <?= number_format($w, 0, ',', ' ') ?> W)</span></label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php $curseurSurface('dif-autres', 'Autres appareils', 'W', 3000, 50, 0); ?>
+
+            <div class="wva-block">
+                <div class="wva-block-header"><span class="wva-block-title">Prise de quai (borne de camping)</span></div>
+                <div class="wva-segmented wva-segmented-tension" data-tension-group="dif-quai">
+                    <button type="button" class="wva-segment" data-value="6">6 A</button>
+                    <button type="button" class="wva-segment active" data-value="10">10 A</button>
+                    <button type="button" class="wva-segment" data-value="16">16 A</button>
+                </div>
+                <input type="hidden" id="dif-quai" value="10" data-persist>
+                <span class="field-hint">Courant maximal fourni par la borne : de 6 à 16 A selon le camping ou l'aire.</span>
+            </div>
+            <div class="wva-toggles">
+                <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="dif-ond" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> Réseau alimenté par un convertisseur 12 → 230 V</label>
+            </div>
+
+            <details class="outil-details">
+                <summary>Paramètres avancés</summary>
+                <div style="margin-top:.75rem; display:flex; flex-direction:column; gap:1.1rem">
+                    <?php $curseurSurface('dif-simult', 'Simultanéité des appareils', '%', 100, 5, 100); ?>
+                    <span class="field-hint" style="margin-top:-.4rem">Part de la puissance cochée réellement utilisée au même moment. 100 % pour le pire cas.</span>
+                </div>
+            </details>
+            </div>
+
+            <div class="wva-resultat-col">
+            <div class="wva-resultat" data-wva-resultat>
+                <div class="wva-resultat-header">
+                    <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
+                    <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
+                    Résultat
+                </div>
+                <div class="wva-banniere" data-out="dif-banniere"></div>
+                <div class="wva-resultat-cards">
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Puissance et courant</span>
+                        <span class="wva-stat-value" data-out="dif-courant">—</span>
+                        <span class="wva-stat-sub" data-out="dif-courant-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Disjoncteur</span>
+                        <span class="wva-stat-value" data-out="dif-mcb">—</span>
+                        <span class="wva-stat-sub" data-out="dif-mcb-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Différentiel</span>
+                        <span class="wva-stat-value" data-out="dif-diff">—</span>
+                        <span class="wva-stat-sub" data-out="dif-diff-detail"></span>
+                    </div>
+                    <div class="wva-stat">
+                        <span class="wva-stat-label">Câble du circuit</span>
+                        <span class="wva-stat-value" data-out="dif-cable">—</span>
+                        <span class="wva-stat-sub" data-out="dif-cable-detail"></span>
+                    </div>
+                </div>
+                <p class="field-hint">Courant = puissance ÷ 230 V. Disjoncteur : plus petit calibre normalisé (6, 10, 16, 20, 25 ou 32 A) supérieur ou égal au courant ; section minimale associée d'après la NF C 15-100 (1,5 mm² jusqu'à 16 A, 2,5 mm² à 20 A, 4 mm² à 25 A, 6 mm² à 32 A). Le différentiel 30 mA protège les personnes. Ces repères ne remplacent pas l'avis d'un électricien : l'installation 230 V d'un van doit être réalisée dans les règles.</p>
+                <?php $blocMateriel(['dif-disj' => 'Disjoncteur différentiel'], true); ?>
+            </div>
+            <?php $blocCalculsEnregistres(); ?>
+            <a href="/outils/cable" class="outil-suggest">
+                <span class="outil-suggest-icon"><?= icon('cable') ?></span>
+                <span class="outil-suggest-body">
+                    <span class="outil-suggest-title">Dimensionner le câble</span>
+                    <span class="outil-suggest-sub">Section selon le courant, la longueur et la chute de tension admise.</span>
+                </span>
+                <?= icon('chevron-right', 'outil-suggest-chevron') ?>
+            </a>
+            </div>
+        </form>
+    <?php break;
+
     case 'isolant':
         $isoL = (float)($dimensionsUtiles['longueur_m'] ?? 0);
         $isoW = (float)($dimensionsUtiles['largeur_m'] ?? 0);

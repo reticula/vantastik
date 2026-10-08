@@ -3607,3 +3607,5 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 .wva-materiel-groups.wva-materiel-groups-ligne { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .fe-calc-list .is-sub dt { padding-left: .9rem; }
 .fe-calc-list .is-sub dd { font-weight: 400; }
+.wva-block-row[hidden] { display: none; }
+.wva-toggles-colonne { grid-template-columns: 1fr; }

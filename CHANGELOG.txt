@@ -1,5 +1,8 @@
 # Vantastik — Journal des modifications
 
+## 0.16.5 (2026-10-08)
+- Nouveau : Outils — "Éclairage", "Chauffage", "Ventilation et condensation", "Disjoncteur différentiel" et "Réserve d'eau" (nouvelle thématique Eau), avec ajout du matériel aux pièces.
+
 ## 0.16.4 (2026-10-06)
 - Amélioration : Prévision ROI masquée du menu, du tableau de bord et de l'aide.
 - Amélioration : Livraisons — à statut égal, les plus récentes en premier dans le tri par statut.

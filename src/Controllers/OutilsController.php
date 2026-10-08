@@ -24,12 +24,19 @@ function outils_catalogue(): array
             ['id' => 'solaire', 'icon' => 'sun', 'nom' => 'Panneaux solaires', 'sous_titre' => 'Puissance crête nécessaire selon la région et la saison.'],
             ['id' => 'recharge', 'icon' => 'timer', 'nom' => 'Temps de recharge', 'sous_titre' => 'Durée de recharge par booster, chargeur 230 V ou solaire.'],
             ['id' => 'onduleur', 'icon' => 'unplug', 'nom' => 'Convertisseur 12 V → 230 V', 'sous_titre' => 'Puissance du convertisseur et courant côté batterie selon vos appareils 230 V.'],
+            ['id' => 'eclairage', 'icon' => 'lightbulb', 'nom' => 'Éclairage', 'sous_titre' => 'Nombre de spots LED, puissance et consommation selon la zone et l\'éclairement visé.'],
             ['id' => 'fusible', 'icon' => 'shield-check', 'nom' => 'Calibre de fusible', 'sous_titre' => 'Calibre adapté à un circuit, et vérification du câble déjà posé.'],
+            ['id' => 'differentiel', 'icon' => 'zap-off', 'nom' => 'Disjoncteur différentiel', 'sous_titre' => 'Calibre du disjoncteur, différentiel 30 mA et section de câble pour le circuit 230 V.'],
         ]],
         'aeration' => ['Gaz & aération', 'wind', [
             ['id' => 'aeration', 'icon' => 'wind', 'nom' => 'Aérations (VASP)', 'sous_titre' => 'Surfaces minimales NF EN 721 et vérification de vos ouvertures.'],
             ['id' => 'diametre', 'icon' => 'diameter', 'nom' => 'Surface ↔ diamètre', 'sous_titre' => 'Taille de trou ou nombre de trous pour une surface donnée.'],
+            ['id' => 'ventilation', 'icon' => 'fan', 'nom' => 'Ventilation et condensation', 'sous_titre' => 'Débit d\'air à renouveler, point de rosée et risque de condensation sur les parois.'],
+            ['id' => 'chauffage', 'icon' => 'heater', 'nom' => 'Chauffage', 'sous_titre' => 'Pertes thermiques, puissance du chauffage et consommation de diesel ou de gaz.'],
             ['id' => 'gaz', 'icon' => 'flame', 'nom' => 'Autonomie gaz', 'sous_titre' => 'Durée d\'une bouteille de gaz selon la cuisine, l\'eau chaude, le chauffage et le frigo.'],
+        ]],
+        'eau' => ['Eau', 'droplet', [
+            ['id' => 'eau', 'icon' => 'droplet', 'nom' => 'Réserve d\'eau', 'sous_titre' => 'Volume d\'eau propre à emporter, eaux grises à stocker et poids selon l\'équipage et l\'autonomie.'],
         ]],
         'isolation' => ['Isolation & finitions', 'paint-roller', [
             ['id' => 'isolant', 'icon' => 'thermometer', 'nom' => 'Revêtement isolant', 'sous_titre' => 'Quantité d\'Armaflex, de liège (en panneaux ou projeté), de laine de mouton ou de XPS pour isoler le van, avec accessoires.'],
@@ -102,8 +109,11 @@ function outils_show(array $params): void
     $categorieDefautId = null;
     $categorieAttendue = 'Électricité';
     $motsCategorie = null;
-    if (in_array($outil['id'], ['cable', 'batterie', 'solaire', 'recharge', 'onduleur', 'fusible'], true)) {
+    if (in_array($outil['id'], ['cable', 'batterie', 'solaire', 'recharge', 'onduleur', 'fusible', 'eclairage', 'differentiel'], true)) {
         $motsCategorie = ['lectri'];
+    } elseif ($outil['id'] === 'eau') {
+        $motsCategorie = ['plomb'];
+        $categorieAttendue = 'Plomberie';
     } elseif ($outil['id'] === 'feutrine') {
         $motsCategorie = ['finition', 'isol'];
         $categorieAttendue = 'Finitions';

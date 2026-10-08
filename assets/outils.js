@@ -2162,6 +2162,355 @@
         out('gz-mois-detail', kg > 0 ? 'de ' + fmt(kg, 2) + ' kg (30 jours)' : '');
     }
 
+    // ---------------------------------------------------------------- Éclairage, chauffage, ventilation
+
+    // Raccourcis de valeur (éclairement visé, résistance de l'isolant) : chaque groupe
+    // data-set-slider="<id du curseur>" pose la valeur de son bouton sur ce curseur.
+    document.querySelectorAll('[data-set-slider] .wva-segment').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var cible = $(btn.parentNode.getAttribute('data-set-slider'));
+            if (!cible) return;
+            setSliderValue(cible, btn.getAttribute('data-value'));
+            compute();
+        });
+    });
+
+    function majBoutonsValeur() {
+        document.querySelectorAll('[data-set-slider]').forEach(function (groupe) {
+            var cible = $(groupe.getAttribute('data-set-slider'));
+            var v = num(cible);
+            groupe.querySelectorAll('.wva-segment').forEach(function (b) {
+                b.classList.toggle('active', Math.abs(Number(b.getAttribute('data-value')) - v) < 1e-9);
+            });
+        });
+    }
+
+    // Affiche la valeur des curseurs [[id, décimales], ...] dans leurs champs éditables.
+    function syncCurseurs(liste) {
+        liste.forEach(function (c) { syncDisplay(c[0] + '-display', round(num($(c[0])), c[1])); });
+    }
+
+    // Valeur d'un curseur, 0 si vide ou invalide.
+    function val(id) { var n = num($(id)); return isFinite(n) ? n : 0; }
+
+    // Pression de vapeur saturante (hPa, formule de Magnus) et humidité absolue (g/m³) à T (°C), HR (%).
+    function pressionSaturante(t) { return 6.112 * Math.exp(17.62 * t / (243.12 + t)); }
+    function humiditeAbsolue(t, hr) { return 216.7 * (hr / 100) * pressionSaturante(t) / (273.15 + t); }
+    function pointDeRosee(t, hr) {
+        var g = Math.log((hr / 100) * pressionSaturante(t) / 6.112);
+        return 243.12 * g / (17.62 - g);
+    }
+    // Coefficient de transmission surfacique (W/m²·K) d'une paroi isolée de résistance r : les
+    // résistances superficielles intérieure et extérieure ajoutent 0,17 m²·K/W.
+    function coeffU(r) { return 1 / (r + 0.17); }
+
+    // --- Éclairage
+
+    if ($('ecl-l')) {
+        ['ecl-l', 'ecl-w', 'ecl-lux', 'ecl-spot', 'ecl-spotw', 'ecl-bflux', 'ecl-bpuis', 'ecl-broul', 'ecl-heures', 'ecl-cu'].forEach(function (id) { wireValueInput(id + '-display', id); });
+        wireTension('ecl-u', 'ecl-u', '12');
+        wireTension('ecl-type', 'ecl-type', 'spot');
+    }
+
+    // Méthode du flux : flux nécessaire = éclairement × surface ÷ facteur d'utilisation. Spots : nombre
+    // = flux ÷ flux d'un spot, puissance = nombre × puissance d'un spot. Bandeau : longueur = flux ÷ flux
+    // par mètre (vendu en rouleaux), puissance = longueur × W/m. Énergie = puissance × heures.
+    function computeEclairage() {
+        if (!$('ecl-l')) return;
+        syncCurseurs([['ecl-l', 2], ['ecl-w', 2], ['ecl-lux', 0], ['ecl-spot', 0], ['ecl-spotw', 1], ['ecl-bflux', 0], ['ecl-bpuis', 1], ['ecl-broul', 1], ['ecl-heures', 1], ['ecl-cu', 0]]);
+        var bandeau = $('ecl-type').value === 'bandeau';
+        document.querySelectorAll('[data-ecl-pour]').forEach(function (el) { el.hidden = (el.getAttribute('data-ecl-pour') === 'bandeau') !== bandeau; });
+        out('ecl-lum-label', bandeau ? 'Bandeau LED' : 'Spots');
+        out('ecl-type-hint', bandeau
+            ? 'Un bandeau LED 12 V courant donne de 600 à 1 200 lm/m pour 5 à 14 W/m : reprenez les valeurs de sa fiche.'
+            : 'Un spot LED 12 V courant donne de 150 à 400 lm pour 2 à 5 W : reprenez les valeurs de sa fiche.');
+        var surface = val('ecl-l') * val('ecl-w'), lux = val('ecl-lux'), cu = val('ecl-cu') / 100;
+        var heures = val('ecl-heures'), u = val('ecl-u') || 12;
+        var vide = function (detail) {
+            out('ecl-spots', '—'); out('ecl-spots-detail', detail || ''); out('ecl-w', '—'); out('ecl-w-detail', '');
+            setMateriel('ecl-spots', '');
+        };
+        if (!(surface > 0) || !(lux > 0) || !(cu > 0)) {
+            out('ecl-flux', '—'); out('ecl-flux-detail', 'Renseignez la zone et l\'éclairement visé.');
+            vide();
+            return;
+        }
+        var flux = lux * surface / cu;
+        out('ecl-flux', fmt(flux, 0) + ' lm');
+        out('ecl-flux-detail', fmt(lux, 0) + ' lux sur ' + fmt(surface, 1) + ' m² · facteur d\'utilisation ' + fmt(cu * 100, 0) + ' %');
+
+        var watts, nomPiece, qtePiece, detailPiece;
+        if (bandeau) {
+            var fluxM = val('ecl-bflux'), wM = val('ecl-bpuis'), roul = val('ecl-broul');
+            if (!(fluxM > 0) || !(wM > 0)) { vide('Indiquez le flux et la puissance du bandeau.'); return; }
+            var longueur = flux / fluxM;
+            watts = longueur * wM;
+            out('ecl-spots', fmt(longueur, 1) + ' m');
+            var rouleaux = roul > 0 ? Math.ceil(longueur / roul - 1e-9) : 0;
+            var troncons = Math.ceil(longueur / 5 - 1e-9);
+            out('ecl-spots-detail', (rouleaux ? '≈ ' + rouleaux + ' rouleau' + (rouleaux > 1 ? 'x' : '') + ' de ' + fmt(roul, 1) + ' m' : '') +
+                (u === 12 && longueur > 5 ? ' · à alimenter en ' + troncons + ' tronçons de 5 m max (chute de tension)' : ''));
+            nomPiece = 'Bandeau LED ' + fmt(u, 0) + ' V ' + fmt(fluxM, 0) + ' lm/m (rouleau de ' + fmt(roul, 1) + ' m)';
+            qtePiece = rouleaux; detailPiece = fmt(longueur, 1) + ' m nécessaires · ≈ ' + fmt(watts, 0) + ' W';
+        } else {
+            var spot = val('ecl-spot'), spotW = val('ecl-spotw');
+            if (!(spot > 0) || !(spotW > 0)) { vide('Indiquez le flux et la puissance d\'un spot.'); return; }
+            var nb = Math.ceil(flux / spot - 1e-9);
+            watts = nb * spotW;
+            out('ecl-spots', nb + ' spot' + (nb > 1 ? 's' : ''));
+            out('ecl-spots-detail', 'de ' + fmt(spot, 0) + ' lm (' + fmt(spotW, 1) + ' W chacun) · ' + fmt(nb * spot, 0) + ' lm au total');
+            nomPiece = 'Spot LED ' + fmt(spot, 0) + ' lm (' + fmt(u, 0) + ' V)';
+            qtePiece = nb; detailPiece = nb + ' × ' + fmt(spot, 0) + ' lm · ≈ ' + fmt(watts, 0) + ' W';
+        }
+        out('ecl-w', fmt(watts, 0) + ' W');
+        var wh = watts * heures;
+        out('ecl-w-detail', heures > 0 ? fmt(wh, 0) + ' Wh/jour (' + fmt(heures, 1) + ' h) · ' + fmt(wh / u, 1) + ' Ah/jour sous ' + fmt(u, 0) + ' V' : 'Indiquez les heures d\'allumage pour obtenir l\'énergie par jour.');
+        setMateriel('ecl-spots', nomPiece, qtePiece, detailPiece);
+    }
+
+    // --- Chauffage
+
+    if ($('cha-l')) {
+        ['cha-l', 'cha-w', 'cha-h', 'cha-r', 'cha-tint', 'cha-text', 'cha-fen', 'cha-heures', 'cha-pont', 'cha-n', 'cha-ufen', 'cha-charge', 'cha-marge'].forEach(function (id) { wireValueInput(id + '-display', id); });
+    }
+
+    var CHAUFFAGES = [2, 4, 6]; // puissances courantes (kW) : chauffage d'air 2 kW, combiné 4 ou 6 kW
+
+    function computeChauffage() {
+        if (!$('cha-l')) return;
+        syncCurseurs([['cha-l', 2], ['cha-w', 2], ['cha-h', 2], ['cha-r', 2], ['cha-tint', 1], ['cha-text', 1], ['cha-fen', 1], ['cha-heures', 1], ['cha-pont', 0], ['cha-n', 1], ['cha-ufen', 1], ['cha-charge', 0], ['cha-marge', 0]]);
+        var l = val('cha-l'), w = val('cha-w'), h = val('cha-h');
+        var dT = val('cha-tint') - val('cha-text');
+        var panneau = document.querySelector('[data-outil="chauffage"] [data-wva-resultat]');
+        if (panneau) panneau.classList.remove('is-danger');
+        if (!(l > 0 && w > 0 && h > 0)) {
+            out('cha-pertes', '—'); out('cha-pertes-detail', 'Renseignez les dimensions.');
+            out('cha-conseil', '—'); out('cha-conseil-detail', ''); out('cha-conso', '—'); out('cha-conso-detail', '');
+            ['env', 'fen', 'air', 'total', 'marge', 'puissance'].forEach(function (k) { out('cha-d-' + k, '—'); });
+            return;
+        }
+        if (!(dT > 0)) {
+            out('cha-pertes', '0 W'); out('cha-pertes-detail', 'La température extérieure est supérieure à celle visée : pas de chauffage nécessaire.');
+            out('cha-conseil', '—'); out('cha-conseil-detail', ''); out('cha-conso', '—'); out('cha-conso-detail', '');
+            ['env', 'fen', 'air', 'total', 'marge', 'puissance'].forEach(function (k) { out('cha-d-' + k, '—'); });
+            return;
+        }
+        var surfaceTotale = 2 * (l * w + l * h + w * h);
+        var surfaceFen = Math.min(val('cha-fen'), surfaceTotale);
+        var surfaceOpaque = surfaceTotale - surfaceFen;
+        var hEnv = coeffU(val('cha-r')) * surfaceOpaque * (1 + val('cha-pont') / 100);
+        var hFen = val('cha-ufen') * surfaceFen;
+        var hAir = 0.34 * l * w * h * val('cha-n');
+        var pEnv = hEnv * dT, pFen = hFen * dT, pAir = hAir * dT;
+        var pertes = pEnv + pFen + pAir;
+        var marge = pertes * val('cha-marge') / 100;
+        var puissance = pertes + marge;
+
+        var watts = function (n) { return fmt(n, 0) + ' W'; };
+        out('cha-d-env', watts(pEnv)); out('cha-d-fen', watts(pFen)); out('cha-d-air', watts(pAir));
+        out('cha-d-total', watts(pertes));
+        out('cha-d-marge-pct', fmt(val('cha-marge'), 0)); out('cha-d-marge', '+ ' + watts(marge));
+        out('cha-d-puissance', watts(puissance));
+
+        out('cha-pertes', watts(pertes));
+        out('cha-pertes-detail', fmt(hEnv + hFen + hAir, 1) + ' W/K · écart de ' + fmt(dT, 0) + ' °C · enveloppe de ' + fmt(surfaceTotale, 1) + ' m²');
+        var kw = puissance / 1000;
+        var palier = CHAUFFAGES.filter(function (p) { return p >= kw; })[0];
+        if (palier) {
+            out('cha-conseil', fmt(palier, 0) + ' kW');
+            out('cha-conseil-detail', 'Besoin de ' + fmt(kw, 2) + ' kW avec la marge : prenez le palier courant au-dessus.');
+        } else {
+            out('cha-conseil', '> ' + fmt(CHAUFFAGES[CHAUFFAGES.length - 1], 0) + ' kW');
+            out('cha-conseil-detail', 'Besoin de ' + fmt(kw, 2) + ' kW : isolez davantage ou prévoyez deux appareils.');
+            if (panneau) panneau.classList.add('is-danger');
+        }
+        var kwh = pertes * val('cha-charge') / 100 * val('cha-heures') / 1000;
+        if (kwh > 0) {
+            out('cha-conso', '≈ ' + fmt(kwh / (9.96 * 0.85), 1) + ' L/jour');
+            out('cha-conso-detail', 'de diesel, ou ≈ ' + fmt(kwh / (12.8 * 0.85), 2) + ' kg de gaz · ' + fmt(kwh, 1) + ' kWh de chaleur par jour');
+        } else {
+            out('cha-conso', '—'); out('cha-conso-detail', 'Indiquez les heures de chauffage et la charge moyenne.');
+        }
+    }
+
+    // --- Réserve d'eau
+
+    if ($('eau-pers')) {
+        ['eau-pers', 'eau-jours', 'eau-boire', 'eau-hyg', 'eau-douches', 'eau-ldouche', 'eau-cap', 'eau-marge', 'eau-wc', 'eau-grises'].forEach(function (id) { wireValueInput(id + '-display', id); });
+    }
+
+    var RESERVOIRS = [10, 20, 25, 30, 40, 60, 80, 100, 120, 150, 200]; // formats courants (L)
+
+    function computeEau() {
+        if (!$('eau-pers')) return;
+        syncCurseurs([['eau-pers', 0], ['eau-jours', 0], ['eau-boire', 1], ['eau-hyg', 1], ['eau-douches', 1], ['eau-ldouche', 0], ['eau-cap', 0], ['eau-marge', 0], ['eau-wc', 1], ['eau-grises', 0]]);
+        var pers = val('eau-pers'), jours = val('eau-jours');
+        var parPers = val('eau-boire') + val('eau-hyg') + val('eau-wc') + val('eau-douches') * val('eau-ldouche');
+        var quotidien = pers * parPers;
+        if (!(quotidien > 0) || !(jours > 0)) {
+            ['conso', 'propre', 'grises', 'poids'].forEach(function (k) { out('eau-' + k, '—'); out('eau-' + k + '-detail', ''); });
+            out('eau-conso-detail', 'Renseignez les personnes, l\'autonomie et la consommation.');
+            setMateriel('eau-propre', ''); setMateriel('eau-grises', '');
+            return;
+        }
+        var palier = function (litres) { return RESERVOIRS.filter(function (r) { return r >= litres; })[0]; };
+        var propre = quotidien * jours * (1 + val('eau-marge') / 100);
+        var grisesJour = pers * (val('eau-hyg') + val('eau-douches') * val('eau-ldouche')) * val('eau-grises') / 100;
+        var grises = grisesJour * jours;
+        out('eau-conso', fmt(quotidien, 0) + ' L/jour');
+        out('eau-conso-detail', '≈ ' + fmt(parPers, 1) + ' L par personne');
+
+        var rp = palier(propre);
+        out('eau-propre', fmt(propre, 0) + ' L');
+        var detailPropre = rp ? 'réservoir de ' + rp + ' L conseillé' : 'au-delà de ' + RESERVOIRS[RESERVOIRS.length - 1] + ' L : plusieurs réservoirs';
+        var cap = val('eau-cap');
+        if (cap > 0) detailPropre += ' · votre réservoir de ' + fmt(cap, 0) + ' L tient ' + fmt(cap / quotidien, 1) + ' jour' + (cap / quotidien >= 2 ? 's' : '');
+        out('eau-propre-detail', detailPropre);
+
+        var rg = palier(grises);
+        out('eau-grises', fmt(grises, 0) + ' L');
+        out('eau-grises-detail', grises > 0 ? (rg ? 'réservoir de ' + rg + ' L conseillé' : 'au-delà de ' + RESERVOIRS[RESERVOIRS.length - 1] + ' L : plusieurs réservoirs') + ' · ' + fmt(grisesJour, 0) + ' L par jour' : 'Aucun rejet d\'eau grise.');
+        out('eau-poids', fmt(propre, 0) + ' kg');
+        out('eau-poids-detail', 'réservoir plein (1 L = 1 kg)');
+
+        setMateriel('eau-propre', rp ? 'Réservoir d\'eau propre ' + rp + ' L' : '', 1, fmt(propre, 0) + ' L à emporter pour ' + fmt(jours, 0) + ' jour' + (jours > 1 ? 's' : ''));
+        setMateriel('eau-grises', grises > 0 && rg ? 'Réservoir d\'eaux grises ' + rg + ' L' : '', 1, fmt(grises, 0) + ' L à stocker');
+    }
+
+    // --- Disjoncteur différentiel
+
+    if ($('dif-autres')) {
+        ['dif-autres', 'dif-simult'].forEach(function (id) { wireValueInput(id + '-display', id); });
+        wireTension('dif-quai', 'dif-quai', '10');
+    }
+
+    var CALIBRES = [6, 10, 16, 20, 25, 32]; // disjoncteurs divisionnaires courants (A)
+    var SECTIONS = { 6: 1.5, 10: 1.5, 16: 1.5, 20: 2.5, 25: 4, 32: 6 }; // NF C 15-100 : section mini par calibre (mm²)
+
+    function computeDifferentiel() {
+        if (!$('dif-autres')) return;
+        syncCurseurs([['dif-autres', 0], ['dif-simult', 0]]);
+        var panneau = document.querySelector('[data-outil="differentiel"] [data-wva-resultat]');
+        var banniere = document.querySelector('[data-outil="differentiel"] .wva-banniere');
+        [panneau, banniere].forEach(function (el) { if (el) el.classList.remove('is-danger'); });
+        out('dif-banniere', '');
+        var watts = val('dif-autres');
+        document.querySelectorAll('[data-dif-w]').forEach(function (cb) { if (cb.checked) watts += Number(cb.getAttribute('data-dif-w')); });
+        watts = watts * val('dif-simult') / 100;
+        if (!(watts > 0)) {
+            out('dif-courant', '—'); out('dif-courant-detail', 'Cochez au moins un appareil.');
+            ['mcb', 'diff', 'cable'].forEach(function (k) { out('dif-' + k, '—'); out('dif-' + k + '-detail', ''); });
+            setMateriel('dif-disj', '');
+            return;
+        }
+        var i = watts / 230, quai = val('dif-quai');
+        out('dif-courant', fmt(i, 1) + ' A');
+        out('dif-courant-detail', fmt(watts, 0) + ' W à 230 V' + (quai > 0 ? ' · prise de quai de ' + fmt(quai, 0) + ' A' : ''));
+        var calibre = CALIBRES.filter(function (c) { return c >= i; })[0];
+        if (!calibre) {
+            out('dif-mcb', '> 32 A'); out('dif-mcb-detail', 'Courant trop élevé pour un circuit unique : répartissez les appareils sur plusieurs circuits.');
+            out('dif-diff', '—'); out('dif-diff-detail', ''); out('dif-cable', '—'); out('dif-cable-detail', '');
+            if (banniere) banniere.classList.add('is-danger');
+            if (panneau) panneau.classList.add('is-danger');
+            out('dif-banniere', 'Au-delà de 32 A, ce n\'est plus un circuit de van : divisez en plusieurs circuits protégés.');
+            setMateriel('dif-disj', '');
+            return;
+        }
+        var courbe = $('dif-ond').checked ? 'B' : 'C';
+        out('dif-mcb', calibre + ' A, courbe ' + courbe);
+        out('dif-mcb-detail', courbe === 'B' ? 'Courbe B : un convertisseur fournit un faible courant de court-circuit, la courbe C pourrait ne pas déclencher.' : 'Courbe C : usage général (moteurs, chargeurs, compresseur de frigo).');
+        var calDiff = calibre <= 25 ? 25 : 40;
+        out('dif-diff', '30 mA · type A');
+        out('dif-diff-detail', 'calibre ' + calDiff + ' A au moins · type A recommandé avec chargeur ou convertisseur électroniques');
+        var section = SECTIONS[calibre];
+        out('dif-cable', fmt(section, 1) + ' mm²');
+        out('dif-cable-detail', 'section minimale pour un disjoncteur de ' + calibre + ' A (cuivre, hors chute de tension)');
+
+        if (quai > 0 && i > quai) {
+            if (banniere) banniere.classList.add('is-danger');
+            if (panneau) panneau.classList.add('is-danger');
+            out('dif-banniere', 'Ces appareils (' + fmt(i, 1) + ' A) dépassent la prise de quai (' + fmt(quai, 0) + ' A) : la borne coupera. Réduisez les appareils simultanés ou choisissez une borne plus puissante.');
+        } else if (quai > 0 && i > quai * 0.8) {
+            out('dif-banniere', 'Vous approchez la limite de la prise de quai (' + fmt(quai, 0) + ' A).');
+        }
+        setMateriel('dif-disj', 'Disjoncteur différentiel ' + calibre + ' A courbe ' + courbe + ' 30 mA type A', 1, calibre + ' A · courbe ' + courbe + ' · 30 mA · type A · pouvoir de coupure 3 kA');
+    }
+
+    // --- Ventilation et condensation
+
+    if ($('ven-l')) {
+        ['ven-l', 'ven-w', 'ven-h', 'ven-r', 'ven-pers', 'ven-tint', 'ven-hr', 'ven-text', 'ven-hrext', 'ven-dispo'].forEach(function (id) { wireValueInput(id + '-display', id); });
+        wireTension('ven-sit', 'ven-sit', 'nuit');
+    }
+
+    function computeVentilation() {
+        if (!$('ven-l')) return;
+        syncCurseurs([['ven-l', 2], ['ven-w', 2], ['ven-h', 2], ['ven-r', 2], ['ven-pers', 0], ['ven-tint', 1], ['ven-hr', 0], ['ven-text', 1], ['ven-hrext', 0], ['ven-dispo', 0]]);
+        var panneau = document.querySelector('[data-outil="ventilation"] [data-wva-resultat]');
+        var banniere = document.querySelector('[data-outil="ventilation"] .wva-banniere');
+        var carteDebit = document.querySelector('[data-ven-carte-debit]'), carteParoi = document.querySelector('[data-ven-carte-paroi]');
+        [panneau, banniere].forEach(function (el) { if (el) el.classList.remove('is-danger'); });
+        setState(carteDebit, null); setState(carteParoi, null);
+        out('ven-banniere', '');
+
+        var tint = val('ven-tint'), hr = val('ven-hr'), text = val('ven-text'), hrExt = val('ven-hrext');
+        var volume = val('ven-l') * val('ven-w') * val('ven-h');
+        var vapeur = val('ven-pers') * ($('ven-sit').value === 'jour' ? 55 : 40) + ($('ven-cuis').checked ? 180 : 0) + ($('ven-linge').checked ? 250 : 0);
+        out('ven-vapeur', fmt(vapeur, 0) + ' g/h');
+        out('ven-vapeur-detail', fmt(val('ven-pers'), 0) + ' personne' + (val('ven-pers') > 1 ? 's' : '') + ($('ven-cuis').checked ? ' + cuisine' : '') + ($('ven-linge').checked ? ' + linge' : ''));
+
+        // Point de rosée de l'air intérieur et température de la face intérieure des parois :
+        // il y a condensation dès que la paroi est plus froide que le point de rosée.
+        var rosee = pointDeRosee(tint, hr);
+        out('ven-rosee', fmt(rosee, 1) + ' °C');
+        out('ven-rosee-detail', 'air à ' + fmt(tint, 1) + ' °C et ' + fmt(hr, 0) + ' % d\'humidité');
+        var tParoi = tint - coeffU(val('ven-r')) * (tint - text) * 0.13;
+        var marge = tParoi - rosee;
+        out('ven-paroi', fmt(tParoi, 1) + ' °C');
+        var messages = [];
+        var danger = false;
+        if (marge < 0) {
+            setState(carteParoi, 'danger'); danger = true;
+            out('ven-paroi-detail', 'Condensation : ' + fmt(-marge, 1) + ' °C sous le point de rosée');
+            messages.push('Risque de condensation sur les parois : isolez davantage ou réduisez l\'humidité de l\'air.');
+        } else if (marge < 2) {
+            setState(carteParoi, 'warn');
+            out('ven-paroi-detail', 'Marge faible : ' + fmt(marge, 1) + ' °C au-dessus du point de rosée');
+        } else {
+            setState(carteParoi, 'ok');
+            out('ven-paroi-detail', 'Marge de ' + fmt(marge, 1) + ' °C au-dessus du point de rosée');
+        }
+
+        // Débit d'air extérieur à renouveler pour évacuer la vapeur produite : vapeur ÷ (humidité absolue
+        // visée à l'intérieur − humidité absolue de l'air entrant).
+        var ecart = humiditeAbsolue(tint, hr) - humiditeAbsolue(text, hrExt);
+        var dispo = val('ven-dispo');
+        if (!(ecart > 0.3)) {
+            out('ven-debit', '—');
+            out('ven-debit-detail', 'L\'air extérieur est aussi chargé en humidité que l\'intérieur visé : aérer n\'évacue plus rien.');
+            setState(carteDebit, 'danger'); danger = true;
+            messages.push('L\'air extérieur est trop humide pour assécher l\'intérieur par aération : chauffez ou utilisez un déshumidificateur.');
+        } else {
+            var debit = vapeur / ecart;
+            out('ven-debit', fmt(debit, 0) + ' m³/h');
+            out('ven-debit-detail', (volume > 0 ? '≈ ' + fmt(debit / volume, 1) + ' renouvellement' + (debit / volume >= 2 ? 's' : '') + ' par heure (volume de ' + fmt(volume, 1) + ' m³)' : 'Indiquez les dimensions pour obtenir les renouvellements par heure.'));
+            if (dispo > 0) {
+                if (dispo >= debit) {
+                    setState(carteDebit, 'ok');
+                    messages.push('Votre ventilation (' + fmt(dispo, 0) + ' m³/h) suffit pour ce besoin.');
+                } else {
+                    setState(carteDebit, 'danger'); danger = true;
+                    messages.push('Votre ventilation (' + fmt(dispo, 0) + ' m³/h) est insuffisante : il manque ' + fmt(debit - dispo, 0) + ' m³/h.');
+                }
+            }
+        }
+        out('ven-banniere', messages.join(' '));
+        if (danger) {
+            if (banniere) banniere.classList.add('is-danger');
+            if (panneau) panneau.classList.add('is-danger');
+        }
+    }
+
     // ---------------------------------------------------------------- Calculs enregistrés
 
     // Instantané nommé des champs data-persist (et des lignes state.rows le cas échéant, bilan et
@@ -2366,6 +2715,12 @@
         computeFeutrine();
         computeIsolant();
         computeGaz();
+        computeEclairage();
+        computeChauffage();
+        computeVentilation();
+        computeEau();
+        computeDifferentiel();
+        majBoutonsValeur();
         majBoutonsVehicule();
     }
 
