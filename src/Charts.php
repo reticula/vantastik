@@ -72,42 +72,70 @@ final class Charts
     }
 
     /**
-     * Jauge d'avancement façon "jauge de carburant" de tableau de bord : demi-cadran gradué (vide
-     * à gauche, plein à droite), arc coloré et aiguille animés au chargement (voir .progress-gauge
-     * dans style.css — l'angle et le remplissage sont pilotés par la variable CSS --pct).
-     * L'arc passe au vert à 100 %.
+     * Jauge d'avancement façon compteur de combiné d'instruments (type Volkswagen T6) : cadran noir
+     * à bague chromée, balayage de 270° gradué de 0 à 100 avec chiffres, aiguille rouge lumineuse
+     * qui sort d'un moyeu central affichant le pourcentage. Un liseré coloré (dégradé rouge →
+     * orange → vert, vert uni avec halo à 100 %) s'allume le long du cadran jusqu'à la valeur.
+     * Arc et aiguille s'animent au chargement (voir .progress-gauge dans style.css — angle et
+     * remplissage pilotés par la variable CSS --pct).
      */
     public static function progressGauge(int $pct, string $label): string
     {
         $pct = max(0, min(100, $pct));
-        $cx = 100;
-        $cy = 100;
+        // Valeur 0..100 -> point du cadran : 0 en bas à gauche (225°), 100 en bas à droite (-45°).
+        $pt = static function (float $r, float $v): array {
+            $a = deg2rad(225 - 2.7 * $v);
+            return [100 + $r * cos($a), 100 - $r * sin($a)];
+        };
+        [$x0, $y0] = $pt(88, 0);
+        [$x1, $y1] = $pt(88, 100);
+        $arc = sprintf('M%.2f %.2f A88 88 0 1 1 %.2f %.2f', $x0, $y0, $x1, $y1);
 
         $svg = sprintf(
-            '<svg class="progress-gauge%s" viewBox="0 0 200 118" role="img" aria-label="%s" style="--pct:%d">',
+            '<svg class="progress-gauge%s" viewBox="0 0 200 200" role="img" aria-label="%s" style="--pct:%d">',
             $pct >= 100 ? ' is-full' : '',
             h($label),
             $pct
         );
-        $svg .= '<path class="progress-gauge-track" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" />';
+        $svg .= '<defs>' .
+            sprintf('<linearGradient id="progress-gauge-grad" gradientUnits="userSpaceOnUse" x1="%.1f" y1="0" x2="%.1f" y2="0">', $x0, $x1) .
+            '<stop offset="0" style="stop-color:var(--danger)" />' .
+            '<stop offset="0.5" style="stop-color:var(--warning)" />' .
+            '<stop offset="1" style="stop-color:var(--success)" />' .
+            '</linearGradient>' .
+            '<radialGradient id="progress-gauge-face" cx="50%" cy="45%" r="60%">' .
+            '<stop offset="0" stop-color="#2b2d32" /><stop offset="1" stop-color="#08090a" />' .
+            '</radialGradient></defs>';
+        $svg .= '<circle class="progress-gauge-bezel" cx="100" cy="100" r="97" fill="url(#progress-gauge-face)" />';
+        $svg .= '<circle class="progress-gauge-ring" cx="100" cy="100" r="92.5" />';
+        $svg .= sprintf('<path class="progress-gauge-track" d="%s" pathLength="100" />', $arc);
         if ($pct > 0) {
-            $svg .= '<path class="progress-gauge-arc" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" />';
+            $svg .= sprintf('<path class="progress-gauge-arc" d="%s" pathLength="100" />', $arc);
         }
-        // Graduations tous les 25 % (de 180° à 0°).
-        for ($i = 0; $i <= 4; $i++) {
-            $angle = deg2rad(180 - $i * 45);
+        // Graduations tous les 5 (longues et numérotées tous les 10).
+        for ($v = 0; $v <= 100; $v += 5) {
+            $major = $v % 10 === 0;
+            [$ax, $ay] = $pt(80, $v);
+            [$bx, $by] = $pt($major ? 71 : 75.5, $v);
             $svg .= sprintf(
-                '<line class="progress-gauge-tick" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" />',
-                $cx + 66 * cos($angle),
-                $cy - 66 * sin($angle),
-                $cx + 74 * cos($angle),
-                $cy - 74 * sin($angle)
+                '<line class="progress-gauge-tick%s" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" />',
+                $major ? ' is-major' : '',
+                $ax, $ay, $bx, $by
             );
+            if ($major) {
+                [$tx, $ty] = $pt(60, $v);
+                $svg .= sprintf('<text class="progress-gauge-num" x="%.1f" y="%.1f">%d</text>', $tx, $ty, $v);
+            }
         }
-        $svg .= '<text class="progress-gauge-end" x="20" y="116" text-anchor="middle">0</text>';
-        $svg .= '<text class="progress-gauge-end" x="180" y="116" text-anchor="middle">100</text>';
-        $svg .= '<g class="progress-gauge-needle"><polygon points="100,95 100,105 36,100" /></g>';
-        $svg .= '<circle class="progress-gauge-hub" cx="100" cy="100" r="7" />';
+        $svg .= '<text class="progress-gauge-unit" x="100" y="172">AVANCEMENT</text>';
+        // Aiguille : dessinée vers la gauche (axe -x), puis tournée par CSS depuis la position 0.
+        $svg .= '<g class="progress-gauge-needle"><polygon points="112,97.4 16,99.4 16,100.6 112,102.6" /></g>';
+        $svg .= '<circle class="progress-gauge-hub" cx="100" cy="100" r="27" />';
+        $svg .= '<circle class="progress-gauge-hub-ring" cx="100" cy="100" r="23" />';
+        $svg .= sprintf(
+            '<text class="progress-gauge-value" x="100" y="101"><tspan data-count-up="%1$d">%1$d</tspan><tspan class="progress-gauge-pct" dx="1.5">%%</tspan></text>',
+            $pct
+        );
 
         return $svg . '</svg>';
     }

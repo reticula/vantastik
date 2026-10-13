@@ -56,6 +56,51 @@ const VASP_CHECKLIST = [
     ]],
 ];
 
+/**
+ * Avancement de la check-list VASP (même règle que assets/vasp.js, resume()) : points faits /
+ * points concernés, les "non concernés" étant exclus du total, global et par catégorie (points
+ * ajoutés par l'utilisateur inclus).
+ * @param array{statuts:array,notes:array,perso:array} $donnees état nettoyé (vasp_donnees_nettoyer())
+ * @return array{pct:int, faits:int, concernes:int, nc:int, categories:array<int,array{cle:string,libelle:string,faits:int,concernes:int}>}
+ */
+function vasp_resume(array $donnees): array
+{
+    $categories = [];
+    $faits = 0;
+    $nc = 0;
+    $total = 0;
+    foreach (VASP_CHECKLIST as $cat => [$libelle, $points]) {
+        $cles = array_column($points, 'cle');
+        foreach ($donnees['perso'] as $p) {
+            if ($p['cat'] === $cat) {
+                $cles[] = $p['id'];
+            }
+        }
+        $f = 0;
+        $n = 0;
+        foreach ($cles as $cle) {
+            $statut = $donnees['statuts'][$cle] ?? '';
+            if ($statut === 'fait') {
+                $f++;
+            } elseif ($statut === 'nc') {
+                $n++;
+            }
+        }
+        $categories[] = ['cle' => $cat, 'libelle' => $libelle, 'faits' => $f, 'concernes' => count($cles) - $n];
+        $faits += $f;
+        $nc += $n;
+        $total += count($cles);
+    }
+    $concernes = $total - $nc;
+    return [
+        'pct' => $concernes > 0 ? (int)round($faits / $concernes * 100) : 100,
+        'faits' => $faits,
+        'concernes' => $concernes,
+        'nc' => $nc,
+        'categories' => $categories,
+    ];
+}
+
 /** État vide d'une check-list VASP : statuts ('fait'/'nc', absent = à faire), notes, points ajoutés. */
 function vasp_donnees_vides(): array
 {

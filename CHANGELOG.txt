@@ -1,5 +1,10 @@
 # Vantastik — Journal des modifications
 
+## 0.16.6 (2026-10-13)
+- Nouveau : tableau de bord — carte d'identité du véhicule (photo, plaque), dernières photos et avancement de l'homologation.
+- Amélioration : tableau de bord redessiné (indicateurs, phase en cours, échéances, statuts, coûts par poste).
+- Amélioration : Phases — jauge d'avancement façon compteur de tableau de bord, pourcentage animé.
+
 ## 0.16.5 (2026-10-08)
 - Nouveau : Outils — "Éclairage", "Chauffage", "Ventilation et condensation", "Disjoncteur différentiel" et "Réserve d'eau" (nouvelle thématique Eau), avec ajout du matériel aux pièces.
 

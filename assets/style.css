@@ -703,6 +703,38 @@ button.link-button:hover { color: var(--danger); }
 .kpi.kpi-danger .kpi-value { color: var(--danger); }
 .kpi.kpi-good .kpi-value { color: var(--success); }
 
+/* Tuiles d'indicateurs du tableau de bord : pastille d'icône teintée selon le ton (--kpi-color),
+   liseré coloré en haut, gros chiffre et mini-jauge facultative (.kpi-bar). */
+.kpi-fun {
+    --kpi-color: var(--primary-accent);
+    position: relative;
+    overflow: hidden;
+    padding: 1rem 1rem 1rem 1.1rem;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--kpi-color) 10%, var(--surface)), var(--surface) 65%);
+}
+.kpi-fun::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--kpi-color); }
+.kpi-fun.kpi-good { --kpi-color: var(--success); }
+.kpi-fun.kpi-warn { --kpi-color: var(--warning); }
+.kpi-fun.kpi-danger { --kpi-color: var(--danger); }
+.kpi-fun .kpi-icon {
+    position: absolute;
+    top: .8rem;
+    right: .8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--kpi-color) 18%, var(--surface));
+    color: var(--kpi-color);
+}
+.kpi-fun .kpi-icon .icon { width: 1.1rem; height: 1.1rem; }
+.kpi-fun .kpi-label { padding-right: 2.4rem; min-height: 2.2em; display: flex; align-items: flex-end; line-height: 1.2; }
+.kpi-fun .kpi-value { font-size: 1.85rem; font-weight: 800; line-height: 1.1; margin-top: .45rem; }
+.kpi-bar { height: 6px; margin-top: .6rem; border-radius: 999px; background: color-mix(in srgb, var(--kpi-color) 18%, var(--bg)); overflow: hidden; }
+.kpi-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--kpi-color); }
+
 /* Fiche technique véhicule (voir assets/app.js, kpiDimsTile) : une tuile .kpi peut regrouper
    plusieurs cotes (ex. longueur/largeur/hauteur) côte à côte plutôt qu'une seule valeur. */
 .kpi-dims { display: flex; gap: 1.25rem; margin-top: .3rem; }
@@ -1772,7 +1804,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
    sans recadrage, seulement limitée en largeur par la colonne. */
 .vehicule-photo-preview {
     width: 100%;
-    max-width: 220px;
+    max-width: 150px;
     border-radius: var(--radius);
     overflow: hidden;
     border: 1px solid var(--border);
@@ -1792,16 +1824,79 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
 }
 .text-link-danger:hover { text-decoration: underline; }
 
-.dashboard-photo {
-    width: 84px;
-    height: 84px;
+.vehicule-name { font-weight: 800; font-size: 1.6rem; line-height: 1.15; margin-bottom: .15rem; }
+
+/* Carte d'identité du tableau de bord : photo "polaroïd" légèrement penchée, puces d'infos, plaque
+   SIV (voir plaque_html()) et bouton Modifier regroupés à droite. */
+.vehicule-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    padding: 1.25rem 1.5rem;
+    background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 16%, var(--surface)), var(--surface) 60%);
+}
+.vehicule-card-photo {
+    width: 168px;
+    height: 168px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: var(--radius);
     overflow: hidden;
-    border: 1px solid var(--border);
-    flex-shrink: 0;
+    border: 3px solid var(--surface);
+    box-shadow: 0 0 0 2px var(--primary), 0 6px 16px rgba(0, 0, 0, .25);
+    background: var(--bg);
+    color: var(--primary-accent);
+    transform: rotate(-3deg);
 }
-.dashboard-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.vehicule-name { font-weight: 700; font-size: 1.35rem; margin-bottom: .15rem; }
+.vehicule-card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vehicule-card-photo .icon { width: 72px; height: 72px; }
+.vehicule-card-body { flex: 1 1 260px; min-width: 0; }
+.vehicule-chips { list-style: none; margin: .7rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.vehicule-chips li {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+    font-size: .8rem;
+    font-weight: 600;
+}
+.vehicule-card-side { margin-left: auto; align-self: flex-start; }
+.vehicule-card-visual { position: relative; flex-shrink: 0; margin: -2rem 0 .6rem -.5rem; }
+.vehicule-card-plaque {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 50%);
+    z-index: 1;
+}
+
+/* Plaque en lecture seule : réutilise .plaque-wrap/.plaque-band du champ du formulaire véhicule. */
+.plaque-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 140px;
+    flex: 0 0 auto;
+    padding: .3rem .15rem;
+    font-family: "Arial Narrow", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 1.7rem;
+    line-height: normal;
+    letter-spacing: -.02em;
+    text-transform: uppercase;
+    color: #14151a;
+    white-space: nowrap;
+}
+.plaque-sm { border-width: 1.5px; border-radius: 4px; }
+.plaque-sm .plaque-band { width: 9px; }
+.plaque-sm .plaque-text { width: 76px; font-size: .95rem; padding: .12rem .1rem; }
 
 .identity-grid {
     display: grid;
@@ -1859,6 +1954,180 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
 .upcoming-item > span { flex-shrink: 0; white-space: nowrap; }
 .upcoming-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .upcoming-item-late .upcoming-label { color: var(--danger); }
+
+/* Tuiles "où en est-on ?" du tableau de bord : en-tête avec pastille d'icône, phase avec gros
+   pourcentage et jauge épaisse, échéances avec pastille d'icône par type et pastille de délai. */
+.focus-card-head { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; }
+.focus-card-head h3 { margin: 0; }
+.focus-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--primary-accent) 18%, var(--surface));
+    color: var(--primary-accent);
+}
+.focus-icon .icon { width: 1.1rem; height: 1.1rem; }
+
+.phase-current-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.phase-current-top .phase-current-name { font-size: 1.35rem; font-weight: 800; line-height: 1.15; margin-top: 0; }
+.phase-current-pct { font-size: 2.4rem; font-weight: 800; line-height: 1; color: var(--primary-accent); flex-shrink: 0; }
+.phase-current-pct small { font-size: 1.1rem; margin-left: .1rem; }
+.phase-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
+.phase-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+    font-size: .8rem;
+    font-weight: 600;
+}
+.phase-chip-soon { background: color-mix(in srgb, var(--warning) 16%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); }
+.phase-chip-late { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); color: var(--danger); }
+.phase-bar { height: 16px; margin-top: 1.1rem; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.phase-bar > span {
+    display: block;
+    height: 100%;
+    min-width: 16px;
+    border-radius: inherit;
+    background: repeating-linear-gradient(-45deg, var(--primary) 0 10px, color-mix(in srgb, var(--primary) 75%, #fff) 10px 20px);
+}
+.phase-bar-legend { margin-top: .4rem; font-size: .85rem; }
+.phase-bar-warning > span { background: repeating-linear-gradient(-45deg, var(--warning) 0 10px, color-mix(in srgb, var(--warning) 75%, #fff) 10px 20px); }
+.phase-bar-danger > span { background: repeating-linear-gradient(-45deg, var(--danger) 0 10px, color-mix(in srgb, var(--danger) 75%, #fff) 10px 20px); }
+.phase-current-pct-warning { color: var(--warning); }
+.phase-current-pct-danger { color: var(--danger); }
+
+/* Tuile "Répartition des masses" : titre de la jauge de charge utile aligné sur le gros pourcentage. */
+.charge-top { margin-top: 1rem; align-items: center; }
+.charge-title { margin: 0; font-size: 1.05rem; }
+.charge-top + .phase-bar { margin-top: .6rem; }
+
+/* Colonne de gauche des graphiques : statuts puis avancement de l'homologation, qui comble la
+   hauteur laissée par les tuiles voisines plus hautes. */
+.charts-stack { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; margin-bottom: 1.25rem; }
+.charts-stack .card { margin-bottom: 0; }
+.charts-stack .homolog-card { flex: 1; }
+
+/* Carte d'identité + dernières photos côte à côte (moitié/moitié) dès que la largeur le permet. */
+@media (min-width: 900px) {
+    .identity-grid { grid-template-columns: 1fr 1fr; }
+}
+.focus-card-head .photos-more-link { margin-left: auto; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.photos-card { display: flex; flex-direction: column; min-width: 0; }
+
+/* Dernières photos : bande basse de quatre miniatures de largeurs variées (grande, petite, moyenne, petite). */
+.photos-strip { display: flex; gap: .5rem; height: 92px; margin: auto 0; }
+.photos-mosaic-item {
+    position: relative;
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--bg);
+    border: 1px solid var(--border);
+}
+.photos-strip .photos-mosaic-item:nth-child(1) { flex-grow: 2.2; }
+.photos-strip .photos-mosaic-item:nth-child(3) { flex-grow: 1.5; }
+.photos-mosaic-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photos-mosaic-date {
+    position: absolute;
+    left: .4rem;
+    bottom: .4rem;
+    padding: .05rem .5rem;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .6);
+    color: #fff;
+    font-size: .7rem;
+    font-weight: 600;
+}
+.photos-more { margin-top: 1rem; align-self: flex-start; }
+
+/* Avancement de l'homologation : gros pourcentage, jauge, puis une ligne par catégorie de la
+   check-list (faits / concernés), cliquable vers la catégorie. */
+.homolog-bar { margin-top: 0; margin-bottom: 1rem; }
+.homolog-cats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.homolog-cats li { border-bottom: 1px solid var(--border); }
+.homolog-cats li:last-child { border-bottom: none; }
+.homolog-cats a { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem 0; color: var(--text); text-decoration: none; font-size: .9rem; }
+.homolog-cats a:hover { color: var(--primary-accent); }
+.homolog-cat-label { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.homolog-cat-label .icon { width: 1rem; height: 1rem; color: var(--success); flex-shrink: 0; }
+.homolog-cat-count { flex-shrink: 0; font-weight: 700; font-size: .85rem; color: var(--text-muted); }
+.homolog-cats .is-complet .homolog-cat-count { color: var(--success); }
+
+/* Coûts par poste : une jauge de budget par poste (largeur = dépensé / prévu), pastille de
+   consommation et écart signalé en rouge quand le réel dépasse le prévu. */
+.cout-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .9rem; }
+.cout-row { --cout-color: var(--primary-accent); }
+.cout-row-over { --cout-color: var(--danger); }
+.cout-row-idle { --cout-color: var(--text-muted); }
+.cout-row-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.cout-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cout-badge {
+    flex-shrink: 0;
+    padding: .1rem .6rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 700;
+    background: color-mix(in srgb, var(--cout-color) 16%, var(--surface));
+    color: var(--cout-color);
+}
+.cout-track { height: 10px; margin: .4rem 0 .3rem; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.cout-track > span { display: block; height: 100%; min-width: 6px; border-radius: inherit; background: var(--cout-color); }
+.cout-row-idle .cout-track > span { min-width: 0; }
+.cout-amounts { font-size: .8rem; color: var(--text-muted); }
+.cout-amounts strong { color: var(--text); }
+.cout-more { margin-top: 1rem; align-self: flex-start; }
+
+/* Répartition des statuts : compteur de tâches terminées puis une barre horizontale par statut
+   (largeur = part du total, couleur du statut). */
+.statut-hero { display: flex; align-items: baseline; gap: .6rem; margin-bottom: 1.1rem; }
+.statut-hero-count { font-size: 2.6rem; font-weight: 800; line-height: 1; color: var(--success); }
+.statut-hero-count small { font-size: 1.2rem; font-weight: 700; color: var(--text-muted); }
+.statut-hero-label { color: var(--text-muted); }
+.statut-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.statut-bars li { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr 4.5rem; align-items: center; gap: .75rem; font-size: .9rem; }
+.statut-bars-label { display: flex; align-items: center; min-width: 0; }
+.statut-bars-label .color-dot { flex-shrink: 0; }
+.statut-bars-track { height: 14px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.statut-bars-track > span { display: block; height: 100%; min-width: 6px; border-radius: inherit; }
+.statut-bars-count { text-align: right; white-space: nowrap; }
+.statut-bars-count small { color: var(--text-muted); margin-left: .25rem; }
+
+.upcoming-item { padding: .6rem 0; }
+.upcoming-item .row-nom-btn .upcoming-icon .icon { width: 1rem; height: 1rem; color: inherit; }
+.upcoming-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--primary-accent) 16%, var(--surface));
+    color: var(--primary-accent);
+}
+.upcoming-icon-livraison { background: color-mix(in srgb, var(--warning) 18%, var(--surface)); color: var(--warning); }
+.upcoming-item-late .upcoming-icon { background: color-mix(in srgb, var(--danger) 16%, var(--surface)); color: var(--danger); }
+.upcoming-when { display: flex; align-items: center; gap: .6rem; }
+.upcoming-pill {
+    padding: .1rem .6rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 700;
+    background: color-mix(in srgb, var(--success) 16%, var(--surface));
+    color: var(--success);
+}
+.upcoming-item-soon .upcoming-pill { background: color-mix(in srgb, var(--warning) 18%, var(--surface)); color: var(--warning); }
+.upcoming-item-late .upcoming-pill { background: color-mix(in srgb, var(--danger) 16%, var(--surface)); color: var(--danger); }
+.upcoming-date { font-size: .85rem; color: var(--text-muted); }
 
 .capacity-bar {
     background: var(--bg);
@@ -3537,32 +3806,53 @@ dialog.popover[open] { display: flex; flex-direction: column; }
    .capacity-bar, en couleur principale), compte par catégorie, reste à faire. Réutilisée par la
    page Phases (avancement global). */
 .vasp-avancement, .phases-avancement { display: flex; flex-direction: column; gap: .4rem; }
-.vasp-pct, .phases-pct { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.vasp-pct { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
 
-/* Jauge de carburant de la page Phases (voir Charts::progressGauge()) : arc et aiguille partent
-   de "vide" au chargement et rejoignent --pct. Sans animation si l'utilisateur la réduit. */
+/* Compteur de la page Phases, façon combiné d'instruments (voir Charts::progressGauge()) : cadran
+   toujours sombre (couleurs fixes, comme un vrai tableau de bord, quel que soit le thème). Le
+   liseré et l'aiguille partent de 0 au chargement et rejoignent --pct ; balayage de 270° (2,7°
+   par point), l'aiguille étant dessinée vers la gauche puis tournée depuis -45° (= position 0).
+   Sans animation si l'utilisateur la réduit. */
 .phases-avancement { align-items: center; text-align: center; }
-.progress-gauge { width: 100%; max-width: 240px; height: auto; overflow: visible; }
-.progress-gauge-track, .progress-gauge-arc { fill: none; stroke-width: 14; stroke-linecap: round; }
-.progress-gauge-track { stroke: var(--border); }
+.progress-gauge { width: 100%; max-width: 240px; height: auto; overflow: visible; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
+.progress-gauge-bezel { stroke: #aeb3b9; stroke-width: 2.5; }
+.progress-gauge-ring { fill: none; stroke: #2e3035; stroke-width: 1.2; }
+.progress-gauge-track, .progress-gauge-arc { fill: none; stroke-width: 4; stroke-linecap: round; }
+.progress-gauge-track { stroke: rgba(255, 255, 255, .1); }
 .progress-gauge-arc {
-    stroke: var(--primary);
+    stroke: url(#progress-gauge-grad);
     stroke-dasharray: 100;
     stroke-dashoffset: calc(100 - var(--pct));
     animation: progress-gauge-arc 1.1s cubic-bezier(.22, 1, .36, 1) both;
 }
-.progress-gauge.is-full .progress-gauge-arc { stroke: var(--success); }
-.progress-gauge-tick { stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; }
-.progress-gauge-end { font-size: 9px; fill: var(--text-muted); }
-.progress-gauge-needle {
-    fill: var(--text);
-    transform-origin: 100px 100px;
-    transform: rotate(calc(var(--pct) * 1.8deg));
-    animation: progress-gauge-needle 1.1s cubic-bezier(.34, 1.56, .64, 1) both;
+.progress-gauge.is-full .progress-gauge-arc {
+    stroke: var(--success);
+    animation: progress-gauge-arc 1.1s cubic-bezier(.22, 1, .36, 1) both, progress-gauge-glow 1.8s ease-in-out 1.2s infinite alternate;
 }
-.progress-gauge-hub { fill: var(--surface); stroke: var(--text); stroke-width: 3; }
+.progress-gauge-tick { stroke: #8c9197; stroke-width: 1; stroke-linecap: round; }
+.progress-gauge-tick.is-major { stroke: #f1f2f4; stroke-width: 2; }
+.progress-gauge-num { font-size: 8.5px; fill: #f1f2f4; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.progress-gauge-unit { font-size: 7px; fill: #8c9197; text-anchor: middle; letter-spacing: .18em; }
+.progress-gauge-needle {
+    fill: #ff3b2a;
+    filter: drop-shadow(0 0 2.5px #ff3b2a);
+    transform-origin: 100px 100px;
+    transform: rotate(calc(var(--pct) * 2.7deg - 45deg));
+    animation: progress-gauge-needle 1.1s cubic-bezier(.34, 1.3, .64, 1) both;
+}
+.progress-gauge-hub { fill: #0c0d0f; stroke: #7e848a; stroke-width: 2.2; }
+.progress-gauge-hub-ring { fill: none; stroke: #202226; stroke-width: 1; }
+.progress-gauge-value { font-size: 19px; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.progress-gauge-pct { font-size: 9px; font-weight: 600; fill: #b9bec4; }
 @keyframes progress-gauge-arc { from { stroke-dashoffset: 100; } }
-@keyframes progress-gauge-needle { from { transform: rotate(0deg); } }
+@keyframes progress-gauge-needle { from { transform: rotate(-45deg); } }
+@keyframes progress-gauge-glow { to { filter: drop-shadow(0 0 4px var(--success)); } }
+/* Pastilles de la tuile d'avancement (Phases). */
+.phases-chips { display: flex; flex-direction: column; gap: .6rem; width: 100%; margin-top: .5rem; text-align: left; }
+.phases-chip { display: flex; flex-direction: column; gap: .3rem; padding: .55rem .7rem; border-radius: var(--radius); background: color-mix(in srgb, var(--border) 35%, var(--surface)); }
+.phases-chip-head { display: flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--text-muted); }
+.phases-chip-head svg { width: 1em; height: 1em; flex-shrink: 0; }
+.phases-chip-head strong { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
     .progress-gauge-arc, .progress-gauge-needle { animation: none; }
 }

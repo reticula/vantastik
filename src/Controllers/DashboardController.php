@@ -63,6 +63,28 @@ function dashboard_index(array $params): void
         }
     }
 
+    $photosStmt = $pdo->prepare('SELECT g.id, g.chemin, g.legende, g.date_prise, t.titre AS task_titre
+        FROM galerie_photos g
+        LEFT JOIN tasks t ON t.id = g.task_id
+        WHERE g.vehicule_id = ?
+        ORDER BY g.date_prise DESC, g.id DESC
+        LIMIT 4');
+    $photosStmt->execute([$vehiculeId]);
+    $dernieresPhotos = $photosStmt->fetchAll();
+    foreach ($dernieresPhotos as &$photo) {
+        $thumbChemin = galerie_thumb_chemin($photo['chemin']);
+        $photo['chemin_miniature'] = is_file(dirname(__DIR__, 2) . $thumbChemin) ? $thumbChemin : $photo['chemin'];
+    }
+    unset($photo);
+    $photosCountStmt = $pdo->prepare('SELECT COUNT(*) FROM galerie_photos WHERE vehicule_id = ?');
+    $photosCountStmt->execute([$vehiculeId]);
+    $totalPhotos = (int)$photosCountStmt->fetchColumn();
+
+    $vaspStmt = $pdo->prepare('SELECT donnees FROM vasp_checklist WHERE vehicule_id = ?');
+    $vaspStmt->execute([$vehiculeId]);
+    $vaspBrut = $vaspStmt->fetchColumn();
+    $homologation = vasp_resume(vasp_donnees_nettoyer($vaspBrut !== false ? json_decode((string)$vaspBrut, true) : []));
+
     $coutsStmt = $pdo->prepare('SELECT c.nom AS label,
             COALESCE(SUM(p.quantite * p.cout_unit_prevu), 0) AS prevu,
             COALESCE(SUM(p.quantite * p.cout_unit_reel), 0) AS reel
@@ -195,6 +217,9 @@ function dashboard_index(array $params): void
         'livraisonsEnAttente' => $livraisonsEnAttente,
         'postesEnDepassement' => $postesEnDepassement,
         'statutSegments' => $statutSegments,
+        'dernieresPhotos' => $dernieresPhotos,
+        'totalPhotos' => $totalPhotos,
+        'homologation' => $homologation,
         'coutsParPoste' => $coutsParPoste,
         'poidsAjoute' => $poidsAjoute,
         'chargeUtileDisponible' => $chargeUtileDisponible,

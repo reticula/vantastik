@@ -22,6 +22,7 @@ $totalTaches = (int)array_sum(array_column($phases, 'nb_taches'));
 $totalTerminees = (int)array_sum(array_column($phases, 'nb_terminees'));
 $pctGlobal = $totalTaches > 0 ? (int)round($totalTerminees / $totalTaches * 100) : 0;
 $nbPhasesTerminees = count(array_filter($phases, fn($p) => $p['statut'] === 'Terminé'));
+$pctPhases = count($phases) > 0 ? (int)round($nbPhasesTerminees / count($phases) * 100) : 0;
 ?>
 <div class="phases-layout">
 <div class="phases-list-col">
@@ -125,9 +126,16 @@ $nbPhasesTerminees = count(array_filter($phases, fn($p) => $p['statut'] === 'Ter
     <h3 class="mt-0">Avancement global</h3>
     <div class="phases-avancement">
         <?= Charts::progressGauge($pctGlobal, 'Avancement global des phases : ' . $pctGlobal . ' %') ?>
-        <span class="phases-pct"><?= $pctGlobal ?> %</span>
-        <span class="field-hint"><?= $totalTerminees ?> / <?= $totalTaches ?> tâches terminées</span>
-        <span class="field-hint"><?= $nbPhasesTerminees ?> / <?= count($phases) ?> phases terminées</span>
+        <div class="phases-chips">
+            <div class="phases-chip">
+                <div class="phases-chip-head"><?= icon('list-checks') ?> <strong><?= $totalTerminees ?> / <?= $totalTaches ?></strong> tâches terminées</div>
+                <div class="progress-track"><div class="progress-fill" style="width:<?= $pctGlobal ?>%"></div></div>
+            </div>
+            <div class="phases-chip">
+                <div class="phases-chip-head"><?= icon('layers') ?> <strong><?= $nbPhasesTerminees ?> / <?= count($phases) ?></strong> phases terminées</div>
+                <div class="progress-track"><div class="progress-fill" style="width:<?= $pctPhases ?>%"></div></div>
+            </div>
+        </div>
     </div>
 </div>
 <?php endif; ?>

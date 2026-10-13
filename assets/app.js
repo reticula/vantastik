@@ -90,6 +90,25 @@
         submitDateInlineIfChanged(input);
     }, true); // 'blur' ne remonte pas (pas de bubbling) : écoute en phase de capture sur document
 
+    // Compteur animé (ex. pourcentage de la jauge d'avancement des Phases) : monte de 0 à la valeur
+    // de data-count-up en suivant la même durée que l'arc de la jauge (1,1 s). La valeur finale est
+    // déjà dans le HTML : sans JS ou avec "réduire les animations", rien ne bouge.
+    document.querySelectorAll('[data-count-up]').forEach(function (el) {
+        var cible = parseInt(el.getAttribute('data-count-up'), 10);
+        if (isNaN(cible) || cible <= 0) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var duree = 1100;
+        var debut = null;
+        el.textContent = '0';
+        function pas(t) {
+            if (debut === null) debut = t;
+            var p = Math.min((t - debut) / duree, 1);
+            el.textContent = String(Math.round(cible * (1 - Math.pow(1 - p, 3))));
+            if (p < 1) requestAnimationFrame(pas);
+        }
+        requestAnimationFrame(pas);
+    });
+
     // Persistance des filtres (voir le script en tête de views/layout.php, qui mémorise/réapplique
     // la query string d'une page filtrable) : un clic sur "Réinitialiser" efface la mémorisation
     // AVANT de suivre le lien, sinon la page filtrée serait aussitôt réappliquée au chargement
