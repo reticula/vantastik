@@ -166,6 +166,7 @@ CREATE TABLE IF NOT EXISTS galerie_photos (
     task_id INT UNSIGNED NULL,
     chemin VARCHAR(255) NOT NULL,
     legende VARCHAR(255) NULL,
+    favori TINYINT(1) NOT NULL DEFAULT 0,
     date_prise DATE NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_galerie_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,

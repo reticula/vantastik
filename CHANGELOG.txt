@@ -1,5 +1,13 @@
 # Vantastik — Journal des modifications
 
+## 0.17.0 (2026-10-14)
+- Nouveau : Galerie — photo du jour, favoris (cœur), filtres par phase, tri, vues "par phase" / "par date", comparateur avant/après, diaporama, photo au hasard, visionneuse avec miniatures et balayage tactile.
+- Nouveau : Phases — parcours vertical (une étape par phase le long d'une route) à la place du tableau.
+- Nouveau : Homologation — choix de la DREAL de sa région (lien vers son site), anneau d'avancement, "prochaine étape", impression de la check-list.
+- Amélioration : Pièces & coûts — nouvelle présentation (indicateurs, tableau avec jauges par poste, camembert du budget prévu avec infobulles).
+- Amélioration : schéma de répartition des masses pivoté sur le tableau de bord ; consigne de filtrage par zones sur la page Masses.
+- Amélioration : van d'exemple — 7 photos et favoris supplémentaires dans la galerie.
+
 ## 0.16.6 (2026-10-13)
 - Nouveau : tableau de bord — carte d'identité du véhicule (photo, plaque), dernières photos et avancement de l'homologation.
 - Amélioration : tableau de bord redessiné (indicateurs, phase en cours, échéances, statuts, coûts par poste).

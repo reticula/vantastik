@@ -334,7 +334,7 @@
             <span class="focus-icon"><?= icon('weight') ?></span>
             <h3>Répartition des masses</h3>
         </div>
-        <?= Charts::vanSchemaWeights($repartitionZones) ?>
+        <?= Charts::vanSchemaWeights($repartitionZones, [], [], true) ?>
         <?php if ($chargeUtileDisponible !== null): ?>
             <?php
                 $pctUtilise = $chargeUtileDisponible > 0 ? round($poidsAjoute / $chargeUtileDisponible * 100) : 100;

@@ -8,7 +8,7 @@ final class Charts
     /**
      * @param array<int, array{label:string, value:float, color:string}> $segments
      */
-    public static function donut(array $segments, int $size = 200): string
+    public static function donut(array $segments, int $size = 200, ?string $centerValue = null, string $centerLabel = 'au total'): string
     {
         $total = array_sum(array_column($segments, 'value'));
         $r = $size / 2 - 18;
@@ -42,7 +42,7 @@ final class Charts
             $dash = $fraction * $circumference;
             $svg .= sprintf(
                 '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="%s" stroke-width="22" ' .
-                'stroke-dasharray="%.2f %.2f" stroke-dashoffset="%.2f" transform="rotate(-90 %d %d)" />',
+                'stroke-dasharray="%.2f %.2f" stroke-dashoffset="%.2f" transform="rotate(-90 %d %d)" class="donut-slice" data-tooltip="%s" />',
                 $cx,
                 $cy,
                 $r,
@@ -51,21 +51,23 @@ final class Charts
                 $circumference - $dash,
                 -$offset,
                 $cx,
-                $cy
+                $cy,
+                h($seg['tooltip'] ?? ($seg['label'] . ' : ' . round($fraction * 100, 1) . ' %'))
             );
             $offset += $dash;
         }
 
         $svg .= sprintf(
-            '<text x="%d" y="%d" text-anchor="middle" font-size="22" font-weight="700" class="chart-text">%d</text>',
+            '<text x="%d" y="%d" text-anchor="middle" font-size="' . ($centerValue !== null ? 16 : 22) . '" font-weight="700" class="chart-text">%s</text>',
             $cx,
             $cy - 2,
-            (int)$total
+            $centerValue ?? (string)(int)$total
         );
         $svg .= sprintf(
-            '<text x="%d" y="%d" text-anchor="middle" font-size="11" class="chart-text-muted">au total</text>',
+            '<text x="%d" y="%d" text-anchor="middle" font-size="11" class="chart-text-muted">%s</text>',
             $cx,
-            $cy + 16
+            $cy + 16,
+            h($centerLabel)
         );
 
         return $svg . '</svg>';
@@ -512,19 +514,32 @@ final class Charts
      * @param array<string,float> $repartitionZones poids en kg indexé par id de zone (ex. 'G1')
      * @param array<int,string> $selectedZoneIds ids de zone actuellement filtrées, à mettre en évidence
      * @param array<string,string> $zoneLinks URL de bascule du filtre, indexée par id de zone
+     * @param bool $pivote true pour le tableau de bord : van pivoté de 90° antihoraire (avant à
+     *        gauche, côté gauche du véhicule en bas), comme van_schema_mini(). Seule la géométrie
+     *        pivote — les textes restent horizontaux, d'où des coordonnées recalculées plutôt
+     *        qu'un rotate() sur tout le groupe. false (page Répartition des masses) : portrait.
      */
-    public static function vanSchemaWeights(array $repartitionZones, array $selectedZoneIds = [], array $zoneLinks = []): string
+    public static function vanSchemaWeights(array $repartitionZones, array $selectedZoneIds = [], array $zoneLinks = [], bool $pivote = false): string
     {
         $maxPoids = max(1.0, ...array_values($repartitionZones));
-        $leftMargin = 100;
+        $vanLargeur = 332;
+        $vanLongueur = 620;
+        $leftMargin = $pivote ? 112 : 100;
         $bottomMargin = 100;
-        $width = 332 + $leftMargin;
-        $height = 620 + $bottomMargin;
+        $width = ($pivote ? $vanLongueur : $vanLargeur) + $leftMargin;
+        $height = ($pivote ? $vanLargeur : $vanLongueur) + $bottomMargin;
 
-        $svg = sprintf('<svg class="chart-svg van-schema-chart" viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg" role="img">', $width, $height);
+        $svg = sprintf(
+            '<svg class="chart-svg van-schema-chart%s" viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg" role="img">',
+            $pivote ? ' van-schema-chart-pivote' : '',
+            $width,
+            $height
+        );
 
         $svg .= sprintf('<g transform="translate(%d,0)">', $leftMargin);
-        $svg .= van_schema_shell();
+        $svg .= $pivote
+            ? sprintf('<g transform="translate(0,%d) rotate(-90)">%s</g>', $vanLargeur, van_schema_shell())
+            : van_schema_shell();
 
         foreach (ZONES_MASSE as $zone) {
             $poids = $repartitionZones[$zone['id']] ?? 0.0;
@@ -535,30 +550,37 @@ final class Charts
             $selectionnee = in_array($zone['id'], $selectedZoneIds, true);
             $lien = $zoneLinks[$zone['id']] ?? null;
 
+            if ($pivote) {
+                [$rx, $ry, $rw, $rh] = [$zone['y'], $vanLargeur - $zone['x'] - $zone['w'], $zone['h'], $zone['w']];
+            } else {
+                [$rx, $ry, $rw, $rh] = [$zone['x'], $zone['y'], $zone['w'], $zone['h']];
+            }
+
             $svg .= $lien !== null
                 ? sprintf('<a href="%s" class="van-schema-zone-link%s" aria-label="Filtrer sur %s">', h($lien), $selectionnee ? ' is-selected' : '', h($zone['label']))
                 : '<g>';
             $svg .= sprintf(
                 '<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="%s" />',
-                $zone['x'],
-                $zone['y'],
-                $zone['w'],
-                $zone['h'],
+                $rx,
+                $ry,
+                $rw,
+                $rh,
                 $fill,
                 $selectionnee ? '#2563eb' : '#cbd5e1',
                 $selectionnee ? '3' : '1'
             );
             $svg .= sprintf(
-                '<text x="%d" y="%d" text-anchor="middle" font-size="20" font-weight="700" fill="#1e293b">%s</text>',
-                $zone['x'] + $zone['w'] / 2,
-                $zone['y'] + $zone['h'] / 2 + 7,
+                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" font-weight="700" fill="#1e293b">%s</text>',
+                $rx + $rw / 2,
+                $ry + $rh / 2 + 8,
+                $pivote ? 23 : 22,
                 $poids > 0 ? number_format($poids, 1, ',', ' ') . ' kg' : '—'
             );
             if ($selectionnee) {
                 // Pastille + coche au-dessus du poids : le contour bleu seul (voir stroke ci-dessus)
                 // se distinguait trop peu du remplissage, lui aussi bleu, une fois la zone chargée.
-                $cx = $zone['x'] + $zone['w'] / 2;
-                $cy = $zone['y'] + 24;
+                $cx = $rx + $rw / 2;
+                $cy = $ry + ($pivote ? 20 : 24);
                 $svg .= sprintf('<circle cx="%.1f" cy="%.1f" r="11" fill="#2563eb" />', $cx, $cy);
                 $svg .= sprintf(
                     '<path d="M%.1f,%.1f L%.1f,%.1f L%.1f,%.1f" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />',
@@ -573,16 +595,29 @@ final class Charts
         $grandTotal = array_sum($repartitionZones);
         $percent = fn(float $value) => $grandTotal > 0 ? $value / $grandTotal * 100 : 0.0;
 
-        // Totaux par rangée (avant / arrière), accolade verticale dans la marge de gauche —
-        // texte horizontal empilé (label / valeur / pourcentage), même traitement que les
-        // totaux par colonne (gauche / centre / droite) ci-dessous.
-        $rowGroups = [
-            ['label' => 'Avant', 'ids' => ['G1', 'C1', 'D1', 'G2', 'C2', 'D2'], 'yTop' => 92, 'yBottom' => 337],
-            ['label' => 'Arrière', 'ids' => ['G3', 'C3', 'D3', 'G4', 'C4', 'D4'], 'yTop' => 346, 'yBottom' => 591],
-        ];
+        // Tailles de texte et décalages verticaux (label / valeur / pourcentage) : agrandis une
+        // fois pivoté, le schéma paysage étant réduit plus fortement dans sa carte.
+        $t = $pivote
+            ? ['label' => 17, 'valeur' => 21, 'pct' => 16, 'dy' => [-17, 6, 28], 'dyBas' => [24, 48, 70]]
+            : ['label' => 14, 'valeur' => 16, 'pct' => 13, 'dy' => [-15, 5, 22], 'dyBas' => [20, 38, 54]];
+
+        // Totaux le long de l'axe vertical du schéma, accolade verticale dans la marge de gauche —
+        // texte horizontal empilé (label / valeur / pourcentage), même traitement que les totaux
+        // le long de l'axe horizontal plus bas. Portrait : avant / arrière ; pivoté : droite /
+        // centre / gauche (de haut en bas).
+        $rowGroups = $pivote
+            ? [
+                ['label' => 'Droite', 'ids' => ['D1', 'D2', 'D3', 'D4'], 'yTop' => 23, 'yBottom' => 111],
+                ['label' => 'Centre', 'ids' => ['C1', 'C2', 'C3', 'C4'], 'yTop' => 121, 'yBottom' => 209],
+                ['label' => 'Gauche', 'ids' => ['G1', 'G2', 'G3', 'G4'], 'yTop' => 219, 'yBottom' => 307],
+            ]
+            : [
+                ['label' => 'Avant', 'ids' => ['G1', 'C1', 'D1', 'G2', 'C2', 'D2'], 'yTop' => 92, 'yBottom' => 337],
+                ['label' => 'Arrière', 'ids' => ['G3', 'C3', 'D3', 'G4', 'C4', 'D4'], 'yTop' => 346, 'yBottom' => 591],
+            ];
         $bracketX = $leftMargin - 15;
         $tick = 8;
-        $rowTextX = $bracketX - 35;
+        $rowTextX = $bracketX - ($pivote ? 48 : 35);
         foreach ($rowGroups as $group) {
             $svg .= sprintf(
                 '<path d="M%.1f,%.1f h%.1f M%.1f,%.1f v%.1f M%.1f,%.1f h%.1f" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" />',
@@ -593,49 +628,54 @@ final class Charts
             $groupTotal = $total($group['ids']);
             $yMid = ($group['yTop'] + $group['yBottom']) / 2;
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" class="chart-text-muted">%s</text>',
-                $rowTextX, $yMid - 12, h($group['label'])
+                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" class="chart-text-muted">%s</text>',
+                $rowTextX, $yMid + $t['dy'][0], $t['label'], h($group['label'])
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="13" font-weight="700" class="chart-text">%s</text>',
-                $rowTextX, $yMid + 4, number_format($groupTotal, 1, ',', ' ') . ' kg'
+                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" font-weight="700" class="chart-text">%s</text>',
+                $rowTextX, $yMid + $t['dy'][1], $t['valeur'], number_format($groupTotal, 1, ',', ' ') . ' kg'
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="10" class="chart-text-muted">(%s %%)</text>',
-                $rowTextX, $yMid + 18, number_format($percent($groupTotal), 0)
+                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" class="chart-text-muted">(%s %%)</text>',
+                $rowTextX, $yMid + $t['dy'][2], $t['pct'], number_format($percent($groupTotal), 0)
             );
         }
 
-        // Totaux par colonne (gauche / centre / droite), accolade horizontale sous le schéma.
-        $colGroups = [
-            ['label' => 'Gauche', 'ids' => ['G1', 'G2', 'G3', 'G4'], 'x' => 25],
-            ['label' => 'Centre', 'ids' => ['C1', 'C2', 'C3', 'C4'], 'x' => 123],
-            ['label' => 'Droite', 'ids' => ['D1', 'D2', 'D3', 'D4'], 'x' => 221],
-        ];
-        $colWidth = 88;
-        $yBase = 620 + 16;
+        // Totaux le long de l'axe horizontal, accolade horizontale sous le schéma. Portrait :
+        // gauche / centre / droite ; pivoté : avant / arrière.
+        $colGroups = $pivote
+            ? [
+                ['label' => 'Avant', 'ids' => ['G1', 'C1', 'D1', 'G2', 'C2', 'D2'], 'x' => 92, 'w' => 245],
+                ['label' => 'Arrière', 'ids' => ['G3', 'C3', 'D3', 'G4', 'C4', 'D4'], 'x' => 346, 'w' => 245],
+            ]
+            : [
+                ['label' => 'Gauche', 'ids' => ['G1', 'G2', 'G3', 'G4'], 'x' => 25, 'w' => 88],
+                ['label' => 'Centre', 'ids' => ['C1', 'C2', 'C3', 'C4'], 'x' => 123, 'w' => 88],
+                ['label' => 'Droite', 'ids' => ['D1', 'D2', 'D3', 'D4'], 'x' => 221, 'w' => 88],
+            ];
+        $yBase = ($pivote ? $vanLargeur : $vanLongueur) + 16;
         foreach ($colGroups as $group) {
             $x0 = $group['x'] + $leftMargin;
-            $x1 = $x0 + $colWidth;
+            $x1 = $x0 + $group['w'];
             $svg .= sprintf(
                 '<path d="M%.1f,%.1f v-%.1f M%.1f,%.1f h%.1f M%.1f,%.1f v-%.1f" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" />',
                 $x0, $yBase, $tick,
-                $x0, $yBase, $colWidth,
+                $x0, $yBase, $group['w'],
                 $x1, $yBase, $tick
             );
             $groupTotal = $total($group['ids']);
             $xMid = ($x0 + $x1) / 2;
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" class="chart-text-muted">%s</text>',
-                $xMid, $yBase + 18, h($group['label'])
+                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" class="chart-text-muted">%s</text>',
+                $xMid, $yBase + $t['dyBas'][0], $t['label'], h($group['label'])
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="13" font-weight="700" class="chart-text">%s</text>',
-                $xMid, $yBase + 34, number_format($groupTotal, 1, ',', ' ') . ' kg'
+                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" font-weight="700" class="chart-text">%s</text>',
+                $xMid, $yBase + $t['dyBas'][1], $t['valeur'], number_format($groupTotal, 1, ',', ' ') . ' kg'
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="10" class="chart-text-muted">(%s %%)</text>',
-                $xMid, $yBase + 48, number_format($percent($groupTotal), 0)
+                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" class="chart-text-muted">(%s %%)</text>',
+                $xMid, $yBase + $t['dyBas'][2], $t['pct'], number_format($percent($groupTotal), 0)
             );
         }
 

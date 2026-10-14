@@ -65,6 +65,7 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
 <div class="masses-layout">
     <div class="card masses-schema-col">
         <h3 class="mt-0">Schéma du van</h3>
+        <p class="field-hint">Cliquez sur une ou plusieurs zones pour filtrer la liste ; cliquez à nouveau sur une zone pour la retirer.</p>
         <?= Charts::vanSchemaWeights($repartitionZones, $filtreZones, $zoneLinks) ?>
         <?php if ($chargeUtileDisponible !== null): ?>
             <?php

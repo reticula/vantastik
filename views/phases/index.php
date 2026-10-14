@@ -39,68 +39,42 @@ $pctPhases = count($phases) > 0 ? (int)round($nbPhasesTerminees / count($phases)
 <?php elseif (empty($phases)): ?>
     <div class="card empty-state">Aucune phase pour l'instant.</div>
 <?php else: ?>
-<div class="card">
-    <div class="table-scroll">
-    <table>
-        <thead>
-        <tr>
-            <th class="drag-col"></th>
-            <th>Phase</th>
-            <th class="statut-col">Statut</th>
-            <th class="num">Tâches</th>
-            <th>Avancement</th>
-            <th class="date-col">Début</th>
-            <th class="date-col">Fin</th>
-            <th>Notes</th>
-            <th class="actions-col"></th>
-        </tr>
-        </thead>
-        <tbody data-reorder-url="/phases/reordonner">
-        <?php foreach ($phases as $phase):
-            $total = (int)$phase['nb_taches'];
-            $done = (int)$phase['nb_terminees'];
-            $pct = $total > 0 ? round($done / $total * 100) : 0;
-            // Même logique que les livraisons (row-livree/row-en-retard, voir livraisons/index.php
-            // et style.css) : couleur de ligne selon le statut, pour un repérage visuel rapide.
-            $rowClass = match ($phase['statut']) {
-                'Terminé' => 'row-terminee',
-                'Bloqué' => 'row-bloquee',
-                default => '',
-            };
-            // Dès qu'une tâche liée a une date, les dates de la phase sont calculées à partir
-            // d'elles (voir phase_recalculer_dates() dans PhaseController.php) et gelées en texte
-            // simple ici, comme pour une phase "Terminé".
-            $datesCalculees = (bool)$phase['dates_calculees'];
-            $datesFigees = $phase['statut'] === 'Terminé' || $datesCalculees;
-        ?>
-            <tr data-id="<?= $phase['id'] ?>" class="<?= h($rowClass) ?>">
-                <td class="drag-handle" title="Glisser pour réordonner"><?= icon('grip-vertical') ?></td>
-                <td>
-                    <button type="button" class="row-nom-btn" data-open-popover="edit-phase-<?= $phase['id'] ?>" title="Modifier « <?= h($phase['nom']) ?> » et voir ses tâches liées">
+<?php /* Parcours vertical : une étape par phase le long d'une route (voir .phases-parcours dans
+         style.css). Remplace l'ancien tableau ; la couleur d'une étape vient de la couleur
+         personnalisable du statut (Paramètres), "Terminé" et "Bloqué" restant verte/rouge par défaut. */ ?>
+<ol class="phases-parcours" data-reorder-url="/phases/reordonner">
+    <?php foreach ($phases as $i => $phase):
+        $total = (int)$phase['nb_taches'];
+        $done = (int)$phase['nb_terminees'];
+        $pct = $total > 0 ? (int)round($done / $total * 100) : 0;
+        $couleur = $statuts[$phase['statut']] ?? '#64748b';
+        // Dès qu'une tâche liée a une date, les dates de la phase sont calculées à partir
+        // d'elles (voir phase_recalculer_dates() dans PhaseController.php) et gelées en texte
+        // simple ici, comme pour une phase "Terminé".
+        $datesCalculees = (bool)$phase['dates_calculees'];
+        $datesFigees = $phase['statut'] === 'Terminé' || $datesCalculees;
+        $titreDatesCalculees = $datesCalculees ? ' title="Calculée automatiquement à partir des tâches liées"' : '';
+        $classeEtape = match ($phase['statut']) {
+            'Terminé' => ' is-terminee',
+            'Bloqué' => ' is-bloquee',
+            'En cours' => ' is-en-cours',
+            default => '',
+        };
+        $pastille = match ($phase['statut']) {
+            'Terminé' => '✓',
+            'Bloqué' => '!',
+            default => (string)($i + 1),
+        };
+    ?>
+        <li class="phases-etape<?= $classeEtape ?>" data-id="<?= $phase['id'] ?>" style="--etape-couleur:<?= h($couleur) ?>">
+            <span class="phases-etape-pastille" aria-hidden="true"><?= $pastille ?></span>
+            <div class="phases-etape-carte">
+                <div class="phases-etape-tete">
+                    <span class="drag-handle" title="Glisser pour réordonner"><?= icon('grip-vertical') ?></span>
+                    <button type="button" class="row-nom-btn phases-etape-nom" data-open-popover="edit-phase-<?= $phase['id'] ?>" title="Modifier « <?= h($phase['nom']) ?> » et voir ses tâches liées">
                         <strong><?= h($phase['nom']) ?></strong>
                     </button>
-                </td>
-                <td><?= badge_select('statut_tache', $phase['statut'], '/phases/' . $phase['id'] . '/statut') ?></td>
-                <td class="num"><?= $done ?> / <?= $total ?></td>
-                <td>
-                    <div class="progress-cell">
-                        <span class="text-muted" style="font-size:.78rem"><?= $pct ?> %</span>
-                        <div class="progress-track"><div class="progress-fill" style="width:<?= $pct ?>%"></div></div>
-                    </div>
-                </td>
-                <?php if ($datesFigees): ?>
-                    <td class="date-static"<?= $datesCalculees ? ' title="Calculée automatiquement à partir des tâches liées"' : '' ?>><?= french_date($phase['date_debut']) ?></td>
-                    <td class="date-static"<?= $datesCalculees ? ' title="Calculée automatiquement à partir des tâches liées"' : '' ?>><?= french_date($phase['date_fin']) ?></td>
-                <?php else: ?>
-                    <td><?= date_inline_input('date_debut', $phase['date_debut'], '/phases/' . $phase['id'] . '/dates', [
-                        'date_fin' => $phase['date_fin'],
-                    ]) ?></td>
-                    <td><?= date_inline_input('date_fin', $phase['date_fin'], '/phases/' . $phase['id'] . '/dates', [
-                        'date_debut' => $phase['date_debut'],
-                    ], field_error_matches($fieldError, 'phase', $phase['id'], 'date_fin')) ?></td>
-                <?php endif; ?>
-                <td class="notes-cell" title="<?= h($phase['notes']) ?>"><?= h($phase['notes']) ?></td>
-                <td class="row-actions">
+                    <?= badge_select('statut_tache', $phase['statut'], '/phases/' . $phase['id'] . '/statut') ?>
                     <div class="kebab">
                         <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="Actions"><?= icon('more-vertical') ?></button>
                         <div class="kebab-menu">
@@ -111,13 +85,36 @@ $pctPhases = count($phases) > 0 ? (int)round($nbPhasesTerminees / count($phases)
                             </form>
                         </div>
                     </div>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
-    </div>
-</div>
+                </div>
+                <div class="progress-cell">
+                    <div class="progress-track"><div class="progress-fill" style="width:<?= $pct ?>%"></div></div>
+                    <span class="text-muted"><?= $pct ?> %</span>
+                </div>
+                <div class="phases-etape-pied">
+                    <div class="phases-etape-dates">
+                        <?php if ($datesFigees): ?>
+                            <span class="phases-etape-date"<?= $titreDatesCalculees ?>><?= french_date($phase['date_debut']) ?></span>
+                            <span class="text-muted">→</span>
+                            <span class="phases-etape-date"<?= $titreDatesCalculees ?>><?= french_date($phase['date_fin']) ?></span>
+                        <?php else: ?>
+                            <?= date_inline_input('date_debut', $phase['date_debut'], '/phases/' . $phase['id'] . '/dates', [
+                                'date_fin' => $phase['date_fin'],
+                            ]) ?>
+                            <span class="text-muted">→</span>
+                            <?= date_inline_input('date_fin', $phase['date_fin'], '/phases/' . $phase['id'] . '/dates', [
+                                'date_debut' => $phase['date_debut'],
+                            ], field_error_matches($fieldError, 'phase', $phase['id'], 'date_fin')) ?>
+                        <?php endif; ?>
+                    </div>
+                    <?php if (trim((string)$phase['notes']) !== ''): ?>
+                        <p class="phases-etape-notes" title="<?= h($phase['notes']) ?>"><?= icon('notepad-text') ?> <span><?= h($phase['notes']) ?></span></p>
+                    <?php endif; ?>
+                    <span class="text-muted phases-etape-taches"><?= $done ?> / <?= $total ?> tâches</span>
+                </div>
+            </div>
+        </li>
+    <?php endforeach; ?>
+</ol>
 <?php endif; ?>
 </div>
 
@@ -136,6 +133,55 @@ $pctPhases = count($phases) > 0 ? (int)round($nbPhasesTerminees / count($phases)
                 <div class="progress-track"><div class="progress-fill" style="width:<?= $pctPhases ?>%"></div></div>
             </div>
         </div>
+    </div>
+
+    <?php
+    // Trophées : petits badges débloqués selon l'avancement (calculés à chaque affichage, rien
+    // n'est stocké — un trophée se reperd si l'avancement redescend).
+    $nbPhasesBloquees = count(array_filter($phases, fn($p) => $p['statut'] === 'Bloqué'));
+    $nbPhasesDatees = count(array_filter($phases, fn($p) => !empty($p['date_debut']) && !empty($p['date_fin'])));
+    $nbPhases = count($phases);
+    // [icône, titre, couleur, comment l'obtenir, ce qui l'a débloqué, débloqué ?, progression (actuel, cible) ou null,
+    //  indice affiché quand il n'y a pas de compteur]
+    $trophees = [
+        ['zap', 'Premier tour de clé', '#d97706', 'Terminez votre première tâche.', 'Vous avez terminé votre première tâche : le chantier est lancé !', $totalTerminees >= 1, [$totalTerminees, 1], null],
+        ['check-circle', 'Phase bouclée', '#16a34a', 'Terminez une phase entière.', 'Une phase est terminée : une étape de moins avant la route !', $nbPhasesTerminees >= 1, [$nbPhasesTerminees, 1], null],
+        ['timer', 'Quart de tour', '#0ea5e9', 'Atteignez 25 % d\'avancement global.', 'Le premier quart du chemin est parcouru.', $pctGlobal >= 25, [$pctGlobal, 25], null],
+        ['gauge', 'Mi-parcours', '#2563eb', 'Atteignez 50 % d\'avancement global.', 'La moitié du chemin est faite, plus qu\'à continuer !', $pctGlobal >= 50, [$pctGlobal, 50], null],
+        ['trending-up', 'Ligne droite', '#7c3aed', 'Atteignez 75 % d\'avancement global.', 'Trois quarts du chemin : la ligne d\'arrivée est en vue.', $pctGlobal >= 75, [$pctGlobal, 75], null],
+        ['sparkles', 'Série de 5', '#eab308', 'Terminez 5 tâches.', 'Au moins 5 tâches terminées : vous êtes en rythme !', $totalTerminees >= 5, [$totalTerminees, 5], null],
+        ['calendar', 'Bien planifié', '#db2777', 'Donnez des dates de début et de fin à toutes vos phases.', 'Toutes vos phases ont leurs dates : le planning est calé.', $nbPhases > 0 && $nbPhasesDatees === $nbPhases, [$nbPhasesDatees, $nbPhases], null],
+        ['shield-check', 'Route dégagée', '#0d9488', 'Aucune de vos phases ne doit être bloquée.', 'Aucune phase n\'est bloquée : la route est dégagée.', $nbPhasesBloquees === 0, null, $nbPhasesBloquees . ' phase' . ($nbPhasesBloquees > 1 ? 's' : '') . ' bloquée' . ($nbPhasesBloquees > 1 ? 's' : '') . ' en ce moment'],
+        ['van', 'Prêt à rouler', '#d4805f', 'Terminez toutes les tâches (100 %).', 'Tout est terminé : le van est prêt à prendre la route !', $totalTaches > 0 && $pctGlobal >= 100, [$totalTerminees, $totalTaches], null],
+    ];
+    $nbDebloques = count(array_filter($trophees, fn($t) => $t[5]));
+    ?>
+    <div class="phases-trophees<?= $nbDebloques === count($trophees) ? ' is-complet' : '' ?>">
+        <h4>Trophées <span class="text-muted"><?= $nbDebloques ?> / <?= count($trophees) ?></span></h4>
+        <ul class="phases-trophees-liste">
+            <?php foreach ($trophees as $k => [$iconeNom, $titre, $couleurTrophee, $comment, $obtenu, $debloque, $progression, $indice]):
+                $bulleId = 'trophee-bulle-' . $k;
+                $ratio = $progression && $progression[1] > 0 ? (int)min(100, round($progression[0] / $progression[1] * 100)) : 0;
+            ?>
+                <li class="phases-trophee<?= $debloque ? ' is-debloque' : '' ?>" style="--trophee-couleur:<?= h($couleurTrophee) ?>" tabindex="0" aria-describedby="<?= $bulleId ?>">
+                    <span class="phases-trophee-icone">
+                        <?= icon($iconeNom) ?>
+                        <?php if (!$debloque): ?><span class="phases-trophee-cadenas"><?= icon('lock') ?></span><?php endif; ?>
+                    </span>
+                    <span class="phases-trophee-nom"><?= h($titre) ?></span>
+                    <span class="phases-trophee-bulle" role="tooltip" id="<?= $bulleId ?>">
+                        <strong><?= h($titre) ?></strong>
+                        <span class="phases-trophee-etat"><?= $debloque ? 'Obtenu' : 'À débloquer' ?></span>
+                        <span><?= h($debloque ? $obtenu : $comment) ?></span>
+                        <?php if (!$debloque && $progression): ?>
+                            <span class="phases-trophee-prog"><span class="phases-trophee-prog-barre"><span style="width:<?= $ratio ?>%"></span></span><?= (int)$progression[0] ?> / <?= (int)$progression[1] ?></span>
+                        <?php elseif (!$debloque && $indice): ?>
+                            <span class="phases-trophee-prog"><?= h($indice) ?></span>
+                        <?php endif; ?>
+                    </span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
     </div>
 </div>
 <?php endif; ?>

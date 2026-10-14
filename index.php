@@ -106,6 +106,7 @@ $router->post('/galerie/supprimer-selection', 'galerie_delete_selection');
 $router->post('/galerie/modifier-selection', 'galerie_bulk_update');
 $router->post('/galerie/{id}', 'galerie_update');
 $router->post('/galerie/{id}/delete', 'galerie_delete');
+$router->post('/galerie/{id}/favori', 'galerie_favori');
 
 $router->get('/signets', 'signet_index');
 $router->post('/signets/extraire', 'signet_extraire');

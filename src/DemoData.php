@@ -398,16 +398,25 @@ function load_demo_data(PDO $pdo): array
         // Classement par phase : soit renseignée directement sur la photo, soit reprise de la
         // tâche liée (ex. la photo anti-rouille n'a pas de phase propre, seulement une tâche).
         $photos = [
-            ['demo-plan.webp', $phaseId['Planification'], null, "Plan d'aménagement — v1", -22],
+            ['demo-plan.webp', $phaseId['Planification'], null, "Plan d'aménagement — v1", -22, 1],
             ['demo-anti-rouille.webp', null, $taskId['Traitement anti-rouille et nettoyage'], 'Traitement anti-rouille avant isolation', -11],
             ['demo-isolation-mur.webp', $phaseId['Carrosserie & isolation'], null, 'Isolation des parois — laine de bois', -6],
             ['demo-electricite.webp', $phaseId['Électricité'], null, 'Préparation du tableau électrique (avant pose)', -1],
             ['demo-chantier.webp', null, null, 'Vue générale du chantier', -19],
+            ['demo-atelier.webp', $phaseId['Planification'], null, "Visite d'un atelier d'aménagement pour s'inspirer", -24],
+            ['demo-sprinter-diy.webp', $phaseId['Planification'], null, 'Un aménagement maison qui nous a donné des idées', -21, 1],
+            ['demo-amenagement-t6.webp', $phaseId['Aménagement intérieur'], null, 'Inspiration : agencement compact type Transporter', -9],
+            ['demo-finitions-bois.webp', $phaseId['Finitions'], null, 'Inspiration : finitions bois clair', -4, 1],
+            ['demo-couchage.webp', $phaseId['Aménagement intérieur'], null, 'Le coin couchage idéal, version rêvée', -3],
+            ['demo-sprinter-4x4.webp', null, null, 'Cap sur le premier départ !', -2, 1],
+            ['demo-etape-route.webp', null, null, 'Première étape imaginée', -1],
         ];
-        $stmt = $pdo->prepare('INSERT INTO galerie_photos (vehicule_id, phase_id, task_id, chemin, legende, date_prise) VALUES (?, ?, ?, ?, ?, ?)');
-        foreach ($photos as [$fichier, $pId, $tId, $legende, $datePriseOffset]) {
+        $stmt = $pdo->prepare('INSERT INTO galerie_photos (vehicule_id, phase_id, task_id, chemin, legende, favori, date_prise) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        foreach ($photos as $photo) {
+            [$fichier, $pId, $tId, $legende, $datePriseOffset] = $photo;
+            $favori = $photo[5] ?? 0;
             demo_asset_copy('galerie', $fichier);
-            $stmt->execute([$vehiculeId, $pId, $tId, '/uploads/galerie/' . $fichier, $legende, demo_date($datePriseOffset)]);
+            $stmt->execute([$vehiculeId, $pId, $tId, '/uploads/galerie/' . $fichier, $legende, $favori, demo_date($datePriseOffset)]);
         }
 
         // --- Signets ---

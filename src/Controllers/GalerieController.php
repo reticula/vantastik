@@ -305,3 +305,19 @@ function galerie_date_prise(string $chemin, int $imageType): ?string
     $dt = DateTime::createFromFormat('Y:m:d H:i:s', $brut);
     return $dt ? $dt->format('Y-m-d') : null;
 }
+
+/** Pose/retire le cœur d'une photo (appelé en AJAX depuis la galerie, répond en JSON). */
+function galerie_favori(array $params): void
+{
+    Csrf::verifyOrFail();
+    header('Content-Type: application/json');
+    $photo = galerie_find((int)$params['id']);
+    if (!$photo) {
+        http_response_code(404);
+        echo json_encode(['ok' => false]);
+        return;
+    }
+    $favori = $photo['favori'] ? 0 : 1;
+    db()->prepare('UPDATE galerie_photos SET favori = ? WHERE id = ?')->execute([$favori, $photo['id']]);
+    echo json_encode(['ok' => true, 'favori' => (bool)$favori]);
+}

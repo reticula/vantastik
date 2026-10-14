@@ -9,6 +9,32 @@
  */
 
 /**
+ * DREAL par région : code INSEE de la région (celui renvoyé par geo.api.gouv.fr) => [région, site].
+ * Sites des services régionaux de l'État (DEAL en outre-mer) ; la réception à titre isolé se
+ * demande auprès de celui de la région du demandeur.
+ */
+const VASP_DREAL = [
+    '84' => ['Auvergne-Rhône-Alpes', 'https://www.auvergne-rhone-alpes.developpement-durable.gouv.fr'],
+    '27' => ['Bourgogne-Franche-Comté', 'https://www.bourgogne-franche-comte.developpement-durable.gouv.fr'],
+    '53' => ['Bretagne', 'https://www.bretagne.developpement-durable.gouv.fr'],
+    '24' => ['Centre-Val de Loire', 'https://www.centre-val-de-loire.developpement-durable.gouv.fr'],
+    '94' => ['Corse', 'https://www.corse.developpement-durable.gouv.fr'],
+    '44' => ['Grand Est', 'https://www.grand-est.developpement-durable.gouv.fr'],
+    '32' => ['Hauts-de-France', 'https://www.hauts-de-france.developpement-durable.gouv.fr'],
+    '11' => ['Île-de-France (DRIEAT)', 'https://www.drieat.ile-de-france.developpement-durable.gouv.fr'],
+    '28' => ['Normandie', 'https://www.normandie.developpement-durable.gouv.fr'],
+    '75' => ['Nouvelle-Aquitaine', 'https://www.nouvelle-aquitaine.developpement-durable.gouv.fr'],
+    '76' => ['Occitanie', 'https://www.occitanie.developpement-durable.gouv.fr'],
+    '52' => ['Pays de la Loire', 'https://www.pays-de-la-loire.developpement-durable.gouv.fr'],
+    '93' => ['Provence-Alpes-Côte d\'Azur', 'https://www.paca.developpement-durable.gouv.fr'],
+    '01' => ['Guadeloupe (DEAL)', 'https://www.guadeloupe.developpement-durable.gouv.fr'],
+    '02' => ['Martinique (DEAL)', 'https://www.martinique.developpement-durable.gouv.fr'],
+    '03' => ['Guyane (DGTM)', 'https://www.guyane.developpement-durable.gouv.fr'],
+    '04' => ['La Réunion (DEAL)', 'https://www.reunion.developpement-durable.gouv.fr'],
+    '06' => ['Mayotte (DEAL)', 'https://www.mayotte.developpement-durable.gouv.fr'],
+];
+
+/**
  * Check-list VASP par défaut : catégorie => [libellé, [points...]]. Chaque
  * point a une clé stable (l'état enregistré y fait référence, voir vasp_checklist), un libellé,
  * une aide facultative et un lien facultatif vers l'outil ou la page qui aide à le traiter.
@@ -104,7 +130,7 @@ function vasp_resume(array $donnees): array
 /** État vide d'une check-list VASP : statuts ('fait'/'nc', absent = à faire), notes, points ajoutés. */
 function vasp_donnees_vides(): array
 {
-    return ['statuts' => (object)[], 'notes' => (object)[], 'perso' => []];
+    return ['statuts' => (object)[], 'notes' => (object)[], 'perso' => [], 'dreal' => ''];
 }
 
 /**
@@ -114,7 +140,7 @@ function vasp_donnees_vides(): array
  */
 function vasp_donnees_nettoyer(mixed $brut): array
 {
-    $propre = ['statuts' => [], 'notes' => [], 'perso' => []];
+    $propre = ['statuts' => [], 'notes' => [], 'perso' => [], 'dreal' => ''];
     if (!is_array($brut)) {
         return $propre;
     }
@@ -139,6 +165,8 @@ function vasp_donnees_nettoyer(mixed $brut): array
             $propre['notes'][$k] = mb_substr($note, 0, 1000);
         }
     }
+    $dreal = (string)($brut['dreal'] ?? '');
+    $propre['dreal'] = isset(VASP_DREAL[$dreal]) ? $dreal : '';
     return $propre;
 }
 
@@ -149,7 +177,7 @@ function vasp_donnees_nettoyer(mixed $brut): array
  * transaction, pour que deux modifications simultanées ne se perdent pas non plus.
  *
  * op = statut (cle, valeur : '' | fait | nc), note (cle, valeur), ajout (id, cat, libelle),
- * suppression (id d'un point ajouté par l'utilisateur).
+ * dreal (valeur : code région de VASP_DREAL, '' pour effacer), suppression (id d'un point ajouté par l'utilisateur).
  */
 function vasp_save(array $params): void
 {
@@ -168,7 +196,7 @@ function vasp_save(array $params): void
         $stmt = $pdo->prepare('SELECT donnees FROM vasp_checklist WHERE vehicule_id = ? FOR UPDATE');
         $stmt->execute([$vehiculeId]);
         $brut = $stmt->fetchColumn();
-        $d = $brut !== false ? vasp_donnees_nettoyer(json_decode((string)$brut, true)) : ['statuts' => [], 'notes' => [], 'perso' => []];
+        $d = $brut !== false ? vasp_donnees_nettoyer(json_decode((string)$brut, true)) : vasp_donnees_nettoyer([]);
 
         $cle = (string)($_POST['cle'] ?? '');
         $valeur = (string)($_POST['valeur'] ?? '');
@@ -190,6 +218,9 @@ function vasp_save(array $params): void
                 if (!in_array($cle, array_column($d['perso'], 'id'), true)) {
                     $d['perso'][] = ['id' => $cle, 'cat' => (string)($_POST['cat'] ?? ''), 'libelle' => (string)($_POST['libelle'] ?? '')];
                 }
+                break;
+            case 'dreal':
+                $d['dreal'] = $valeur;
                 break;
             case 'suppression':
                 $d['perso'] = array_values(array_filter($d['perso'], fn($p) => $p['id'] !== $cle));

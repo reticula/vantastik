@@ -1594,8 +1594,16 @@
     var csrfMeta = document.querySelector('meta[name="csrf-token"]');
     var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
 
+    // Conteneur réordonnable : un <tbody> (lignes <tr>) ou une liste (ex. le parcours des Phases,
+    // éléments <li>) — dans les deux cas les éléments portent data-id.
+    function reorderItems(container) {
+        return Array.prototype.slice.call(container.children).filter(function (el) {
+            return el.hasAttribute('data-id');
+        });
+    }
+
     function rowAfterPointer(tbody, y) {
-        var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr:not(.dragging)'));
+        var rows = reorderItems(tbody).filter(function (el) { return !el.classList.contains('dragging'); });
         var closest = null;
         var closestOffset = -Infinity;
         rows.forEach(function (row) {
@@ -1614,7 +1622,7 @@
     // impossible sur mobile. Les Pointer Events unifient souris/tactile/stylet ; le geste ne
     // démarre que sur la poignée (.drag-handle, déjà en touch-action:none en CSS pour empêcher
     // le navigateur d'interpréter le toucher comme un scroll de page).
-    document.querySelectorAll('tbody[data-reorder-url]').forEach(function (tbody) {
+    document.querySelectorAll('[data-reorder-url]').forEach(function (tbody) {
         var draggedRow = null;
 
         function onPointerMove(event) {
@@ -1635,7 +1643,7 @@
             document.removeEventListener('pointerup', onPointerUp);
             document.removeEventListener('pointercancel', onPointerUp);
 
-            var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+            var rows = reorderItems(tbody);
             rows.forEach(function (row, index) {
                 var ordreInput = row.querySelector('input[name="ordre"]');
                 if (ordreInput) ordreInput.value = index;
@@ -1653,7 +1661,7 @@
 
         tbody.querySelectorAll('.drag-handle').forEach(function (handle) {
             handle.addEventListener('pointerdown', function (event) {
-                var row = handle.closest('tr');
+                var row = handle.closest('[data-id]');
                 if (!row) return;
                 event.preventDefault();
                 draggedRow = row;
@@ -2174,6 +2182,9 @@
             var checked = galerieCheckboxes.filter(function (cb) { return cb.checked; });
             var n = checked.length;
             galerieBulkBar.classList.toggle('is-active', n > 0);
+            var compareBtn = document.getElementById('galerie-compare-open');
+            if (compareBtn) compareBtn.hidden = n !== 2;
+            document.documentElement.classList.toggle('galerie-selecting', n > 0);
             galerieBulkCount.textContent = n + (n > 1 ? ' photos sélectionnées' : ' photo sélectionnée');
             galerieBulkForm.setAttribute('data-confirm', n > 1
                 ? 'Supprimer ces ' + n + ' photos ?'
@@ -2218,11 +2229,29 @@
     // navigation précédente/suivante (boutons, flèches clavier) parmi toutes les photos.
     var lightbox = document.getElementById('galerie-lightbox');
     if (lightbox) {
-        var thumbs = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox]'));
+        var allThumbs = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox]'));
+        // Seules les photos visibles (filtre « Favoris » inclus) sont parcourues par la visionneuse.
+        var thumbs = allThumbs;
+        var lbStrip = lightbox.querySelector('.lightbox-strip');
+        var lbIndex = 0;
+        var showLightboxPhoto;
+        // Recalcule la liste (ordre du DOM : phase ou date, filtres appliqués) et le bandeau de miniatures.
+        var refreshThumbs = function () {
+            thumbs = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox]'))
+                .filter(function (a) { return a.offsetParent !== null; });
+            if (!lbStrip) return;
+            lbStrip.innerHTML = '';
+            thumbs.forEach(function (a, i) {
+                var mini = document.createElement('img');
+                mini.src = a.querySelector('img').getAttribute('src');
+                mini.alt = '';
+                mini.addEventListener('click', function () { showLightboxPhoto(i); });
+                lbStrip.appendChild(mini);
+            });
+        };
         var lbImage = lightbox.querySelector('.lightbox-image');
         var lbPrev = lightbox.querySelector('.lightbox-prev');
         var lbNext = lightbox.querySelector('.lightbox-next');
-        var lbIndex = 0;
 
         var setLightboxField = function (className, value) {
             var el = lightbox.querySelector('.' + className);
@@ -2230,12 +2259,17 @@
             el.closest('.lightbox-field').classList.toggle('is-set', !!value);
         };
 
-        var showLightboxPhoto = function (index) {
+        showLightboxPhoto = function (index) {
             if (!thumbs.length) return;
             lbIndex = (index + thumbs.length) % thumbs.length;
             var t = thumbs[lbIndex];
             lbImage.src = t.getAttribute('href');
             lbImage.alt = t.getAttribute('data-legende') || '';
+            lbImage.style.animation = 'none';
+            void lbImage.offsetWidth;
+            lbImage.style.animation = '';
+            var lbCounter = lightbox.querySelector('.lightbox-counter');
+            if (lbCounter) lbCounter.textContent = (lbIndex + 1) + ' / ' + thumbs.length;
             setLightboxField('lightbox-phase', t.getAttribute('data-phase'));
             setLightboxField('lightbox-tache', t.getAttribute('data-tache'));
             setLightboxField('lightbox-legende', t.getAttribute('data-legende'));
@@ -2243,21 +2277,278 @@
             var multiple = thumbs.length > 1;
             lbPrev.style.display = multiple ? '' : 'none';
             lbNext.style.display = multiple ? '' : 'none';
+            if (lbStrip) {
+                Array.prototype.forEach.call(lbStrip.children, function (mini, i) {
+                    mini.classList.toggle('is-current', i === lbIndex);
+                    if (i === lbIndex) mini.scrollIntoView({ inline: 'center', block: 'nearest' });
+                });
+            }
         };
 
-        thumbs.forEach(function (thumb, index) {
+        // Balayage tactile : glisser vers la gauche/droite change de photo.
+        var swipeX = null;
+        var swipeZone = lightbox.querySelector('.lightbox-image-wrap');
+        swipeZone.addEventListener('touchstart', function (e) { swipeX = e.changedTouches[0].clientX; }, { passive: true });
+        swipeZone.addEventListener('touchend', function (e) {
+            if (swipeX === null) return;
+            var dx = e.changedTouches[0].clientX - swipeX;
+            swipeX = null;
+            if (Math.abs(dx) > 50) showLightboxPhoto(lbIndex + (dx < 0 ? 1 : -1));
+        }, { passive: true });
+
+        allThumbs.forEach(function (thumb) {
             thumb.addEventListener('click', function (event) {
                 event.preventDefault();
-                showLightboxPhoto(index);
+                refreshThumbs();
+                showLightboxPhoto(thumbs.indexOf(thumb));
                 lightbox.showModal();
             });
         });
+
+        // Bandeau « photo du jour » : ouvre la photo correspondante dans la visionneuse.
+        var heroBtn = document.querySelector('[data-open-photo]');
+        if (heroBtn) {
+            heroBtn.addEventListener('click', function () {
+                var target = allThumbs.filter(function (a) { return a.getAttribute('data-id') === heroBtn.getAttribute('data-open-photo'); })[0];
+                if (target) target.click();
+            });
+        }
 
         lbPrev.addEventListener('click', function () { showLightboxPhoto(lbIndex - 1); });
         lbNext.addEventListener('click', function () { showLightboxPhoto(lbIndex + 1); });
         lightbox.addEventListener('keydown', function (event) {
             if (event.key === 'ArrowLeft') showLightboxPhoto(lbIndex - 1);
             if (event.key === 'ArrowRight') showLightboxPhoto(lbIndex + 1);
+        });
+
+        // Photo au hasard et diaporama automatique (arrêté à la fermeture de la visionneuse).
+        var slideshowTimer = null;
+        var slideshowBtn = document.getElementById('galerie-slideshow');
+        var stopSlideshow = function () {
+            if (slideshowTimer) { clearInterval(slideshowTimer); slideshowTimer = null; }
+            if (slideshowBtn) slideshowBtn.innerHTML = slideshowBtn.getAttribute('data-play-html');
+        };
+        lightbox.addEventListener('close', stopSlideshow);
+
+        var randomBtn = document.getElementById('galerie-random');
+        if (randomBtn) {
+            randomBtn.addEventListener('click', function () {
+                refreshThumbs();
+                showLightboxPhoto(Math.floor(Math.random() * thumbs.length));
+                lightbox.showModal();
+            });
+        }
+        if (slideshowBtn) {
+            slideshowBtn.setAttribute('data-play-html', slideshowBtn.innerHTML);
+            slideshowBtn.addEventListener('click', function () {
+                refreshThumbs();
+                showLightboxPhoto(0);
+                lightbox.showModal();
+                slideshowTimer = setInterval(function () { showLightboxPhoto(lbIndex + 1); }, 3000);
+            });
+        }
+    }
+
+    // Filtres de la galerie : favoris, phase (pastilles), tri, mode « par phase » / « par date »,
+    // repli des cartes de phase, cœur par photo (AJAX), parallaxe du bandeau « photo du jour ».
+    var galerieItems = Array.prototype.slice.call(document.querySelectorAll('.galerie-item'));
+    if (galerieItems.length) {
+        var galerieState = { fav: false, phase: '', sort: 'asc', view: 'phase' };
+        var cardsRoot = document.getElementById('galerie-cards');
+        var timelineRoot = document.getElementById('galerie-timeline');
+        var favFilterBtn = document.getElementById('galerie-fav-filter');
+        var favCountEl = favFilterBtn ? favFilterBtn.querySelector('.galerie-fav-count') : null;
+        var csrfInput = document.querySelector('#galerie-bulk-form input[name="_csrf"]');
+        var heroEl = document.querySelector('.galerie-hero-wrap');
+
+        // Position d'origine (ordre serveur) et grille d'origine de chaque photo.
+        var homeGrids = Array.prototype.slice.call(document.querySelectorAll('#galerie-cards .galerie-grid'));
+        galerieItems.forEach(function (item, i) {
+            item.setAttribute('data-pos', i);
+            item.homeGrid = item.parentNode;
+        });
+        var isoOf = function (item) { return item.querySelector('[data-lightbox]').getAttribute('data-iso') || ''; };
+        var sortItems = function (list) {
+            return list.slice().sort(function (a, b) {
+                var ia = isoOf(a), ib = isoOf(b);
+                if (ia === ib) return (+a.getAttribute('data-pos')) - (+b.getAttribute('data-pos'));
+                return galerieState.sort === 'desc' ? (ia < ib ? 1 : -1) : (ia < ib ? -1 : 1);
+            });
+        };
+        var monthLabel = function (iso) {
+            var d = new Date(iso + 'T12:00:00');
+            return isNaN(d) ? 'Date inconnue' : d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+        };
+
+        // Remet les photos dans leur grille de phase (triées), ou les répartit par mois.
+        var layoutItems = function () {
+            if (galerieState.view === 'date') {
+                timelineRoot.innerHTML = '';
+                var months = {};
+                var order = [];
+                sortItems(galerieItems).forEach(function (item) {
+                    var key = isoOf(item).slice(0, 7);
+                    if (!months[key]) {
+                        var sec = document.createElement('section');
+                        sec.className = 'galerie-month';
+                        sec.innerHTML = '<h3></h3><div class="galerie-grid"></div>';
+                        sec.querySelector('h3').textContent = monthLabel(isoOf(item));
+                        timelineRoot.appendChild(sec);
+                        months[key] = sec;
+                        order.push(key);
+                    }
+                    months[key].querySelector('.galerie-grid').appendChild(item);
+                });
+                order.forEach(function (key) {
+                    var n = months[key].querySelectorAll('.galerie-item').length;
+                    var badge = document.createElement('span');
+                    badge.textContent = n + (n > 1 ? ' photos' : ' photo');
+                    months[key].querySelector('h3').appendChild(badge);
+                });
+            } else {
+                homeGrids.forEach(function (grid) {
+                    var mine = galerieItems.filter(function (it) { return it.homeGrid === grid; });
+                    sortItems(mine).forEach(function (it) { grid.appendChild(it); });
+                });
+                timelineRoot.innerHTML = '';
+            }
+            cardsRoot.hidden = galerieState.view === 'date';
+            timelineRoot.hidden = galerieState.view !== 'date';
+        };
+
+        // Masque les photos filtrées puis les grilles, cartes et mois devenus vides.
+        var applyGalerieFilters = function () {
+            galerieItems.forEach(function (item) {
+                var hide = (galerieState.fav && !item.classList.contains('is-fav'))
+                    || (galerieState.phase && item.getAttribute('data-phase') !== galerieState.phase);
+                item.classList.toggle('is-hidden-item', !!hide);
+            });
+            var anyVisible = function (root) { return !!root.querySelector('.galerie-item:not(.is-hidden-item)'); };
+            document.querySelectorAll('.galerie-card').forEach(function (card) {
+                card.querySelectorAll('.galerie-grid').forEach(function (grid) {
+                    var has = anyVisible(grid);
+                    grid.classList.toggle('is-hidden-item', !has);
+                    var heading = grid.previousElementSibling;
+                    if (heading && heading.classList.contains('galerie-tache-heading')) heading.classList.toggle('is-hidden-item', !has);
+                });
+                card.classList.toggle('is-hidden-item', !anyVisible(card));
+            });
+            document.querySelectorAll('.galerie-month').forEach(function (m) { m.classList.toggle('is-hidden-item', !anyVisible(m)); });
+            if (heroEl) heroEl.hidden = !!(galerieState.fav || galerieState.phase);
+        };
+
+        var setPhaseFilter = function (phase) {
+            galerieState.phase = phase;
+            document.querySelectorAll('.galerie-chip').forEach(function (chip) {
+                chip.classList.toggle('is-active', chip.getAttribute('data-phase-filter') === phase);
+            });
+            applyGalerieFilters();
+        };
+
+        document.querySelectorAll('.galerie-chip').forEach(function (chip) {
+            chip.addEventListener('click', function () { setPhaseFilter(chip.getAttribute('data-phase-filter')); });
+        });
+        var phaseLink = document.querySelector('[data-phase-link]');
+        if (phaseLink) {
+            phaseLink.addEventListener('click', function () {
+                setPhaseFilter(phaseLink.getAttribute('data-phase-link'));
+                var chips = document.querySelector('.galerie-filters');
+                if (chips) chips.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
+
+        var sortSelect = document.getElementById('galerie-sort');
+        if (sortSelect) {
+            sortSelect.addEventListener('change', function () {
+                galerieState.sort = sortSelect.value;
+                layoutItems();
+                applyGalerieFilters();
+            });
+        }
+        document.querySelectorAll('[data-view]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                galerieState.view = btn.getAttribute('data-view');
+                document.querySelectorAll('[data-view]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+                layoutItems();
+                applyGalerieFilters();
+            });
+        });
+
+        // Repli / dépli des cartes de phase (la frise de miniatures reste visible une fois repliée).
+        document.querySelectorAll('.galerie-card-toggle').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var card = btn.closest('.galerie-card');
+                var collapsed = card.classList.toggle('is-collapsed');
+                btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            });
+        });
+
+        if (favFilterBtn) {
+            favFilterBtn.addEventListener('click', function () {
+                galerieState.fav = !galerieState.fav;
+                favFilterBtn.setAttribute('aria-pressed', galerieState.fav ? 'true' : 'false');
+                applyGalerieFilters();
+            });
+        }
+
+        document.querySelectorAll('.galerie-fav').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var item = btn.closest('.galerie-item');
+                var body = new FormData();
+                body.append('_csrf', csrfInput ? csrfInput.value : '');
+                fetch(btn.getAttribute('data-fav-url'), { method: 'POST', body: body, headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (!data.ok) return;
+                        item.classList.toggle('is-fav', data.favori);
+                        btn.classList.remove('pop');
+                        void btn.offsetWidth;
+                        if (data.favori) btn.classList.add('pop');
+                        if (favCountEl) favCountEl.textContent = document.querySelectorAll('.galerie-item.is-fav').length;
+                        applyGalerieFilters();
+                    });
+            });
+        });
+
+        // Parallaxe légère du bandeau « photo du jour » selon la position de la souris.
+        var heroBtnEl = document.querySelector('.galerie-hero');
+        if (heroBtnEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            heroBtnEl.addEventListener('mousemove', function (e) {
+                var r = heroBtnEl.getBoundingClientRect();
+                heroBtnEl.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+                heroBtnEl.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+            });
+            heroBtnEl.addEventListener('mouseleave', function () {
+                heroBtnEl.style.setProperty('--px', 0);
+                heroBtnEl.style.setProperty('--py', 0);
+            });
+        }
+        document.documentElement.classList.remove('galerie-only-fav');
+    }
+
+    // Comparateur avant/après : deux photos cochées dans la galerie, la plus ancienne en « avant »,
+    // un curseur révèle l'une ou l'autre.
+    var compareOpen = document.getElementById('galerie-compare-open');
+    var compareDialog = document.getElementById('galerie-compare');
+    if (compareOpen && compareDialog) {
+        var stage = compareDialog.querySelector('.compare-stage');
+        var range = compareDialog.querySelector('.compare-range');
+        range.addEventListener('input', function () { stage.style.setProperty('--pos', range.value + '%'); });
+
+        compareOpen.addEventListener('click', function () {
+            var picked = Array.prototype.slice.call(document.querySelectorAll('.galerie-select-checkbox:checked')).map(function (cb) {
+                var a = cb.closest('.galerie-item').querySelector('[data-lightbox]');
+                return { src: a.getAttribute('href'), iso: a.getAttribute('data-iso') || '', date: a.getAttribute('data-date') || '', id: +a.getAttribute('data-id') };
+            });
+            if (picked.length !== 2) return;
+            picked.sort(function (a, b) { return a.iso === b.iso ? a.id - b.id : (a.iso < b.iso ? -1 : 1); });
+            compareDialog.querySelector('.compare-before').src = picked[0].src;
+            compareDialog.querySelector('.compare-after').src = picked[1].src;
+            compareDialog.querySelector('.compare-tag-before').textContent = 'Avant · ' + picked[0].date;
+            compareDialog.querySelector('.compare-tag-after').textContent = 'Après · ' + picked[1].date;
+            range.value = 50;
+            stage.style.setProperty('--pos', '50%');
+            compareDialog.showModal();
         });
     }
 
@@ -2873,3 +3164,29 @@
         if (empty) empty.hidden = visibles > 0;
     });
 })();
+
+    // Camembert (Charts::donut) : infobulle qui suit la souris au survol d'une tranche. Le <title>
+    // natif d'un cercle SVG sans remplissage ne s'affiche pas de façon fiable sous Chrome.
+    (function () {
+        var tip = null;
+        function place(e) {
+            tip.style.left = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8) + 'px';
+            tip.style.top = (e.clientY + 16) + 'px';
+        }
+        document.addEventListener('mousemove', function (e) {
+            var slice = e.target.closest ? e.target.closest('.donut-slice') : null;
+            if (!slice || !slice.getAttribute('data-tooltip')) {
+                if (tip) tip.classList.remove('open');
+                return;
+            }
+            if (!tip) {
+                tip = document.createElement('div');
+                tip.className = 'chart-point-tooltip chart-tooltip-dark';
+                tip.style.pointerEvents = 'none';
+                document.body.appendChild(tip);
+            }
+            tip.textContent = slice.getAttribute('data-tooltip');
+            tip.classList.add('open');
+            place(e);
+        });
+    })();

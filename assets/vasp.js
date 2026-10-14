@@ -99,7 +99,8 @@
             return e;
         }
 
-        var STATUTS = [['', 'À faire'], ['fait', 'Fait'], ['nc', 'Non concerné']];
+        function iconeCat(cat) { return (icones.cats && icones.cats[cat]) || icones.defaut || ''; }
+        var STATUTS =[['', 'À faire'], ['fait', 'Fait'], ['nc', 'Non concerné']];
 
         function renderPoint(p) {
             var statut = d.statuts[p.cle] || '';
@@ -160,19 +161,28 @@
             corpsItem.appendChild(note);
             item.appendChild(corpsItem);
 
-            var choix = el('div', 'wva-segmented vasp-statut');
+            var choix = el('div', 'vasp-statut');
+            choix.setAttribute('role', 'group');
+            choix.setAttribute('aria-label', 'Statut : ' + p.libelle);
             STATUTS.forEach(function (s) {
-                var b = el('button', 'wva-segment' + (s[0] === statut ? ' active' : ''), s[1]);
+                var b = el('button', 'vasp-statut-btn vasp-statut-' + (s[0] || 'afaire') + (s[0] === statut ? ' active' : ''));
+                b.innerHTML = ((icones.statuts && icones.statuts[s[0]]) || '') + ' ';
+                b.appendChild(document.createTextNode(s[1]));
                 b.type = 'button';
                 b.setAttribute('aria-pressed', s[0] === statut ? 'true' : 'false');
                 b.addEventListener('click', function () {
                     if (s[0]) d.statuts[p.cle] = s[0]; else delete d.statuts[p.cle];
-                    choix.querySelectorAll('.wva-segment').forEach(function (x) {
+                    choix.querySelectorAll('.vasp-statut-btn').forEach(function (x) {
                         x.classList.toggle('active', x === b);
                         x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
                     });
                     item.classList.remove('is-fait', 'is-nc');
                     if (s[0]) item.classList.add('is-' + s[0]);
+                    if (s[0] === 'fait') {
+                        item.classList.remove('is-pop');
+                        void item.offsetWidth;
+                        item.classList.add('is-pop');
+                    }
                     resume();
                     envoyer({ op: 'statut', cle: p.cle, valeur: s[0] });
                 });
@@ -187,7 +197,11 @@
             Object.keys(liste).forEach(function (cat) {
                 var section = el('section', 'card vasp-cat');
                 section.id = 'vasp-cat-' + cat;
-                var titre = el('h3', 'mt-0 vasp-cat-titre', liste[cat][0]);
+                var titre = el('h3', 'mt-0 vasp-cat-titre');
+                var pastille = el('span', 'vasp-cat-emoji');
+                pastille.innerHTML = iconeCat(cat);
+                titre.appendChild(pastille);
+                titre.appendChild(el('span', 'vasp-cat-nom', liste[cat][0]));
                 titre.appendChild(el('span', 'vasp-cat-compte'));
                 section.appendChild(titre);
                 points(cat).forEach(function (p) { section.appendChild(renderPoint(p)); });
@@ -197,6 +211,42 @@
         }
 
         // ---- Avancement : faits / points concernés (les "non concernés" sont exclus du total)
+        var HUMEURS = [
+            [0, 'Le van attend sa carte grise… on y va ?'],
+            [1, 'C\'est parti, premiers points cochés !'],
+            [25, 'Ça avance, la clé à molette chauffe.'],
+            [50, 'À mi-chemin du col de la paperasse !'],
+            [75, 'Plus que la dernière ligne droite !'],
+            [90, 'La DREAL se frotte déjà les mains… presque !'],
+            [100, 'Tout est coché : cap sur la réception !']
+        ];
+        function humeur(pct) {
+            var m = HUMEURS[0][1];
+            HUMEURS.forEach(function (h) { if (pct >= h[0]) m = h[1]; });
+            return m;
+        }
+
+        // Confettis : quelques pastilles qui retombent depuis la carte d'avancement (CSS pur,
+        // retirées d'elles-mêmes) ; rien si l'utilisateur réduit les animations.
+        function confettis() {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            var cible = document.querySelector('.vasp-side');
+            if (!cible) return;
+            var couleurs = ['#f5a623', '#4caf50', '#2196f3', '#e91e63', '#9c27b0', '#ffeb3b'];
+            for (var i = 0; i < 36; i++) {
+                var c = el('i', 'vasp-confetti');
+                c.style.left = (Math.random() * 100) + '%';
+                c.style.background = couleurs[i % couleurs.length];
+                c.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
+                c.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+                c.style.animationDelay = (Math.random() * .25) + 's';
+                c.style.animationDuration = (1.1 + Math.random() * .9) + 's';
+                cible.appendChild(c);
+                setTimeout(function (n) { n.remove(); }, 2600, c);
+            }
+        }
+        var pctPrecedent = null;
+
         function resume() {
             var tous = tousLesPoints();
             var faits = tous.filter(function (p) { return d.statuts[p.cle] === 'fait'; }).length;
@@ -205,8 +255,14 @@
             var pct = concernes ? Math.round(faits / concernes * 100) : 100;
             out('vasp-pct', pct + ' %');
             out('vasp-compte', faits + ' fait' + (faits > 1 ? 's' : '') + ' sur ' + concernes + (nc ? ' · ' + nc + ' non concerné' + (nc > 1 ? 's' : '') : ''));
-            var barre = document.querySelector('[data-vasp-barre]');
-            if (barre) barre.style.width = pct + '%';
+            var anneau = document.querySelector('[data-vasp-anneau]');
+            if (anneau) anneau.style.strokeDashoffset = String(326.73 * (1 - pct / 100));
+            out('vasp-humeur', humeur(faits || pct < 100 ? pct : 0));
+            var tampon = document.querySelector('[data-vasp-tampon]');
+            var complet = pct === 100 && faits > 0;
+            if (tampon) tampon.hidden = !complet;
+            if (complet && pctPrecedent !== null && pctPrecedent < 100) confettis();
+            pctPrecedent = complet ? 100 : pct;
 
             var cats = document.querySelector('[data-vasp-cats]');
             if (cats) {
@@ -216,13 +272,20 @@
                     var f = ps.filter(function (p) { return d.statuts[p.cle] === 'fait'; }).length;
                     var c = ps.filter(function (p) { return d.statuts[p.cle] !== 'nc'; }).length;
                     var li = el('li', f === c ? 'is-complet' : '');
-                    var a = el('a', '', liste[cat][0]);
+                    var a = el('a', '');
+                    a.innerHTML = iconeCat(cat) + ' ';
+                    a.appendChild(document.createTextNode(liste[cat][0]));
                     a.href = '#vasp-cat-' + cat;
                     li.appendChild(a);
                     li.appendChild(el('span', 'vasp-cats-compte', f + ' / ' + c));
                     cats.appendChild(li);
                     var compte = document.querySelector('#vasp-cat-' + cat + ' .vasp-cat-compte');
                     if (compte) compte.textContent = f + ' / ' + c;
+                    var sec = $('vasp-cat-' + cat);
+                    if (sec) {
+                        sec.classList.toggle('is-complet', c > 0 && f === c);
+                        sec.style.setProperty('--cat-pct', (c ? f / c * 100 : 100) + '%');
+                    }
                 });
             }
 
@@ -231,16 +294,30 @@
             var resteListe = document.querySelector('[data-vasp-reste]');
             if (resteListe) {
                 resteListe.innerHTML = '';
-                reste.slice(0, 8).forEach(function (p) {
+                // Une seule suggestion : le prochain point à traiter, avec un accès direct.
+                var p = reste[0];
+                if (p) {
                     var li = el('li');
-                    var a = el('a', '', p.libelle);
+                    var a = el('a', 'vasp-reste-lien');
                     a.href = '#vasp-' + p.cle;
+                    var pastille = el('span', 'vasp-reste-ico');
+                    pastille.innerHTML = iconeCat(p.cat);
+                    a.appendChild(pastille);
+                    var texte = el('span', 'vasp-reste-texte');
+                    texte.appendChild(el('small', '', liste[p.cat][0]));
+                    texte.appendChild(el('strong', '', p.libelle));
+                    a.appendChild(texte);
+                    var fleche = el('span', 'vasp-reste-go');
+                    fleche.innerHTML = icones.suivant || '';
+                    a.appendChild(fleche);
                     li.appendChild(a);
                     resteListe.appendChild(li);
-                });
-                if (reste.length > 8) resteListe.appendChild(el('li', 'field-hint', 'et ' + (reste.length - 8) + ' autre' + (reste.length - 8 > 1 ? 's' : '') + '…'));
-                if (!reste.length) resteListe.appendChild(el('li', 'field-hint', 'Tous les points sont traités.'));
+                    if (reste.length > 1) resteListe.appendChild(el('li', 'vasp-reste-suite', '+ ' + (reste.length - 1) + ' autre' + (reste.length > 2 ? 's' : '') + ' à traiter'));
+                } else {
+                    resteListe.appendChild(el('li', 'vasp-reste-vide', 'Tous les points sont traités.'));
+                }
             }
+            out('vasp-reste-nb', String(reste.length));
             if (resteBloc) resteBloc.hidden = false;
         }
 
@@ -263,6 +340,73 @@
         if (ajoutBtn) ajoutBtn.addEventListener('click', ajouter);
         if (ajoutLibelle) ajoutLibelle.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ajouter(); } });
 
+        // ---- DREAL : région choisie dans la liste, enregistrée avec la check-list (op "dreal") ;
+        // lien vers le site de la DREAL correspondante.
+        var dreal = payload.dreal || {};
+        var drealSel = $('vasp-dreal-region');
+        var drealLien = document.querySelector('[data-vasp-dreal-lien]');
+        function drealAfficher(code) {
+            var r = dreal[code];
+            if (drealSel) drealSel.value = r ? code : '';
+            if (drealLien) {
+                drealLien.hidden = !r;
+                if (r) drealLien.href = r[1];
+            }
+        }
+        if (drealSel) {
+            drealAfficher(typeof d.dreal === 'string' ? d.dreal : '');
+            drealSel.addEventListener('change', function () {
+                d.dreal = drealSel.value;
+                drealAfficher(d.dreal);
+                envoyer({ op: 'dreal', valeur: d.dreal });
+            });
+        }
+
+        // ---- Impression : version dédiée de la liste (voir .vasp-impression dans style.css), construite
+        // juste avant l'impression — aussi bien depuis le bouton que depuis Ctrl+P. À l'écran, elle est masquée.
+        var zoneImpression = document.querySelector('[data-vasp-impression]');
+        var SYMBOLES = { fait: '✓', nc: '—' };
+        function preparerImpression() {
+            if (!zoneImpression) return;
+            var tous = tousLesPoints();
+            var faits = tous.filter(function (p) { return d.statuts[p.cle] === 'fait'; }).length;
+            var nc = tous.filter(function (p) { return d.statuts[p.cle] === 'nc'; }).length;
+            var concernes = tous.length - nc;
+            zoneImpression.innerHTML = '';
+
+            var entete = el('header', 'vi-entete');
+            entete.appendChild(el('h1', '', 'Check-list d\'homologation VASP'));
+            var region = dreal[d.dreal];
+            var meta = [payload.vehicule || '', 'Édité le ' + new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })];
+            if (region) meta.push('DREAL : ' + region[0]);
+            entete.appendChild(el('p', 'vi-meta', meta.filter(Boolean).join('  ·  ')));
+            entete.appendChild(el('p', 'vi-bilan', faits + ' point' + (faits > 1 ? 's' : '') + ' fait' + (faits > 1 ? 's' : '') + ' sur ' + concernes
+                + (concernes ? ' (' + Math.round(faits / concernes * 100) + ' %)' : '') + (nc ? ' · ' + nc + ' non concerné' + (nc > 1 ? 's' : '') : '')));
+            zoneImpression.appendChild(entete);
+
+            Object.keys(liste).forEach(function (cat) {
+                var ps = points(cat);
+                var sec = el('section', 'vi-cat');
+                var f = ps.filter(function (p) { return d.statuts[p.cle] === 'fait'; }).length;
+                var c = ps.filter(function (p) { return d.statuts[p.cle] !== 'nc'; }).length;
+                var titre = el('h2', '', liste[cat][0]);
+                titre.appendChild(el('span', '', f + ' / ' + c));
+                sec.appendChild(titre);
+                ps.forEach(function (p) {
+                    var statut = d.statuts[p.cle] || '';
+                    var ligne = el('div', 'vi-ligne' + (statut ? ' is-' + statut : ''));
+                    ligne.appendChild(el('span', 'vi-case', SYMBOLES[statut] || ''));
+                    var corps = el('div', 'vi-corps');
+                    corps.appendChild(el('strong', '', p.libelle));
+                    if (statut === 'nc') corps.appendChild(el('em', '', ' (non concerné)'));
+                    if (d.notes[p.cle]) corps.appendChild(el('p', 'vi-note', 'Note : ' + d.notes[p.cle]));
+                    ligne.appendChild(corps);
+                    sec.appendChild(ligne);
+                });
+                zoneImpression.appendChild(sec);
+            });
+        }
+        window.addEventListener('beforeprint', preparerImpression);
         var imprimer = document.querySelector('[data-vasp-imprimer]');
         if (imprimer) imprimer.addEventListener('click', function () { window.print(); });
 

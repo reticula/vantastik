@@ -338,3 +338,17 @@ function ensure_outils_sauvegardes_table(PDO $pdo): void
         CONSTRAINT fk_outils_sauvegardes_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
+
+/**
+ * Ajoute galerie_photos.favori : cœur posé sur une photo de la galerie (filtre « Favoris » et
+ * photo du jour). Absent des installations antérieures à cette fonctionnalité.
+ */
+function ensure_galerie_favori_column(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'galerie_photos' AND COLUMN_NAME = 'favori'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec("ALTER TABLE galerie_photos ADD COLUMN favori TINYINT(1) NOT NULL DEFAULT 0 AFTER legende");
+    }
+}
