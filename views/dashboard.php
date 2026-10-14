@@ -269,6 +269,7 @@
             <p class="text-muted">Aucune tâche pour l'instant.</p>
         <?php endif; ?>
     </div>
+    <?php if ($homologation): ?>
     <div class="card homolog-card">
         <div class="focus-card-head">
             <span class="focus-icon"><?= icon('clipboard-check') ?></span>
@@ -292,6 +293,7 @@
         </ul>
         <a href="/homologation" class="btn btn-sm photos-more">Ouvrir la check-list</a>
     </div>
+    <?php endif; ?>
     </div>
     <div class="card">
         <div class="focus-card-head">

@@ -22,25 +22,25 @@ function outils_catalogue(): array
             ['id' => 'bilan', 'icon' => 'plug-zap', 'nom' => 'Bilan énergétique', 'sous_titre' => 'Consommation journalière de vos appareils, en Wh et en Ah.'],
             ['id' => 'batterie', 'icon' => 'battery-charging', 'nom' => 'Capacité de batterie', 'sous_titre' => 'Capacité minimale selon votre besoin et l\'autonomie visée.'],
             ['id' => 'solaire', 'icon' => 'sun', 'nom' => 'Panneaux solaires', 'sous_titre' => 'Puissance crête nécessaire selon la région et la saison.'],
-            ['id' => 'recharge', 'icon' => 'timer', 'nom' => 'Temps de recharge', 'sous_titre' => 'Durée de recharge par booster, chargeur 230 V ou solaire.'],
-            ['id' => 'onduleur', 'icon' => 'unplug', 'nom' => 'Convertisseur 12 V → 230 V', 'sous_titre' => 'Puissance du convertisseur et courant côté batterie selon vos appareils 230 V.'],
-            ['id' => 'eclairage', 'icon' => 'lightbulb', 'nom' => 'Éclairage', 'sous_titre' => 'Nombre de spots LED, puissance et consommation selon la zone et l\'éclairement visé.'],
-            ['id' => 'fusible', 'icon' => 'shield-check', 'nom' => 'Calibre de fusible', 'sous_titre' => 'Calibre adapté à un circuit, et vérification du câble déjà posé.'],
-            ['id' => 'differentiel', 'icon' => 'zap-off', 'nom' => 'Disjoncteur différentiel', 'sous_titre' => 'Calibre du disjoncteur, différentiel 30 mA et section de câble pour le circuit 230 V.'],
+            ['id' => 'recharge', 'ajout' => '2026-10-05', 'icon' => 'timer', 'nom' => 'Temps de recharge', 'sous_titre' => 'Durée de recharge par booster, chargeur 230 V ou solaire.'],
+            ['id' => 'onduleur', 'ajout' => '2026-10-05', 'icon' => 'unplug', 'nom' => 'Convertisseur 12 V → 230 V', 'sous_titre' => 'Puissance du convertisseur et courant côté batterie selon vos appareils 230 V.'],
+            ['id' => 'eclairage', 'ajout' => '2026-10-08', 'icon' => 'lightbulb', 'nom' => 'Éclairage', 'sous_titre' => 'Nombre de spots LED, puissance et consommation selon la zone et l\'éclairement visé.'],
+            ['id' => 'fusible', 'ajout' => '2026-10-05', 'icon' => 'shield-check', 'nom' => 'Calibre de fusible', 'sous_titre' => 'Calibre adapté à un circuit, et vérification du câble déjà posé.'],
+            ['id' => 'differentiel', 'ajout' => '2026-10-08', 'icon' => 'zap-off', 'nom' => 'Disjoncteur différentiel', 'sous_titre' => 'Calibre du disjoncteur, différentiel 30 mA et section de câble pour le circuit 230 V.'],
         ]],
         'aeration' => ['Gaz & aération', 'wind', [
             ['id' => 'aeration', 'icon' => 'wind', 'nom' => 'Aérations (VASP)', 'sous_titre' => 'Surfaces minimales NF EN 721 et vérification de vos ouvertures.'],
             ['id' => 'diametre', 'icon' => 'diameter', 'nom' => 'Surface ↔ diamètre', 'sous_titre' => 'Taille de trou ou nombre de trous pour une surface donnée.'],
-            ['id' => 'ventilation', 'icon' => 'fan', 'nom' => 'Ventilation et condensation', 'sous_titre' => 'Débit d\'air à renouveler, point de rosée et risque de condensation sur les parois.'],
-            ['id' => 'chauffage', 'icon' => 'heater', 'nom' => 'Chauffage', 'sous_titre' => 'Pertes thermiques, puissance du chauffage et consommation de diesel ou de gaz.'],
-            ['id' => 'gaz', 'icon' => 'flame', 'nom' => 'Autonomie gaz', 'sous_titre' => 'Durée d\'une bouteille de gaz selon la cuisine, l\'eau chaude, le chauffage et le frigo.'],
+            ['id' => 'ventilation', 'ajout' => '2026-10-08', 'icon' => 'fan', 'nom' => 'Ventilation et condensation', 'sous_titre' => 'Débit d\'air à renouveler, point de rosée et risque de condensation sur les parois.'],
+            ['id' => 'chauffage', 'ajout' => '2026-10-08', 'icon' => 'heater', 'nom' => 'Chauffage', 'sous_titre' => 'Pertes thermiques, puissance du chauffage et consommation de diesel ou de gaz.'],
+            ['id' => 'gaz', 'ajout' => '2026-10-05', 'icon' => 'flame', 'nom' => 'Autonomie gaz', 'sous_titre' => 'Durée d\'une bouteille de gaz selon la cuisine, l\'eau chaude, le chauffage et le frigo.'],
         ]],
         'eau' => ['Eau', 'droplet', [
-            ['id' => 'eau', 'icon' => 'droplet', 'nom' => 'Réserve d\'eau', 'sous_titre' => 'Volume d\'eau propre à emporter, eaux grises à stocker et poids selon l\'équipage et l\'autonomie.'],
+            ['id' => 'eau', 'ajout' => '2026-10-08', 'icon' => 'droplet', 'nom' => 'Réserve d\'eau', 'sous_titre' => 'Volume d\'eau propre à emporter, eaux grises à stocker et poids selon l\'équipage et l\'autonomie.'],
         ]],
         'isolation' => ['Isolation & finitions', 'paint-roller', [
-            ['id' => 'isolant', 'icon' => 'thermometer', 'nom' => 'Revêtement isolant', 'sous_titre' => 'Quantité d\'Armaflex, de liège (en panneaux ou projeté), de laine de mouton ou de XPS pour isoler le van, avec accessoires.'],
-            ['id' => 'feutrine', 'icon' => 'scroll', 'nom' => 'Feutrine & colle', 'sous_titre' => 'Feutrine à commander pour recouvrir l\'intérieur du van, et colle néoprène nécessaire.'],
+            ['id' => 'isolant', 'ajout' => '2026-10-05', 'icon' => 'thermometer', 'nom' => 'Revêtement isolant', 'sous_titre' => 'Quantité d\'Armaflex, de liège (en panneaux ou projeté), de laine de mouton ou de XPS pour isoler le van, avec accessoires.'],
+            ['id' => 'feutrine', 'ajout' => '2026-10-05', 'icon' => 'scroll', 'nom' => 'Feutrine & colle', 'sous_titre' => 'Feutrine à commander pour recouvrir l\'intérieur du van, et colle néoprène nécessaire.'],
         ]],
         'masses' => ['Masses', 'weight', [
             ['id' => 'charge', 'icon' => 'weight', 'nom' => 'Charge utile restante', 'sous_titre' => 'Marge disponible une fois chargé : passagers, eau, gaz, bagages.'],
@@ -48,11 +48,64 @@ function outils_catalogue(): array
     ];
 }
 
+/**
+ * Grille des outils. Chaque vignette peut porter, en plus de son nom :
+ * - un badge « Nouveau » pour la dernière fournée d'outils ajoutés ('ajout' du catalogue, dans
+ *   les 2 jours du plus récent et depuis moins de 30 jours) ;
+ * - des indicateurs tirés du véhicule actif (consommateurs déjà saisis dans les pièces, charge
+ *   utile disponible, calculs enregistrés) ;
+ * - l'aperçu du dernier résultat calculé sur cet appareil, ajouté côté navigateur (voir
+ *   « Aperçus » dans assets/outils.js).
+ */
 function outils_index(array $params): void
 {
+    $thematiques = outils_catalogue();
+    $vehiculeId = current_vehicule_id();
+
+    $dernierAjout = '';
+    foreach ($thematiques as [, , $outils]) {
+        foreach ($outils as $o) {
+            $dernierAjout = max($dernierAjout, $o['ajout'] ?? '');
+        }
+    }
+    $seuilNouveau = '';
+    if ($dernierAjout !== '' && strtotime($dernierAjout) >= strtotime('-30 days')) {
+        $seuilNouveau = date('Y-m-d', strtotime($dernierAjout . ' -2 days'));
+    }
+
+    $stmt = db()->prepare('SELECT outil, COUNT(*) AS n FROM outils_sauvegardes WHERE vehicule_id = ? GROUP BY outil');
+    $stmt->execute([$vehiculeId]);
+    $sauvegardes = array_map('intval', array_column($stmt->fetchAll(), 'n', 'outil'));
+
+    $stmt = db()->prepare('SELECT COUNT(*) FROM pieces WHERE vehicule_id = ? AND conso_w IS NOT NULL AND conso_w > 0');
+    $stmt->execute([$vehiculeId]);
+    $nbConso = (int)$stmt->fetchColumn();
+
+    $stmt = db()->prepare('SELECT ptac_kg, poids_vide_kg FROM vehicules WHERE id = ?');
+    $stmt->execute([$vehiculeId]);
+    $vehicule = $stmt->fetch() ?: [];
+
+    // Indicateurs par outil : [texte, ton (ok / warn / danger / null)].
+    $indicateurs = [];
+    if ($nbConso > 0) {
+        $texte = $nbConso . ' consommateur' . ($nbConso > 1 ? 's' : '') . ' dans vos pièces';
+        $indicateurs['bilan'][] = [$texte, null];
+    }
+    if (!empty($vehicule['ptac_kg']) && !empty($vehicule['poids_vide_kg'])) {
+        $chargeUtile = (float)$vehicule['ptac_kg'] - (float)$vehicule['poids_vide_kg'];
+        $dispo = $chargeUtile - poids_ajoute_total($vehiculeId);
+        $ton = $dispo < 0 ? 'danger' : ($dispo < $chargeUtile * 0.1 ? 'warn' : 'ok');
+        $indicateurs['charge'][] = [($dispo > 0 ? '+' : '') . number_format($dispo, 0, ',', "\u{202F}") . ' kg avant chargement', $ton];
+    }
+    foreach ($sauvegardes as $outil => $n) {
+        $indicateurs[$outil][] = [$n . ' calcul' . ($n > 1 ? 's' : '') . ' enregistré' . ($n > 1 ? 's' : ''), null];
+    }
+
     View::render('outils/index', [
         'pageTitle' => 'Outils',
-        'thematiques' => outils_catalogue(),
+        'thematiques' => $thematiques,
+        'seuilNouveau' => $seuilNouveau,
+        'indicateurs' => $indicateurs,
     ]);
 }
 
@@ -70,10 +123,12 @@ function outils_show(array $params): void
         redirect('/homologation');
     }
     $outil = null;
-    foreach (outils_catalogue() as [, , $outils]) {
+    $theme = '';
+    foreach (outils_catalogue() as $ancre => [, , $outils]) {
         foreach ($outils as $o) {
             if ($o['id'] === $id) {
                 $outil = $o;
+                $theme = $ancre;
                 break 2;
             }
         }
@@ -189,6 +244,7 @@ function outils_show(array $params): void
     View::render('outils/show', [
         'pageTitle' => $outil['nom'],
         'outil' => $outil,
+        'theme' => $theme,
         'ptac' => !empty($vehicule['ptac_kg']) ? (int)$vehicule['ptac_kg'] : null,
         'poidsVide' => !empty($vehicule['poids_vide_kg']) ? (int)$vehicule['poids_vide_kg'] : null,
         'longueurHorsTout' => !empty($vehicule['longueur_hors_tout_m']) ? (float)$vehicule['longueur_hors_tout_m'] : null,

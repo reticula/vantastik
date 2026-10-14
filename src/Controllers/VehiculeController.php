@@ -346,6 +346,7 @@ function vehicule_save_from_post(?int $id): int
         'ptac_kg' => post_int('ptac_kg', 0) ?: null,
         'poids_vide_kg' => post_int('poids_vide_kg', 0) ?: null,
         'notes' => post_str('notes'),
+        'homologation_active' => post_str('homologation_active') === '1' ? 1 : 0,
     ];
 
     if ($data['numero_chassis'] !== null) {
@@ -372,11 +373,11 @@ function vehicule_save_from_post(?int $id): int
         db()->prepare('INSERT INTO vehicules (nom_van, marque, modele, motorisation, carburant, gabarit,
                 longueur_hors_tout_m, largeur_hors_tout_m, hauteur_hors_tout_m, numero_chassis,
                 plaque_immatriculation, date_premiere_immatriculation, date_achat, prix_achat, kilometrage_achat,
-                ptac_kg, poids_vide_kg, notes)
+                ptac_kg, poids_vide_kg, notes, homologation_active)
             VALUES (:nom_van, :marque, :modele, :motorisation, :carburant, :gabarit,
                 :longueur_hors_tout_m, :largeur_hors_tout_m, :hauteur_hors_tout_m, :numero_chassis,
                 :plaque_immatriculation, :date_premiere_immatriculation, :date_achat, :prix_achat, :kilometrage_achat,
-                :ptac_kg, :poids_vide_kg, :notes)')
+                :ptac_kg, :poids_vide_kg, :notes, :homologation_active)')
             ->execute($data);
         $id = (int)db()->lastInsertId();
         $currentPhoto = null;
@@ -391,7 +392,8 @@ function vehicule_save_from_post(?int $id): int
                 plaque_immatriculation = :plaque_immatriculation,
                 date_premiere_immatriculation = :date_premiere_immatriculation, date_achat = :date_achat,
                 prix_achat = :prix_achat, kilometrage_achat = :kilometrage_achat,
-                ptac_kg = :ptac_kg, poids_vide_kg = :poids_vide_kg, notes = :notes
+                ptac_kg = :ptac_kg, poids_vide_kg = :poids_vide_kg, notes = :notes,
+                homologation_active = :homologation_active
             WHERE id = :id')
             ->execute($data);
     }

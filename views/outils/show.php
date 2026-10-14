@@ -1,5 +1,6 @@
 <?php
 /** @var array $outil  ['id', 'icon', 'nom', 'sous_titre'] */
+/** @var string $theme  thématique de l'outil (ancre du catalogue) : sa couleur habille la page, voir .outil-page dans style.css */
 /** @var int|null $ptac */
 /** @var int|null $poidsVide */
 /** @var float|null $longueurHorsTout */
@@ -130,8 +131,9 @@ $blocMateriel = function (array $groupes, bool $surUneLigne = false) use ($categ
                     </div>
 <?php };
 ?>
+<div class="outil-page outils-theme-<?= h($theme) ?>">
 <div class="toolbar">
-    <h1><?= icon($outil['icon']) ?> <?= h($outil['nom']) ?></h1>
+    <h1><span class="outils-section-icon outil-page-icon"><?= icon($outil['icon']) ?></span> <?= h($outil['nom']) ?></h1>
     <div class="toolbar-actions">
         <a href="/outils" class="btn btn-primary btn-sm"><?= icon('chevron-left') ?> Tous les outils</a>
     </div>
@@ -2134,6 +2136,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface): void { ?>
     <?php break;
 
 endswitch; ?>
+</div>
 
 <datalist id="outils-tensions">
     <option value="12"></option>

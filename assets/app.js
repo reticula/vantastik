@@ -2183,7 +2183,7 @@
             var n = checked.length;
             galerieBulkBar.classList.toggle('is-active', n > 0);
             var compareBtn = document.getElementById('galerie-compare-open');
-            if (compareBtn) compareBtn.hidden = n !== 2;
+            if (compareBtn) compareBtn.hidden = n < 2;
             document.documentElement.classList.toggle('galerie-selecting', n > 0);
             galerieBulkCount.textContent = n + (n > 1 ? ' photos sélectionnées' : ' photo sélectionnée');
             galerieBulkForm.setAttribute('data-confirm', n > 1
@@ -2305,15 +2305,6 @@
             });
         });
 
-        // Bandeau « photo du jour » : ouvre la photo correspondante dans la visionneuse.
-        var heroBtn = document.querySelector('[data-open-photo]');
-        if (heroBtn) {
-            heroBtn.addEventListener('click', function () {
-                var target = allThumbs.filter(function (a) { return a.getAttribute('data-id') === heroBtn.getAttribute('data-open-photo'); })[0];
-                if (target) target.click();
-            });
-        }
-
         lbPrev.addEventListener('click', function () { showLightboxPhoto(lbIndex - 1); });
         lbNext.addEventListener('click', function () { showLightboxPhoto(lbIndex + 1); });
         lightbox.addEventListener('keydown', function (event) {
@@ -2359,7 +2350,6 @@
         var favFilterBtn = document.getElementById('galerie-fav-filter');
         var favCountEl = favFilterBtn ? favFilterBtn.querySelector('.galerie-fav-count') : null;
         var csrfInput = document.querySelector('#galerie-bulk-form input[name="_csrf"]');
-        var heroEl = document.querySelector('.galerie-hero-wrap');
 
         // Position d'origine (ordre serveur) et grille d'origine de chaque photo.
         var homeGrids = Array.prototype.slice.call(document.querySelectorAll('#galerie-cards .galerie-grid'));
@@ -2434,7 +2424,6 @@
                 card.classList.toggle('is-hidden-item', !anyVisible(card));
             });
             document.querySelectorAll('.galerie-month').forEach(function (m) { m.classList.toggle('is-hidden-item', !anyVisible(m)); });
-            if (heroEl) heroEl.hidden = !!(galerieState.fav || galerieState.phase);
         };
 
         var setPhaseFilter = function (phase) {
@@ -2448,15 +2437,6 @@
         document.querySelectorAll('.galerie-chip').forEach(function (chip) {
             chip.addEventListener('click', function () { setPhaseFilter(chip.getAttribute('data-phase-filter')); });
         });
-        var phaseLink = document.querySelector('[data-phase-link]');
-        if (phaseLink) {
-            phaseLink.addEventListener('click', function () {
-                setPhaseFilter(phaseLink.getAttribute('data-phase-link'));
-                var chips = document.querySelector('.galerie-filters');
-                if (chips) chips.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            });
-        }
-
         var sortSelect = document.getElementById('galerie-sort');
         if (sortSelect) {
             sortSelect.addEventListener('change', function () {
@@ -2510,44 +2490,84 @@
             });
         });
 
-        // Parallaxe légère du bandeau « photo du jour » selon la position de la souris.
-        var heroBtnEl = document.querySelector('.galerie-hero');
-        if (heroBtnEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            heroBtnEl.addEventListener('mousemove', function (e) {
-                var r = heroBtnEl.getBoundingClientRect();
-                heroBtnEl.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-                heroBtnEl.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-            });
-            heroBtnEl.addEventListener('mouseleave', function () {
-                heroBtnEl.style.setProperty('--px', 0);
-                heroBtnEl.style.setProperty('--py', 0);
-            });
-        }
         document.documentElement.classList.remove('galerie-only-fav');
     }
 
-    // Comparateur avant/après : deux photos cochées dans la galerie, la plus ancienne en « avant »,
-    // un curseur révèle l'une ou l'autre.
+    // Comparateur avant/après : au moins deux photos cochées ; on choisit laquelle est « avant » et
+    // laquelle est « après » (par défaut la plus ancienne et la plus récente). La barre centrale se
+    // fait glisser à la souris, au doigt ou aux flèches du clavier.
     var compareOpen = document.getElementById('galerie-compare-open');
     var compareDialog = document.getElementById('galerie-compare');
     if (compareOpen && compareDialog) {
         var stage = compareDialog.querySelector('.compare-stage');
-        var range = compareDialog.querySelector('.compare-range');
-        range.addEventListener('input', function () { stage.style.setProperty('--pos', range.value + '%'); });
+        var handle = compareDialog.querySelector('.compare-handle');
+        var pickBefore = compareDialog.querySelector('.compare-pick-before');
+        var pickAfter = compareDialog.querySelector('.compare-pick-after');
+        var comparePhotos = [];
+
+        var setComparePos = function (pct) {
+            pct = Math.max(0, Math.min(100, pct));
+            stage.style.setProperty('--pos', pct + '%');
+            handle.setAttribute('aria-valuenow', Math.round(pct));
+        };
+        var renderCompare = function () {
+            var b = comparePhotos[+pickBefore.value];
+            var a = comparePhotos[+pickAfter.value];
+            compareDialog.querySelector('.compare-before').src = b.src;
+            compareDialog.querySelector('.compare-after').src = a.src;
+            compareDialog.querySelector('.compare-tag-before').textContent = 'Avant · ' + b.date;
+            compareDialog.querySelector('.compare-tag-after').textContent = 'Après · ' + a.date;
+        };
+        pickBefore.addEventListener('change', renderCompare);
+        pickAfter.addEventListener('change', renderCompare);
+
+        var dragging = false;
+        var moveFromEvent = function (e) {
+            var r = stage.getBoundingClientRect();
+            setComparePos((e.clientX - r.left) / r.width * 100);
+        };
+        stage.addEventListener('pointerdown', function (e) {
+            dragging = true;
+            stage.setPointerCapture(e.pointerId);
+            moveFromEvent(e);
+            e.preventDefault();
+        });
+        stage.addEventListener('pointermove', function (e) { if (dragging) moveFromEvent(e); });
+        var stopDrag = function () { dragging = false; };
+        stage.addEventListener('pointerup', stopDrag);
+        stage.addEventListener('pointercancel', stopDrag);
+        handle.addEventListener('keydown', function (e) {
+            var cur = +handle.getAttribute('aria-valuenow');
+            if (e.key === 'ArrowLeft') { setComparePos(cur - 5); e.preventDefault(); }
+            if (e.key === 'ArrowRight') { setComparePos(cur + 5); e.preventDefault(); }
+        });
 
         compareOpen.addEventListener('click', function () {
-            var picked = Array.prototype.slice.call(document.querySelectorAll('.galerie-select-checkbox:checked')).map(function (cb) {
+            comparePhotos = Array.prototype.slice.call(document.querySelectorAll('.galerie-select-checkbox:checked')).map(function (cb) {
                 var a = cb.closest('.galerie-item').querySelector('[data-lightbox]');
-                return { src: a.getAttribute('href'), iso: a.getAttribute('data-iso') || '', date: a.getAttribute('data-date') || '', id: +a.getAttribute('data-id') };
+                return {
+                    src: a.getAttribute('href'),
+                    iso: a.getAttribute('data-iso') || '',
+                    date: a.getAttribute('data-date') || '',
+                    id: +a.getAttribute('data-id'),
+                    label: (a.getAttribute('data-date') || '') + ' — ' + (a.getAttribute('data-legende') || a.getAttribute('data-tache') || a.getAttribute('data-phase') || '')
+                };
             });
-            if (picked.length !== 2) return;
-            picked.sort(function (a, b) { return a.iso === b.iso ? a.id - b.id : (a.iso < b.iso ? -1 : 1); });
-            compareDialog.querySelector('.compare-before').src = picked[0].src;
-            compareDialog.querySelector('.compare-after').src = picked[1].src;
-            compareDialog.querySelector('.compare-tag-before').textContent = 'Avant · ' + picked[0].date;
-            compareDialog.querySelector('.compare-tag-after').textContent = 'Après · ' + picked[1].date;
-            range.value = 50;
-            stage.style.setProperty('--pos', '50%');
+            if (comparePhotos.length < 2) return;
+            comparePhotos.sort(function (a, b) { return a.iso === b.iso ? a.id - b.id : (a.iso < b.iso ? -1 : 1); });
+            [pickBefore, pickAfter].forEach(function (sel) {
+                sel.innerHTML = '';
+                comparePhotos.forEach(function (p, i) {
+                    var opt = document.createElement('option');
+                    opt.value = i;
+                    opt.textContent = p.label;
+                    sel.appendChild(opt);
+                });
+            });
+            pickBefore.value = 0;
+            pickAfter.value = comparePhotos.length - 1;
+            renderCompare();
+            setComparePos(50);
             compareDialog.showModal();
         });
     }

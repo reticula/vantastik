@@ -1,5 +1,10 @@
 # Vantastik — Journal des modifications
 
+## 0.17.1 (2026-10-15)
+- Nouveau : Homologation VASP optionnelle par véhicule (réglage dans la fiche véhicule et à la création) ; page, menu et tableau de bord masqués si désactivée.
+- Nouveau : Outils — vignettes cliquables colorées par thématique, badge "Nouveau", indicateurs (consommateurs, charge utile, calculs enregistrés) et aperçu du dernier résultat.
+- Amélioration : Galerie — comparateur avant/après avec choix des deux photos et barre déplaçable ; bandeau "photo du jour" retiré.
+
 ## 0.17.0 (2026-10-14)
 - Nouveau : Galerie — photo du jour, favoris (cœur), filtres par phase, tri, vues "par phase" / "par date", comparateur avant/après, diaporama, photo au hasard, visionneuse avec miniatures et balayage tactile.
 - Nouveau : Phases — parcours vertical (une étape par phase le long d'une route) à la place du tableau.

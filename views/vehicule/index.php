@@ -86,6 +86,14 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
                     <label for="notes">Notes</label>
                     <textarea id="notes" name="notes"><?= h($vehicule['notes'] ?? '') ?></textarea>
                 </div>
+                <div class="field vf-homologation-field">
+                    <label for="homologation_active">Homologation VASP</label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="homologation_active" name="homologation_active" value="1" <?= !empty($vehicule['homologation_active']) ? 'checked' : '' ?>>
+                        <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                    </label>
+                    <span class="field-hint">Active la check-list de réception (VASP « autocaravane ») pour ce véhicule : page Homologation, menu et tableau de bord.</span>
+                </div>
             </div>
         </div>
         </div>

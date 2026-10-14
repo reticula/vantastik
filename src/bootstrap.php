@@ -69,4 +69,5 @@ ensure_signets_table(db());
 ensure_kilometrages_table(db());
 ensure_tasks_alerte_columns(db());
 ensure_vasp_checklist_table(db());
+ensure_vehicule_homologation_column(db());
 ensure_outils_sauvegardes_table(db());

@@ -181,6 +181,11 @@ function vasp_donnees_nettoyer(mixed $brut): array
  */
 function vasp_save(array $params): void
 {
+    if (!homologation_active()) {
+        http_response_code(403);
+        echo json_encode(['ok' => false]);
+        return;
+    }
     Csrf::verifyOrFail();
     $vehiculeId = current_vehicule_id();
     header('Content-Type: application/json');
@@ -248,6 +253,9 @@ function vasp_save(array $params): void
 
 function vasp_index(array $params): void
 {
+    if (!homologation_active()) {
+        redirect('/');
+    }
     $vehiculeId = current_vehicule_id();
 
     $stmt = db()->prepare('SELECT donnees FROM vasp_checklist WHERE vehicule_id = ?');

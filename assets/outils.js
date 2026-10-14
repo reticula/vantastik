@@ -47,6 +47,106 @@
     onScroll();
 })();
 
+// ---------------------------------------------------------------- Aperçus
+
+// Dernier résultat principal de chaque outil (la première carte de résultat visible), mémorisé
+// sur cet appareil dans localStorage['outils:apercus'] = { id: { l: libellé, v: valeur, t: date } }.
+// Enregistré sur la page d'un outil dès que l'utilisateur y a touché à quelque chose (ou s'il
+// avait déjà un aperçu, pour le tenir à jour), puis affiché sur la vignette de la page d'accueil
+// des outils, avec le badge « Utilisé ».
+(function () {
+    'use strict';
+
+    var CLE = 'outils:apercus';
+
+    function lire() {
+        try {
+            var v = JSON.parse(localStorage.getItem(CLE) || '{}');
+            return v && typeof v === 'object' ? v : {};
+        } catch (e) { return {}; }
+    }
+
+    function ecrire(apercus) {
+        try { localStorage.setItem(CLE, JSON.stringify(apercus)); } catch (e) { /* stockage indisponible */ }
+    }
+
+    // Page d'accueil : complète les vignettes.
+    var tuiles = document.querySelectorAll('[data-outil-tile]');
+    if (tuiles.length) {
+        var apercus = lire();
+        Array.prototype.forEach.call(tuiles, function (tuile) {
+            var a = apercus[tuile.getAttribute('data-outil-tile')];
+            if (!a || !a.v) return;
+            var badge = tuile.querySelector('[data-outil-utilise]');
+            if (badge) badge.hidden = false;
+            var el = tuile.querySelector('[data-outil-apercu]');
+            if (!el) return;
+            el.textContent = (a.l ? a.l + ' : ' : '');
+            var fort = document.createElement('strong');
+            fort.textContent = a.v;
+            el.appendChild(fort);
+            var quand = a.t ? new Date(a.t) : null;
+            el.title = 'Dernier calcul sur cet appareil' +
+                (quand && !isNaN(quand) ? ', le ' + quand.toLocaleDateString('fr-FR') : '') +
+                ' — ' + (a.l ? a.l + ' : ' : '') + a.v;
+            el.hidden = false;
+        });
+        return;
+    }
+
+    // Page d'un outil : suit le résultat principal.
+    var root = document.querySelector('[data-outil]');
+    if (!root) return;
+    var id = root.getAttribute('data-outil');
+    var touche = !!lire()[id];
+    var minuterie = null;
+
+    function resultatPrincipal() {
+        var stats = root.querySelectorAll('.wva-resultat .wva-stat');
+        for (var i = 0; i < stats.length; i++) {
+            var s = stats[i];
+            if (!s.getClientRects().length) continue;
+            var valeur = s.querySelector('.wva-stat-value');
+            var v = valeur ? valeur.textContent.replace(/\s+/g, ' ').trim() : '';
+            if (!v || v === '—') continue;
+            var libelle = s.querySelector('.wva-stat-label');
+            return { l: libelle ? libelle.textContent.replace(/\s+/g, ' ').trim() : '', v: v };
+        }
+        return null;
+    }
+
+    function capturer() {
+        minuterie = null;
+        if (!touche) return;
+        var r = resultatPrincipal();
+        if (!r) return;
+        var apercus = lire();
+        var ancien = apercus[id];
+        if (ancien && ancien.l === r.l && ancien.v === r.v) return;
+        r.t = Date.now();
+        apercus[id] = r;
+        ecrire(apercus);
+    }
+
+    function planifier() {
+        if (minuterie) clearTimeout(minuterie);
+        minuterie = setTimeout(capturer, 400);
+    }
+
+    ['input', 'change', 'click'].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+            if (e.target && root.contains(e.target) && (type !== 'click' || e.target.closest('button, [role="button"], label'))) {
+                touche = true;
+                planifier();
+            }
+        }, true);
+    });
+    if (window.MutationObserver) {
+        new MutationObserver(planifier).observe(root, { subtree: true, childList: true, characterData: true });
+    }
+    planifier();
+})();
+
 (function () {
     'use strict';
 
@@ -2385,7 +2485,7 @@
     }
 
     var CALIBRES = [6, 10, 16, 20, 25, 32]; // disjoncteurs divisionnaires courants (A)
-    var SECTIONS = { 6: 1.5, 10: 1.5, 16: 1.5, 20: 2.5, 25: 4, 32: 6 }; // NF C 15-100 : section mini par calibre (mm²)
+    var SECTIONS_230V = { 6: 1.5, 10: 1.5, 16: 1.5, 20: 2.5, 25: 4, 32: 6 }; // NF C 15-100 : section mini par calibre (mm²)
 
     function computeDifferentiel() {
         if (!$('dif-autres')) return;
@@ -2422,7 +2522,7 @@
         var calDiff = calibre <= 25 ? 25 : 40;
         out('dif-diff', '30 mA · type A');
         out('dif-diff-detail', 'calibre ' + calDiff + ' A au moins · type A recommandé avec chargeur ou convertisseur électroniques');
-        var section = SECTIONS[calibre];
+        var section = SECTIONS_230V[calibre];
         out('dif-cable', fmt(section, 1) + ' mm²');
         out('dif-cable-detail', 'section minimale pour un disjoncteur de ' + calibre + ' A (cuivre, hors chute de tension)');
 

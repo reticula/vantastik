@@ -206,6 +206,7 @@ function load_demo_data(PDO $pdo): array
                 0,
             ]);
         $vehiculeId = (int)$pdo->lastInsertId();
+        $pdo->prepare('UPDATE vehicules SET homologation_active = 1 WHERE id = ?')->execute([$vehiculeId]);
 
         // --- Catégories / postes budgétaires (partagées entre tous les véhicules) ---
         ensure_categories_seeded($pdo);

@@ -80,10 +80,13 @@ function dashboard_index(array $params): void
     $photosCountStmt->execute([$vehiculeId]);
     $totalPhotos = (int)$photosCountStmt->fetchColumn();
 
-    $vaspStmt = $pdo->prepare('SELECT donnees FROM vasp_checklist WHERE vehicule_id = ?');
-    $vaspStmt->execute([$vehiculeId]);
-    $vaspBrut = $vaspStmt->fetchColumn();
-    $homologation = vasp_resume(vasp_donnees_nettoyer($vaspBrut !== false ? json_decode((string)$vaspBrut, true) : []));
+    $homologation = null;
+    if (homologation_active()) {
+        $vaspStmt = $pdo->prepare('SELECT donnees FROM vasp_checklist WHERE vehicule_id = ?');
+        $vaspStmt->execute([$vehiculeId]);
+        $vaspBrut = $vaspStmt->fetchColumn();
+        $homologation = vasp_resume(vasp_donnees_nettoyer($vaspBrut !== false ? json_decode((string)$vaspBrut, true) : []));
+    }
 
     $coutsStmt = $pdo->prepare('SELECT c.nom AS label,
             COALESCE(SUM(p.quantite * p.cout_unit_prevu), 0) AS prevu,

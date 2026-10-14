@@ -7,7 +7,7 @@
 /** @var array $vehiculeDimensions */
 /** @var string $action */
 
-$totalSlides = 7;
+$totalSlides = 8;
 ?>
 <script>
 window.VEHICULE_CATALOG = <?= json_encode($vehiculeCatalog) ?>;
@@ -177,6 +177,21 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
                 </section>
 
                 <section class="onboarding-slide" data-slide="7">
+                    <div class="onboarding-icon"><?= icon('clipboard-check') ?></div>
+                    <h2>Homologation VASP</h2>
+                    <p class="text-muted">Si vous transformez ce véhicule en autocaravane (réception à titre isolé auprès de la DREAL),
+                    l'application peut suivre la check-list des points à préparer : dossier, aménagement, gaz, électricité, masses…
+                    Ce n'est utile que si votre van est concerné : vous pourrez l'activer ou la désactiver à tout moment dans la fiche du véhicule.</p>
+                    <div class="field">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="homologation_active" name="homologation_active" value="1">
+                            <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                            <span class="toggle-switch-label">&nbsp;Activer le suivi d'homologation pour ce van</span>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="onboarding-slide" data-slide="8">
                     <h2>Notes</h2>
                     <div class="field">
                         <label for="notes">Notes <span class="field-hint">(optionnel)</span></label>

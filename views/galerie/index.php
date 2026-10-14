@@ -23,10 +23,6 @@ foreach ($groupes as $phaseNom => $parTache) {
     }
 }
 $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
-$pool = $nbFavoris ? array_values(array_filter($toutes, fn($p) => !empty($p['favori']))) : $toutes;
-$photoDuJour = $pool ? $pool[crc32(date('Y-m-d')) % count($pool)] : null;
-$moisFr = [1 => 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-$dateDuJour = date('j') . (date('j') === '1' ? 'er' : '') . ' ' . $moisFr[(int)date('n')];
 ?>
 <div class="toolbar">
     <h1><?= icon('image') ?> Galerie photos</h1>
@@ -60,21 +56,6 @@ $dateDuJour = date('j') . (date('j') === '1' ? 'er' : '') . ' ' . $moisFr[(int)d
         <p>Immortalisez le premier coup de cutter, la première vis… Ajoutez votre première photo ci-dessus.</p>
     </div>
 <?php else: ?>
-    <?php if ($photoDuJour): ?>
-        <div class="galerie-hero-wrap">
-            <button type="button" class="galerie-hero" data-open-photo="<?= (int)$photoDuJour['id'] ?>" style="--hero-img:url('<?= h($photoDuJour['chemin']) ?>')">
-                <span class="galerie-hero-bg" aria-hidden="true"></span>
-                <img class="galerie-hero-img" src="<?= h($photoDuJour['chemin_miniature']) ?>" alt="">
-                <span class="galerie-hero-text">
-                    <span class="galerie-hero-kicker"><?= icon('sparkles') ?> <?= $nbFavoris ? 'Favori' : 'Photo' ?> du <?= h($dateDuJour) ?></span>
-                    <span class="galerie-hero-title"><?= h($photoDuJour['legende'] ?: ($photoDuJour['task_titre'] ?: $photoDuJour['phase_nom'])) ?></span>
-                    <span class="galerie-hero-sub"><?= h($photoDuJour['phase_nom']) ?> · <?= h(french_date($photoDuJour['date_prise'])) ?></span>
-                </span>
-            </button>
-            <button type="button" class="btn btn-sm galerie-hero-phase" data-phase-link="<?= h($photoDuJour['phase_nom']) ?>">Voir toute la phase <?= icon('chevron-right') ?></button>
-        </div>
-    <?php endif; ?>
-
     <div class="galerie-filters">
         <div class="galerie-chips" role="group" aria-label="Filtrer par phase">
             <button type="button" class="galerie-chip is-active" data-phase-filter="">Toutes <span><?= $nbPhotos ?></span></button>
@@ -131,7 +112,7 @@ $dateDuJour = date('j') . (date('j') === '1' ? 'er' : '') . ' ' . $moisFr[(int)d
                 <?php if (count($parTache) > 1): ?>
                     <h4 class="galerie-tache-heading"><?= icon('list-checks') ?> <?= h($tacheNom) ?></h4>
                 <?php endif; ?>
-                <div class="galerie-grid<?= count($photos) >= 5 ? ' is-mosaic' : '' ?>">
+                <div class="galerie-grid">
                     <?php foreach ($photos as $photo): ?>
                         <div class="galerie-item<?= !empty($photo['favori']) ? ' is-fav' : '' ?>" data-phase="<?= h($phaseNom) ?>">
                             <div class="galerie-thumb">
@@ -145,9 +126,6 @@ $dateDuJour = date('j') . (date('j') === '1' ? 'er' : '') . ' ' . $moisFr[(int)d
                                     <img src="<?= h($photo['chemin_miniature']) ?>" alt="<?= h($photo['legende'] ?? '') ?>" loading="lazy">
                                 </a>
                                 <div class="galerie-overlay">
-                                    <?php if (!empty($photo['legende']) || !empty($photo['task_titre'])): ?>
-                                        <span class="galerie-cap"><?= h($photo['legende'] ?: $photo['task_titre']) ?></span>
-                                    <?php endif; ?>
                                     <span class="galerie-date"><?= french_date($photo['date_prise']) ?></span>
                                     <span class="galerie-phase-tag"><?= h($phaseNom) ?></span>
                                 </div>
@@ -239,20 +217,23 @@ $dateDuJour = date('j') . (date('j') === '1' ? 'er' : '') . ' ' . $moisFr[(int)d
         </div>
     </dialog>
 
-    <dialog id="galerie-compare" class="popover popover-lightbox">
+    <dialog id="galerie-compare" class="popover popover-lightbox lightbox-dark">
         <div class="popover-header">
             <h3>Avant / après</h3>
             <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
         </div>
         <div class="compare-body">
+            <div class="compare-picks">
+                <label>Avant <select class="compare-pick compare-pick-before"></select></label>
+                <label>Après <select class="compare-pick compare-pick-after"></select></label>
+            </div>
             <div class="compare-stage">
-                <img class="compare-img compare-after" src="" alt="Après">
-                <img class="compare-img compare-before" src="" alt="Avant">
+                <div class="compare-layer"><img class="compare-img compare-after" src="" alt="Après"></div>
+                <div class="compare-layer compare-layer-before"><img class="compare-img compare-before" src="" alt="Avant"></div>
                 <span class="compare-tag compare-tag-before"></span>
                 <span class="compare-tag compare-tag-after"></span>
-                <div class="compare-handle" aria-hidden="true"><span><?= icon('chevron-left') ?><?= icon('chevron-right') ?></span></div>
+                <div class="compare-handle" role="slider" tabindex="0" aria-label="Séparation avant / après" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span><?= icon('chevron-left') ?><?= icon('chevron-right') ?></span></div>
             </div>
-            <input type="range" class="compare-range" min="0" max="100" value="50" aria-label="Curseur avant / après">
         </div>
     </dialog>
 

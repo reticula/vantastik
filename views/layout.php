@@ -43,6 +43,9 @@ $navItems = [
     // Prévision ROI masquée du menu (pas d'usage pour le moment) : la page reste accessible sur /roi,
     // réajouter ici '/roi' => ['Prévision ROI', 'trending-up'] pour la réafficher.
 ];
+if (!homologation_active()) {
+    unset($navItems['/homologation']);
+}
 ?><!doctype html>
 <html lang="fr">
 <head>

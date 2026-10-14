@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.17.0';
+const APP_VERSION = '0.17.1';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -1601,4 +1601,15 @@ function current_vehicule(): ?array
     $stmt = db()->prepare('SELECT * FROM vehicules WHERE id = ?');
     $stmt->execute([$id]);
     return $stmt->fetch() ?: null;
+}
+
+/** La check-list d'homologation VASP est-elle activée pour le véhicule actif ? (réglage du van, voir vehicules.homologation_active) */
+function homologation_active(): bool
+{
+    static $actif = null;
+    if ($actif === null) {
+        $v = Auth::check() ? current_vehicule() : null;
+        $actif = $v !== null && !empty($v['homologation_active']);
+    }
+    return $actif;
 }

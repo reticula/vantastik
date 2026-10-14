@@ -352,3 +352,20 @@ function ensure_galerie_favori_column(PDO $pdo): void
         $pdo->exec("ALTER TABLE galerie_photos ADD COLUMN favori TINYINT(1) NOT NULL DEFAULT 0 AFTER legende");
     }
 }
+
+/**
+ * Ajoute vehicules.homologation_active : la check-list d'homologation VASP (/homologation) est
+ * optionnelle et se règle par véhicule (un van peut être soumis à la réception, pas un autre). À
+ * l'ajout de la colonne, les véhicules qui ont déjà une check-list enregistrée restent activés.
+ * À appeler après ensure_vasp_checklist_table().
+ */
+function ensure_vehicule_homologation_column(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'vehicules' AND COLUMN_NAME = 'homologation_active'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec("ALTER TABLE vehicules ADD COLUMN homologation_active TINYINT(1) NOT NULL DEFAULT 0 AFTER est_exemple");
+        $pdo->exec("UPDATE vehicules SET homologation_active = 1 WHERE id IN (SELECT vehicule_id FROM vasp_checklist)");
+    }
+}
