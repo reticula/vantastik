@@ -208,7 +208,7 @@ final class Charts
         ?array $projection,
         ?string $dateAchat = null,
         int $width = 640,
-        int $height = 210
+        int $height = 160
     ): string {
         if (count($historique) < 2) {
             return sprintf(

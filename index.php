@@ -113,6 +113,9 @@ $router->post('/signets/extraire', 'signet_extraire');
 $router->post('/signets', 'signet_create');
 $router->post('/signets/{id}', 'signet_update');
 $router->post('/signets/{id}/delete', 'signet_delete');
+$router->post('/signets/{id}/statut', 'signet_update_statut');
+$router->post('/signets/{id}/epingle', 'signet_toggle_epingle');
+$router->post('/signets/{id}/categorie', 'signet_update_categorie');
 
 $router->get('/couts-par-poste', 'couts_index');
 

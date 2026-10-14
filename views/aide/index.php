@@ -397,7 +397,7 @@ $capture = function (string $nom, string $legende): void {
                 <p>Vos liens utiles (tutos, produits repérés, forums…), présentés en cartes illustrées et classés par catégorie. Chaque véhicule a ses propres signets.</p>
                 <ul>
                     <li><strong>Ajouter</strong> : faites glisser un lien depuis votre navigateur dans la zone prévue, ou collez une adresse puis cliquez sur <strong>Analyser</strong>. Le titre, la description, le site et une illustration sont récupérés automatiquement ; vous pouvez les corriger avant d'enregistrer.</li>
-                    <li><strong>Sites bloqués</strong> (Leroy Merlin, Dispano…) : faites glisser le bouton <strong>« + Ajouter à Signets »</strong> dans votre barre de favoris, puis cliquez dessus depuis la page à ajouter.</li>
+                    <li><strong>Sites bloqués</strong> : faites glisser le bouton <strong>« + Ajouter à Signets »</strong> dans votre barre de favoris, puis cliquez dessus depuis la page à ajouter.</li>
                     <li><strong>Illustration</strong> : à remplacer si besoin par un fichier JPEG, PNG, WebP ou SVG (8 Mo maximum ; un SVG est converti en WebP).</li>
                     <li><strong>Notes</strong> : pourquoi ce lien est intéressant, prix repéré…</li>
                     <li>Recherche et filtre par catégorie ; le menu ⋮ de chaque carte permet de la modifier ou de la supprimer.</li>

@@ -88,6 +88,24 @@ function dashboard_index(array $params): void
         $homologation = vasp_resume(vasp_donnees_nettoyer($vaspBrut !== false ? json_decode((string)$vaspBrut, true) : []));
     }
 
+    // Avancement des achats (carte "Pièces à payer") : pièces payées sur le total, reste à payer
+    // (coût prévu) et les plus gros achats encore à faire.
+    $achatsStmt = $pdo->prepare('SELECT COUNT(*) AS total, COALESCE(SUM(paye = 1), 0) AS payees,
+            COALESCE(SUM(CASE WHEN paye = 0 THEN quantite * cout_unit_prevu END), 0) AS reste_prevu
+        FROM pieces WHERE vehicule_id = ?');
+    $achatsStmt->execute([$vehiculeId]);
+    $achatsResume = $achatsStmt->fetch();
+    $topAchatsStmt = $pdo->prepare('SELECT nom, quantite * cout_unit_prevu AS total_prevu
+        FROM pieces WHERE vehicule_id = ? AND paye = 0
+        ORDER BY total_prevu DESC, nom LIMIT 6');
+    $topAchatsStmt->execute([$vehiculeId]);
+    $achats = [
+        'total' => (int)$achatsResume['total'],
+        'payees' => (int)$achatsResume['payees'],
+        'reste_prevu' => (float)$achatsResume['reste_prevu'],
+        'top' => $topAchatsStmt->fetchAll(),
+    ];
+
     $coutsStmt = $pdo->prepare('SELECT c.nom AS label,
             COALESCE(SUM(p.quantite * p.cout_unit_prevu), 0) AS prevu,
             COALESCE(SUM(p.quantite * p.cout_unit_reel), 0) AS reel
@@ -223,6 +241,7 @@ function dashboard_index(array $params): void
         'dernieresPhotos' => $dernieresPhotos,
         'totalPhotos' => $totalPhotos,
         'homologation' => $homologation,
+        'achats' => $achats,
         'coutsParPoste' => $coutsParPoste,
         'poidsAjoute' => $poidsAjoute,
         'chargeUtileDisponible' => $chargeUtileDisponible,

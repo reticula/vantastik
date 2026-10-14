@@ -3,8 +3,8 @@
 </div>
 
 <div class="tabs">
-    <a href="/phases?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>">Vue liste</a>
-    <a href="/phases?vue=gantt" class="<?= $vue === 'gantt' ? 'active' : '' ?>">Vue Gantt</a>
+    <a href="/phases?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>"><?= icon('list') ?> Vue liste</a>
+    <a href="/phases?vue=gantt" class="<?= $vue === 'gantt' ? 'active' : '' ?>"><?= icon('chart-gantt') ?> Vue Gantt</a>
 </div>
 
 <details class="card">

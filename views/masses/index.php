@@ -24,9 +24,9 @@ $poidsAffiche = fn(?float $v) => $v !== null && $v > 0 ? rtrim(rtrim(number_form
 </div>
 
 <div class="tabs">
-    <a href="?onglet=repartition" class="<?= $onglet === 'repartition' ? 'active' : '' ?>">Répartition par zone</a>
-    <a href="?onglet=a-completer" class="<?= $onglet === 'a-completer' ? 'active' : '' ?>">À compléter<?= $piecesACompleter ? ' (' . count($piecesACompleter) . ')' : '' ?></a>
-    <a href="?onglet=exclues" class="<?= $onglet === 'exclues' ? 'active' : '' ?>">Exclues<?= $piecesExclues ? ' (' . count($piecesExclues) . ')' : '' ?></a>
+    <a href="?onglet=repartition" class="<?= $onglet === 'repartition' ? 'active' : '' ?>"><?= icon('layout-grid') ?> Répartition par zone</a>
+    <a href="?onglet=a-completer" class="<?= $onglet === 'a-completer' ? 'active' : '' ?>"><?= icon('alert-triangle') ?> À compléter<?= $piecesACompleter ? ' (' . count($piecesACompleter) . ')' : '' ?></a>
+    <a href="?onglet=exclues" class="<?= $onglet === 'exclues' ? 'active' : '' ?>"><?= icon('ban') ?> Exclues<?= $piecesExclues ? ' (' . count($piecesExclues) . ')' : '' ?></a>
 </div>
 
 <?php if ($onglet === 'repartition'): ?>

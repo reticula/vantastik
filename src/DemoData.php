@@ -451,11 +451,22 @@ function load_demo_data(PDO $pdo): array
                 'Du dossier technique à la réception en DREAL : ce qu\'il faut préparer avant de faire reconnaître un fourgon aménagé en camping-car.',
                 'demo-signet-documentation.webp'],
         ];
-        $stmt = $pdo->prepare('INSERT INTO signets (vehicule_id, categorie_id, titre, url, site_nom, description, image)
-            VALUES (?, ?, ?, ?, ?, ?, ?)');
-        foreach ($signets as [$catNom, $titre, $url, $siteNom, $description, $image]) {
+        // Statut, prix repéré et épinglage de chaque signet (même ordre que $signets ci-dessus), pour que la
+        // démo montre le suivi d'achat (badges, budget retenu, section Épinglés) et pas seulement des liens.
+        $suivis = [
+            ['retenu', 189.00, 0],
+            ['commande', 64.90, 0],
+            ['a_voir', null, 0],
+            ['retenu', 329.00, 1],
+            ['a_voir', 49.00, 0],
+            ['a_voir', null, 0],
+        ];
+        $stmt = $pdo->prepare('INSERT INTO signets (vehicule_id, categorie_id, titre, url, site_nom, description, image, statut, prix, epingle)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($signets as $i => [$catNom, $titre, $url, $siteNom, $description, $image]) {
             demo_asset_copy('signets', $image);
-            $stmt->execute([$vehiculeId, $categorieId[$catNom] ?? null, $titre, $url, $siteNom, $description, '/uploads/signets/' . $image]);
+            [$statut, $prix, $epingle] = $suivis[$i];
+            $stmt->execute([$vehiculeId, $categorieId[$catNom] ?? null, $titre, $url, $siteNom, $description, '/uploads/signets/' . $image, $statut, $prix, $epingle]);
         }
 
         // --- Suivi du kilométrage ---

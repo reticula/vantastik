@@ -7,15 +7,36 @@
  * WebP + vignette.
  */
 
+const SIGNET_STATUTS = [
+    'a_voir' => ['À voir', '#64748b'],
+    'retenu' => ['Retenu', '#16a34a'],
+    'commande' => ['Commandé', '#2563eb'],
+    'ecarte' => ['Écarté', '#dc2626'],
+];
+
+const SIGNET_TRIS = [
+    'recent' => ['Plus récents', 's.created_at DESC, s.id DESC'],
+    'titre' => ['Titre (A→Z)', 's.titre ASC, s.id DESC'],
+    'site' => ['Site (A→Z)', '(s.site_nom IS NULL), s.site_nom ASC, s.titre ASC'],
+    'prix' => ['Prix croissant', '(s.prix IS NULL), s.prix ASC, s.titre ASC'],
+];
+
 function signet_index(array $params): void
 {
     $vehiculeId = current_vehicule_id();
     $filtreCategories = get_filter_int_values('categorie_id');
+    $filtreStatuts = array_values(array_intersect(get_filter_values('statut'), array_keys(SIGNET_STATUTS)));
     $recherche = trim((string)($_GET['recherche'] ?? ''));
+    $vue = ($_GET['vue'] ?? '') === 'liste' ? 'liste' : 'grille';
+    $tri = (string)($_GET['tri'] ?? '');
+    if (!isset(SIGNET_TRIS[$tri])) {
+        $tri = 'recent';
+    }
 
     $where = ['s.vehicule_id = ?'];
     $args = [$vehiculeId];
     add_in_clause($where, $args, 's.categorie_id', $filtreCategories);
+    add_in_clause($where, $args, 's.statut', $filtreStatuts);
     if ($recherche !== '') {
         $where[] = '(s.titre LIKE ? OR s.site_nom LIKE ? OR s.description LIKE ? OR s.notes LIKE ?)';
         $like = '%' . $recherche . '%';
@@ -23,35 +44,142 @@ function signet_index(array $params): void
     }
     $whereSql = 'WHERE ' . implode(' AND ', $where);
 
-    $sql = "SELECT s.*, c.nom AS categorie_nom, c.ordre AS categorie_ordre
+    $sql = "SELECT s.*, c.nom AS categorie_nom, c.ordre AS categorie_ordre,
+            t.titre AS task_titre, t.numero AS task_numero
         FROM signets s
         LEFT JOIN categories c ON c.id = s.categorie_id
+        LEFT JOIN tasks t ON t.id = s.task_id
         $whereSql
-        ORDER BY (c.ordre IS NULL), c.ordre, s.created_at DESC, s.id DESC";
+        ORDER BY (c.ordre IS NULL), c.ordre, " . SIGNET_TRIS[$tri][1];
     $stmt = db()->prepare($sql);
     $stmt->execute($args);
 
     // Groupé par catégorie (comme galerie_index() par phase) : "Sans catégorie" reste en
     // dernier grâce au tri SQL ci-dessus (c.ordre IS NULL trié avant les valeurs non nulles).
+    // Les signets épinglés sont sortis de leur catégorie pour former une section "Épinglés" en tête.
     $groupes = [];
+    $epingles = [];
     foreach ($stmt->fetchAll() as $s) {
-        $s['image_miniature'] = $s['image'] ? signet_thumb_chemin($s['image']) : null;
-        if ($s['image_miniature'] !== null && !is_file(dirname(__DIR__, 2) . $s['image_miniature'])) {
-            $s['image_miniature'] = $s['image'];
+        $s = signet_prepare_row($s);
+        if ($s['epingle']) {
+            $epingles[] = $s;
+        } else {
+            $groupes[$s['categorie_nom'] ?? 'Sans catégorie'][] = $s;
         }
-        $groupes[$s['categorie_nom'] ?? 'Sans catégorie'][] = $s;
     }
 
     $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
 
+    // Compteurs des puces de filtre : toujours sur l'ensemble des signets du véhicule, pour que le
+    // nombre affiché ne bouge pas quand on filtre (sinon il serait toujours égal à la sélection).
+    $countsCat = db()->prepare('SELECT categorie_id, COUNT(*) AS n FROM signets WHERE vehicule_id = ? GROUP BY categorie_id');
+    $countsCat->execute([$vehiculeId]);
+    $compteCategories = [];
+    foreach ($countsCat->fetchAll() as $row) {
+        $compteCategories[(int)($row['categorie_id'] ?? 0)] = (int)$row['n'];
+    }
+    $countsStatut = db()->prepare('SELECT statut, COUNT(*) AS n, COALESCE(SUM(prix), 0) AS total FROM signets WHERE vehicule_id = ? GROUP BY statut');
+    $countsStatut->execute([$vehiculeId]);
+    $compteStatuts = [];
+    foreach ($countsStatut->fetchAll() as $row) {
+        $compteStatuts[$row['statut']] = ['n' => (int)$row['n'], 'total' => (float)$row['total']];
+    }
+
+    $tasksStmt = db()->prepare("SELECT t.id, t.titre, t.numero, ph.nom AS phase_nom
+        FROM tasks t LEFT JOIN phases ph ON ph.id = t.phase_id
+        WHERE t.vehicule_id = ? ORDER BY (ph.ordre IS NULL), ph.ordre, t.ordre");
+    $tasksStmt->execute([$vehiculeId]);
+
     View::render('signets/index', [
         'pageTitle' => 'Signets',
+        'epingles' => $epingles,
         'groupes' => $groupes,
         'categories' => $categoriesStmt->fetchAll(),
+        'tasks' => $tasksStmt->fetchAll(),
         'filtreCategories' => $filtreCategories,
+        'filtreStatuts' => $filtreStatuts,
         'recherche' => $recherche,
+        'vue' => $vue,
+        'tri' => $tri,
+        'compteCategories' => $compteCategories,
+        'compteStatuts' => $compteStatuts,
     ]);
 }
+
+/**
+ * Complète une ligne signets avec ce dont la vue a besoin : miniature (repli sur l'image complète
+ * si la vignette n'existe pas), teinte du dégradé de repli sans illustration, lien "Créer une
+ * pièce" (réutilise le fragment #piece-fournisseur= lu par assets/app.js sur /pieces, voir
+ * piece_bookmarklet_href()) et données JSON de la fenêtre d'édition partagée.
+ */
+function signet_prepare_row(array $s): array
+{
+    $s['image_miniature'] = $s['image'] ? signet_thumb_chemin($s['image']) : null;
+    if ($s['image_miniature'] !== null && !is_file(dirname(__DIR__, 2) . $s['image_miniature'])) {
+        $s['image_miniature'] = $s['image'];
+    }
+    $s['teinte'] = crc32((string)($s['site_nom'] ?: $s['titre'])) % 360;
+    $s['epingle'] = (int)$s['epingle'] === 1;
+    $s['prix'] = $s['prix'] !== null ? (float)$s['prix'] : null;
+    if (!isset(SIGNET_STATUTS[$s['statut']])) {
+        $s['statut'] = 'a_voir';
+    }
+
+    $piece = ['url' => $s['url'], 'nom' => $s['titre']];
+    if (!empty($s['categorie_nom'])) {
+        $piece['categorie'] = $s['categorie_nom'];
+    }
+    if ($s['prix'] !== null) {
+        $piece['prix'] = $s['prix'];
+    }
+    $s['piece_href'] = '/pieces#piece-fournisseur=' . rawurlencode((string)json_encode($piece, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+    $s['edit_data'] = [
+        'id' => (int)$s['id'],
+        'titre' => $s['titre'],
+        'url' => $s['url'],
+        'description' => $s['description'],
+        'notes' => $s['notes'],
+        'categorie_id' => $s['categorie_id'] !== null ? (int)$s['categorie_id'] : null,
+        'statut' => $s['statut'],
+        'prix' => $s['prix'],
+        'epingle' => $s['epingle'],
+        'task_id' => $s['task_id'] !== null ? (int)$s['task_id'] : null,
+        'image' => $s['image_miniature'],
+    ];
+    return $s;
+}
+
+/** Montant "12,50 €" (ou "1 234 €" si rond) affiché sur les cartes. */
+function signet_prix_display(?float $prix): string
+{
+    if ($prix === null) {
+        return '';
+    }
+    $decimales = abs($prix - round($prix)) < 0.005 ? 0 : 2;
+    return number_format($prix, $decimales, ',', "\u{202F}") . "\u{00A0}€";
+}
+
+/** Champs de suivi postés par les formulaires de création/modification : statut, prix, tâche liée. */
+function signet_posted_suivi(int $vehiculeId): array
+{
+    $statut = (string)post_str('statut', 'a_voir');
+    if (!isset(SIGNET_STATUTS[$statut])) {
+        $statut = 'a_voir';
+    }
+
+    $prixBrut = str_replace([' ', "\u{00A0}", "\u{202F}", ','], ['', '', '', '.'], (string)post_str('prix', ''));
+    $prix = ($prixBrut !== '' && is_numeric($prixBrut) && (float)$prixBrut >= 0) ? round((float)$prixBrut, 2) : null;
+
+    $taskId = post_int('task_id') ?: null;
+    if ($taskId !== null) {
+        $task = find_owned('tasks', $taskId);
+        $taskId = ($task && (int)$task['vehicule_id'] === $vehiculeId) ? $taskId : null;
+    }
+
+    return ['statut' => $statut, 'prix' => $prix, 'task_id' => $taskId];
+}
+
 
 /**
  * Endpoint JSON appelé par la zone de dépôt (assets/app.js) : récupère la page visée et en
@@ -80,7 +208,8 @@ function signet_extraire(array $params): void
         return;
     }
 
-    echo json_encode(['ok' => true, 'url' => $url] + signet_parse_html($html, $url));
+    $categories = db()->query('SELECT id, nom FROM categories ORDER BY ordre')->fetchAll();
+    echo json_encode(['ok' => true, 'url' => $url] + signet_parse_html($html, $url, $categories));
 }
 
 function signet_create(array $params): void
@@ -99,8 +228,9 @@ function signet_create(array $params): void
     $imageUrl = post_str('image_url');
     $image = ($imageUrl && signet_is_safe_url($imageUrl)) ? signet_download_image($imageUrl, $vehiculeId) : null;
 
-    db()->prepare('INSERT INTO signets (vehicule_id, categorie_id, titre, url, site_nom, description, image, notes)
-        VALUES (:vehicule_id, :categorie_id, :titre, :url, :site_nom, :description, :image, :notes)')
+    $suivi = signet_posted_suivi($vehiculeId);
+    db()->prepare('INSERT INTO signets (vehicule_id, categorie_id, titre, url, site_nom, description, image, statut, prix, task_id, notes)
+        VALUES (:vehicule_id, :categorie_id, :titre, :url, :site_nom, :description, :image, :statut, :prix, :task_id, :notes)')
         ->execute([
             'vehicule_id' => $vehiculeId,
             'categorie_id' => post_int('categorie_id') ?: null,
@@ -109,6 +239,9 @@ function signet_create(array $params): void
             'site_nom' => signet_site_nom($url),
             'description' => post_str('description'),
             'image' => $image,
+            'statut' => $suivi['statut'],
+            'prix' => $suivi['prix'],
+            'task_id' => $suivi['task_id'],
             'notes' => post_str('notes'),
         ]);
 
@@ -147,8 +280,10 @@ function signet_update(array $params): void
         $image = null;
     }
 
+    $suivi = signet_posted_suivi((int)$signet['vehicule_id']);
     db()->prepare('UPDATE signets SET categorie_id = :categorie_id, titre = :titre, url = :url,
-            site_nom = :site_nom, description = :description, image = :image, notes = :notes
+            site_nom = :site_nom, description = :description, image = :image, statut = :statut,
+            prix = :prix, epingle = :epingle, task_id = :task_id, notes = :notes
         WHERE id = :id')
         ->execute([
             'id' => $id,
@@ -158,11 +293,58 @@ function signet_update(array $params): void
             'site_nom' => signet_site_nom($url),
             'description' => post_str('description'),
             'image' => $image,
+            'statut' => $suivi['statut'],
+            'prix' => $suivi['prix'],
+            'epingle' => post_bool('epingle') ? 1 : 0,
+            'task_id' => $suivi['task_id'],
             'notes' => post_str('notes'),
         ]);
 
     Flash::success('Signet mis à jour.');
     redirect(safe_retour('/signets', '/signets'));
+}
+
+/** Changement rapide de statut depuis la carte (liste déroulante colorée qui se soumet seule). */
+function signet_update_statut(array $params): void
+{
+    Csrf::verifyOrFail();
+    $signet = signet_find((int)$params['id']);
+    $statut = (string)post_str('statut', '');
+    if ($signet && isset(SIGNET_STATUTS[$statut])) {
+        db()->prepare('UPDATE signets SET statut = ? WHERE id = ?')->execute([$statut, $signet['id']]);
+    }
+    redirect(safe_retour('/signets', '/signets'));
+}
+
+/** Épingle/désépingle un signet (section "Épinglés" en tête de page). */
+function signet_toggle_epingle(array $params): void
+{
+    Csrf::verifyOrFail();
+    $signet = signet_find((int)$params['id']);
+    if ($signet) {
+        db()->prepare('UPDATE signets SET epingle = ? WHERE id = ?')->execute([(int)$signet['epingle'] === 1 ? 0 : 1, $signet['id']]);
+    }
+    redirect(safe_retour('/signets', '/signets'));
+}
+
+/**
+ * Reclassement par glisser-déposer d'une carte sur une puce/section de catégorie (voir
+ * assets/app.js) : endpoint JSON, la page se recharge ensuite côté client. categorie_id = 0 retire
+ * la catégorie.
+ */
+function signet_update_categorie(array $params): void
+{
+    Csrf::verifyOrFail();
+    header('Content-Type: application/json');
+    $signet = signet_find((int)$params['id']);
+    $categorieId = post_int('categorie_id');
+    if (!$signet || ($categorieId > 0 && !db()->query('SELECT 1 FROM categories WHERE id = ' . $categorieId)->fetch())) {
+        http_response_code(422);
+        echo json_encode(['ok' => false]);
+        return;
+    }
+    db()->prepare('UPDATE signets SET categorie_id = ? WHERE id = ?')->execute([$categorieId ?: null, $signet['id']]);
+    echo json_encode(['ok' => true]);
 }
 
 function signet_delete(array $params): void
@@ -249,7 +431,24 @@ function signet_bookmarklet_href(): string
                 if (estSvg(src)) continue;
                 images.push(src);
             }
-            var payload = { url: location.href, titre: titre, description: description, site_nom: location.hostname, images: images };
+            function prixPage() {
+                var p = meta('product:price:amount') || meta('og:price:amount');
+                if (p) return p;
+                var ld = document.querySelectorAll('script[type="application/ld+json"]');
+                for (var k = 0; k < ld.length; k++) {
+                    try {
+                        var d = JSON.parse(ld[k].textContent);
+                        var items = d['@graph'] || (Array.isArray(d) ? d : [d]);
+                        for (var m = 0; m < items.length; m++) {
+                            var o = items[m] && items[m].offers;
+                            if (Array.isArray(o)) o = o[0];
+                            if (o && o.price) return String(o.price);
+                        }
+                    } catch (e) {}
+                }
+                return null;
+            }
+            var payload = { url: location.href, titre: titre, description: description, site_nom: location.hostname, images: images, prix: prixPage() };
             window.open({$target} + '#signet=' + encodeURIComponent(JSON.stringify(payload)), '_blank');
         })();
         JS;
@@ -401,7 +600,7 @@ function signet_is_svg_url(string $url): bool
  * que ces balises sont faites pour fournir aux aperçus de lien), avec repli sur le contenu brut
  * de la page si elles sont absentes.
  */
-function signet_parse_html(string $html, string $baseUrl): array
+function signet_parse_html(string $html, string $baseUrl, array $categories = []): array
 {
     $doc = new DOMDocument();
     libxml_use_internal_errors(true);
@@ -458,11 +657,22 @@ function signet_parse_html(string $html, string $baseUrl): array
     // indicateur fiable à lui seul : DataDome, par exemple, pose <title>nomdedomaine</title>).
     $pauvre = $ogTitre === null && $description === null && empty($images);
 
+    // Prix et catégorie suggérée : mêmes heuristiques que les fiches Pièces (JSON-LD Product, balises
+    // meta, fil d'ariane — voir piece_parse_html()), pour préremplir l'aperçu sans rien imposer.
+    $produit = piece_jsonld_product($xpath);
+    $prix = $produit['prix'] ?? piece_price_from_string((string)($meta('product:price:amount') ?? $meta('og:price:amount') ?? ''));
+    $categorieCandidats = $produit['categorie_candidats']
+        ?? piece_split_categorie($meta('product:category'))
+        ?? piece_breadcrumb_labels($xpath);
+    $categorieId = ($categories && $categorieCandidats) ? piece_match_categorie($categorieCandidats, $categories) : null;
+
     return [
         'titre' => $titre ?: ($siteNom ?? $baseUrl),
         'description' => $description,
         'site_nom' => $siteNom,
         'images' => $images,
+        'prix' => $prix,
+        'categorie_id' => $categorieId,
         'pauvre' => $pauvre,
     ];
 }

@@ -168,6 +168,39 @@
             <a href="/phases" class="btn btn-sm">Créer une phase</a>
         <?php endif; ?>
     </div>
+    <div class="card statuts-card">
+        <div class="focus-card-head">
+            <span class="focus-icon"><?= icon('list-checks') ?></span>
+            <h3>Répartition des statuts (tâches)</h3>
+        </div>
+        <?php
+            $totalTaches = array_sum(array_column($statutSegments, 'value'));
+            $tachesTerminees = 0;
+            foreach ($statutSegments as $seg) {
+                if ($seg['label'] === 'Terminé') {
+                    $tachesTerminees = (int)$seg['value'];
+                }
+            }
+        ?>
+        <?php if ($totalTaches > 0): ?>
+            <div class="statut-hero">
+                <span class="statut-hero-count"><?= $tachesTerminees ?><small> / <?= $totalTaches ?></small></span>
+                <span class="statut-hero-label">tâches terminées</span>
+            </div>
+            <ul class="statut-bars">
+                <?php foreach ($statutSegments as $seg): ?>
+                    <?php $partStatut = $seg['value'] / $totalTaches * 100; ?>
+                    <li>
+                        <span class="statut-bars-label"><span class="color-dot" style="background:<?= h($seg['color']) ?>"></span><?= h($seg['label']) ?></span>
+                        <span class="statut-bars-count"><strong><?= (int)$seg['value'] ?></strong> <small><?= round($partStatut) ?> %</small></span>
+                        <span class="statut-bars-track"><span style="width:<?= round($partStatut, 1) ?>%;background:<?= h($seg['color']) ?>"></span></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <p class="text-muted">Aucune tâche pour l'instant.</p>
+        <?php endif; ?>
+    </div>
     <div class="card focus-card">
         <div class="focus-card-head">
             <span class="focus-icon"><?= icon('bell') ?></span>
@@ -236,64 +269,38 @@
 
 <div class="charts-grid">
     <div class="charts-stack">
-    <div class="card">
+    <div class="card achats-card">
         <div class="focus-card-head">
-            <span class="focus-icon"><?= icon('list-checks') ?></span>
-            <h3>Répartition des statuts (tâches)</h3>
+            <span class="focus-icon"><?= icon('shopping-cart') ?></span>
+            <h3>Pièces à payer</h3>
         </div>
-        <?php
-            $totalTaches = array_sum(array_column($statutSegments, 'value'));
-            $tachesTerminees = 0;
-            foreach ($statutSegments as $seg) {
-                if ($seg['label'] === 'Terminé') {
-                    $tachesTerminees = (int)$seg['value'];
-                }
-            }
-        ?>
-        <?php if ($totalTaches > 0): ?>
+        <?php if ($achats['total'] > 0): ?>
+            <?php $pctPayees = (int)round($achats['payees'] / $achats['total'] * 100); ?>
             <div class="statut-hero">
-                <span class="statut-hero-count"><?= $tachesTerminees ?><small> / <?= $totalTaches ?></small></span>
-                <span class="statut-hero-label">tâches terminées</span>
+                <span class="statut-hero-count"><?= $achats['payees'] ?><small> / <?= $achats['total'] ?></small></span>
+                <span class="statut-hero-label">pièce<?= $achats['payees'] > 1 ? 's' : '' ?> payée<?= $achats['payees'] > 1 ? 's' : '' ?></span>
             </div>
-            <ul class="statut-bars">
-                <?php foreach ($statutSegments as $seg): ?>
-                    <?php $partStatut = $seg['value'] / $totalTaches * 100; ?>
-                    <li>
-                        <span class="statut-bars-label"><span class="color-dot" style="background:<?= h($seg['color']) ?>"></span><?= h($seg['label']) ?></span>
-                        <span class="statut-bars-track"><span style="width:<?= round($partStatut, 1) ?>%;background:<?= h($seg['color']) ?>"></span></span>
-                        <span class="statut-bars-count"><strong><?= (int)$seg['value'] ?></strong> <small><?= round($partStatut) ?> %</small></span>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+            <div class="phase-bar homolog-bar"><span style="width:<?= $pctPayees ?>%"></span></div>
+            <?php if ($achats['top']): ?>
+                <p class="text-muted achats-reste">Reste à payer (prévu) : <strong><?= euros($achats['reste_prevu']) ?></strong> — les plus gros achats :</p>
+                <ul class="homolog-cats">
+                    <?php foreach ($achats['top'] as $a): ?>
+                        <li>
+                            <a href="/pieces?recherche=<?= urlencode($a['nom']) ?>">
+                                <span class="homolog-cat-label"><?= h($a['nom']) ?></span>
+                                <span class="homolog-cat-count"><?= euros((float)$a['total_prevu']) ?></span>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else: ?>
+                <p class="text-muted">Toutes les pièces sont payées.</p>
+            <?php endif; ?>
         <?php else: ?>
-            <p class="text-muted">Aucune tâche pour l'instant.</p>
+            <p class="text-muted">Aucune pièce suivie pour l'instant.</p>
         <?php endif; ?>
+        <a href="/pieces" class="btn btn-sm photos-more">Ouvrir Pièces &amp; coûts</a>
     </div>
-    <?php if ($homologation): ?>
-    <div class="card homolog-card">
-        <div class="focus-card-head">
-            <span class="focus-icon"><?= icon('clipboard-check') ?></span>
-            <h3>Avancement de l'homologation</h3>
-        </div>
-        <div class="statut-hero">
-            <span class="statut-hero-count"><?= (int)$homologation['pct'] ?><small> %</small></span>
-            <span class="statut-hero-label"><?= (int)$homologation['faits'] ?> point<?= $homologation['faits'] > 1 ? 's' : '' ?> validé<?= $homologation['faits'] > 1 ? 's' : '' ?> sur <?= (int)$homologation['concernes'] ?></span>
-        </div>
-        <div class="phase-bar homolog-bar"><span style="width:<?= (int)$homologation['pct'] ?>%"></span></div>
-        <ul class="homolog-cats">
-            <?php foreach ($homologation['categories'] as $cat): ?>
-                <?php $complet = $cat['concernes'] > 0 && $cat['faits'] >= $cat['concernes']; ?>
-                <li class="<?= $complet ? 'is-complet' : '' ?>">
-                    <a href="/homologation#vasp-cat-<?= h($cat['cle']) ?>">
-                        <span class="homolog-cat-label"><?= $complet ? icon('check-circle') : '' ?><?= h($cat['libelle']) ?></span>
-                        <span class="homolog-cat-count"><?= (int)$cat['faits'] ?> / <?= (int)$cat['concernes'] ?></span>
-                    </a>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-        <a href="/homologation" class="btn btn-sm photos-more">Ouvrir la check-list</a>
-    </div>
-    <?php endif; ?>
     </div>
     <div class="card">
         <div class="focus-card-head">
@@ -331,12 +338,40 @@
             <p class="text-muted">Aucune pièce enregistrée pour l'instant.</p>
         <?php endif; ?>
     </div>
-    <div class="card">
+    <div class="charts-stack">
+    <?php if ($homologation): ?>
+    <div class="card homolog-card">
+        <div class="focus-card-head">
+            <span class="focus-icon"><?= icon('clipboard-check') ?></span>
+            <h3>Avancement de l'homologation</h3>
+        </div>
+        <div class="statut-hero">
+            <span class="statut-hero-count"><?= (int)$homologation['pct'] ?><small> %</small></span>
+            <span class="statut-hero-label"><?= (int)$homologation['faits'] ?> point<?= $homologation['faits'] > 1 ? 's' : '' ?> validé<?= $homologation['faits'] > 1 ? 's' : '' ?> sur <?= (int)$homologation['concernes'] ?></span>
+        </div>
+        <div class="phase-bar homolog-bar"><span style="width:<?= (int)$homologation['pct'] ?>%"></span></div>
+        <ul class="homolog-cats">
+            <?php foreach ($homologation['categories'] as $cat): ?>
+                <?php $complet = $cat['concernes'] > 0 && $cat['faits'] >= $cat['concernes']; ?>
+                <li class="<?= $complet ? 'is-complet' : '' ?>">
+                    <a href="/homologation#vasp-cat-<?= h($cat['cle']) ?>">
+                        <span class="homolog-cat-label"><?= $complet ? icon('check-circle') : '' ?><?= h($cat['libelle']) ?></span>
+                        <span class="homolog-cat-count"><?= (int)$cat['faits'] ?> / <?= (int)$cat['concernes'] ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+        <a href="/homologation" class="btn btn-sm photos-more">Ouvrir la check-list</a>
+    </div>
+    <?php endif; ?>
+    <div class="card masses-card">
         <div class="focus-card-head">
             <span class="focus-icon"><?= icon('weight') ?></span>
             <h3>Répartition des masses</h3>
         </div>
-        <?= Charts::vanSchemaWeights($repartitionZones, [], [], true) ?>
+        <?php if (!$homologation): ?>
+            <?= Charts::vanSchemaWeights($repartitionZones, [], [], true) ?>
+        <?php endif; ?>
         <?php if ($chargeUtileDisponible !== null): ?>
             <?php
                 $pctUtilise = $chargeUtileDisponible > 0 ? round($poidsAjoute / $chargeUtileDisponible * 100) : 100;
@@ -363,6 +398,7 @@
         <p class="field-hint">Le poids du conducteur est déjà compté dans le poids à vide. Pensez à ajouter
             <?= number_format(POIDS_PASSAGER_KG, 0) ?> kg en moyenne par passager transporté en plus.</p>
         <a href="/repartition-masses" class="btn btn-sm" style="margin-top:.5rem">Voir le détail par zone</a>
+    </div>
     </div>
     <div class="card" style="grid-column:1 / -1">
         <div class="focus-card-head">

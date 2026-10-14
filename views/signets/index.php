@@ -1,145 +1,222 @@
 <?php
+/** @var array $epingles */
 /** @var array<string, array> $groupes */
 /** @var array $categories */
+/** @var array $tasks */
 /** @var list<int> $filtreCategories */
+/** @var list<string> $filtreStatuts */
 /** @var string $recherche */
+/** @var string $vue */
+/** @var string $tri */
+/** @var array<int,int> $compteCategories */
+/** @var array<string,array{n:int,total:float}> $compteStatuts */
+
+$totalSignets = array_sum($compteCategories);
+$budget = ($compteStatuts['retenu']['total'] ?? 0) + ($compteStatuts['commande']['total'] ?? 0);
+$filtresActifs = $filtreCategories || $filtreStatuts || $recherche !== '';
+
+// Lien vers la même page avec la vue/le tri modifiés. "vue" est toujours présent : une URL sans
+// aucun paramètre serait remplacée par les filtres mémorisés (voir le script de layout.php), ce qui
+// rendrait impossible de revenir à "Tous".
+$lien = static function (array $changes) use ($filtreCategories, $filtreStatuts, $recherche, $vue, $tri): string {
+    $params = array_merge([
+        'vue' => $vue,
+        'tri' => $tri !== 'recent' ? $tri : '',
+        'categorie_id' => $filtreCategories,
+        'statut' => $filtreStatuts,
+        'recherche' => $recherche,
+    ], $changes);
+    $params = array_filter($params, static fn($v) => $v !== '' && $v !== null && $v !== []);
+    return '/signets?' . http_build_query($params);
+};
+$libellesStatuts = array_map(static fn($s) => $s[0], SIGNET_STATUTS);
+$reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']);
 ?>
-<div class="toolbar">
+<div class="toolbar signet-toolbar-head">
     <h1><?= icon('bookmark') ?> Signets</h1>
+    <?php if ($totalSignets > 0): ?>
+        <p class="signet-summary">
+            <strong><?= $totalSignets ?></strong> signet<?= $totalSignets > 1 ? 's' : '' ?>
+            <?php if ($budget > 0): ?>
+                <span class="signet-summary-sep">·</span> Budget retenu ou commandé :
+                <strong><?= h(signet_prix_display((float)$budget)) ?></strong>
+            <?php endif; ?>
+        </p>
+    <?php endif; ?>
 </div>
 
-<div class="card">
-    <h3 class="mt-0">Ajouter un signet</h3>
-    <div class="signet-capture-row">
-        <div class="signet-dropzone" id="signet-dropzone">
-            <div class="signet-dropzone-hint"><?= icon('upload') ?> Glissez un lien depuis votre navigateur ici…</div>
-            <div class="signet-url-row">
-                <input type="url" id="signet-url-input" placeholder="…ou colle une adresse (https://…)">
-                <button type="button" class="btn" id="signet-url-analyser">Analyser</button>
-            </div>
-            <p class="signet-status" id="signet-status"></p>
-        </div>
-
-        <div class="signet-bookmarklet-box">
-            <p class="signet-bookmarklet-hint field-hint">
-                Certains sites (Leroy Merlin, Dispano…) bloquent la récupération automatique. Glissez ce
-                bouton dans votre barre de favoris, puis cliquez dessus <strong>depuis la page à ajouter</strong> :
-            </p>
-            <a href="<?= h(signet_bookmarklet_href()) ?>" class="btn signet-bookmarklet"
-               onclick="alert('Faites glisser ce bouton dans votre barre de favoris plutôt que de cliquer dessus ici.'); return false;">
-                <?= icon('bookmark') ?> + Ajouter à Signets
-            </a>
-        </div>
+<div class="signet-capture-row">
+<section class="card signet-add" id="signet-dropzone">
+    <div class="signet-add-row">
+        <span class="signet-add-icon"><?= icon('link') ?></span>
+        <input type="url" id="signet-url-input" placeholder="Collez le lien d'un produit, d'un tuto, d'une idée…" autocomplete="off" aria-label="Adresse à ajouter aux signets">
+        <button type="button" class="btn btn-primary" id="signet-url-analyser">Analyser</button>
     </div>
+    <p class="signet-add-hint"><?= icon('upload') ?> Astuce : glissez un lien depuis votre navigateur ici, ou collez-le (Ctrl+V) n'importe où sur la page.</p>
+    <p class="signet-status" id="signet-status" role="status"></p>
+    <div class="signet-loading" id="signet-loading" hidden><span></span></div>
+</section>
 
-    <div class="signet-preview" id="signet-preview" hidden>
-        <form method="post" action="/signets" id="signet-form" class="form-grid cols-2">
+<aside class="card signet-bookmarklet-box">
+        <p class="signet-bookmarklet-hint field-hint">
+            Certains sites bloquent la récupération automatique. Glissez ce bouton dans votre barre de
+            favoris, puis cliquez dessus <strong>depuis la page à ajouter</strong> :
+        </p>
+        <a href="<?= h(signet_bookmarklet_href()) ?>" class="btn signet-bookmarklet"
+           onclick="alert('Faites glisser ce bouton dans votre barre de favoris plutôt que de cliquer dessus ici.'); return false;">
+            <?= icon('bookmark') ?> + Ajouter à Signets
+        </a>
+</aside>
+</div>
+
+<section class="card signet-preview" id="signet-preview" hidden>
+        <form method="post" action="/signets" id="signet-form" class="signet-preview-grid">
             <?= Csrf::field() ?>
             <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
             <input type="hidden" name="url" id="signet-url-hidden" value="">
-            <div class="field span-2">
-                <label>Illustration</label>
+
+            <div class="signet-preview-media">
+                <div class="signet-preview-hero" id="signet-preview-hero"><img id="signet-preview-img" alt="" hidden></div>
                 <div class="signet-images" id="signet-images"></div>
             </div>
-            <div class="field span-2">
-                <label for="signet-titre">Titre</label>
-                <input type="text" id="signet-titre" name="titre" required maxlength="255">
-            </div>
-            <div class="field">
-                <label for="signet-categorie">Catégorie</label>
-                <select id="signet-categorie" name="categorie_id">
-                    <option value="">— Aucune —</option>
-                    <?php foreach ($categories as $c): ?>
-                        <option value="<?= $c['id'] ?>"><?= h($c['nom']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="field">
-                <label>Site</label>
+
+            <div class="signet-preview-fields">
+                <div class="field">
+                    <label for="signet-titre">Titre</label>
+                    <input type="text" id="signet-titre" name="titre" required maxlength="255">
+                </div>
+                <div class="signet-preview-row">
+                    <div class="field">
+                        <label for="signet-prix">Prix repéré</label>
+                        <div class="input-with-suffix">
+                            <input type="number" id="signet-prix" name="prix" step="0.01" min="0" placeholder="—">
+                            <span class="input-suffix">€</span>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="signet-statut">Statut</label>
+                        <select id="signet-statut" name="statut">
+                            <?php foreach (SIGNET_STATUTS as $cle => [$libelle]): ?>
+                                <option value="<?= h($cle) ?>"><?= h($libelle) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Catégorie</label>
+                    <div class="signet-chips-pick" id="signet-categories">
+                        <label class="signet-chip-pick"><input type="radio" name="categorie_id" value="" checked><span>Aucune</span></label>
+                        <?php foreach ($categories as $c): ?>
+                            <label class="signet-chip-pick"><input type="radio" name="categorie_id" value="<?= (int)$c['id'] ?>"><span><?= h($c['nom']) ?></span></label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
                 <div class="signet-site-row">
                     <span id="signet-site" class="text-muted">—</span>
-                    <a href="#" id="signet-open-link" target="_blank" rel="noopener noreferrer"><?= icon('external-link') ?> Ouvrir</a>
+                    <a href="#" id="signet-open-link" target="_blank" rel="noopener noreferrer"><?= icon('external-link') ?> Ouvrir la page</a>
+                </div>
+                <details class="signet-more">
+                    <summary>Description et notes</summary>
+                    <div class="field">
+                        <label for="signet-description">Description</label>
+                        <textarea id="signet-description" name="description" rows="2"></textarea>
+                    </div>
+                    <div class="field">
+                        <label for="signet-notes">Notes (optionnel)</label>
+                        <textarea id="signet-notes" name="notes" rows="2" placeholder="Pourquoi ce lien est intéressant, prix repéré…"></textarea>
+                    </div>
+                </details>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Ajouter le signet</button>
+                    <button type="button" class="btn" id="signet-cancel">Annuler</button>
                 </div>
             </div>
-            <div class="field span-2">
-                <label for="signet-description">Description</label>
-                <textarea id="signet-description" name="description" rows="2"></textarea>
-            </div>
-            <div class="field span-2">
-                <label for="signet-notes">Notes (optionnel)</label>
-                <textarea id="signet-notes" name="notes" rows="2" placeholder="Pourquoi ce lien est intéressant, prix repéré…"></textarea>
-            </div>
-            <div class="form-actions span-2">
-                <button type="submit" class="btn btn-primary">Ajouter le signet</button>
-                <button type="button" class="btn" id="signet-cancel">Annuler</button>
-            </div>
         </form>
-    </div>
-</div>
+</section>
 
+<?php if ($totalSignets > 0): ?>
 <form method="get" action="/signets" class="filters">
+    <input type="hidden" name="vue" value="<?= h($vue) ?>">
     <div class="search-field">
         <input type="search" name="recherche" placeholder="Rechercher un signet, un site, une note…" value="<?= h($recherche) ?>">
         <button type="submit" class="search-field-btn" title="Rechercher"><?= icon('search') ?></button>
     </div>
     <?= multi_select_filter('categorie_id', 'Toutes les catégories', array_column($categories, 'nom', 'id'), $filtreCategories) ?>
-    <?php if ($filtreCategories || $recherche !== ''): ?>
-        <a href="/signets" class="btn btn-sm" data-reset-filters>Réinitialiser</a>
+    <?= multi_select_filter('statut', 'Tous les statuts', $libellesStatuts, $filtreStatuts) ?>
+    <?php if ($filtresActifs): ?>
+        <a href="<?= h($reinitialiser) ?>" class="btn btn-sm" data-reset-filters>Réinitialiser</a>
     <?php endif; ?>
-</form>
-
-<?php if (empty($groupes)): ?>
-    <div class="card empty-state">Aucun signet ne correspond à ces filtres. Glissez un lien ci-dessus pour commencer.</div>
-<?php else: ?>
-    <?php foreach ($groupes as $categorieNom => $signets): ?>
-        <div class="card">
-            <h3 class="mt-0"><?= h($categorieNom) ?></h3>
-            <div class="signet-grid">
-                <?php foreach ($signets as $s): ?>
-                    <div class="signet-card">
-                        <div class="kebab signet-card-kebab">
-                            <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="Actions"><?= icon('more-vertical') ?></button>
-                            <div class="kebab-menu">
-                                <button type="button" class="kebab-item" data-open-popover="edit-signet-<?= $s['id'] ?>"><?= icon('pencil') ?> Modifier</button>
-                                <form method="post" action="/signets/<?= $s['id'] ?>/delete" data-confirm="Supprimer « <?= h($s['titre']) ?> » ?">
-                                    <?= Csrf::field() ?>
-                                    <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-                                    <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> Supprimer</button>
-                                </form>
-                            </div>
-                        </div>
-                        <a href="<?= h($s['url']) ?>" target="_blank" rel="noopener noreferrer" class="signet-card-image">
-                            <?php if ($s['image_miniature']): ?>
-                                <img src="<?= h($s['image_miniature']) ?>" alt="" loading="lazy">
-                            <?php else: ?>
-                                <span class="signet-card-noimage"><?= icon('bookmark') ?></span>
-                            <?php endif; ?>
-                        </a>
-                        <div class="signet-card-body">
-                            <a href="<?= h($s['url']) ?>" target="_blank" rel="noopener noreferrer" class="signet-card-title"><?= h($s['titre']) ?></a>
-                            <?php if ($s['site_nom']): ?>
-                                <span class="signet-card-site"><?= icon('external-link') ?> <?= h($s['site_nom']) ?></span>
-                            <?php endif; ?>
-                            <?php if ($s['description']): ?><p class="signet-card-desc"><?= h($s['description']) ?></p><?php endif; ?>
-                            <?php if ($s['notes']): ?><p class="signet-card-notes"><?= h($s['notes']) ?></p><?php endif; ?>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            </div>
+    <div class="galerie-filter-tools signet-filter-tools">
+        <select name="tri" aria-label="Tri des signets" onchange="this.form.submit()">
+            <?php foreach (SIGNET_TRIS as $cle => [$libelle]): ?>
+                <option value="<?= h($cle) ?>" <?= $tri === $cle ? 'selected' : '' ?>><?= h($libelle) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <div class="galerie-view-toggle" role="group" aria-label="Mode d'affichage">
+            <a href="<?= h($lien(['vue' => 'grille'])) ?>" class="btn btn-sm<?= $vue === 'grille' ? ' is-active' : '' ?>"><?= icon('layout-grid') ?> Grille</a>
+            <a href="<?= h($lien(['vue' => 'liste'])) ?>" class="btn btn-sm<?= $vue === 'liste' ? ' is-active' : '' ?>"><?= icon('list') ?> Liste</a>
         </div>
-    <?php endforeach; ?>
+    </div>
+</form>
+<?php endif; ?>
 
-    <?php foreach ($groupes as $signets): ?>
-        <?php foreach ($signets as $s): ?>
-            <dialog id="edit-signet-<?= $s['id'] ?>" class="popover">
-                <div class="popover-header">
-                    <h3>Modifier le signet</h3>
-                    <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+<?php if ($totalSignets === 0): ?>
+    <div class="card signet-empty">
+        <?= icon('bookmark') ?>
+        <h3>Votre bibliothèque de liens est vide</h3>
+        <ol>
+            <li><strong>Trouvez</strong> un produit, un tuto ou une idée sur le web.</li>
+            <li><strong>Collez</strong> son adresse dans la barre ci-dessus : titre, image et prix sont récupérés tout seuls.</li>
+            <li><strong>Classez</strong> (catégorie, statut) puis, une fois décidé, créez la pièce correspondante en un clic.</li>
+        </ol>
+    </div>
+<?php elseif (empty($epingles) && empty($groupes)): ?>
+    <div class="card empty-state">Aucun signet ne correspond à ces filtres.
+        <a href="<?= h($reinitialiser) ?>" data-reset-filters>Réinitialiser</a>
+    </div>
+<?php else: ?>
+    <div class="signet-sections">
+        <?php if ($epingles): ?>
+            <details class="signet-section signet-section-epingles" open data-section="epingles">
+                <summary>
+                    <span class="signet-section-title"><?= icon('pin') ?> Épinglés</span>
+                    <span class="signet-section-count"><?= count($epingles) ?></span>
+                </summary>
+                <div class="signet-grid is-<?= h($vue) ?>">
+                    <?php foreach ($epingles as $s): View::partial('signets/_card', ['s' => $s]); endforeach; ?>
                 </div>
-                <div class="popover-body">
-                    <?php View::partial('signets/_form', ['signet' => $s, 'categories' => $categories, 'action' => '/signets/' . $s['id']]); ?>
+            </details>
+        <?php endif; ?>
+
+        <?php foreach ($groupes as $categorieNom => $signets): ?>
+            <?php
+            $catId = 0;
+            foreach ($categories as $c) {
+                if ($c['nom'] === $categorieNom) {
+                    $catId = (int)$c['id'];
+                    break;
+                }
+            }
+            ?>
+            <details class="signet-section" open data-section="cat-<?= $catId ?>" data-drop-categorie="<?= $catId ?>">
+                <summary>
+                    <span class="signet-section-title"><?= h($categorieNom) ?></span>
+                    <span class="signet-section-count"><?= count($signets) ?></span>
+                </summary>
+                <div class="signet-grid is-<?= h($vue) ?>">
+                    <?php foreach ($signets as $s): View::partial('signets/_card', ['s' => $s]); endforeach; ?>
                 </div>
-            </dialog>
+            </details>
         <?php endforeach; ?>
-    <?php endforeach; ?>
+    </div>
+
+    <dialog id="edit-signet" class="popover">
+        <div class="popover-header">
+            <h3>Modifier le signet</h3>
+            <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+        </div>
+        <div class="popover-body">
+            <?php View::partial('signets/_form', ['categories' => $categories, 'tasks' => $tasks]); ?>
+        </div>
+    </dialog>
 <?php endif; ?>

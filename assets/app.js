@@ -2651,10 +2651,11 @@
     }
 })();
 
-// Signets : zone de dépôt de lien + extraction auto (titre/description/illustrations) côté
-// serveur. IIFE séparée (plutôt que rattachée à celle au-dessus) car elle ne concerne que la
-// page /signets et relit elle-même le jeton CSRF, exactement comme le fait le glisser-déposer
-// de réordonnancement plus haut dans ce fichier.
+// Signets : barre d'ajout (analyse automatique d'un lien collé ou déposé, extraction côté serveur
+// du titre/description/prix/illustrations), aperçu à confirmer, fenêtre d'édition partagée, copie du
+// lien, reclassement par glisser-déposer et sections repliables. IIFE séparée (plutôt que rattachée
+// à celle au-dessus) car elle ne concerne que la page /signets et relit elle-même le jeton CSRF,
+// exactement comme le glisser-déposer de réordonnancement plus haut dans ce fichier.
 (function () {
     'use strict';
 
@@ -2663,23 +2664,41 @@
 
     var csrfMeta = document.querySelector('meta[name="csrf-token"]');
     var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+    var base = window.APP_BASE || '';
 
     var urlInput = document.getElementById('signet-url-input');
     var analyseBtn = document.getElementById('signet-url-analyser');
     var statusEl = document.getElementById('signet-status');
+    var loadingEl = document.getElementById('signet-loading');
     var preview = document.getElementById('signet-preview');
+    var previewForm = document.getElementById('signet-form');
     var urlHidden = document.getElementById('signet-url-hidden');
     var titreInput = document.getElementById('signet-titre');
+    var prixInput = document.getElementById('signet-prix');
+    var statutSelect = document.getElementById('signet-statut');
     var descriptionInput = document.getElementById('signet-description');
+    var notesInput = document.getElementById('signet-notes');
     var imagesWrap = document.getElementById('signet-images');
+    var heroEl = document.getElementById('signet-preview-hero');
+    var heroImg = document.getElementById('signet-preview-img');
     var siteEl = document.getElementById('signet-site');
     var openLink = document.getElementById('signet-open-link');
     var cancelBtn = document.getElementById('signet-cancel');
+    var moreDetails = preview.querySelector('.signet-more');
     var bookmarkletBox = document.querySelector('.signet-bookmarklet-box');
+
+    // Id de la carte en cours de glissement (reclassement) : permet à la zone d'ajout, qui écoute
+    // aussi les glissés de liens, d'ignorer les cartes.
+    var draggingCardId = null;
 
     function setStatus(text, isError) {
         statusEl.textContent = text || '';
         statusEl.classList.toggle('text-danger', !!isError);
+    }
+
+    function setLoading(on) {
+        loadingEl.hidden = !on;
+        analyseBtn.disabled = !!on;
     }
 
     // Site qui bloque la récupération automatique (échec de la requête, ou page récupérée mais
@@ -2687,11 +2706,36 @@
     // d'un mur anti-robot) : plutôt que d'ouvrir un formulaire à remplir à la main avec des champs
     // vides, on renvoie directement vers le bookmarklet, seul moyen fiable de lire la vraie page.
     function suggererBookmarklet(raison) {
-        setStatus(raison + ' Utilisez plutôt le bookmarklet « + Ajouter à Signets » depuis la page du produit.', true);
+        setStatus(raison + ' Utilisez plutôt le bookmarklet « + Ajouter à Signets » ci-dessous, depuis la page du produit.', true);
         if (bookmarkletBox) {
             bookmarkletBox.classList.add('is-suggested');
             setTimeout(function () { bookmarkletBox.classList.remove('is-suggested'); }, 2600);
         }
+    }
+
+    // "12,50 €", "1 234.5", 12.5 ou chaîne du bookmarklet -> nombre (ou null).
+    function prixDepuis(raw) {
+        if (raw === null || raw === undefined || raw === '') return null;
+        if (typeof raw === 'number') return raw > 0 ? raw : null;
+        var s = String(raw).replace(/[^\d.,]/g, '');
+        s = /,\d{1,2}$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+        var m = s.match(/\d+(\.\d+)?/);
+        var v = m ? parseFloat(m[0]) : NaN;
+        return isNaN(v) || v <= 0 ? null : Math.round(v * 100) / 100;
+    }
+
+    function afficherHero(src) {
+        if (!src) {
+            heroImg.hidden = true;
+            heroImg.removeAttribute('src');
+            heroEl.classList.add('is-empty');
+            return;
+        }
+        heroEl.classList.remove('is-empty');
+        heroImg.referrerPolicy = 'no-referrer';
+        heroImg.onerror = function () { heroImg.hidden = true; heroEl.classList.add('is-empty'); };
+        heroImg.onload = function () { heroImg.hidden = false; heroEl.classList.remove('is-empty'); };
+        heroImg.src = src;
     }
 
     function renderImages(images) {
@@ -2702,6 +2746,7 @@
         noneInput.type = 'radio';
         noneInput.name = 'image_url';
         noneInput.value = '';
+        noneInput.addEventListener('change', function () { afficherHero(null); });
         noneLabel.appendChild(noneInput);
         noneLabel.appendChild(document.createTextNode('Aucune image'));
         imagesWrap.appendChild(noneLabel);
@@ -2714,6 +2759,7 @@
             input.name = 'image_url';
             input.value = src;
             if (index === 0) input.checked = true;
+            input.addEventListener('change', function () { afficherHero(src); });
             var img = document.createElement('img');
             img.src = src;
             img.alt = '';
@@ -2724,30 +2770,49 @@
             imagesWrap.appendChild(label);
         });
 
-        if (!images || !images.length) noneInput.checked = true;
+        if (!images || !images.length) {
+            noneInput.checked = true;
+            afficherHero(null);
+        } else {
+            afficherHero(images[0]);
+        }
     }
 
     function remplirApercu(data) {
         setStatus('');
         urlHidden.value = data.url || '';
         titreInput.value = data.titre || '';
+        var prix = prixDepuis(data.prix);
+        prixInput.value = prix !== null ? prix : '';
+        statutSelect.value = 'a_voir';
         descriptionInput.value = data.description || '';
+        notesInput.value = '';
+        var categorie = previewForm.querySelector('input[name="categorie_id"][value="' + (data.categorie_id || '') + '"]')
+            || previewForm.querySelector('input[name="categorie_id"][value=""]');
+        categorie.checked = true;
+        if (moreDetails) moreDetails.open = false;
         siteEl.textContent = data.site_nom || '—';
         openLink.href = data.url || '#';
         renderImages(data.images);
         preview.hidden = false;
+        preview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        titreInput.focus({ preventScroll: true });
     }
 
+    var analyseEnCours = null;
     function extraireUrl(url) {
         if (!url) return;
+        if (analyseEnCours === url) return;
+        analyseEnCours = url;
         preview.hidden = true;
-        setStatus('Analyse en cours…');
+        setStatus('Analyse de la page en cours…');
+        setLoading(true);
 
         var body = new URLSearchParams();
         body.set('_csrf', csrfToken);
         body.set('url', url);
 
-        fetch((window.APP_BASE || '') + '/signets/extraire', { method: 'POST', body: body })
+        fetch(base + '/signets/extraire', { method: 'POST', body: body })
             .then(function (r) { return r.json().catch(function () { return null; }); })
             .then(function (data) {
                 if (!data || !data.ok) {
@@ -2760,28 +2825,55 @@
                 }
                 remplirApercu(data);
             })
-            .catch(function () { suggererBookmarklet("Impossible d'analyser cette page."); });
+            .catch(function () { suggererBookmarklet("Impossible d'analyser cette page."); })
+            .then(function () { analyseEnCours = null; setLoading(false); });
     }
 
     analyseBtn.addEventListener('click', function () {
         var url = urlInput.value.trim();
-        if (!url) { setStatus('Collez ou glissez un lien à analyser.', true); return; }
+        if (!url) { setStatus("Collez ou glissez un lien à analyser.", true); urlInput.focus(); return; }
         extraireUrl(url);
     });
     urlInput.addEventListener('keydown', function (event) {
         if (event.key === 'Enter') { event.preventDefault(); analyseBtn.click(); }
     });
+    // Collage dans le champ : l'analyse démarre seule, sans devoir cliquer sur « Analyser ».
+    urlInput.addEventListener('paste', function () {
+        setTimeout(function () {
+            var v = urlInput.value.trim();
+            if (/^https?:\/\/\S+$/i.test(v)) extraireUrl(v);
+        }, 0);
+    });
+
+    // Collage (Ctrl+V) n'importe où sur la page, hors champ de saisie et fenêtre ouverte : un lien
+    // complet colle dans la barre d'ajout et lance l'analyse.
+    document.addEventListener('paste', function (event) {
+        var t = event.target;
+        if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+        if (document.querySelector('dialog[open]')) return;
+        var data = event.clipboardData || window.clipboardData;
+        var text = data ? String(data.getData('text') || '').trim() : '';
+        if (!/^https?:\/\/\S+$/i.test(text)) return;
+        event.preventDefault();
+        urlInput.value = text;
+        extraireUrl(text);
+    });
 
     ['dragenter', 'dragover'].forEach(function (evt) {
         zone.addEventListener(evt, function (event) {
+            if (draggingCardId !== null) return;
             event.preventDefault();
             zone.classList.add('is-dragover');
         });
     });
     ['dragleave', 'dragend'].forEach(function (evt) {
-        zone.addEventListener(evt, function () { zone.classList.remove('is-dragover'); });
+        zone.addEventListener(evt, function (event) {
+            if (event.relatedTarget && zone.contains(event.relatedTarget)) return;
+            zone.classList.remove('is-dragover');
+        });
     });
     zone.addEventListener('drop', function (event) {
+        if (draggingCardId !== null) return;
         event.preventDefault();
         zone.classList.remove('is-dragover');
         var dt = event.dataTransfer;
@@ -2817,8 +2909,153 @@
         }
         if (!data || !data.url) return;
         remplirApercu(data);
-        preview.scrollIntoView({ behavior: 'smooth', block: 'start' });
     })();
+
+    // --- Fenêtre d'édition partagée : remplie depuis le data-signet de la carte cliquée ---------
+    var editDialog = document.getElementById('edit-signet');
+    var editForm = document.getElementById('signet-edit-form');
+
+    function ouvrirEdition(id) {
+        if (!editDialog || !editForm) return;
+        var card = document.querySelector('.signet-card[data-signet-id="' + id + '"]');
+        if (!card) return;
+        var d;
+        try { d = JSON.parse(card.getAttribute('data-signet')); } catch (e) { return; }
+
+        var f = editForm.elements;
+        editForm.action = base + '/signets/' + d.id;
+        f['titre'].value = d.titre || '';
+        f['url'].value = d.url || '';
+        f['categorie_id'].value = d.categorie_id === null ? '' : String(d.categorie_id);
+        f['statut'].value = d.statut || 'a_voir';
+        f['prix'].value = d.prix === null ? '' : d.prix;
+        f['task_id'].value = d.task_id === null ? '' : String(d.task_id);
+        f['epingle'].checked = !!d.epingle;
+        f['description'].value = d.description || '';
+        f['notes'].value = d.notes || '';
+        f['image_fichier'].value = '';
+        f['supprimer_image'].checked = false;
+
+        var imageBox = document.getElementById('signet-edit-image');
+        if (d.image) {
+            imageBox.querySelector('img').src = d.image;
+            imageBox.hidden = false;
+        } else {
+            imageBox.hidden = true;
+        }
+        editDialog.showModal();
+    }
+
+    document.addEventListener('click', function (event) {
+        var opener = event.target.closest && event.target.closest('[data-signet-edit]');
+        if (!opener) return;
+        ouvrirEdition(opener.getAttribute('data-signet-edit'));
+    });
+
+    // --- Copie du lien -------------------------------------------------------------------------
+    var CHECK_SVG = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+    function copierTexte(texte) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(texte);
+        }
+        return new Promise(function (resolve, reject) {
+            var ta = document.createElement('textarea');
+            ta.value = texte;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            ok ? resolve() : reject(new Error('copy'));
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+        var btn = event.target.closest && event.target.closest('[data-copy]');
+        if (!btn) return;
+        var original = btn.innerHTML;
+        var titreOriginal = btn.title;
+        copierTexte(btn.getAttribute('data-copy')).then(function () {
+            btn.innerHTML = CHECK_SVG;
+            btn.title = 'Lien copié';
+            btn.classList.add('signet-copied');
+            setTimeout(function () {
+                btn.innerHTML = original;
+                btn.title = titreOriginal;
+                btn.classList.remove('signet-copied');
+            }, 1400);
+        }).catch(function () {
+            window.prompt('Copiez ce lien :', btn.getAttribute('data-copy'));
+        });
+    });
+
+    // --- Reclassement : glisser une carte sur une puce ou une section de catégorie -------------
+    document.addEventListener('dragstart', function (event) {
+        var card = event.target.closest && event.target.closest('.signet-card');
+        if (!card) return;
+        draggingCardId = card.getAttribute('data-signet-id');
+        card.classList.add('is-dragging');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('application/x-signet-id', draggingCardId);
+    });
+    document.addEventListener('dragend', function () {
+        draggingCardId = null;
+        document.querySelectorAll('.signet-card.is-dragging').forEach(function (c) { c.classList.remove('is-dragging'); });
+        document.querySelectorAll('.is-drop').forEach(function (el) { el.classList.remove('is-drop'); });
+    });
+    document.addEventListener('dragover', function (event) {
+        if (draggingCardId === null) return;
+        var target = event.target.closest && event.target.closest('[data-drop-categorie]');
+        if (!target) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        target.classList.add('is-drop');
+    });
+    document.addEventListener('dragleave', function (event) {
+        var target = event.target.closest && event.target.closest('[data-drop-categorie]');
+        if (target && !target.contains(event.relatedTarget)) target.classList.remove('is-drop');
+    });
+    document.addEventListener('drop', function (event) {
+        if (draggingCardId === null) return;
+        var target = event.target.closest && event.target.closest('[data-drop-categorie]');
+        if (!target) return;
+        event.preventDefault();
+        target.classList.remove('is-drop');
+
+        var id = draggingCardId;
+        var categorieId = target.getAttribute('data-drop-categorie');
+        var card = document.querySelector('.signet-card[data-signet-id="' + id + '"]');
+        var courante = '0';
+        try { courante = String(JSON.parse(card.getAttribute('data-signet')).categorie_id || 0); } catch (e) { /* ignore */ }
+        if (courante === categorieId) return;
+
+        var body = new URLSearchParams();
+        body.set('_csrf', csrfToken);
+        body.set('categorie_id', categorieId);
+        fetch(base + '/signets/' + id + '/categorie', { method: 'POST', body: body })
+            .then(function (r) { return r.json().catch(function () { return null; }); })
+            .then(function (data) {
+                if (data && data.ok) window.location.reload();
+            });
+    });
+
+    // --- Sections repliables : état mémorisé dans ce navigateur --------------------------------
+    var CLOSED_KEY = 'signets:closed';
+    var fermees = [];
+    try { fermees = JSON.parse(localStorage.getItem(CLOSED_KEY)) || []; } catch (e) { fermees = []; }
+    document.querySelectorAll('details.signet-section[data-section]').forEach(function (section) {
+        var key = section.getAttribute('data-section');
+        if (fermees.indexOf(key) !== -1) section.open = false;
+        section.addEventListener('toggle', function () {
+            var i = fermees.indexOf(key);
+            if (section.open && i !== -1) fermees.splice(i, 1);
+            if (!section.open && i === -1) fermees.push(key);
+            try { localStorage.setItem(CLOSED_KEY, JSON.stringify(fermees)); } catch (e) { /* ignore */ }
+        });
+    });
 })();
 
 // Signets : conversion des illustrations SVG en WebP avant envoi. Le champ "image_fichier" (voir

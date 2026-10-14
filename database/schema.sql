@@ -190,10 +190,15 @@ CREATE TABLE IF NOT EXISTS signets (
     site_nom VARCHAR(255) NULL,
     description TEXT NULL,
     image VARCHAR(255) NULL,
+    statut VARCHAR(20) NOT NULL DEFAULT 'a_voir',
+    prix DECIMAL(10,2) NULL,
+    epingle TINYINT(1) NOT NULL DEFAULT 0,
+    task_id INT UNSIGNED NULL,
     notes TEXT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_signets_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,
     CONSTRAINT fk_signets_categorie FOREIGN KEY (categorie_id) REFERENCES categories(id) ON DELETE SET NULL,
+    CONSTRAINT fk_signets_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL,
     INDEX idx_signets_vehicule (vehicule_id),
     INDEX idx_signets_categorie (categorie_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

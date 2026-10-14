@@ -3,8 +3,8 @@
 </div>
 
 <div class="tabs">
-    <a href="/pieces?vue=categorie" class="<?= $vue === 'categorie' ? 'active' : '' ?>">Vue par catégorie</a>
-    <a href="/pieces?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>">Vue liste</a>
+    <a href="/pieces?vue=categorie" class="<?= $vue === 'categorie' ? 'active' : '' ?>"><?= icon('layout-grid') ?> Vue par catégorie</a>
+    <a href="/pieces?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>"><?= icon('list') ?> Vue liste</a>
 </div>
 
 <details class="card" id="ajouter-piece">

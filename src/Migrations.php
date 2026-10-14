@@ -232,6 +232,27 @@ function ensure_signets_table(PDO $pdo): void
 }
 
 /**
+ * Ajoute à signets les colonnes de suivi d'achat (statut, prix repéré, épinglé, tâche liée) sur
+ * les installations déjà en place — voir database/schema.sql pour la définition des nouvelles
+ * installations. Sans effet une fois la colonne "statut" présente (les quatre sont ajoutées ensemble).
+ */
+function ensure_signets_suivi_columns(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'signets' AND COLUMN_NAME = 'statut'");
+    $stmt->execute();
+    if ($stmt->fetch()) {
+        return;
+    }
+    $pdo->exec("ALTER TABLE signets
+        ADD COLUMN statut VARCHAR(20) NOT NULL DEFAULT 'a_voir' AFTER image,
+        ADD COLUMN prix DECIMAL(10,2) NULL AFTER statut,
+        ADD COLUMN epingle TINYINT(1) NOT NULL DEFAULT 0 AFTER prix,
+        ADD COLUMN task_id INT UNSIGNED NULL AFTER epingle,
+        ADD CONSTRAINT fk_signets_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL");
+}
+
+/**
  * Crée la table kilometrages (voir VehiculeController.php) pour les installations déjà en place :
  * contrairement à database/schema.sql (qui ne sert qu'aux nouvelles installations), c'est le seul
  * moyen pour une table entièrement nouvelle d'apparaître sur un site existant. CREATE TABLE IF NOT

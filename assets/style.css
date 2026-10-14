@@ -1204,6 +1204,7 @@ th.notes-cell { width: 160px; max-width: 160px; }
     white-space: nowrap;
     flex-shrink: 0;
 }
+.tabs a:has(> .icon) { display: inline-flex; align-items: center; gap: .4rem; }
 .tabs a.active { color: var(--primary-accent); border-color: var(--primary-accent); }
 .tab-badge { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d97706; margin-left: .15rem; vertical-align: super; }
 
@@ -1966,9 +1967,22 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
     margin-bottom: 1.25rem;
 }
 .dashboard-focus-grid .card { display: flex; flex-direction: column; margin-bottom: 0; min-width: 0; }
+/* Phase(s) en cours / répartition des statuts / échéances : 2/5 - 1/5 - 2/5 en large. Entre
+   700 et 1100px, la carte des statuts (étroite par nature) passe sous les deux autres, pleine
+   largeur, plutôt que d'être écrasée. */
 @media (min-width: 700px) {
     .dashboard-focus-grid { grid-template-columns: 1fr 1fr; }
+    .dashboard-focus-grid .statuts-card { order: 3; grid-column: 1 / -1; }
 }
+@media (min-width: 1100px) {
+    .dashboard-focus-grid { grid-template-columns: 2fr 1fr 2fr; }
+    .dashboard-focus-grid .statuts-card { order: 0; grid-column: auto; }
+}
+/* Barres de statut compactes (carte étroite) : libellé et décompte sur une ligne, barre dessous. */
+.statuts-card .statut-bars { gap: .6rem; }
+.statuts-card .statut-bars li { grid-template-columns: 1fr auto; row-gap: .25rem; column-gap: .5rem; }
+.statuts-card .statut-bars-track { grid-column: 1 / -1; height: 10px; }
+.statuts-card .statut-hero { flex-wrap: wrap; row-gap: .1rem; }
 .phase-current-name { font-weight: 700; font-size: 1.1rem; margin-top: .2rem; }
 /* Toute la phase est cliquable (vers ses tâches) : pas de bordure/fond au repos pour ne pas
    ressembler à un bouton, seul le curseur et le soulignement du nom au survol trahissent qu'elle
@@ -2059,8 +2073,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
    hauteur laissée par les tuiles voisines plus hautes. */
 .charts-stack { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; margin-bottom: 1.25rem; }
 .charts-stack .card { margin-bottom: 0; }
-.charts-stack .homolog-card { flex: 1; }
-
+.charts-stack .homolog-card, .charts-stack .achats-card, .charts-stack .masses-card { flex: 1; }
+.achats-reste { margin: 0 0 .4rem; font-size: .88rem; }
 /* Carte d'identité + dernières photos côte à côte (moitié/moitié) dès que la largeur le permet. */
 @media (min-width: 900px) {
     .identity-grid { grid-template-columns: 1fr 1fr; }
@@ -2527,67 +2541,74 @@ details[open]::details-content {
 }
 .galerie-item-tache .icon { font-size: .9rem; flex-shrink: 0; }
 
-/* Signets : zone de dépôt de lien + bookmarklet côte à côte (une seule colonne sur mobile, comme
-   .couts-layout/.cards-grid-2 ailleurs dans l'appli — le flex-wrap seul ne les empilerait jamais,
-   les deux blocs ayant assez peu de contenu pour continuer à rétrécir côte à côte). */
-.signet-capture-row { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: stretch; }
-@media (min-width: 700px) {
-    .signet-capture-row { grid-template-columns: 2fr 1fr; }
+/* Signets : barre d'ajout (une seule ligne : champ + bouton), bookmarklet toujours visible dessous,
+   puis l'aperçu à confirmer. */
+.signet-add { position: relative; transition: border-color .15s, background .15s; }
+.signet-add.is-dragover {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 7%, var(--surface));
 }
-
-.signet-dropzone {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: .5rem;
-    border: 2px dashed var(--border);
-    border-radius: var(--radius);
-    padding: .75rem 1rem;
-    text-align: center;
-    color: var(--text-muted);
-    transition: border-color .15s, background .15s;
-}
-.signet-dropzone-hint { display: flex; align-items: center; justify-content: center; gap: .4rem; font-size: .85rem; }
-.signet-dropzone-hint .icon { width: 18px; height: 18px; flex-shrink: 0; }
-.signet-dropzone.is-dragover { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
-.signet-url-row { display: flex; gap: .5rem; max-width: 480px; width: 100%; margin: 0 auto; }
-.signet-url-row input {
+.signet-add-row { display: flex; align-items: center; gap: .5rem; }
+.signet-add-icon { display: inline-flex; color: var(--text-muted); flex-shrink: 0; }
+.signet-add-icon .icon { width: 20px; height: 20px; }
+.signet-add-row > input {
     flex: 1;
-    /* Sans ça, un <input> garde sa largeur minimale intrinsèque (min-width:auto par défaut sur un
-       flex item) et refuse de rétrécir sous ce seuil — le bouton "Analyser" est alors repoussé
-       hors du conteneur sur un écran étroit plutôt que de laisser le champ se réduire. */
     min-width: 0;
-    padding: .5rem .65rem;
+    padding: .65rem .8rem;
     border: 1px solid var(--border);
     border-radius: 8px;
     font-family: inherit;
-    font-size: .88rem;
-    background: var(--surface);
+    font-size: .95rem;
+    background: var(--bg);
     color: var(--text);
 }
-.signet-url-row .btn { flex-shrink: 0; }
-.signet-status { min-height: 1.2em; font-size: .85rem; margin: 0; }
+.signet-add-row > input:focus { outline: 2px solid color-mix(in srgb, var(--primary) 35%, transparent); border-color: var(--primary); }
+.signet-add-row > .btn { flex-shrink: 0; }
+.signet-add-hint {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin: .55rem 0 0;
+    font-size: .8rem;
+    color: var(--text-muted);
+}
+.signet-add-hint .icon { width: 14px; height: 14px; flex-shrink: 0; }
+.signet-status { min-height: 1.2em; font-size: .85rem; margin: .35rem 0 0; }
+.signet-loading { height: 3px; margin-top: .5rem; border-radius: 3px; background: var(--border); overflow: hidden; }
+.signet-loading[hidden] { display: none; }
+.signet-loading span {
+    display: block;
+    height: 100%;
+    width: 35%;
+    border-radius: 3px;
+    background: var(--primary);
+    animation: signet-loading 1s ease-in-out infinite;
+}
+@keyframes signet-loading {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(300%); }
+}
 
+.signet-capture-row { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: stretch; margin-bottom: 1.25rem; }
+.signet-capture-row > .card { margin-bottom: 0; }
+@media (min-width: 900px) {
+    .signet-capture-row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
 .signet-bookmarklet-box {
     min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    align-items: flex-start;
     gap: .55rem;
-    padding: .75rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg);
+    transition: border-color .2s, box-shadow .2s;
 }
 .signet-bookmarklet-hint { margin: 0; }
-.signet-bookmarklet { align-self: flex-start; cursor: grab; }
+.signet-bookmarklet { flex-shrink: 0; cursor: grab; }
 .signet-bookmarklet-box.is-suggested {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent);
-    transition: border-color .2s, box-shadow .2s;
 }
-
 /* Auto-complétion depuis une fiche produit (formulaire pièce, ajout uniquement) : même principe
    statut/bookmarklet que Signets ci-dessus, mais en mini-zone au-dessus du champ "Pièce / matériau"
    (dans la colonne principale du formulaire) plutôt qu'en section dédiée de page — elle ne fait que
@@ -2619,102 +2640,321 @@ details[open]::details-content {
 .piece-bookmarklet { align-self: flex-start; cursor: grab; }
 
 /* Signets : aperçu à confirmer, rempli par assets/app.js après extraction */
-.signet-preview { margin-top: 1rem; }
-.signet-images { display: flex; gap: .6rem; flex-wrap: wrap; }
+.signet-preview[hidden] { display: none; }
+.signet-preview-grid { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 1.25rem; }
+@media (max-width: 760px) {
+    .signet-preview-grid { grid-template-columns: 1fr; }
+}
+.signet-preview-hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: .85rem;
+}
+.signet-preview-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.signet-preview-hero img[hidden] { display: none; }
+.signet-preview-hero.is-empty::after { content: "Aucune illustration"; }
+.signet-preview-fields { display: flex; flex-direction: column; gap: .85rem; min-width: 0; }
+.signet-preview-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.signet-images { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .6rem; }
 .signet-image-option {
     position: relative;
     display: block;
-    width: 96px;
-    height: 72px;
+    width: 64px;
+    height: 48px;
     border: 2px solid transparent;
     border-radius: 8px;
     overflow: hidden;
     cursor: pointer;
     background: var(--bg);
 }
-.signet-image-option input { position: absolute; top: .3rem; left: .3rem; margin: 0; z-index: 1; }
+.signet-image-option input { position: absolute; opacity: 0; pointer-events: none; }
 .signet-image-option img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .signet-image-option:has(input:checked) { border-color: var(--primary); }
+.signet-image-option:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 .signet-image-none {
     display: flex;
     align-items: center;
     justify-content: center;
     text-align: center;
-    font-size: .72rem;
+    font-size: .68rem;
+    line-height: 1.15;
     color: var(--text-muted);
     border: 2px dashed var(--border);
-    padding: .3rem;
+    padding: .2rem;
 }
 .signet-image-none:has(input:checked) { border-color: var(--primary); color: var(--primary-accent); border-style: solid; }
-.signet-site-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; padding-top: .3rem; }
+
+.signet-chips-pick { display: flex; flex-wrap: wrap; gap: .4rem; }
+.field .signet-chip-pick { position: relative; cursor: pointer; font-weight: 500; }
+.signet-chip-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.field .signet-chip-pick span {
+    display: inline-block;
+    padding: .3rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: .82rem;
+    color: var(--text);
+    background: var(--surface);
+    transition: border-color .12s, background .12s;
+}
+.signet-chip-pick:hover span { border-color: var(--primary); }
+.signet-chip-pick input:checked + span { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+.signet-chip-pick input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.signet-site-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
 .signet-site-row a { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; }
 .signet-site-row .icon { width: 14px; height: 14px; }
+.signet-more > summary { cursor: pointer; font-size: .85rem; color: var(--text-muted); padding: .2rem 0; }
+.signet-more[open] > summary { margin-bottom: .6rem; }
+.signet-more .field + .field { margin-top: .6rem; }
 
-.signet-form-image { display: flex; align-items: center; gap: .75rem; }
+.signet-form-image { display: flex; align-items: center; gap: .75rem; margin-bottom: .4rem; }
+.signet-form-image[hidden] { display: none; }
 .signet-form-image img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
 .signet-form-image-remove { display: flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--text-muted); cursor: pointer; }
+.field .signet-form-check { display: flex; align-items: center; gap: .5rem; cursor: pointer; font-size: .9rem; font-weight: 500; color: var(--text); }
 
-/* Signets : cartes groupées par catégorie */
-.signet-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 1rem;
+/* Signets : en-tête, tri/vue à droite des filtres, sections repliables */
+.signet-toolbar-head { align-items: baseline; }
+.signet-summary { margin: 0; font-size: .9rem; color: var(--text-muted); }
+.signet-summary strong { color: var(--text); }
+.signet-summary-sep { margin: 0 .35rem; }
+.signet-filter-tools { margin-left: auto; }
+.signet-filter-tools .btn { text-decoration: none; }
+.signet-filter-tools .icon { width: 14px; height: 14px; }
+.signet-section.is-drop > summary {
+    outline: 2px dashed var(--primary);
+    outline-offset: 2px;
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface));
 }
+.signet-sections { display: flex; flex-direction: column; gap: 1.25rem; margin-top: 1rem; }
+.signet-section > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .6rem;
+    padding: .3rem .35rem;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+}
+.signet-section > summary::-webkit-details-marker { display: none; }
+.signet-section-title { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; font-size: 1.05rem; }
+.signet-section-epingles .signet-section-title .icon { width: 16px; height: 16px; color: #d97706; fill: currentColor; }
+.signet-section-count {
+    padding: 0 .5rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: .78rem;
+    color: var(--text-muted);
+}
+
+.signet-empty { text-align: center; padding: 2.5rem 1.25rem; }
+.signet-empty > .icon { width: 40px; height: 40px; color: var(--text-muted); }
+.signet-empty h3 { margin: .5rem 0 0; }
+.signet-empty ol { display: inline-block; margin: 1rem auto 0; padding-left: 1.2rem; text-align: left; line-height: 1.8; color: var(--text-muted); }
+.signet-empty ol strong { color: var(--text); }
+
+/* Signets : cartes (grille ou liste compacte), actions au survol */
+.signet-grid.is-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+.signet-grid.is-liste { display: flex; flex-direction: column; gap: .5rem; }
 .signet-card {
     position: relative;
     display: flex;
     flex-direction: column;
+    min-width: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    overflow: hidden;
-    background: var(--bg);
-    min-width: 0;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    transition: transform .15s, box-shadow .15s, border-color .15s;
 }
-.signet-card-kebab { position: absolute; top: .4rem; right: .4rem; z-index: 2; }
-.signet-card-image { display: block; background: var(--surface); }
-.signet-card-image img {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    display: block;
+.signet-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+    box-shadow: 0 6px 18px rgba(24, 25, 24, .12);
 }
-.signet-card-noimage {
+.signet-card.is-dragging { opacity: .45; }
+.signet-card.is-statut-retenu { border-color: color-mix(in srgb, #16a34a 45%, var(--border)); }
+.signet-card.is-statut-commande { border-color: color-mix(in srgb, #2563eb 45%, var(--border)); }
+.signet-card.is-statut-ecarte .signet-card-image, .signet-card.is-statut-ecarte .signet-card-title { opacity: .5; }
+.signet-card.is-statut-ecarte .signet-card-title { text-decoration: line-through; }
+
+.signet-card-media { position: relative; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; }
+.signet-card-image { display: block; background: var(--bg); }
+.signet-card-image img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+.signet-card-fallback {
     display: flex;
     align-items: center;
     justify-content: center;
-    aspect-ratio: 16 / 9;
-    color: var(--text-muted);
+    aspect-ratio: 16 / 10;
+    background: linear-gradient(135deg, hsl(var(--teinte) 55% 62%), hsl(calc(var(--teinte) + 40) 60% 42%));
 }
-.signet-card-noimage .icon { width: 28px; height: 28px; }
-.signet-card-body { padding: .65rem .75rem .8rem; display: flex; flex-direction: column; gap: .25rem; }
+.signet-card-initial { font-size: 2.6rem; font-weight: 700; color: rgba(255, 255, 255, .92); text-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.signet-card-site {
+    position: absolute;
+    left: .5rem;
+    bottom: .5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    max-width: calc(100% - 5.5rem);
+    padding: .15rem .55rem;
+    border-radius: 999px;
+    font-size: .72rem;
+    color: #fff;
+    background: rgba(20, 22, 21, .62);
+    backdrop-filter: blur(4px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.signet-card-site .icon { width: 11px; height: 11px; flex-shrink: 0; }
+.signet-card-prix {
+    position: absolute;
+    right: .5rem;
+    bottom: .5rem;
+    padding: .15rem .55rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+.signet-card-pinned {
+    position: absolute;
+    left: .5rem;
+    top: .5rem;
+    display: inline-flex;
+    padding: .22rem;
+    border-radius: 999px;
+    color: #d97706;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+.signet-card-pinned .icon { width: 13px; height: 13px; fill: currentColor; }
+
+.signet-card-actions {
+    position: absolute;
+    top: .45rem;
+    right: .45rem;
+    display: flex;
+    gap: .25rem;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity .15s, transform .15s;
+}
+.signet-card:hover .signet-card-actions, .signet-card:focus-within .signet-card-actions { opacity: 1; transform: none; }
+@media (hover: none) {
+    .signet-card-actions { opacity: 1; transform: none; }
+}
+.signet-act-form { margin: 0; display: inline-flex; }
+.signet-act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+}
+.signet-act:hover { background: var(--bg); color: var(--primary-accent); }
+.signet-act .icon { width: 15px; height: 15px; }
+.signet-act.is-on { color: #d97706; }
+.signet-act.is-on .icon { fill: currentColor; }
+.signet-card-kebab { position: static; }
+.signet-copied { color: var(--success) !important; }
+
+.signet-card-body { flex: 1; display: flex; flex-direction: column; gap: .3rem; padding: .7rem .8rem .75rem; min-width: 0; }
 .signet-card-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     font-weight: 600;
+    line-height: 1.3;
     color: var(--text);
     text-decoration: none;
+}
+.signet-card-title:hover { color: var(--primary-accent); text-decoration: underline; }
+.signet-card-host { display: none; font-size: .76rem; color: var(--text-muted); }
+.signet-card-desc, .signet-card-notes {
+    margin: 0;
+    font-size: .8rem;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
-.signet-card-title:hover { color: var(--primary-accent); }
-.signet-card-site {
-    display: flex;
+.signet-card-desc { color: var(--text-muted); }
+.signet-card-notes {
+    margin-top: .15rem;
+    padding: .3rem .5rem;
+    color: var(--text);
+    background: color-mix(in srgb, #f5c542 22%, var(--surface));
+    border-left: 3px solid #e0a800;
+    border-radius: 4px;
+}
+.signet-card-foot { margin-top: auto; padding-top: .5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+.signet-statut-form { margin: 0; }
+.signet-card-task, .signet-card-piece {
+    display: inline-flex;
     align-items: center;
-    gap: .3rem;
+    gap: .25rem;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-size: .76rem;
     color: var(--text-muted);
+    text-decoration: none;
 }
-.signet-card-site .icon { width: 12px; height: 12px; }
-.signet-card-desc, .signet-card-notes {
-    margin: 0;
-    font-size: .82rem;
-    color: var(--text-muted);
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+.signet-card-task:hover, .signet-card-piece:hover { color: var(--primary-accent); }
+.signet-card-piece { margin-left: auto; font-weight: 600; color: var(--primary-accent); }
+.signet-card-task .icon, .signet-card-piece .icon { width: 13px; height: 13px; flex-shrink: 0; }
+
+/* Vue liste compacte : vignette à gauche, infos sur une ligne (retour à la ligne si trop étroit) */
+.signet-grid.is-liste .signet-card { flex-direction: row; align-items: stretch; }
+.signet-grid.is-liste .signet-card-media { width: 132px; flex-shrink: 0; border-radius: var(--radius) 0 0 var(--radius); }
+.signet-grid.is-liste .signet-card-media { min-height: 84px; }
+.signet-grid.is-liste .signet-card-image { position: absolute; inset: 0; }
+.signet-grid.is-liste .signet-card-image img, .signet-grid.is-liste .signet-card-fallback { width: 100%; height: 100%; aspect-ratio: auto; }
+.signet-grid.is-liste .signet-card-initial { font-size: 1.8rem; }
+.signet-grid.is-liste .signet-card-site { display: none; }
+.signet-grid.is-liste .signet-card-host { display: inline; }
+.signet-grid.is-liste .signet-card-actions {
+    inset: auto 0 0 0;
+    justify-content: center;
+    gap: .2rem;
+    padding: .25rem;
+    background: rgba(20, 22, 21, .55);
+    transform: none;
 }
-.signet-card-notes { color: var(--text); font-style: italic; }
+.signet-grid.is-liste .signet-act { width: 26px; height: 26px; }
+.signet-grid.is-liste .signet-card-body { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding: .5rem .85rem; }
+.signet-grid.is-liste .signet-card-title { flex: 1 1 240px; }
+.signet-grid.is-liste .signet-card-desc { flex: 2 1 260px; -webkit-line-clamp: 1; }
+.signet-grid.is-liste .signet-card-notes { flex: 1 1 200px; margin: 0; -webkit-line-clamp: 1; }
+.signet-grid.is-liste .signet-card-foot { margin: 0; padding: 0; }
+@media (max-width: 600px) {
+    .signet-grid.is-liste .signet-card-media { width: 96px; }
+    .signet-grid.is-liste .signet-card-actions { flex-wrap: wrap; }
+}
 
 .galerie-upload-item { padding: .85rem 1rem; }
 .galerie-upload-item-header { display: flex; align-items: center; gap: .65rem; margin-bottom: .75rem; }
@@ -4262,7 +4502,8 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 .couts-table .cout-track { margin-bottom: 0; }
 .couts-layout-rev { grid-template-columns: 1fr; }
 @media (min-width: 900px) {
-    .couts-layout-rev { grid-template-columns: 1fr minmax(240px, 300px); }
+    .couts-layout-rev { grid-template-columns: minmax(240px, 300px) 1fr; }
+    .couts-layout-rev .couts-aside { order: -1; }
 }
 .couts-aside { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
 .couts-aside .card { margin-bottom: 0; }
