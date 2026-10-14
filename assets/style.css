@@ -1987,7 +1987,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
 /* Toute la phase est cliquable (vers ses tâches) : pas de bordure/fond au repos pour ne pas
    ressembler à un bouton, seul le curseur et le soulignement du nom au survol trahissent qu'elle
    est cliquable. */
-.phase-current-block { display: block; color: inherit; text-decoration: none; }
+.phase-current-block { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; text-decoration: none; }
 .phase-current-block:hover .phase-current-name { text-decoration: underline; }
 .phase-current-block-sep { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 

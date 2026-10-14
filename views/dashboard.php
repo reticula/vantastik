@@ -134,7 +134,7 @@
                     $pctPhase = $progress && $progress['total'] > 0 ? (int)round($progress['termine'] / $progress['total'] * 100) : null;
                     $joursFin = $joursDepuis($phase['date_fin']);
                 ?>
-                <a href="/taches?vue=planning&phase_id=<?= (int)$phase['id'] ?>" class="phase-current-block<?= $i > 0 ? ' phase-current-block-sep' : '' ?>" title="Voir toutes les tâches de cette phase">
+                <button type="button" class="phase-current-block<?= $i > 0 ? ' phase-current-block-sep' : '' ?>" data-open-popover="taches-phase-dash-<?= (int)$phase['id'] ?>" title="Voir les tâches de cette phase">
                     <div class="phase-current-top">
                         <div class="phase-current-name"><?= h($phase['nom']) ?></div>
                         <?php if ($pctPhase !== null): ?>
@@ -154,7 +154,7 @@
                         <div class="phase-bar"><span style="width:<?= (int)$pctPhase ?>%"></span></div>
                         <div class="text-muted phase-bar-legend"><?= $progress['termine'] ?>/<?= $progress['total'] ?> tâches terminées</div>
                     <?php endif; ?>
-                </a>
+                </button>
             <?php endforeach; ?>
         <?php elseif ($phaseSuivante): ?>
             <p class="text-muted">Aucune phase en cours actuellement.</p>
@@ -234,6 +234,49 @@
         <?php endif; ?>
     </div>
 </div>
+
+<?php foreach ($phasesEnCours as $phase): ?>
+    <?php $tachesPhase = $tachesParPhaseEnCours[(int)$phase['id']] ?? []; ?>
+    <dialog id="taches-phase-dash-<?= (int)$phase['id'] ?>" class="popover">
+        <div class="popover-header">
+            <h3>Tâches — <?= h($phase['nom']) ?></h3>
+            <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+        </div>
+        <div class="popover-body">
+            <?php if (empty($tachesPhase)): ?>
+                <p class="text-muted">Aucune tâche liée à cette phase pour l'instant.</p>
+            <?php else: ?>
+                <div class="table-scroll">
+                <table>
+                    <thead>
+                    <tr><th>N°</th><th>Tâche</th><th>Statut</th><th>Échéance</th><th>Avancement</th></tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($tachesPhase as $t): ?>
+                        <tr>
+                            <td><?= h($t['numero']) ?></td>
+                            <td><?= h($t['titre']) ?></td>
+                            <td><?= badge_select('statut_tache', $t['statut'], '/taches/' . $t['id'] . '/statut') ?></td>
+                            <td><?= french_date($t['echeance']) ?></td>
+                            <td>
+                                <div class="progress-cell">
+                                    <span class="text-muted" style="font-size:.78rem"><?= (int)$t['pct_termine'] ?> %</span>
+                                    <div class="progress-track"><div class="progress-fill" style="width:<?= (int)$t['pct_termine'] ?>%"></div></div>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+                </div>
+            <?php endif; ?>
+            <div class="form-actions">
+                <a href="/taches?vue=planning&phase_id%5B%5D=<?= (int)$phase['id'] ?>" class="btn">Voir dans Tâches</a>
+                <button type="button" class="btn" data-close-popover>Fermer</button>
+            </div>
+        </div>
+    </dialog>
+<?php endforeach; ?>
 
 <?php foreach ($prochainesEcheances as $e): ?>
     <?php if ($e['type'] === 'tache'): ?>

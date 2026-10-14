@@ -137,6 +137,17 @@ function dashboard_index(array $params): void
         $phaseSuivante = $phaseSuivanteStmt->fetch() ?: null;
     }
 
+    // Tâches de chaque phase en cours, pour la popover ouverte au clic sur la phase.
+    $tachesParPhaseEnCours = [];
+    if ($phasesEnCours) {
+        $placeholdersTaches = implode(',', array_fill(0, count($phasesEnCours), '?'));
+        $tachesPhasesStmt = $pdo->prepare("SELECT * FROM tasks WHERE phase_id IN ($placeholdersTaches) ORDER BY ordre, echeance");
+        $tachesPhasesStmt->execute(array_column($phasesEnCours, 'id'));
+        foreach ($tachesPhasesStmt->fetchAll() as $t) {
+            $tachesParPhaseEnCours[(int)$t['phase_id']][] = $t;
+        }
+    }
+
     $phaseTachesProgressParPhase = [];
     if ($phasesEnCours) {
         $placeholders = implode(',', array_fill(0, count($phasesEnCours), '?'));
@@ -249,6 +260,7 @@ function dashboard_index(array $params): void
         'repartitionZones' => $repartitionZones,
         'phasesEnCours' => $phasesEnCours,
         'phaseSuivante' => $phaseSuivante,
+        'tachesParPhaseEnCours' => $tachesParPhaseEnCours,
         'phaseTachesProgressParPhase' => $phaseTachesProgressParPhase,
         'prochainesEcheances' => $prochainesEcheances,
         'echeanceTaches' => $echeanceTaches,
