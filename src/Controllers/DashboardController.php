@@ -95,7 +95,8 @@ function dashboard_index(array $params): void
         FROM pieces WHERE vehicule_id = ?');
     $achatsStmt->execute([$vehiculeId]);
     $achatsResume = $achatsStmt->fetch();
-    $topAchatsStmt = $pdo->prepare('SELECT nom, quantite * cout_unit_prevu AS total_prevu
+    // Ligne complète (SELECT *) : chaque pièce s'édite dans une popover au clic, voir pieces/_form.
+    $topAchatsStmt = $pdo->prepare('SELECT *, quantite * cout_unit_prevu AS total_prevu
         FROM pieces WHERE vehicule_id = ? AND paye = 0
         ORDER BY total_prevu DESC, nom LIMIT 6');
     $topAchatsStmt->execute([$vehiculeId]);
@@ -261,6 +262,7 @@ function dashboard_index(array $params): void
         'phasesEnCours' => $phasesEnCours,
         'phaseSuivante' => $phaseSuivante,
         'tachesParPhaseEnCours' => $tachesParPhaseEnCours,
+        'statutsPiece' => listes_valeurs('statut_piece'),
         'phaseTachesProgressParPhase' => $phaseTachesProgressParPhase,
         'prochainesEcheances' => $prochainesEcheances,
         'echeanceTaches' => $echeanceTaches,

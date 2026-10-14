@@ -2118,6 +2118,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
 .homolog-cats li:last-child { border-bottom: none; }
 .homolog-cats a { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem 0; color: var(--text); text-decoration: none; font-size: .9rem; }
 .homolog-cats a:hover { color: var(--primary-accent); }
+.homolog-cats .homolog-cat-link { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; padding: .5rem 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--text); font-size: .9rem; }
+.homolog-cats .homolog-cat-link:hover { color: var(--primary-accent); }
 .homolog-cat-label { display: flex; align-items: center; gap: .4rem; min-width: 0; }
 .homolog-cat-label .icon { width: 1rem; height: 1rem; color: var(--success); flex-shrink: 0; }
 .homolog-cat-count { flex-shrink: 0; font-weight: 700; font-size: .85rem; color: var(--text-muted); }
@@ -4266,6 +4268,11 @@ dialog.popover[open] { display: flex; flex-direction: column; }
     .vasp-layout, .phases-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
     .vasp-side, .phases-side { position: sticky; top: calc(var(--topbar-height) + 1rem); }
 }
+/* Phases : carte « Ajouter une phase » compacte, en tête de la colonne de gauche (au même niveau
+   que la carte d'avancement). */
+.phases-ajout { padding: .55rem 1rem; margin-bottom: 1rem; }
+.phases-ajout summary { font-size: .9rem; cursor: pointer; }
+.phases-ajout-form { margin-top: .75rem; }
 /* Phases : la synthèse passe avant la liste sur écran étroit (voir .vasp-side plus bas). */
 @media (max-width: 1099px) {
     .phases-side { order: -1; }

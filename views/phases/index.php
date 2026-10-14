@@ -7,13 +7,6 @@
     <a href="/phases?vue=gantt" class="<?= $vue === 'gantt' ? 'active' : '' ?>"><?= icon('chart-gantt') ?> Vue Gantt</a>
 </div>
 
-<details class="card">
-    <summary><strong>+ Ajouter une phase</strong></summary>
-    <div style="margin-top:1rem">
-        <?php View::partial('phases/_form', ['phase' => null, 'statuts' => $statuts, 'action' => '/phases']); ?>
-    </div>
-</details>
-
 <?php
 // Avancement global (colonne de droite, même carte de synthèse que Homologation — voir
 // .phases-layout dans style.css) : même mesure que la colonne Avancement de chaque ligne, cumulée
@@ -26,6 +19,14 @@ $pctPhases = count($phases) > 0 ? (int)round($nbPhasesTerminees / count($phases)
 ?>
 <div class="phases-layout">
 <div class="phases-list-col">
+<?php /* Carte d'ajout compacte, dans la colonne de gauche : la carte d'avancement démarre ainsi au
+         même niveau qu'elle (voir .phases-ajout dans style.css). */ ?>
+<details class="card phases-ajout">
+    <summary><strong>+ Ajouter une phase</strong></summary>
+    <div class="phases-ajout-form">
+        <?php View::partial('phases/_form', ['phase' => null, 'statuts' => $statuts, 'action' => '/phases']); ?>
+    </div>
+</details>
 <?php if ($vue === 'gantt'): ?>
 
     <?php if (empty($phases)): ?>

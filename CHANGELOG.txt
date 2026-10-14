@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.17.3 (2026-10-16)
+- Nouveau : tableau de bord — clic sur la phase en cours pour voir ses tâches, clic sur une pièce à payer pour la modifier, sans quitter la page.
+- Amélioration : Phases — carte "Ajouter une phase" compacte, alignée avec la carte d'avancement.
+
 ## 0.17.2 (2026-10-16)
 - Nouveau : Signets refondus — statut (À voir / Retenu / Commandé / Écarté), prix, épinglage, tâche liée, vue grille ou liste, tri, filtres par statut, budget retenu, reclassement par glisser-déposer, collage d'un lien n'importe où ; prix et catégorie repérés à l'analyse.
 - Nouveau : tableau de bord — cartes "Pièces à payer" (avancement des achats) et "Répartition des statuts" des tâches.

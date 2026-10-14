@@ -235,6 +235,21 @@
     </div>
 </div>
 
+<?php foreach ($achats['top'] as $a): ?>
+    <dialog id="edit-piece-<?= (int)$a['id'] ?>" class="popover">
+        <div class="popover-header">
+            <h3>Modifier la pièce</h3>
+            <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+        </div>
+        <div class="popover-body">
+            <?php View::partial('pieces/_form', [
+                'piece' => $a, 'categories' => $categories, 'statuts' => $statutsPiece,
+                'action' => '/pieces/' . (int)$a['id'], 'cancelPopover' => true,
+            ]); ?>
+        </div>
+    </dialog>
+<?php endforeach; ?>
+
 <?php foreach ($phasesEnCours as $phase): ?>
     <?php $tachesPhase = $tachesParPhaseEnCours[(int)$phase['id']] ?? []; ?>
     <dialog id="taches-phase-dash-<?= (int)$phase['id'] ?>" class="popover">
@@ -329,10 +344,10 @@
                 <ul class="homolog-cats">
                     <?php foreach ($achats['top'] as $a): ?>
                         <li>
-                            <a href="/pieces?recherche=<?= urlencode($a['nom']) ?>">
+                            <button type="button" class="homolog-cat-link" data-open-popover="edit-piece-<?= (int)$a['id'] ?>" title="Modifier « <?= h($a['nom']) ?> »">
                                 <span class="homolog-cat-label"><?= h($a['nom']) ?></span>
                                 <span class="homolog-cat-count"><?= euros((float)$a['total_prevu']) ?></span>
-                            </a>
+                            </button>
                         </li>
                     <?php endforeach; ?>
                 </ul>
