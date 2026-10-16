@@ -15,7 +15,7 @@ function piece_index(array $params): void
 {
     $vehiculeId = current_vehicule_id();
     $vueDemandee = (string)($_GET['vue'] ?? 'categorie');
-    $vue = $vueDemandee === 'liste' ? 'liste' : 'categorie';
+    $vue = in_array($vueDemandee, ['liste', 'fournisseur'], true) ? $vueDemandee : 'categorie';
     $filtreCategories = get_filter_int_values('categorie_id');
     $filtreStatuts = get_filter_values('statut');
     $recherche = trim((string)($_GET['recherche'] ?? ''));
@@ -68,6 +68,24 @@ function piece_index(array $params): void
         }
     }
 
+    // Vue par fournisseur : l'ordre des pièces dans chaque groupe reste celui de la requête (tri
+    // demandé, puis catégorie/nom) ; les groupes eux-mêmes sont triés par nom, "Sans fournisseur"
+    // toujours en dernier.
+    $groupesFournisseur = [];
+    if ($vue === 'fournisseur') {
+        foreach ($pieces as $p) {
+            [$cle, $libelle] = fournisseur_groupe($p['fournisseur']);
+            $groupesFournisseur[$cle] ??= ['libelle' => $libelle, 'pieces' => []];
+            $groupesFournisseur[$cle]['pieces'][] = $p;
+        }
+        uksort($groupesFournisseur, static function (string $a, string $b): int {
+            if ($a === '' || $b === '') {
+                return ($a === '') <=> ($b === '');
+            }
+            return strcmp(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $a) ?: $a, iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $b) ?: $b);
+        });
+    }
+
     $totaux = db()->prepare("SELECT
             COALESCE(SUM(p.quantite * p.cout_unit_prevu), 0) AS prevu,
             COALESCE(SUM(p.quantite * p.cout_unit_reel), 0) AS reel,
@@ -83,6 +101,7 @@ function piece_index(array $params): void
         'vue' => $vue,
         'pieces' => $pieces,
         'groupes' => $groupes,
+        'groupesFournisseur' => $groupesFournisseur,
         'totaux' => $totaux,
         'categories' => $categoriesStmt->fetchAll(),
         'statuts' => listes_valeurs('statut_piece'),

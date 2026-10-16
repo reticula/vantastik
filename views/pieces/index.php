@@ -4,6 +4,7 @@
 
 <div class="tabs">
     <a href="/pieces?vue=categorie" class="<?= $vue === 'categorie' ? 'active' : '' ?>"><?= icon('layout-grid') ?> Vue par catégorie</a>
+    <a href="/pieces?vue=fournisseur" class="<?= $vue === 'fournisseur' ? 'active' : '' ?>"><?= icon('truck') ?> Vue fournisseur</a>
     <a href="/pieces?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>"><?= icon('list') ?> Vue liste</a>
 </div>
 
@@ -76,6 +77,54 @@
             </div>
             <div class="pieces-categorie-add">
                 <button type="button" class="btn btn-sm" data-open-popover="ajouter-piece-cat-<?= $categorieId ?>">+ Ajouter une pièce</button>
+            </div>
+        </div>
+    <?php endforeach; ?>
+
+<?php elseif ($vue === 'fournisseur'): ?>
+
+    <?php $sortBase = array_filter(['vue' => 'fournisseur', 'categorie_id' => $filtreCategories, 'statut' => $filtreStatuts, 'recherche' => $recherche]); ?>
+    <?php foreach ($groupesFournisseur as $groupe): ?>
+        <?php
+            $piecesFournisseur = $groupe['pieces'];
+            $totalPoidsF = array_sum(array_column($piecesFournisseur, 'poids_total'));
+            $totalPrevuF = array_sum(array_column($piecesFournisseur, 'total_prevu'));
+            $totalReelF = array_sum(array_map(fn($p) => (float)($p['total_reel'] ?? 0), $piecesFournisseur));
+        ?>
+        <div class="card">
+            <h3 class="mt-0"><?= h($groupe['libelle']) ?> <span class="text-muted pieces-fournisseur-count">(<?= count($piecesFournisseur) ?>)</span></h3>
+            <div class="table-scroll">
+            <table class="pieces-categorie-table pieces-fournisseur-table">
+                <thead>
+                <tr>
+                    <?= sort_th('Catégorie', 'categorie', $tri, $direction, $sortBase, 'categorie-col') ?>
+                    <?= sort_th('Pièce / matériau', 'nom', $tri, $direction, $sortBase, 'nom-col') ?>
+                    <th class="num qte-col">Qté</th>
+                    <?= sort_th('Poids', 'poids', $tri, $direction, $sortBase, 'num poids-col') ?>
+                    <?= sort_th('Coût prévu', 'total_prevu', $tri, $direction, $sortBase, 'num cout-prevu-col') ?>
+                    <?= sort_th('Coût réel', 'total_reel', $tri, $direction, $sortBase, 'num cout-reel-col') ?>
+                    <th class="num ecart-col">Écart</th>
+                    <?= sort_th('Statut', 'statut', $tri, $direction, $sortBase, 'statut-col') ?>
+                    <?= sort_th('Payé', 'paye', $tri, $direction, $sortBase, 'paye-col') ?>
+                    <th class="notes-cell">Notes</th><th class="actions-col"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($piecesFournisseur as $p): ?>
+                    <?php View::partial('pieces/_row', ['p' => $p, 'showCategorie' => true, 'showFournisseur' => false, 'colonnesFixes' => true]); ?>
+                <?php endforeach; ?>
+                </tbody>
+                <tfoot>
+                <tr>
+                    <th colspan="3">Total</th>
+                    <th class="num poids-col"><?= rtrim(rtrim(number_format($totalPoidsF, 2, ',', ' '), '0'), ',') ?> kg</th>
+                    <th class="num cout-prevu-col"><?= euros($totalPrevuF) ?></th>
+                    <th class="num cout-reel-col"><?= euros($totalReelF) ?></th>
+                    <th class="num ecart-col"><?= euros($totalReelF - $totalPrevuF) ?></th>
+                    <th colspan="4"></th>
+                </tr>
+                </tfoot>
+            </table>
             </div>
         </div>
     <?php endforeach; ?>

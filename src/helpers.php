@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.17.3';
+const APP_VERSION = '0.17.4';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -307,6 +307,29 @@ function fournisseur_display(?string $value): string
         h($value),
         h($host)
     );
+}
+
+/**
+ * Clé et libellé de regroupement d'un fournisseur (vue "par fournisseur" de Pièces & coûts) : une
+ * URL produit se ramène à son nom de domaine sans sous-domaine (comme fournisseur_display()), pour
+ * que deux fiches du même site tombent dans le même groupe ; un nom libre se compare sans tenir
+ * compte de la casse ni des espaces en trop. Fournisseur vide : clé '' (groupe "Sans fournisseur").
+ * @return array{0:string,1:string} [clé de regroupement, libellé affiché]
+ */
+function fournisseur_groupe(?string $value): array
+{
+    $value = trim((string)$value);
+    if ($value === '') {
+        return ['', 'Sans fournisseur'];
+    }
+    if (filter_var($value, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $value)) {
+        $host = parse_url($value, PHP_URL_HOST);
+        if ($host) {
+            $host = strip_subdomains($host);
+            return [mb_strtolower($host), $host];
+        }
+    }
+    return [mb_strtolower(preg_replace('/\s+/', ' ', $value)), $value];
 }
 
 /**

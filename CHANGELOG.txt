@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.17.4 (2026-10-16)
+- Nouveau : Pièces & coûts — vue par fournisseur (pièces regroupées par site ou nom de fournisseur, avec totaux par groupe).
+- Amélioration : Outils — renommer un calcul enregistré.
+
 ## 0.17.3 (2026-10-16)
 - Nouveau : tableau de bord — clic sur la phase en cours pour voir ses tâches, clic sur une pièce à payer pour la modifier, sans quitter la page.
 - Amélioration : Phases — carte "Ajouter une phase" compacte, alignée avec la carte d'avancement.

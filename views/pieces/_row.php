@@ -2,6 +2,10 @@
 /** @var array $p Ligne pièce (voir la requête de piece_index() pour les colonnes calculées). */
 /** @var bool $showCategorie Affiche la colonne Catégorie (vue liste) ou non (déjà dans l'en-tête du groupe, vue par catégorie). */
 $showCategorie = $showCategorie ?? true;
+/** @var bool $showFournisseur Affiche la colonne Fournisseur (masquée en vue par fournisseur : déjà dans l'en-tête du groupe). */
+$showFournisseur = $showFournisseur ?? true;
+/** @var bool $colonnesFixes Largeurs figées (nom/fournisseur/catégorie/actions) pour aligner les tableaux d'une vue à plusieurs groupes ; par défaut seulement en vue par catégorie. */
+$colonnesFixes = $colonnesFixes ?? !$showCategorie;
 $ecart = $p['total_reel'] !== null ? (float)$p['total_reel'] - (float)($p['total_prevu'] ?? 0) : null;
 // Même code couleur que les livraisons "Livré" (voir livraisons/index.php et .row-livree dans
 // style.css) : une pièce reçue ne doit plus attirer l'œil comme celles encore à suivre.
@@ -9,9 +13,9 @@ $rowClass = $p['statut'] === 'Livré' ? 'row-livree' : '';
 ?>
 <tr class="<?= $rowClass ?>">
     <?php if ($showCategorie): ?>
-        <td><?= h($p['categorie_nom']) ?></td>
+        <td class="<?= $colonnesFixes ? 'categorie-col' : '' ?>"><?= h($p['categorie_nom']) ?></td>
     <?php endif; ?>
-    <td class="<?= $showCategorie ? '' : 'nom-col' ?>">
+    <td class="<?= $colonnesFixes ? 'nom-col' : '' ?>">
         <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="Modifier « <?= h($p['nom']) ?> »">
             <?= h($p['nom']) ?>
         </button>
@@ -39,11 +43,13 @@ $rowClass = $p['statut'] === 'Livré' ? 'row-livree' : '';
             <?= $ecart > 0 ? '+' : '' ?><?= euros($ecart) ?>
         <?php endif; ?>
     </td>
-    <td class="<?= $showCategorie ? '' : 'fournisseur-col' ?>"><?= fournisseur_display($p['fournisseur']) ?></td>
+    <?php if ($showFournisseur): ?>
+        <td class="<?= $colonnesFixes ? 'fournisseur-col' : '' ?>"><?= fournisseur_display($p['fournisseur']) ?></td>
+    <?php endif; ?>
     <td><?= badge_select('statut_piece', $p['statut'], '/pieces/' . $p['id'] . '/statut') ?></td>
     <td class="paye-col"><?= $p['paye'] ? icon('check-circle', 'icon-success') : icon('x-circle', 'icon-muted') ?></td>
     <td class="notes-cell" title="<?= h($p['notes']) ?>"><?= h($p['notes']) ?></td>
-    <td class="row-actions <?= $showCategorie ? '' : 'actions-col' ?>">
+    <td class="row-actions <?= $colonnesFixes ? 'actions-col' : '' ?>">
         <div class="kebab">
             <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="Actions"><?= icon('more-vertical') ?></button>
             <div class="kebab-menu">

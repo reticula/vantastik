@@ -304,6 +304,27 @@ function outils_sauvegarde_create(array $params): void
     outils_sauvegarde_json(['ok' => true, 'id' => (int)db()->lastInsertId(), 'savedAt' => date('c', $ts)]);
 }
 
+/** Renomme un calcul enregistré — seulement s'il appartient au véhicule actif. */
+function outils_sauvegarde_rename(array $params): void
+{
+    Csrf::verifyOrFail();
+    $vehiculeId = current_vehicule_id();
+    $nom = mb_substr(trim((string)($_POST['nom'] ?? '')), 0, 60);
+    if (!$vehiculeId || $nom === '') {
+        outils_sauvegarde_json(['ok' => false], 400);
+        return;
+    }
+    $stmt = db()->prepare('UPDATE outils_sauvegardes SET nom = ? WHERE id = ? AND vehicule_id = ?');
+    $stmt->execute([$nom, (int)($params['id'] ?? 0), $vehiculeId]);
+    $existe = db()->prepare('SELECT COUNT(*) FROM outils_sauvegardes WHERE id = ? AND vehicule_id = ?');
+    $existe->execute([(int)($params['id'] ?? 0), $vehiculeId]);
+    if (!(int)$existe->fetchColumn()) {
+        outils_sauvegarde_json(['ok' => false], 404);
+        return;
+    }
+    outils_sauvegarde_json(['ok' => true, 'nom' => $nom]);
+}
+
 /** Supprime un calcul enregistré — seulement s'il appartient au véhicule actif. */
 function outils_sauvegarde_delete(array $params): void
 {

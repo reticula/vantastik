@@ -367,6 +367,9 @@
     // Même tracé que icon('trash-2') dans helpers.php (lignes générées ici, côté navigateur).
     var ICON_TRASH = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>';
+    // Même tracé que icon('pencil').
+    var ICON_PENCIL = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>';
 
     var EMPTY_ROW = {
         bilan: { nom: '', qte: 1, w: '', h: '', cycle: 100 },
@@ -2736,7 +2739,48 @@
                         renderSaved();
                     }).catch(function () { alert('Suppression impossible : vérifiez votre connexion et réessayez.'); });
                 });
+                // Renommer : le libellé laisse place à un champ, validé par Entrée ou en quittant le
+                // champ, annulé par Échap (ou si le nom est vide ou inchangé).
+                var renBtn = document.createElement('button');
+                renBtn.type = 'button';
+                renBtn.className = 'btn btn-sm btn-icon';
+                renBtn.title = 'Renommer';
+                renBtn.setAttribute('aria-label', 'Renommer « ' + entry.nom + ' »');
+                renBtn.innerHTML = ICON_PENCIL;
+                renBtn.addEventListener('click', function () {
+                    var champ = document.createElement('input');
+                    champ.type = 'text';
+                    champ.maxLength = 60;
+                    champ.value = entry.nom;
+                    champ.className = 'outil-save-item-input';
+                    champ.setAttribute('aria-label', 'Nouveau nom');
+                    row.replaceChild(champ, label);
+                    renBtn.disabled = true;
+                    champ.focus();
+                    champ.select();
+                    var fini = false;
+                    function terminer(valider) {
+                        if (fini) return;
+                        fini = true;
+                        var nom = champ.value.trim();
+                        if (!valider || nom === '' || nom === entry.nom) { renderSaved(); return; }
+                        champ.disabled = true;
+                        postSauvegarde('/outils/sauvegardes/' + entry.id + '/renommer', { nom: nom }).then(function (j) {
+                            entry.nom = j.nom || nom;
+                            renderSaved();
+                        }).catch(function () {
+                            alert('Renommage impossible : vérifiez votre connexion et réessayez.');
+                            renderSaved();
+                        });
+                    }
+                    champ.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') { e.preventDefault(); terminer(true); }
+                        if (e.key === 'Escape') { e.preventDefault(); terminer(false); }
+                    });
+                    champ.addEventListener('blur', function () { terminer(true); });
+                });
                 actions.appendChild(loadBtn);
+                actions.appendChild(renBtn);
                 actions.appendChild(delBtn);
                 row.appendChild(label);
                 row.appendChild(actions);
