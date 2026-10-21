@@ -1,0 +1,2802 @@
+/*
+ * Page Menuiserie : interface du calepinage (onglets Découpes, Panneaux, Calepinage).
+ *
+ * - Les deux tableaux (panneaux, découpes) s'enregistrent tout seuls, par lot, après une courte
+ *   pause de saisie (voir saveKind) ; les lignes gardent leur id pour être mises à jour sur place.
+ * - Le calcul tourne dans un Web Worker (calepinage-worker.js), avec repli dans la page si le
+ *   worker n'est pas disponible. Le cœur de calcul est dans calepinage-core.js.
+ * - Un calepinage enregistré garde sa disposition ; si les panneaux ou les découpes changent
+ *   ensuite, il est signalé comme périmé (empreinte des entrées, voir CalepinageCore.empreinte).
+ */
+(function () {
+    'use strict';
+
+    var Core = window.CalepinageCore;
+    var app = document.getElementById('cal-app');
+    var etatEl = document.getElementById('cal-etat');
+    if (!app || !etatEl || !Core) return;
+
+    var S = JSON.parse(etatEl.textContent);
+    var ICON = S.icones || {};
+    var BASE = window.APP_BASE || '';
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    var CSRF = csrfMeta ? csrfMeta.getAttribute('content') : '';
+    var scriptEl = document.currentScript || document.querySelector('script[src*="calepinage.js"]');
+    var WORKER_URL = scriptEl ? scriptEl.src.replace('calepinage.js', 'calepinage-worker.js') : null;
+
+    // Formats de panneaux courants (longueur × largeur en mm, remarque) et épaisseurs courantes (mm).
+    var FORMATS = [
+        ['2500 × 1250', 2500, 1250, 'contreplaqué, OSB'], ['2440 × 1220', 2440, 1220, '8 × 4 pieds'], ['3050 × 1525', 3050, 1525, '10 × 5 pieds'],
+        ['3000 × 1500', 3000, 1500, ''], ['2800 × 2070', 2800, 2070, 'MDF, mélaminé'], ['2500 × 1220', 2500, 1220, ''],
+        ['2050 × 1250', 2050, 1250, ''], ['2000 × 1000', 2000, 1000, ''], ['1525 × 1525', 1525, 1525, 'bouleau 5 × 5 pieds'], ['1220 × 610', 1220, 610, 'demi-panneau']
+    ];
+    var EPAISSEURS = [3, 4, 5, 6, 8, 10, 12, 15, 18, 19, 21, 22, 25, 30];
+
+    /** Clé « LxL » du format courant qui correspond à ces cotes (dans un sens ou dans l'autre), ou '' si personnalisé. */
+    function formatKey(l, w) {
+        for (var i = 0; i < FORMATS.length; i++) {
+            var a = FORMATS[i][1], b = FORMATS[i][2];
+            if ((Math.abs(a - l) < 0.6 && Math.abs(b - w) < 0.6) || (Math.abs(a - w) < 0.6 && Math.abs(b - l) < 0.6)) return a + 'x' + b;
+        }
+        return '';
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Utilitaires
+    // ------------------------------------------------------------------------------------------
+
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function fmt(v, d) {
+        return Number(v).toLocaleString('fr-FR', { maximumFractionDigits: d == null ? 1 : d });
+    }
+    function parseNum(s) {
+        var t = String(s == null ? '' : s).replace(/\s/g, '').replace(',', '.');
+        if (t === '') return null;
+        var n = Number(t);
+        return isFinite(n) ? n : null;
+    }
+    function show(el, on) { el.hidden = !on; }
+    function toast(type, msg) { if (window.showToast) window.showToast(type, msg); }
+    function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* stockage indisponible : sans effet */ } }
+
+    function post(url, data) {
+        var b = new URLSearchParams();
+        b.set('_csrf', CSRF);
+        Object.keys(data || {}).forEach(function (k) { b.set(k, data[k]); });
+        return fetch(BASE + url, { method: 'POST', body: b, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.json(); });
+    }
+
+    var uidCounter = 0;
+    function newKey() { return 'r' + (++uidCounter); }
+
+    // ------------------------------------------------------------------------------------------
+    // Modèle des lignes
+    // ------------------------------------------------------------------------------------------
+
+    function newPanneau(o) {
+        return Object.assign({ _k: newKey(), id: null, piece_id: null, piece_statut: null, nom: '', materiau: '', epaisseur_mm: null,
+            longueur_mm: 0, largeur_mm: 0, quantite: 1, prix_unitaire: null, est_chute: 0, utilise: 1 }, o || {});
+    }
+    function newDecoupe(o) {
+        return Object.assign({ _k: newKey(), id: null, meuble: '', nom: '', longueur_mm: 0, largeur_mm: 0, quantite: 1,
+            materiau: '', epaisseur_mm: null, rotation_autorisee: 1, chants: 0, forme: null }, o || {});
+    }
+    S.panneaux = S.panneaux.map(newPanneau);
+    S.decoupes = S.decoupes.map(newDecoupe);
+
+    function panneauVide(r) { return !r.piece_id && !String(r.nom).trim() && !String(r.materiau).trim() && !(r.longueur_mm > 0) && !(r.largeur_mm > 0); }
+    function decoupeVide(r) { return !String(r.nom).trim() && !String(r.meuble).trim() && !String(r.materiau).trim() && !(r.longueur_mm > 0) && !(r.largeur_mm > 0); }
+
+    // ------------------------------------------------------------------------------------------
+    // Enregistrement automatique
+    // ------------------------------------------------------------------------------------------
+
+    var KINDS = {
+        panneaux: { url: '/menuiserie/panneaux', rows: function () { return S.panneaux; }, vide: panneauVide,
+            fields: ['id', 'piece_id', 'nom', 'materiau', 'epaisseur_mm', 'longueur_mm', 'largeur_mm', 'quantite', 'prix_unitaire', 'est_chute', 'utilise'] },
+        decoupes: { url: '/menuiserie/decoupes', rows: function () { return S.decoupes; }, vide: decoupeVide,
+            fields: ['id', 'meuble', 'nom', 'longueur_mm', 'largeur_mm', 'quantite', 'materiau', 'epaisseur_mm', 'rotation_autorisee', 'chants', 'forme'] }
+    };
+    var timers = {}, saving = {}, pending = {};
+
+    function scheduleSave(kind) {
+        clearTimeout(timers[kind]);
+        timers[kind] = setTimeout(function () { saveKind(kind); }, 700);
+    }
+
+    function saveKind(kind, quiet) {
+        clearTimeout(timers[kind]);
+        timers[kind] = null;
+        if (saving[kind]) { pending[kind] = true; return Promise.resolve(); }
+        var K = KINDS[kind];
+        var sent = K.rows().filter(function (r) { return !K.vide(r); });
+        var payload = sent.map(function (r) {
+            var o = {};
+            K.fields.forEach(function (f) { o[f] = r[f]; });
+            return o;
+        });
+        saving[kind] = true;
+        return post(K.url, { donnees: JSON.stringify(payload) }).then(function (res) {
+            if (!res || !res.ok) throw new Error('refus');
+            res.rows.forEach(function (srv, i) {
+                var r = sent[i];
+                if (!r) return;
+                r.id = srv.id;
+                if (kind === 'panneaux') {
+                    r.piece_id = srv.piece_id; r.piece_statut = srv.piece_statut;
+                    if (srv.piece_id) { r.nom = srv.nom; r.quantite = srv.quantite; r.prix_unitaire = srv.prix_unitaire; }
+                }
+            });
+            if (!quiet) toast('success', kind === 'panneaux' ? 'Panneaux enregistrés.' : 'Découpes enregistrées.');
+        }).catch(function () {
+            toast('error', 'L\'enregistrement a échoué. Vérifiez votre connexion puis modifiez une cellule pour réessayer.');
+        }).then(function () {
+            saving[kind] = false;
+            if (pending[kind]) { pending[kind] = false; return saveKind(kind); }
+        });
+    }
+
+    function flushAll() {
+        Object.keys(KINDS).forEach(function (k) { if (timers[k]) saveKind(k); });
+    }
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushAll(); });
+    window.addEventListener('pagehide', flushAll);
+
+    // ------------------------------------------------------------------------------------------
+    // Grille éditable
+    // ------------------------------------------------------------------------------------------
+
+    function makeGrid(host, cfg) {
+        function cell(r, c) {
+            if (c.type === 'custom') return c.render(r);
+            var ro = c.readonly ? c.readonly(r) : false;
+            var v = r[c.key];
+            if (c.type === 'select') {
+                var cur = c.value(r);
+                return '<select data-k="' + c.key + '" aria-label="' + esc(c.label) + '">' + c.options(r).map(function (o) {
+                    return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+                }).join('') + '</select>';
+            }
+            if (c.type === 'check') {
+                return '<input type="checkbox" data-k="' + c.key + '"' + (v ? ' checked' : '') + (ro ? ' disabled' : '') + ' aria-label="' + esc(c.label) + '">';
+            }
+            var shown = v == null || v === '' || (c.blank0 && Number(v) === 0) ? '' : (typeof v === 'number' ? String(v).replace('.', ',') : v);
+            return '<input type="text" data-k="' + c.key + '" value="' + esc(shown) + '"'
+                + (c.type === 'text' ? ' autocomplete="off"' : ' inputmode="decimal"')
+                + (c.list ? ' list="' + c.list + '"' : '')
+                + (c.ph ? ' placeholder="' + esc(c.ph) + '"' : '')
+                + (ro ? ' readonly tabindex="-1" title="' + esc(c.roTitle || '') + '"' : '')
+                + ' aria-label="' + esc(c.label) + '">';
+        }
+
+        function render() {
+            var h = '<div class="table-scroll"><table class="cal-grid"><thead><tr>';
+            cfg.columns.forEach(function (c) {
+                h += '<th class="' + (c.cls || '') + '">' + esc(c.label)
+                    + (c.help ? ' <button type="button" class="cal-tip" data-tip="' + esc(c.help) + '" aria-label="Aide : ' + esc(c.label) + '">' + ICON['help-circle'] + '</button>' : '') + '</th>';
+            });
+            h += '<th class="cal-col-act"></th></tr></thead><tbody>';
+            function rowHtml(r, i, grp) {
+                var rc = cfg.rowClass ? cfg.rowClass(r) : '';
+                var t = '<tr data-i="' + i + '" class="' + rc + '">';
+                cfg.columns.forEach(function (c) { t += '<td class="' + (c.cls || '') + '">' + cell(r, c) + '</td>'; });
+                return t + '<td class="cal-col-act"><button type="button" class="cal-icon-btn" data-del title="Supprimer cette ligne" aria-label="Supprimer cette ligne">' + ICON['trash-2'] + '</button></td></tr>';
+            }
+            if (cfg.groupBy && cfg.rows.length) {
+                // Lignes regroupées (ex. par panneau) : un bandeau par groupe, puis ses lignes, sans toucher à l'ordre des données.
+                var gm = {}, groupes = [];
+                cfg.rows.forEach(function (r, i) {
+                    var g = cfg.groupBy(r);
+                    if (!gm[g.key]) { gm[g.key] = { g: g, idx: [], rows: [] }; groupes.push(gm[g.key]); }
+                    gm[g.key].idx.push(i); gm[g.key].rows.push(r);
+                });
+                groupes.sort(function (a, b) { return (a.g.ordre || 0) - (b.g.ordre || 0); });
+                groupes.forEach(function (x) {
+                    h += '<tr class="cal-grp-head"><td colspan="' + (cfg.columns.length + 1) + '"><strong>' + esc(x.g.label) + '</strong>'
+                        + (cfg.groupSummary ? ' <small>' + esc(cfg.groupSummary(x.rows)) + '</small>' : '') + '</td></tr>';
+                    x.idx.forEach(function (i) { h += rowHtml(cfg.rows[i], i, x.g); });
+                });
+            } else {
+                cfg.rows.forEach(function (r, i) { h += rowHtml(r, i, null); });
+            }
+            if (!cfg.rows.length) {
+                h += '<tr><td colspan="' + (cfg.columns.length + 1) + '" class="cal-empty">' + (cfg.empty || 'Aucune ligne.') + '</td></tr>';
+            }
+            h += '</tbody>' + (cfg.footer ? '<tfoot>' + cfg.footer() + '</tfoot>' : '') + '</table></div>';
+            host.innerHTML = h;
+        }
+
+        function rowOf(el) {
+            var tr = el.closest('tr[data-i]');
+            return tr ? { tr: tr, i: +tr.dataset.i, r: cfg.rows[+tr.dataset.i] } : null;
+        }
+        function colOf(el) {
+            var k = el.getAttribute('data-k');
+            return cfg.columns.filter(function (c) { return c.key === k; })[0];
+        }
+
+        function apply(r, c, raw) {
+            if (c.type === 'check') r[c.key] = raw ? 1 : 0;
+            else if (c.type === 'text' || c.type === 'custom') r[c.key] = raw;
+            else {
+                var n = parseNum(raw);
+                if (c.type === 'int') r[c.key] = n == null ? (c.nullable ? null : 1) : Math.max(0, Math.round(n));
+                else r[c.key] = n == null ? (c.nullable ? null : 0) : Math.max(0, n);
+            }
+        }
+
+        host.addEventListener('input', function (e) {
+            var el = e.target;
+            if (!el.matches('input[data-k]') || el.type === 'checkbox') return;
+            var ro = rowOf(el), c = colOf(el);
+            if (!ro || !c) return;
+            apply(ro.r, c, el.value);
+            if (cfg.onChange) cfg.onChange(c.key, ro.r, ro.tr);
+        });
+        host.addEventListener('change', function (e) {
+            var el = e.target;
+            if (el.matches('select[data-k]')) {
+                var rs = rowOf(el), cs = colOf(el);
+                if (rs && cs && cs.onSelect) {
+                    cs.onSelect(rs.r, el.value);
+                    render();
+                    if (cfg.onChange) cfg.onChange(cs.key, rs.r, null);
+                }
+                return;
+            }
+            if (!el.matches('input[type="checkbox"][data-k]')) return;
+            var ro = rowOf(el), c = colOf(el);
+            if (!ro || !c) return;
+            apply(ro.r, c, el.checked);
+            if (cfg.onChange) cfg.onChange(c.key, ro.r, ro.tr);
+        });
+        host.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-del]');
+            if (!btn) return;
+            var ro = rowOf(btn);
+            if (!ro) return;
+            cfg.rows.splice(ro.i, 1);
+            render();
+            if (cfg.onChange) cfg.onChange('_del', null);
+        });
+        host.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' || !e.target.matches('input[data-k]') || e.target.type === 'checkbox') return;
+            e.preventDefault();
+            var ro = rowOf(e.target), k = e.target.getAttribute('data-k');
+            if (!ro) return;
+            var trs = Array.prototype.slice.call(host.querySelectorAll('tr[data-i]')), pos = trs.indexOf(ro.tr), nextTr;
+            if (pos === trs.length - 1 && cfg.addRow) { cfg.addRow(); nextTr = host.querySelector('tr[data-i="' + (cfg.rows.length - 1) + '"]'); }
+            else nextTr = trs[pos + 1];
+            var next = nextTr && nextTr.querySelector('input[data-k="' + k + '"]');
+            if (next) { next.focus(); next.select(); }
+        });
+        host.addEventListener('paste', function (e) {
+            var el = e.target;
+            if (!cfg.onPaste || !el.matches('input[data-k]')) return;
+            var text = (e.clipboardData || window.clipboardData).getData('text');
+            if (!/[\t\n]/.test(text.replace(/\n$/, ''))) return;
+            var ro = rowOf(el);
+            if (!ro) return;
+            e.preventDefault();
+            cfg.onPaste(text, ro.i, el.getAttribute('data-k'));
+            render();
+            if (cfg.onChange) cfg.onChange('_paste', null);
+        });
+
+        function footer() {
+            var tf = host.querySelector('tfoot');
+            if (tf && cfg.footer) tf.innerHTML = cfg.footer();
+        }
+
+        render();
+        return { render: render, footer: footer };
+    }
+
+    // Info-bulles d'aide des en-têtes : survol, focus clavier ou toucher.
+    var tipEl = null;
+    function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
+    function showTip(btn) {
+        hideTip();
+        tipEl = document.createElement('div');
+        tipEl.className = 'cal-tip-pop';
+        tipEl.setAttribute('role', 'tooltip');
+        tipEl.textContent = btn.getAttribute('data-tip');
+        document.body.appendChild(tipEl);
+        var r = btn.getBoundingClientRect(), w = tipEl.offsetWidth;
+        tipEl.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+        tipEl.style.top = (r.bottom + 8) + 'px';
+    }
+    app.addEventListener('mouseover', function (e) { var b = e.target.closest('.cal-tip'); if (b) showTip(b); });
+    app.addEventListener('mouseout', function (e) { if (e.target.closest('.cal-tip')) hideTip(); });
+    app.addEventListener('focusin', function (e) { var b = e.target.closest('.cal-tip'); if (b) showTip(b); });
+    app.addEventListener('focusout', hideTip);
+    app.addEventListener('click', function (e) { var b = e.target.closest('.cal-tip'); if (b) { e.preventDefault(); showTip(b); } });
+    document.addEventListener('scroll', hideTip, true);
+
+    // ------------------------------------------------------------------------------------------
+    // Onglet Découpes
+    // ------------------------------------------------------------------------------------------
+
+    var paneDecoupes = app.querySelector('[data-pane="decoupes"]');
+    var paneDecoupesGrid;
+
+    function matList() { return uniq(S.panneaux.map(function (p) { return p.materiau || p.nom; })); }
+    function uniq(a) {
+        var seen = {}, out = [];
+        a.forEach(function (x) { var t = String(x || '').trim(); if (t && !seen[t.toLowerCase()]) { seen[t.toLowerCase()] = 1; out.push(t); } });
+        return out;
+    }
+    function datalist(id, values) {
+        return '<datalist id="' + id + '">' + values.map(function (v) { return '<option value="' + esc(v) + '">'; }).join('') + '</datalist>';
+    }
+
+    /** Panneaux distincts (matériau + épaisseur) de l'onglet Panneaux : les choix de la liste « Panneau » des découpes. */
+    function groupesPanneaux() {
+        var seen = {}, out = [];
+        S.panneaux.forEach(function (p) {
+            var mat = String(p.materiau || p.nom || '').trim();
+            if (!mat || p.utilise === 0) return;
+            var ep = p.epaisseur_mm > 0 ? p.epaisseur_mm : null, key = Core.groupKey(mat, ep);
+            if (seen[key]) return;
+            seen[key] = true;
+            out.push({ key: key, materiau: mat, ep: ep, label: mat + (ep ? ' · ' + fmt(ep) + ' mm' : '') });
+        });
+        return out;
+    }
+
+    /** Le seul panneau disponible, s'il n'y en a qu'un : il est proposé d'office aux nouvelles pièces. */
+    function panneauParDefaut() {
+        var g = groupesPanneaux();
+        return g.length === 1 ? g[0] : null;
+    }
+
+    function cleDecoupe(r) {
+        return !String(r.materiau || '').trim() && !(r.epaisseur_mm > 0) ? '' : Core.groupKey(r.materiau, r.epaisseur_mm);
+    }
+    function initDecoupes() {
+        paneDecoupes.innerHTML =
+            '<p class="text-muted cal-intro">Listez les pièces à débiter : une ligne par pièce (ou par lot de pièces identiques). '
+            + 'Choisissez pour chaque pièce le <strong>panneau</strong> dans lequel elle sera débitée (liste des panneaux de l\'onglet Panneaux). '
+            + 'Vous pouvez coller des lignes copiées depuis un tableur (Ctrl+V dans une cellule) : les colonnes sont prises dans l\'ordre Meuble, Pièce, Longueur, Largeur, Qté, Matériau, Épaisseur, Pivotement. '
+            + 'Les cotes sont en millimètres ; la longueur suit le sens du fil du panneau.</p>'
+            + '<div id="cal-decoupes-alert"></div>'
+            + '<div class="card cal-card"><div id="cal-decoupes-grid"></div>'
+            + '<div class="cal-actions"><button type="button" class="btn btn-sm" id="cal-add-decoupe">' + ICON.plus + ' Ajouter une pièce</button>'
+            + '<button type="button" class="btn btn-sm" id="cal-gen">' + ICON['pencil-ruler'] + ' Générer un meuble</button>'
+            + '<button type="button" class="btn btn-sm" id="cal-import">' + ICON.upload + ' Importer un fichier (CSV, Excel, DXF…)</button>'
+            + '<button type="button" class="btn btn-sm" id="cal-clear-decoupes">' + ICON['trash-2'] + ' Tout supprimer</button></div></div>'
+            + '<div id="cal-masses"></div>'
+            + '<div id="cal-passage"></div>'
+            + '<div id="cal-decoupes-lists"></div>';
+        refreshDecoupeLists();
+        paneDecoupesGrid = makeGrid(paneDecoupes.querySelector('#cal-decoupes-grid'), {
+            rows: S.decoupes,
+            empty: 'Aucune pièce pour l\'instant. Ajoutez une ligne ou collez vos cotes depuis un tableur.',
+            columns: [
+                { key: 'meuble', label: 'Meuble', type: 'text', list: 'cal-meubles', ph: 'ex. Cuisine', cls: 'cal-w-meuble' },
+                { key: 'nom', label: 'Pièce', type: 'text', ph: 'ex. Côté gauche', cls: 'cal-w-nom' },
+                { key: 'longueur_mm', label: 'Longueur (mm)', help: 'Dans le sens du fil du bois.', type: 'num', blank0: true, cls: 'cal-w-num' },
+                { key: 'largeur_mm', label: 'Largeur (mm)', type: 'num', blank0: true, cls: 'cal-w-num' },
+                { key: 'quantite', label: 'Qté', type: 'int', cls: 'cal-w-qte' },
+                { key: 'panneau', label: 'Panneau', type: 'select', cls: 'cal-w-pan',
+                    help: 'Choisissez le panneau dans lequel cette pièce sera débitée, parmi ceux de l\'onglet Panneaux : sa matière et son épaisseur sont reprises. Pour ajouter un choix, créez le panneau dans l\'onglet Panneaux.',
+                    options: function (r) {
+                        var opts = [['', groupesPanneaux().length ? '— Choisir un panneau —' : '— Aucun panneau défini —']];
+                        var cles = {};
+                        groupesPanneaux().forEach(function (g) { cles[g.key] = 1; opts.push([g.key, g.label]); });
+                        var cur = cleDecoupe(r);
+                        // Matière/épaisseur déjà saisies (import, ancienne saisie) qui ne correspondent à aucun panneau : conservées et signalées.
+                        if (cur && !cles[cur]) opts.push([cur, String(r.materiau || '—') + (r.epaisseur_mm > 0 ? ' · ' + fmt(r.epaisseur_mm) + ' mm' : '') + ' (aucun panneau)']);
+                        return opts;
+                    },
+                    value: cleDecoupe,
+                    onSelect: function (r, v) {
+                        var g = groupesPanneaux().filter(function (x) { return x.key === v; })[0];
+                        if (g) { r.materiau = g.materiau; r.epaisseur_mm = g.ep; }
+                        else if (v === '') { r.materiau = ''; r.epaisseur_mm = null; }
+                    } },
+                { key: 'forme', label: 'Forme', type: 'custom', cls: 'cal-w-forme',
+                    help: 'Pièce non rectangulaire : angle coupé, arrondi, encoche (pièce en L), trapèze. Longueur et largeur restent celles du rectangle qui l\'englobe : c\'est la place réservée dans le panneau, la forme est dessinée sur le plan.',
+                    render: function (r) {
+                        var pts = r.forme ? formePoints(r.forme, r.longueur_mm || 1, r.largeur_mm || 1) : null;
+                        return '<button type="button" class="cal-forme-btn" data-forme title="Choisir la forme de la pièce">' + formeMini(pts, r.longueur_mm || 1, r.largeur_mm || 1) + '<span>' + esc(formeLibelle(r.forme)) + '</span></button>';
+                    } },
+                { key: 'chants', label: 'Chants', type: 'select', cls: 'cal-w-chant',
+                    help: 'Côtés de la pièce à recouvrir d\'un chant (bande de bordure). « Long » : côté de la longueur ; « large » : côté de la largeur. Le total en mètres est calculé pour acheter la bonne quantité.',
+                    options: function () { return CHANTS.map(function (c) { return [String(c[0]), c[1]]; }); },
+                    value: function (r) { return String(r.chants | 0); },
+                    onSelect: function (r, v) { r.chants = parseInt(v, 10) || 0; } },
+                { key: 'rotation_autorisee', label: 'Pivot.', help: 'Cochée : la pièce peut être tournée de 90° dans le panneau pour mieux l\'utiliser. Décochez-la si le sens du fil du bois compte (placage, motif).', type: 'check', cls: 'cal-w-chk' }
+            ],
+            groupBy: function (r) {
+                var cle = cleDecoupe(r), liste = groupesPanneaux(), k = -1;
+                liste.forEach(function (g, i) { if (g.key === cle) k = i; });
+                var ordre = k >= 0 ? k : (cle ? 998 : 999);
+                var label = k >= 0 ? liste[k].label : (cle ? String(r.materiau || '—') + (r.epaisseur_mm > 0 ? ' · ' + fmt(r.epaisseur_mm) + ' mm' : '') + ' (aucun panneau)' : 'Aucun panneau choisi');
+                return { key: cle || '_aucun', label: label, ordre: ordre, };
+            },
+            groupSummary: function (rows) {
+                var n = 0, area = 0;
+                rows.forEach(function (r) { n += r.quantite; area += r.quantite * aireDecoupe(r); });
+                var ch = 0;
+                rows.forEach(function (r) { ch += chantMetres(r); });
+                return fmt(n, 0) + ' pièce' + (n > 1 ? 's' : '') + ' · ' + fmt(area / 1e6, 2) + ' m²' + (ch > 0 ? ' · ' + fmt(ch, 1) + ' m de chant' : '');
+            },
+            rowClass: function (r) { return decoupeSansPanneau(r) ? 'cal-row-warn' : ''; },
+            footer: function () {
+                var n = 0, area = 0;
+                var ch = 0;
+                S.decoupes.forEach(function (r) { n += r.quantite; area += r.quantite * aireDecoupe(r); ch += chantMetres(r); });
+                return '<tr><td colspan="10" class="cal-foot">' + fmt(n, 0) + ' pièce' + (n > 1 ? 's' : '') + ' · ' + fmt(area / 1e6, 2) + ' m² de matière utile' + (ch > 0 ? ' · ' + fmt(ch, 1) + ' m de chant à poser' : '') + '</td></tr>';
+            },
+            addRow: addDecoupe,
+            onChange: function (key, row, tr) {
+                scheduleSave('decoupes');
+                if (key === 'panneau' || key === 'longueur_mm' || key === 'largeur_mm') {
+                    if (tr) tr.classList.toggle('cal-row-warn', decoupeSansPanneau(row));
+                    refreshDecoupeLists();
+                    refreshDecoupeAlert(false);
+                } else if (key === '_del' || key === '_paste') {
+                    refreshDecoupeLists();
+                    refreshDecoupeAlert(false);
+                }
+                if (paneDecoupesGrid) paneDecoupesGrid.footer();
+                schedMasses();
+            },
+            onPaste: pasteDecoupes
+        });
+        refreshDecoupeAlert(false);
+        renderMasses();
+        renderPassage();
+        paneDecoupes.querySelector('#cal-gen').addEventListener('click', openGenerateur);
+        paneDecoupes.querySelector('#cal-decoupes-grid').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-forme]'), tr = b && b.closest('tr[data-i]');
+            if (tr && S.decoupes[+tr.getAttribute('data-i')]) openForme(S.decoupes[+tr.getAttribute('data-i')]);
+        });
+        paneDecoupes.querySelector('#cal-add-decoupe').addEventListener('click', function () {
+            addDecoupe();
+            var last = paneDecoupes.querySelector('tr[data-i="' + (S.decoupes.length - 1) + '"] input[data-k="meuble"]');
+            if (last) last.focus();
+        });
+        paneDecoupes.querySelector('#cal-import').addEventListener('click', openImport);
+        paneDecoupes.querySelector('#cal-clear-decoupes').addEventListener('click', function () {
+            if (!S.decoupes.length || !window.confirm('Supprimer toutes les pièces de la liste ?')) return;
+            S.decoupes.length = 0;
+            paneDecoupesGrid.render();
+            refreshDecoupeAlert(false);
+            scheduleSave('decoupes');
+        });
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Poids des meubles -> Pièces & coûts (Répartition des masses)
+    // ------------------------------------------------------------------------------------------
+
+    var massesTimer = null, massesZones = {}, massesExcl = true;
+    function schedMasses() { clearTimeout(massesTimer); massesTimer = setTimeout(function () { renderMasses(); renderPassage(); }, 400); }
+
+    /** Poids estimé par meuble : surface × épaisseur × densité du matériau, sur les pièces dont l'épaisseur est connue. */
+    function poidsMeubles() {
+        var map = {}, ordre = [];
+        S.decoupes.forEach(function (r) {
+            if (!(r.longueur_mm > 0 && r.largeur_mm > 0 && r.quantite > 0)) return;
+            var nom = String(r.meuble || '').trim(), m = map[nom];
+            if (!m) { m = map[nom] = { nom: nom, n: 0, aire: 0, kg: 0, sansEp: 0 }; ordre.push(nom); }
+            var aire = r.quantite * aireDecoupe(r);
+            m.n += r.quantite; m.aire += aire;
+            if (r.epaisseur_mm > 0) m.kg += aire * r.epaisseur_mm / 1e9 * Core.densiteBois(r.materiau || r.nom);
+            else m.sansEp += r.quantite;
+        });
+        return ordre.map(function (k) { return map[k]; });
+    }
+
+    function renderMasses() {
+        var host = paneDecoupes.querySelector('#cal-masses');
+        if (!host) return;
+        var ms = poidsMeubles(), zones = S.zones || [], envoyes = S.meublesEnvoyes || {};
+        if (!ms.length) { host.innerHTML = ''; return; }
+        var h = '<div class="card cal-card"><h3 class="cal-card-title">Poids des meubles</h3>'
+            + '<p class="text-muted cal-intro">Poids estimé des pièces à débiter (surface × épaisseur × densité du matériau). Choisissez la zone du van où chaque meuble sera installé, puis envoyez-le vers '
+            + '<a href="/pieces">Pièces &amp; coûts</a> : il apparaît dans la <a href="/repartition-masses">Répartition des masses</a>. Un meuble déjà envoyé est mis à jour tout seul quand ses découpes changent.</p>'
+            + '<div class="cal-table-wrap"><table class="cal-table cal-masses"><thead><tr><th>Meuble</th><th class="num">Pièces</th><th class="num">Surface (m²)</th><th class="num">Poids (kg)</th><th>Zone du van</th><th></th></tr></thead><tbody>';
+        ms.forEach(function (m, i) {
+            var env = envoyes[m.nom], zone = massesZones[m.nom] !== undefined ? massesZones[m.nom] : (env ? String(env.zones || '').split(',')[0] : '');
+            var kg = Math.round(m.kg * 10) / 10;
+            h += '<tr data-m="' + i + '"><td>' + esc(m.nom || 'Sans meuble') + (m.sansEp ? ' <span class="text-muted" title="Pièces sans panneau (donc sans épaisseur) : non comptées dans le poids.">(' + m.sansEp + ' sans épaisseur)</span>' : '') + '</td>'
+                + '<td class="num">' + fmt(m.n, 0) + '</td><td class="num">' + fmt(m.aire / 1e6, 2) + '</td><td class="num">' + (kg > 0 ? fmt(kg, 1) : '—') + '</td>'
+                + '<td><select class="cal-mass-zone"><option value="">— Aucune zone —</option>' + zones.map(function (z) { return '<option value="' + esc(z.id) + '"' + (z.id === zone ? ' selected' : '') + '>' + esc(z.label) + '</option>'; }).join('') + '</select></td>'
+                + '<td><button type="button" class="btn btn-sm cal-mass-send"' + (kg > 0 ? '' : ' disabled') + '>' + ICON.upload + (env ? ' Mettre à jour' : ' Envoyer') + '</button></td></tr>';
+        });
+        h += '</tbody></table></div><label class="cal-check-line"><input type="checkbox" id="cal-mass-excl"' + (massesExcl ? ' checked' : '') + '> Exclure du poids les panneaux liés dans Pièces &amp; coûts (évite de compter deux fois la même matière)</label></div>';
+        host.innerHTML = h;
+        host.querySelector('#cal-mass-excl').addEventListener('change', function () { massesExcl = this.checked; });
+        // La zone s'enregistre dès qu'elle est choisie (comme les autres champs) ; le bouton remet à jour le poids.
+        Array.prototype.forEach.call(host.querySelectorAll('.cal-mass-zone'), function (sel) {
+            sel.addEventListener('change', function () {
+                var tr = sel.closest('tr'), m = ms[+tr.getAttribute('data-m')];
+                massesZones[m.nom] = sel.value;
+                if (m.kg > 0 && (envoyes[m.nom] || sel.value)) tr.querySelector('.cal-mass-send').click();
+            });
+        });
+        Array.prototype.forEach.call(host.querySelectorAll('.cal-mass-send'), function (b) {
+            b.addEventListener('click', function () {
+                var tr = b.closest('tr'), m = ms[+tr.getAttribute('data-m')], zone = tr.querySelector('select').value, auto = b.getAttribute('data-auto') === '1';
+                b.disabled = true;
+                post('/menuiserie/masse', { meuble: m.nom, poids: String(Math.round(m.kg * 100) / 100), zones: zone, exclure_panneaux: !auto && host.querySelector('#cal-mass-excl').checked ? '1' : '0' })
+                    .then(function (r) {
+                        if (!r || !r.ok) throw new Error('x');
+                        envoyes[m.nom] = { id: r.piece_id, poids: m.kg, zones: r.zones };
+                        S.meublesEnvoyes = envoyes;
+                        window.showToast('success', 'Meuble « ' + (m.nom || 'sans nom') + ' » ' + (r.cree ? 'envoyé' : auto ? 'mis à jour automatiquement' : 'mis à jour') + ' : ' + fmt(m.kg, 1) + ' kg' + (zone ? '' : ' (sans zone : à placer dans la Répartition des masses)') + '.', { url: BASE + '/repartition-masses', label: 'Répartition des masses' });
+                        renderMasses();
+                    }).catch(function () { b.disabled = false; toast('error', 'Envoi impossible.'); });
+            });
+        });
+        // Un meuble déjà envoyé suit ses découpes : si son poids a changé, sa pièce est mise à jour sans action.
+        Array.prototype.forEach.call(host.querySelectorAll('tr[data-m]'), function (tr) {
+            var m = ms[+tr.getAttribute('data-m')], env = envoyes[m.nom], b = tr.querySelector('.cal-mass-send');
+            if (env && m.kg > 0 && Math.abs((env.poids || 0) - m.kg) > 0.01) { b.setAttribute('data-auto', '1'); b.click(); }
+        });
+    }
+    function addDecoupe() {
+        var last = S.decoupes[S.decoupes.length - 1];
+        var def = panneauParDefaut();
+        S.decoupes.push(newDecoupe(last ? { meuble: last.meuble, materiau: last.materiau, epaisseur_mm: last.epaisseur_mm } : (def ? { materiau: def.materiau, epaisseur_mm: def.ep } : {})));
+        paneDecoupesGrid.render();
+    }
+
+    function refreshDecoupeLists() {
+        var host = paneDecoupes.querySelector('#cal-decoupes-lists');
+        var eps = uniq(S.panneaux.map(function (p) { return p.epaisseur_mm; }).concat(S.decoupes.map(function (d) { return d.epaisseur_mm; })).concat(EPAISSEURS));
+        host.innerHTML = datalist('cal-meubles', uniq(S.decoupes.map(function (d) { return d.meuble; })))
+            + datalist('cal-mats', matList()) + datalist('cal-eps', eps);
+    }
+
+    function decoupeSansPanneau(r) {
+        if (!(r.longueur_mm > 0 && r.largeur_mm > 0)) return false;
+        return Core.buildProblem(S.panneaux, [r]).erreurs.length > 0;
+    }
+
+    function refreshDecoupeAlert(rerender) {
+        var host = paneDecoupes.querySelector('#cal-decoupes-alert');
+        var err = Core.buildProblem(S.panneaux, S.decoupes).erreurs;
+        if (!err.length) { host.innerHTML = ''; if (rerender && paneDecoupesGrid) paneDecoupesGrid.render(); return; }
+        var noms = {};
+        err.forEach(function (e) { noms[(e.materiau || 'sans matériau') + (e.epaisseur_mm ? ' ' + fmt(e.epaisseur_mm) + ' mm' : '')] = 1; });
+        host.innerHTML = '<div class="cal-banner cal-banner-warn">' + ICON['alert-triangle'] + '<div><strong>' + err.length + ' ligne' + (err.length > 1 ? 's' : '')
+            + ' sans panneau correspondant</strong> (lignes surlignées) : ' + esc(Object.keys(noms).join(' ; '))
+            + '. Ajoutez le panneau dans l\'onglet <a href="/menuiserie?onglet=panneaux" data-goto="panneaux">Panneaux</a> avec le même matériau et la même épaisseur.</div></div>';
+        if (rerender && paneDecoupesGrid) paneDecoupesGrid.render();
+    }
+
+    function pasteDecoupes(text, rowIndex, startKey) {
+        var cols = ['meuble', 'nom', 'longueur_mm', 'largeur_mm', 'quantite', 'materiau', 'epaisseur_mm', 'rotation_autorisee'];
+        var numeric = { longueur_mm: 1, largeur_mm: 1, quantite: 1, epaisseur_mm: 1 };
+        var start = Math.max(0, cols.indexOf(startKey));
+        var lines = text.replace(/\r/g, '').split('\n');
+        if (lines.length && lines[lines.length - 1] === '') lines.pop();
+        var table = lines.map(function (l) { return l.split('\t'); });
+        // Ligne d'en-tête collée avec les données : une cellule non numérique là où on attend un nombre.
+        var first = table[0] || [];
+        var header = first.some(function (v, j) {
+            var key = cols[start + j];
+            return key && numeric[key] && String(v).trim() !== '' && parseNum(v) == null;
+        });
+        if (header) table.shift();
+        table.forEach(function (cells, li) {
+            var idx = rowIndex + li;
+            while (S.decoupes.length <= idx) S.decoupes.push(newDecoupe());
+            var r = S.decoupes[idx];
+            cells.forEach(function (v, j) {
+                var key = cols[start + j];
+                if (!key) return;
+                v = v.trim();
+                if (key === 'rotation_autorisee') r[key] = /^(0|non|no|false|n)$/i.test(v) ? 0 : 1;
+                else if (key === 'quantite') { var q = parseNum(v); r[key] = q != null && q >= 1 ? Math.round(q) : 1; }
+                else if (numeric[key]) r[key] = parseNum(v);
+                else r[key] = v;
+            });
+            if (r.longueur_mm == null) r.longueur_mm = 0;
+            if (r.largeur_mm == null) r.largeur_mm = 0;
+            var d0 = panneauParDefaut();
+            if (d0 && !String(r.materiau || '').trim() && !(r.epaisseur_mm > 0)) { r.materiau = d0.materiau; r.epaisseur_mm = d0.ep; }
+        });
+    }
+
+    // Import d'un fichier (CSV, Excel, LibreOffice) -----------------------------------------------
+
+    function colLetter(i) {
+        var s = '';
+        for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s;
+        return s;
+    }
+
+    function openImport() {
+        var Imp = window.CalepinageImport;
+        if (!Imp) { toast('error', 'Le module d\'import n\'est pas chargé : rechargez la page.'); return; }
+        var dlg = document.createElement('dialog');
+        dlg.className = 'cal-dialog';
+        var st = { feuilles: [], fi: 0, mp: { map: {}, inverse: false }, entete: true, result: null };
+        dlg.innerHTML = '<form method="dialog" class="cal-dialog-inner"><h2>Importer des découpes depuis un fichier</h2>'
+            + '<p class="text-muted">Fichier CSV, TSV, Excel (.xlsx, .xls), LibreOffice (.ods), export OpenCutList (CSV) ou dessin DXF : une ligne par pièce (pour un DXF, une pièce par rectangle). '
+            + 'Les colonnes sont devinées d\'après leurs titres (longueur, largeur, quantité, matériau, épaisseur, nom, meuble…) ; vous pouvez les corriger avant d\'importer.</p>'
+            + '<input type="file" id="cal-imp-file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.ods,.dxf">'
+            + '<div id="cal-imp-err" class="cal-banner cal-banner-error" hidden></div>'
+            + '<div id="cal-imp-warn" class="cal-banner cal-banner-warn" hidden></div>'
+            + '<div id="cal-imp-body" hidden>'
+            + '<div class="cal-imp-opts">'
+            + '<label id="cal-imp-sheet-wrap" hidden>Feuille<select id="cal-imp-sheet"></select></label>'
+            + '<label class="cal-check"><input type="checkbox" id="cal-imp-head" checked> La 1re ligne contient les titres</label>'
+            + '<label>Unité des cotes<select id="cal-imp-unit"><option value="mm">millimètres</option><option value="cm">centimètres</option><option value="m">mètres</option><option value="in">pouces</option></select></label>'
+            + '<label>Matériau par défaut<input type="text" id="cal-imp-mat" list="cal-mats" placeholder="si pas de colonne"></label>'
+            + '<label>Épaisseur par défaut (mm)<input type="text" inputmode="decimal" id="cal-imp-ep" size="5" placeholder="si pas de colonne"></label>'
+            + '<label>Meuble par défaut<input type="text" id="cal-imp-meuble" list="cal-meubles" placeholder="si pas de colonne"></label>'
+            + '<label>Ajout<select id="cal-imp-mode"><option value="ajouter">Ajouter aux découpes existantes</option><option value="remplacer">Remplacer les découpes existantes</option></select></label>'
+            + '</div><h3 class="cal-imp-h">Correspondance des colonnes</h3><div class="cal-imp-map" id="cal-imp-map"></div>'
+            + '<h3 class="cal-imp-h">Aperçu</h3><div id="cal-imp-preview"></div></div>'
+            + '<div class="cal-dialog-actions"><button type="button" class="btn" data-cancel>Annuler</button>'
+            + '<button type="button" class="btn btn-primary" data-ok disabled>Importer</button></div></form>';
+        document.body.appendChild(dlg);
+        var $ = function (id) { return dlg.querySelector('#' + id); };
+        var okBtn = dlg.querySelector('[data-ok]');
+
+        function lignes() { return st.feuilles[st.fi] ? st.feuilles[st.fi].lignes : []; }
+
+        function buildMap() {
+            var ncol = lignes().reduce(function (m, r) { return Math.max(m, r.length); }, 0), head = lignes()[0] || [];
+            var h = '';
+            Imp.FIELDS.forEach(function (f) {
+                var cur = st.mp.map[f.key];
+                h += '<label>' + esc(f.label) + '<select data-field="' + f.key + '"><option value="">— aucune —</option>';
+                for (var i = 0; i < ncol; i++) {
+                    var t = st.entete && head[i] !== undefined && String(head[i]).trim() !== '' ? ' : ' + String(head[i]).slice(0, 26) : '';
+                    h += '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>Colonne ' + colLetter(i) + esc(t) + '</option>';
+                }
+                h += '</select></label>';
+            });
+            h += '<label class="cal-check" id="cal-imp-inv-wrap"' + (st.mp.map.rotation_autorisee === undefined ? ' hidden' : '') + '><input type="checkbox" id="cal-imp-inv"' + (st.mp.inverse ? ' checked' : '') + '> La colonne indique un fil imposé (« oui » = ne pas pivoter)</label>';
+            $('cal-imp-map').innerHTML = h;
+        }
+
+        function guess() {
+            var head = lignes()[0] || [];
+            st.mp = Imp.guessMapping(head);
+            st.entete = Imp.looksLikeHeader(head, st.mp);
+            if (!st.entete) {
+                // Sans titres : on suppose l'ordre Pièce, Longueur, Largeur, Quantité.
+                st.mp = { map: {}, inverse: false };
+                if (head.length >= 3) st.mp.map = { nom: 0, longueur_mm: 1, largeur_mm: 2 };
+                if (head.length >= 4) st.mp.map.quantite = 3;
+            }
+            $('cal-imp-head').checked = st.entete;
+        }
+
+        function preview() {
+            var res = Imp.buildRows(lignes(), st.mp, {
+                entete: st.entete, unite: $('cal-imp-unit').value, materiau: $('cal-imp-mat').value.trim(),
+                epaisseur: parseNum($('cal-imp-ep').value), meuble: $('cal-imp-meuble').value.trim()
+            });
+            st.result = res;
+            var h = '<p><strong>' + res.lignes.length + ' pièce' + (res.lignes.length > 1 ? 's' : '') + ' à importer</strong>'
+                + (res.ignorees.length ? ' · <span class="cal-need">' + res.ignorees.length + ' ligne' + (res.ignorees.length > 1 ? 's' : '') + ' ignorée' + (res.ignorees.length > 1 ? 's' : '')
+                + ' (' + esc(res.ignorees.slice(0, 6).map(function (x) { return 'ligne ' + x.ligne; }).join(', ')) + (res.ignorees.length > 6 ? '…' : '') + ' : dimensions manquantes ou invalides)</span>' : '') + '</p>';
+            if (st.mp.map.longueur_mm === undefined || st.mp.map.largeur_mm === undefined) h += '<p class="cal-need">Indiquez les colonnes de la longueur et de la largeur.</p>';
+            if (res.lignes.length) {
+                h += '<div class="table-scroll"><table class="cal-table"><thead><tr><th>Meuble</th><th>Pièce</th><th class="num">Longueur</th><th class="num">Largeur</th><th class="num">Qté</th><th>Matériau</th><th class="num">Ép.</th><th>Pivot.</th></tr></thead><tbody>'
+                    + res.lignes.slice(0, 6).map(function (r) {
+                        return '<tr><td>' + esc(r.meuble) + '</td><td>' + esc(r.nom) + '</td><td class="num">' + fmtDim(r.longueur_mm) + '</td><td class="num">' + fmtDim(r.largeur_mm) + '</td><td class="num">' + r.quantite
+                            + '</td><td>' + esc(r.materiau) + '</td><td class="num">' + (r.epaisseur_mm ? fmt(r.epaisseur_mm) : '') + '</td><td>' + (r.rotation_autorisee ? 'oui' : 'non') + '</td></tr>';
+                    }).join('') + '</tbody></table></div>' + (res.lignes.length > 6 ? '<p class="text-muted">… et ' + (res.lignes.length - 6) + ' autre' + (res.lignes.length - 6 > 1 ? 's' : '') + '.</p>' : '');
+            }
+            $('cal-imp-preview').innerHTML = h;
+            okBtn.disabled = !res.lignes.length;
+        }
+
+        // Unité et remarque propres à la feuille (DXF : unité du dessin, formes non rectangulaires…).
+        function appliquerFeuille() {
+            var f = st.feuilles[st.fi] || {};
+            if (f.unite) $('cal-imp-unit').value = f.unite;
+            var w = $('cal-imp-warn');
+            w.hidden = !f.avertissement;
+            w.innerHTML = f.avertissement ? ICON['alert-triangle'] + '<div>' + esc(f.avertissement) + '</div>' : '';
+        }
+
+        function afterLoad() {
+            var sel = $('cal-imp-sheet');
+            sel.innerHTML = st.feuilles.map(function (f, i) { return '<option value="' + i + '">' + esc(f.nom) + ' (' + f.lignes.length + ' lignes)</option>'; }).join('');
+            $('cal-imp-sheet-wrap').hidden = st.feuilles.length < 2;
+            st.fi = 0;
+            appliquerFeuille();
+            guess(); buildMap(); preview();
+            $('cal-imp-body').hidden = false;
+        }
+
+        $('cal-imp-file').addEventListener('change', function () {
+            var file = this.files && this.files[0];
+            if (!file) return;
+            $('cal-imp-err').hidden = true;
+            $('cal-imp-body').hidden = true;
+            Imp.loadFile(file).then(function (r) {
+                if (!r.feuilles.length) throw new Error('vide');
+                st.feuilles = r.feuilles;
+                afterLoad();
+            }).catch(function (err) {
+                $('cal-imp-err').hidden = false;
+                $('cal-imp-err').innerHTML = ICON['alert-triangle'] + '<div>' + (err && err.message === 'dxf-binaire'
+                    ? 'Ce DXF est au format binaire : réenregistrez-le au format DXF texte (ASCII).'
+                    : 'Impossible de lire ce fichier (vide ou format non reconnu). Essayez un export CSV.') + '</div>';
+            });
+        });
+        $('cal-imp-sheet').addEventListener('change', function () { st.fi = +this.value; appliquerFeuille(); guess(); buildMap(); preview(); });
+        $('cal-imp-head').addEventListener('change', function () {
+            st.entete = this.checked;
+            if (st.entete) st.mp = Imp.guessMapping(lignes()[0] || []);
+            buildMap(); preview();
+        });
+        ['cal-imp-unit', 'cal-imp-mat', 'cal-imp-ep', 'cal-imp-meuble'].forEach(function (id) { $(id).addEventListener('input', preview); $(id).addEventListener('change', preview); });
+        dlg.addEventListener('change', function (e) {
+            var s = e.target.closest('select[data-field]');
+            if (s) {
+                if (s.value === '') delete st.mp.map[s.getAttribute('data-field')]; else st.mp.map[s.getAttribute('data-field')] = +s.value;
+                if (s.getAttribute('data-field') === 'rotation_autorisee') { var w = $('cal-imp-inv-wrap'); if (w) w.hidden = s.value === ''; }
+                preview();
+            } else if (e.target.id === 'cal-imp-inv') { st.mp.inverse = e.target.checked; preview(); }
+        });
+        dlg.addEventListener('close', function () { dlg.remove(); });
+        dlg.querySelector('[data-cancel]').addEventListener('click', function () { dlg.close(); });
+        okBtn.addEventListener('click', function () {
+            if (!st.result || !st.result.lignes.length) return;
+            if ($('cal-imp-mode').value === 'remplacer') S.decoupes.length = 0;
+            else while (S.decoupes.length && decoupeVide(S.decoupes[S.decoupes.length - 1])) S.decoupes.pop();
+            var d1 = panneauParDefaut();
+            st.result.lignes.forEach(function (r) {
+                if (d1 && !String(r.materiau || '').trim() && !(r.epaisseur_mm > 0)) { r.materiau = d1.materiau; r.epaisseur_mm = d1.ep; }
+                S.decoupes.push(newDecoupe(r));
+            });
+            paneDecoupesGrid.render();
+            refreshDecoupeLists();
+            refreshDecoupeAlert(false);
+            saveKind('decoupes', true);
+            toast('success', st.result.lignes.length + ' pièce' + (st.result.lignes.length > 1 ? 's' : '') + ' importée' + (st.result.lignes.length > 1 ? 's' : '') + '.');
+            dlg.close();
+        });
+        dlg.showModal();
+    }
+
+
+    // ------------------------------------------------------------------------------------------
+    // Onglet Panneaux
+    // ------------------------------------------------------------------------------------------
+
+    var panePanneaux = app.querySelector('[data-pane="panneaux"]');
+    var panePanneauxGrid;
+
+    function initPanneaux() {
+        panePanneaux.innerHTML =
+            '<p class="text-muted cal-intro">Les panneaux dont vous disposez, ou que vous comptez acheter. Reprenez-les depuis '
+            + '<a href="/pieces">Pièces &amp; coûts</a> : leur quantité et leur prix y restent gérés, vous n\'ajoutez ici que les dimensions. '
+            + 'Cochez « Chute » pour un morceau récupéré. Le fil du bois est supposé suivre la longueur du panneau : c\'est la case « Pivot. » de chaque pièce, dans Découpes, qui décide si elle peut être tournée.</p>'
+            + '<div class="card cal-card"><div class="cal-actions cal-actions-top">'
+            + '<button type="button" class="btn btn-primary btn-sm" id="cal-from-pieces">' + ICON['link'] + ' Reprendre depuis Pièces &amp; coûts</button>'
+            + '<button type="button" class="btn btn-sm" id="cal-add-panneau">' + ICON.plus + ' Ajouter un panneau</button></div>'
+            + '<div id="cal-panneaux-grid"></div><div id="cal-panneaux-lists"></div></div>';
+        panePanneaux.querySelector('#cal-panneaux-lists').innerHTML = panneauxLists();
+        panePanneauxGrid = makeGrid(panePanneaux.querySelector('#cal-panneaux-grid'), {
+            rows: S.panneaux,
+            empty: 'Aucun panneau. Reprenez-les depuis Pièces &amp; coûts ou ajoutez-en un.',
+            columns: [
+                { key: 'nom', label: 'Panneau', type: 'custom', cls: 'cal-w-nom', render: function (r) {
+                    if (r.piece_id) {
+                        return '<a class="cal-piece-link" href="/pieces/' + r.piece_id + '/edit" title="Modifier la pièce liée dans Pièces & coûts">' + ICON['link'] + ' ' + esc(r.nom) + '</a>'
+                            + (r.piece_statut ? ' <span class="cal-statut">' + esc(r.piece_statut) + '</span>' : '');
+                    }
+                    return '<input type="text" data-k="nom" value="' + esc(r.nom) + '" placeholder="ex. CP bouleau 18 mm" autocomplete="off" aria-label="Panneau">';
+                } },
+                { key: 'materiau', label: 'Matériau', help: 'Nom de la matière : il apparaît dans la liste « Panneau » de l\'onglet Découpes, avec l\'épaisseur, pour rattacher les pièces à leurs panneaux.', type: 'text', list: 'cal-mats-p', ph: 'ex. Contreplaqué bouleau', cls: 'cal-w-mat' },
+                { key: 'epaisseur_mm', label: 'Ép. (mm)', type: 'num', nullable: true, blank0: true, list: 'cal-eps-std', cls: 'cal-w-num' },
+                { key: 'format', label: 'Format', type: 'select', cls: 'cal-w-fmt', help: 'Tailles de panneaux courantes : choisissez-en une pour remplir la longueur et la largeur, ou saisissez vos propres cotes (la liste passe alors sur « Personnalisé »).',
+                    options: function () { return [['', 'Personnalisé']].concat(FORMATS.map(function (f) { return [f[1] + 'x' + f[2], f[0] + (f[3] ? ' — ' + f[3] : '')]; })); },
+                    value: function (r) { return formatKey(r.longueur_mm, r.largeur_mm); },
+                    onSelect: function (r, v) { var f = FORMATS.filter(function (x) { return x[1] + 'x' + x[2] === v; })[0]; if (f) { r.longueur_mm = f[1]; r.largeur_mm = f[2]; } } },
+                { key: 'longueur_mm', label: 'Longueur (mm)', help: 'Dans le sens du fil du bois.', type: 'num', blank0: true, cls: 'cal-w-num' },
+                { key: 'largeur_mm', label: 'Largeur (mm)', type: 'num', blank0: true, cls: 'cal-w-num' },
+                { key: 'quantite', label: 'Qté', type: 'int', cls: 'cal-w-qte', readonly: function (r) { return !!r.piece_id; }, roTitle: 'Quantité de la pièce liée : à modifier dans Pièces & coûts' },
+                { key: 'prix_unitaire', label: 'Prix (€)', help: 'Prix d\'un panneau, utilisé pour comparer le coût des dispositions.', type: 'num', nullable: true, blank0: true, cls: 'cal-w-num', readonly: function (r) { return !!r.piece_id; }, roTitle: 'Prix de la pièce liée : à modifier dans Pièces & coûts' },
+                { key: 'est_chute', label: 'Chute', help: 'À cocher pour un morceau restant d\'un chantier précédent plutôt qu\'un panneau entier. Les chutes sont utilisées en premier et ne comptent pas comme panneaux à acheter.', type: 'check', cls: 'cal-w-chk' },
+                { key: 'utilise', label: 'Utiliser', help: 'Décochez pour ignorer ce panneau dans le calcul sans le supprimer du tableau (par exemple un panneau pas encore acheté).', type: 'check', cls: 'cal-w-chk' }
+            ],
+            addRow: addPanneau,
+            onChange: function (key, row, tr) {
+                scheduleSave('panneaux');
+                if (tr && (key === 'longueur_mm' || key === 'largeur_mm')) {
+                    var fs = tr.querySelector('select[data-k="format"]');
+                    if (fs) fs.value = formatKey(row.longueur_mm, row.largeur_mm);
+                }
+                if (key === '_del' || key === '_paste' || key === 'materiau') {
+                    panePanneaux.querySelector('#cal-panneaux-lists').innerHTML = panneauxLists();
+                }
+                if (paneDecoupesGrid) { refreshDecoupeLists(); refreshDecoupeAlert(true); }
+            }
+        });
+        panePanneaux.querySelector('#cal-add-panneau').addEventListener('click', function () {
+            addPanneau();
+            var last = panePanneaux.querySelector('tbody tr:last-child input[data-k="nom"]');
+            if (last) last.focus();
+        });
+        panePanneaux.querySelector('#cal-from-pieces').addEventListener('click', openFromPieces);
+    }
+
+    function panneauxLists() {
+        return datalist('cal-mats-p', matList()) + datalist('cal-eps-std', EPAISSEURS);
+    }
+
+    function addPanneau() {
+        S.panneaux.push(newPanneau({ longueur_mm: 2500, largeur_mm: 1250 }));
+        panePanneauxGrid.render();
+    }
+
+    // Reprise depuis Pièces & coûts -------------------------------------------------------------
+
+    function openFromPieces() {
+        var dlg = document.createElement('dialog');
+        dlg.className = 'cal-dialog';
+        var linked = {};
+        S.panneaux.forEach(function (p) { if (p.piece_id) linked[p.piece_id] = true; });
+        var cands = S.pieces.map(function (p) {
+            var d = Core.parseDimensions(p.nom + ' ' + p.notes);
+            return { p: p, d: d, likely: Core.ressemblePanneau(p.nom, p.categorie), linked: !!linked[p.id] };
+        });
+
+        function listHtml() {
+            var q = Core.norm(dlg.querySelector('#cal-fp-q').value);
+            var only = dlg.querySelector('#cal-fp-only').checked;
+            var h = '';
+            cands.forEach(function (c, i) {
+                if (only && !c.likely && !c.checked) return;
+                if (q && Core.norm(c.p.nom + ' ' + c.p.categorie).indexOf(q) < 0) return;
+                var L = c.d.longueur_mm, W = c.d.largeur_mm;
+                var def = !(L && W);
+                h += '<tr data-i="' + i + '"' + (c.linked ? ' class="is-linked"' : '') + '>'
+                    + '<td><input type="checkbox" data-f="sel"' + (c.checked ? ' checked' : '') + (c.linked ? ' disabled' : '') + '></td>'
+                    + '<td><strong>' + esc(c.p.nom) + '</strong><div class="cal-sub">' + esc(c.p.categorie) + ' · ' + esc(c.p.statut) + ' · qté ' + fmt(c.p.quantite, 2) + (c.linked ? ' · déjà reprise' : '') + '</div></td>'
+                    + '<td><input type="text" data-f="mat" value="' + esc(Core.materiauDepuisNom(c.p.nom)) + '"></td>'
+                    + '<td><input type="text" inputmode="decimal" data-f="L" class="' + (def ? 'is-default' : '') + '" value="' + (L || 2500) + '"></td>'
+                    + '<td><input type="text" inputmode="decimal" data-f="W" class="' + (def ? 'is-default' : '') + '" value="' + (W || 1250) + '"></td>'
+                    + '<td><input type="text" inputmode="decimal" data-f="E" value="' + (c.d.epaisseur_mm || '') + '"></td></tr>';
+            });
+            return h || '<tr><td colspan="6" class="cal-empty">Aucune pièce à afficher. Décochez « Seulement les panneaux probables » pour tout voir.</td></tr>';
+        }
+
+        dlg.innerHTML = '<form method="dialog" class="cal-dialog-inner"><h2>Reprendre depuis Pièces &amp; coûts</h2>'
+            + '<p class="text-muted">Cochez les pièces qui sont des panneaux. Les dimensions lues dans le nom sont préremplies ; '
+            + 'sans dimensions, 2500 × 1250 mm est proposé (surligné) : vérifiez-le.</p>'
+            + '<div class="cal-fp-filters"><input type="search" id="cal-fp-q" placeholder="Rechercher une pièce…">'
+            + '<label class="cal-check"><input type="checkbox" id="cal-fp-only" checked> Seulement les panneaux probables</label></div>'
+            + '<div class="cal-fp-scroll"><table class="cal-grid"><thead><tr><th></th><th>Pièce</th><th>Matériau</th><th>Longueur (mm)</th><th>Largeur (mm)</th><th>Ép. (mm)</th></tr></thead>'
+            + '<tbody id="cal-fp-body"></tbody></table></div>'
+            + '<div class="cal-dialog-actions"><button type="button" class="btn" data-cancel>Annuler</button>'
+            + '<button type="button" class="btn btn-primary" data-ok>Reprendre la sélection</button></div></form>';
+        document.body.appendChild(dlg);
+        var body = dlg.querySelector('#cal-fp-body');
+        var refresh = function () { body.innerHTML = listHtml(); };
+        refresh();
+        dlg.querySelector('#cal-fp-q').addEventListener('input', refresh);
+        dlg.querySelector('#cal-fp-only').addEventListener('change', refresh);
+        body.addEventListener('change', function (e) {
+            var tr = e.target.closest('tr[data-i]');
+            if (tr && e.target.dataset.f === 'sel') cands[+tr.dataset.i].checked = e.target.checked;
+        });
+        dlg.querySelector('[data-cancel]').addEventListener('click', function () { dlg.close(); });
+        dlg.addEventListener('close', function () { dlg.remove(); });
+        dlg.querySelector('[data-ok]').addEventListener('click', function () {
+            var added = 0;
+            Array.prototype.forEach.call(body.querySelectorAll('tr[data-i]'), function (tr) {
+                var c = cands[+tr.dataset.i];
+                if (!c.checked || c.linked) return;
+                var g = function (f) { return tr.querySelector('[data-f="' + f + '"]').value; };
+                var L = parseNum(g('L')), W = parseNum(g('W'));
+                S.panneaux.push(newPanneau({
+                    piece_id: c.p.id, nom: c.p.nom, quantite: c.p.quantite, piece_statut: c.p.statut,
+                    materiau: g('mat').trim(), epaisseur_mm: parseNum(g('E')),
+                    longueur_mm: Math.max(L || 0, W || 0), largeur_mm: Math.min(L || 0, W || 0)
+                }));
+                added++;
+            });
+            dlg.close();
+            if (added) {
+                // Un enregistrement renvoie le prix de la pièce : on le récupère sans attendre une autre modification.
+                panePanneauxGrid.render();
+                panePanneaux.querySelector('#cal-panneaux-lists').innerHTML = panneauxLists();
+                refreshDecoupeLists();
+                refreshDecoupeAlert(true);
+                saveKind('panneaux', true).then(function () { panePanneauxGrid.render(); });
+                toast('success', added + ' panneau' + (added > 1 ? 'x' : '') + ' repris depuis Pièces & coûts.');
+            }
+        });
+        dlg.showModal();
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Onglet Calepinage
+    // ------------------------------------------------------------------------------------------
+
+    var paneCal = app.querySelector('[data-pane="calepinage"]');
+    var V = { view: null, label: '', nom: '', result: null, cid: null, stale: false, worker: null, undo: [], redo: [], sel: null, owned: false, edited: false, helpOpen: false, moveOpen: false, comboOpen: false, chutesAjoutees: {}, showSeq: false };
+    var palette = {};
+
+    function loadParams() {
+        var d = { mode: 'guillotine', kerf: 3, rognage: 0, illimite: true };
+        try {
+            var saved = JSON.parse(lsGet('calepinage.params') || '{}');
+            delete saved.tempsMs;   // l'ancien réglage de durée n'existe plus : la recherche s'arrête d'elle-même
+            return Object.assign(d, saved);
+        } catch (e) { return d; }
+    }
+    var params = loadParams();
+    // Durée de recherche automatique : au plus 30 s, et le calcul s'arrête avant dès que le minimum théorique de panneaux
+    // est atteint ou que la recherche ne progresse plus. « Chercher plus longtemps » monte à 60 s.
+    var DUREE_MAX = 30000, DUREE_PLUS_LONGUE = 60000;
+
+    /**
+     * Barre d'outils permanente de l'onglet : calepinages enregistrés et nom | fichier | édition | calcul | sortie | aide.
+     * Elle est créée une fois (les champs gardent leur saisie) ; updateToolbar() ajuste l'état des boutons.
+     */
+    var AIDE_PARAMS = {
+        mode: 'Scie circulaire : coupes de bout en bout, comme avec une scie sur rail ou une scie sur table ; la disposition obtenue est toujours réalisable ainsi. Coupe libre (CNC, scie sauteuse) : les pièces peuvent être placées n\'importe où ; le panneau se remplit parfois un peu mieux, mais certaines pièces ne se détachent pas d\'une seule coupe traversante.',
+        kerf: 'Largeur de matière enlevée par la lame (la saignée), en général 2 à 4 mm pour une scie circulaire. Elle est laissée entre deux pièces voisines. Pour une CNC, indiquez le diamètre de la fraise.',
+        rognage: 'Marge laissée libre sur tout le pourtour de chaque panneau, que l\'on recoupe avant de débiter (bords abîmés ou pas droits, bord de référence). Aucune pièce n\'est placée dans cette bande. Laissez 0 si vous utilisez les panneaux tels quels ; sinon quelques millimètres (3 à 10).',
+        illimite: 'Si le stock ne suffit pas, le calcul ajoute des panneaux supplémentaires (du plus grand format du matériau) pour placer toutes les pièces : ils apparaissent « à acheter ». Décochez pour ne travailler qu\'avec votre stock : les pièces qui ne tiennent pas restent non placées.'
+    };
+    function aideParam(cle, titre) {
+        return ' <button type="button" class="cal-tip" data-tip="' + esc(AIDE_PARAMS[cle]) + '" aria-label="Aide : ' + esc(titre) + '">' + ICON['help-circle'] + '</button>';
+    }
+
+    function toolbarHtml() {
+        function tb(act, icon, label) {
+            return '<button type="button" class="cal-tb" data-act="' + act + '" title="' + esc(label) + '" aria-label="' + esc(label) + '" disabled>' + ICON[icon] + '</button>';
+        }
+        var sep = '<span class="cal-tb-sep" role="separator"></span>';
+        return '<div class="card cal-card cal-editbar cal-noprint" id="cal-editbar"><div class="cal-toolbar" role="toolbar" aria-label="Outils du calepinage">'
+            + tb('new', 'file-plus', 'Nouveau calepinage')
+            + '<div class="cal-combo">' + tb('combo', 'folder-open', 'Ouvrir un calepinage enregistré').replace('<button ', '<button aria-haspopup="listbox" aria-expanded="false" aria-controls="cal-combo-menu" ')
+            + '<div class="cal-combo-menu" id="cal-combo-menu" role="listbox" hidden></div></div>'
+            + '<span class="cal-nom" id="cal-nom" title="Nom du calepinage en cours"></span>'
+            + sep
+            + tb('save', 'save', 'Enregistrer le calepinage (demande un nom la première fois)')
+            + tb('save-copy', 'save-as', 'Enregistrer une copie sous un nouveau nom')
+            + tb('delete', 'trash-2', 'Supprimer le calepinage enregistré')
+            + sep
+            + tb('undo', 'undo-2', 'Annuler (Ctrl+Z)')
+            + tb('redo', 'redo-2', 'Rétablir (Ctrl+Y)')
+            + sep
+            + tb('reopt', 'refresh-cw', 'Réoptimiser le reste : replace les pièces non verrouillées au mieux, en gardant les pièces verrouillées en place')
+            + tb('autre', 'shuffle', 'Chercher autre chose : une autre disposition de même qualité (même nombre de panneaux), pour comparer')
+            + tb('seq', 'scissors', 'Afficher ou masquer la séquence de coupe numérotée sur les plans (scie circulaire)')
+            + sep
+            + tb('task', 'list-checks', 'Créer la tâche de découpe')
+            + tb('tags', 'tag', 'Imprimer les étiquettes des pièces (une par pièce, avec ses chants)')
+            + tb('print', 'printer', 'Imprimer la feuille de découpe')
+            + '<span class="cal-tb-spacer"></span>'
+            + tb('help', 'help-circle', 'Aide : manipuler les pièces')
+            + '</div><div class="cal-help-pop" id="cal-help-pop" role="dialog" aria-label="Aide : manipuler les pièces" hidden>' + hintHtml() + '</div>'
+            + '<div class="cal-selbar" id="cal-selbar"></div></div>';
+    }
+
+    function updateToolbar() {
+        var has = !!V.view;
+        function set(act, off) {
+            var b = paneCal.querySelector('.cal-tb[data-act="' + act + '"]');
+            if (b) b.disabled = !!off;
+        }
+        set('new', false); set('combo', false);
+        set('save', !has); set('save-copy', !has || !V.cid); set('delete', !V.cid);
+        var nomEl = paneCal.querySelector('#cal-nom');
+        if (nomEl) {
+            nomEl.textContent = V.nom || 'Calepinage sans nom';
+            nomEl.classList.toggle('is-unnamed', !V.nom);
+        }
+        set('undo', !V.undo.length); set('redo', !V.redo.length);
+        set('reopt', !has); set('tags', !has); set('seq', !has); set('autre', !has); set('task', !has); set('print', !has);
+        var hb = paneCal.querySelector('.cal-tb[data-act="help"]');
+        if (hb) { hb.disabled = false; hb.classList.toggle('is-on', V.helpOpen); }
+        var sb = paneCal.querySelector('.cal-tb[data-act="seq"]');
+        if (sb) sb.classList.toggle('is-on', V.showSeq);
+        var pop = paneCal.querySelector('#cal-help-pop');
+        if (pop) pop.hidden = !V.helpOpen;
+    }
+    function initCalepinage() {
+        paneCal.innerHTML =
+            '<div class="cal-top"><div class="cal-top-main"><div class="card cal-card cal-noprint"><div class="cal-params">'
+            + '<label for="cal-mode"><span>Mode de coupe' + aideParam('mode', 'Mode de coupe') + '</span><select id="cal-mode"><option value="guillotine">Scie circulaire (coupes traversantes)</option><option value="libre">Coupe libre (CNC, scie sauteuse)</option></select></label>'
+            + '<label for="cal-kerf"><span>Trait de scie (mm)' + aideParam('kerf', 'Trait de scie') + '</span><input type="text" inputmode="decimal" id="cal-kerf" size="4"></label>'
+            + '<label for="cal-rognage"><span>Rognage des bords (mm)' + aideParam('rognage', 'Rognage des bords') + '</span><input type="text" inputmode="decimal" id="cal-rognage" size="4"></label>'
+            + '<label class="cal-check"><input type="checkbox" id="cal-illimite"> Ajouter des panneaux si le stock ne suffit pas' + aideParam('illimite', 'Ajouter des panneaux si le stock ne suffit pas') + '</label>'
+            + '<div class="cal-run"><button type="button" class="btn btn-primary" id="cal-run">' + ICON.play + ' Calculer le calepinage</button></div>'
+            + '</div><div class="cal-progress" id="cal-progress" hidden><div class="cal-progress-bar"><span id="cal-progress-fill"></span></div>'
+            + '<button type="button" class="btn btn-sm" id="cal-cancel">Annuler</button></div></div>'
+            + '<div id="cal-result-main"></div></div><aside class="cal-top-aside" id="cal-result-aside"></aside></div>'
+            + toolbarHtml()
+            + '<div id="cal-result"></div>';
+        var $ = function (id) { return paneCal.querySelector('#' + id); };
+        $('cal-mode').value = params.mode;
+        $('cal-kerf').value = String(params.kerf).replace('.', ',');
+        $('cal-rognage').value = String(params.rognage).replace('.', ',');
+        $('cal-illimite').checked = !!params.illimite;
+
+        ['cal-mode', 'cal-kerf', 'cal-rognage', 'cal-illimite'].forEach(function (id) {
+            $(id).addEventListener('change', readParams);
+        });
+        $('cal-run').addEventListener('click', run);
+        $('cal-cancel').addEventListener('click', cancelRun);
+        refreshSaved();
+        wireResult();
+        renderResult();
+    }
+
+    function readParams() {
+        var $ = function (id) { return paneCal.querySelector('#' + id); };
+        params = {
+            mode: $('cal-mode').value,
+            kerf: Math.max(0, parseNum($('cal-kerf').value) || 0),
+            rognage: Math.max(0, parseNum($('cal-rognage').value) || 0),
+            illimite: $('cal-illimite').checked
+        };
+        lsSet('calepinage.params', JSON.stringify(params));
+        return params;
+    }
+
+    function setCombo(open) {
+        V.comboOpen = !!open;
+        var menu = paneCal.querySelector('#cal-combo-menu'), btn = paneCal.querySelector('.cal-tb[data-act="combo"]');
+        if (menu) menu.hidden = !V.comboOpen;
+        if (btn) btn.setAttribute('aria-expanded', V.comboOpen ? 'true' : 'false');
+    }
+
+    /** Menu « Ouvrir » : chaque calepinage enregistré avec sa chute et sa date. */
+    function refreshSaved() {
+        var menu = paneCal.querySelector('#cal-combo-menu');
+        var h = '';
+        S.calepinages.forEach(function (c) {
+            h += '<button type="button" class="cal-combo-item' + (V.cid === c.id ? ' is-active' : '') + '" role="option" data-act="combo-pick" data-id="' + c.id + '"><span>' + esc(c.nom) + '</span>'
+                + '<small>' + (c.taux_chute != null ? 'chute ' + fmt(c.taux_chute) + ' % · ' : '') + esc(c.maj) + '</small></button>';
+        });
+        if (!S.calepinages.length) h += '<p class="cal-combo-empty">Aucun calepinage enregistré pour l\'instant.</p>';
+        menu.innerHTML = h;
+        updateToolbar();
+    }
+    function cleanInputs() {
+        var strip = function (r) { var o = {}; Object.keys(r).forEach(function (k) { if (k !== '_k') o[k] = r[k]; }); return o; };
+        return {
+            panneaux: S.panneaux.filter(function (r) { return !panneauVide(r); }).map(strip),
+            decoupes: S.decoupes.filter(function (r) { return !decoupeVide(r) && r.longueur_mm > 0 && r.largeur_mm > 0; }).map(strip)
+        };
+    }
+
+    /** Signatures des dispositions actuellement affichées, par groupe : « Chercher autre chose » les écarte. */
+    function exclureActuelle() {
+        var m = {};
+        if (V.view) V.view.groupes.forEach(function (g) { m[g.key] = Core.signature(g); });
+        return m;
+    }
+
+    function run(opts) {
+        opts = opts || {};
+        var $ = function (id) { return paneCal.querySelector('#' + id); };
+        readParams();
+        var calcParams = Object.assign({}, params, { tempsMs: opts.duree || DUREE_MAX });
+        if (opts.autre) { calcParams.explorer = true; calcParams.graine = 1 + Math.floor(Math.random() * 2000000000); calcParams.exclure = exclureActuelle(); }
+        var inp = cleanInputs();
+        var usable = inp.panneaux.filter(function (p) { return p.utilise !== 0 && p.longueur_mm > 0 && p.largeur_mm > 0; });
+        if (!usable.length) { toast('error', 'Ajoutez d\'abord au moins un panneau (onglet Panneaux).'); return; }
+        if (!inp.decoupes.length) { toast('error', 'Ajoutez d\'abord des pièces à découper (onglet Découpes).'); return; }
+        flushAll();
+        cancelRun();
+        $('cal-run').disabled = true;
+        show($('cal-progress'), true);
+        $('cal-progress-fill').style.width = '0%';
+        var finished = false;
+
+        function done(res) {
+            if (finished) return;
+            finished = true;
+            V.worker = null;
+            $('cal-run').disabled = false;
+            show($('cal-progress'), false);
+            V.result = res;
+            V.view = { groupes: res.groupes, stats: res.stats, params: res.params, erreurs: res.erreurs };
+            V.label = labelBest();
+            V.stale = false;
+            V.owned = false; V.edited = false; V.undo = []; V.redo = []; V.sel = null; V.chutesAjoutees = {};
+            V.empreinte = Core.empreinte(inp.panneaux, inp.decoupes);
+            renderResult();
+            if (opts.autre && !(res.recherche && res.recherche.autre)) toast('success', 'Aucune autre disposition de même qualité trouvée : la disposition affichée est la meilleure connue.');
+            var r = paneCal.querySelector('#cal-result');
+            if (r && r.scrollIntoView && !opts.autre) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function inline() {
+            // Repli sans worker : budget réduit pour ne pas figer la page longtemps.
+            var p = Object.assign({}, calcParams, { tempsMs: Math.min(calcParams.tempsMs, 2000) });
+            setTimeout(function () { done(Core.solve(inp.panneaux, inp.decoupes, p, {})); }, 30);
+        }
+
+        if (window.Worker && WORKER_URL) {
+            try {
+                var w = new Worker(WORKER_URL);
+                V.worker = w;
+                w.onmessage = function (e) {
+                    var m = e.data;
+                    if (m.type === 'progress') $('cal-progress-fill').style.width = Math.round(m.pct * 100) + '%';
+                    else if (m.type === 'done') { w.terminate(); done(m.resultat); }
+                    else if (m.type === 'error') { w.terminate(); V.worker = null; inline(); }
+                };
+                w.onerror = function () { w.terminate(); V.worker = null; inline(); };
+                w.postMessage({ panneaux: inp.panneaux, decoupes: inp.decoupes, params: calcParams });
+                return;
+            } catch (err) { V.worker = null; }
+        }
+        inline();
+    }
+
+    function cancelRun() {
+        if (V.worker) { V.worker.terminate(); V.worker = null; }
+        var $ = function (id) { return paneCal.querySelector('#' + id); };
+        if ($('cal-run')) { $('cal-run').disabled = false; show($('cal-progress'), false); }
+    }
+
+    // Enregistrement des calepinages -------------------------------------------------------------
+
+    function saveCalepinage(asCopy) {
+        if (!V.view) { toast('error', 'Calculez d\'abord un calepinage à enregistrer.'); return; }
+        // Un calepinage déjà enregistré garde son nom ; sinon (nouveau, ou copie) on demande le nom.
+        if (V.cid && !asCopy) { persistCalepinage(V.nom, false); return; }
+        askNom(asCopy && V.nom ? V.nom + ' (copie)' : V.nom, asCopy ? 'Enregistrer une copie' : 'Enregistrer le calepinage', function (nom) {
+            persistCalepinage(nom, asCopy);
+        });
+    }
+
+    function askNom(defaut, titre, done) {
+        var dlg = document.createElement('dialog');
+        dlg.className = 'cal-dialog cal-dialog-small';
+        dlg.innerHTML = '<form class="cal-dialog-inner"><h2>' + esc(titre) + '</h2>'
+            + '<label class="cal-field">Nom du calepinage<input type="text" id="cal-save-nom" maxlength="80" autocomplete="off" placeholder="ex. Cuisine et lit" value="' + esc(defaut || '') + '"></label>'
+            + '<div class="cal-dialog-actions"><button type="button" class="btn" data-cancel>Annuler</button><button type="submit" class="btn btn-primary">Enregistrer</button></div></form>';
+        document.body.appendChild(dlg);
+        dlg.addEventListener('close', function () { dlg.remove(); });
+        var inp = dlg.querySelector('#cal-save-nom');
+        dlg.querySelector('[data-cancel]').addEventListener('click', function () { dlg.close(); });
+        dlg.querySelector('form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var nom = inp.value.trim();
+            if (!nom) { inp.focus(); return; }
+            dlg.close();
+            done(nom);
+        });
+        dlg.showModal();
+        inp.focus();
+        inp.select();
+    }
+
+    function persistCalepinage(nom, asCopy) {
+        var data = { v: 1, params: V.view.params || params, resultat: { groupes: V.view.groupes, erreurs: V.view.erreurs || [] },
+            stats: V.view.stats, label: V.label, edited: V.edited, empreinte: V.empreinte };
+        if (asCopy && V.cid && nom === V.nom) nom += ' (copie)';
+        var body = { nom: nom, donnees: JSON.stringify(data) };
+        if (V.cid && !asCopy) body.id = V.cid;
+        post('/menuiserie/calepinages', body).then(function (res) {
+            if (!res || !res.ok) throw new Error('refus');
+            var entry = { id: res.id, nom: res.nom, taux_chute: res.taux_chute, nb_panneaux: res.nb_panneaux, maj: res.maj };
+            var i = S.calepinages.findIndex(function (c) { return c.id === res.id; });
+            if (i >= 0) S.calepinages.splice(i, 1);
+            S.calepinages.unshift(entry);
+            V.cid = res.id;
+            V.nom = res.nom;
+            V.stale = false;
+            refreshSaved();
+            renderResult();
+            toast('success', 'Calepinage « ' + res.nom + ' » enregistré.');
+        }).catch(function () { toast('error', 'L\'enregistrement du calepinage a échoué.'); });
+    }
+
+    /** Évite de perdre sans le savoir un calcul jamais enregistré en passant à un autre calepinage. */
+    function confirmAbandon() {
+        return !V.view || !!V.cid || window.confirm('Le calepinage en cours n\'est pas enregistré : l\'abandonner ?');
+    }
+    function newCalepinage() {
+        if (confirmAbandon()) loadCalepinage('');
+    }
+    function loadCalepinage(id) {
+        if (!id) { V.cid = null; V.view = null; V.result = null; V.undo = []; V.redo = []; V.sel = null; V.edited = false; V.owned = false; V.nom = ''; refreshSaved(); renderResult(); return; }
+        fetch(BASE + '/menuiserie/calepinages/' + encodeURIComponent(id), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!res.ok || !res.donnees) throw new Error('introuvable');
+                var d = res.donnees;
+                V.cid = res.id;
+                V.result = null;
+                V.view = { groupes: d.resultat.groupes, stats: d.stats, params: d.params, erreurs: d.resultat.erreurs || [] };
+                V.label = d.label || '';
+                V.owned = true; V.edited = !!d.edited; V.undo = []; V.redo = []; V.sel = null; V.chutesAjoutees = {};
+                V.empreinte = d.empreinte;
+                var inp = cleanInputs();
+                V.stale = d.empreinte !== Core.empreinte(inp.panneaux, inp.decoupes);
+                V.nom = res.nom;
+                refreshSaved();
+                renderResult();
+            }).catch(function () { toast('error', 'Impossible de charger ce calepinage.'); });
+    }
+
+    function deleteCalepinage() {
+        if (!V.cid || !window.confirm('Supprimer ce calepinage enregistré ?')) return;
+        var id = V.cid;
+        post('/menuiserie/calepinages/' + id + '/supprimer', {}).then(function () {
+            S.calepinages = S.calepinages.filter(function (c) { return c.id !== id; });
+            V.cid = null;
+            V.nom = '';
+            refreshSaved();
+            renderResult();
+            toast('success', 'Calepinage supprimé.');
+        });
+    }
+
+    // Rendu du résultat -------------------------------------------------------------------------
+
+    function meubleColor(name) {
+        var key = name || '';
+        if (!(key in palette)) palette[key] = Object.keys(palette).length;
+        var i = palette[key];
+        var hue = (i * 47 + 20) % 360;
+        return 'hsl(' + hue + ' 55% 76%)';
+    }
+
+    var svgSeq = 0;
+
+    function fmtDim(v) { return fmt(v, 1); }
+    function viewParams() { return Core.normalizeParams((V.view && V.view.params) || params); }
+
+    /** Pictogramme du site (collection d'icônes de l'appli) dessiné dans un SVG : coin haut-gauche (x, y), côté `size`. */
+    function svgIcon(name, x, y, size, color, sw) {
+        var inner = String(ICON[name] || '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+        return '<g transform="translate(' + x + ' ' + y + ') scale(' + (size / 24) + ')" fill="none" stroke="' + color + '" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">' + inner + '</g>';
+    }
+
+    function padlock(x, y, s) {
+        return svgIcon('lock', x, y, s, '#26231a', 2.4);
+    }
+    /** Échelle (pixels par mm) à laquelle un panneau sera affiché, estimée avant son insertion dans la page. */
+    function estScale(s) {
+        var host = paneCal.querySelector('#cal-result'), hw = host ? host.clientWidth : 0;
+        if (!hw) hw = 800;
+        var svgW = Math.max(240, hw - (window.innerWidth <= 700 ? 48 : 232));
+        return Math.min(svgW / s.def.longueur_mm, (window.innerHeight * 0.7) / s.def.largeur_mm);
+    }
+
+    /**
+     * Texte d'une pièce (nom, cotes, indicateur de pivotement), dimensionné en pixels écran : on choisit parmi
+     * deux lignes ou une ligne, à l'horizontale ou couché à la verticale (pièces étroites), la disposition qui
+     * donne la plus grande police lisible ; le nom est tronqué au besoin, puis seules les cotes sont gardées.
+     * L'icône de pivotement se met sous le texte, ou à sa suite sur une ligne.
+     */
+    function labelSvg(p, scale) {
+        var nom = p.nom || 'Pièce', dims = fmtDim(p.w) + ' × ' + fmtDim(p.h);
+        var W = p.w * scale, H = p.h * scale, pad = 3, CW = 0.56, MAXFS = 15, MINFS = 7.5, best = null;
+
+        function consider(vertical, lines, withName) {
+            var aw = (vertical ? H : W) - 2 * pad, ah = (vertical ? W : H) - 2 * pad;
+            if (aw <= 0 || ah <= 0) return;
+            var fs, name = '', text = '', full = true;
+            if (lines === 2) {
+                fs = Math.min(MAXFS, ah / 2.3, aw / (dims.length * 0.85 * CW));
+                if (fs < MINFS) return;
+                var maxCh = Math.floor(aw / (CW * fs));
+                if (maxCh < 3) return;
+                full = nom.length <= maxCh;
+                name = full ? nom : nom.slice(0, maxCh - 1) + '…';
+            } else if (withName) {
+                fs = Math.min(MAXFS, ah / 1.35, aw / ((nom.length + 3 + dims.length) * CW));
+                if (fs < MINFS) {
+                    fs = Math.min(MAXFS, ah / 1.35);
+                    if (fs < MINFS) return;
+                    var room = Math.floor(aw / (CW * fs)) - dims.length - 3;
+                    if (room < 3) return;
+                    full = false;
+                    name = nom.slice(0, room - 1) + '…';
+                } else name = nom;
+                text = name + ' · ' + dims;
+            } else {
+                fs = Math.min(MAXFS, ah / 1.35, aw / (dims.length * CW));
+                if (fs < MINFS) return;
+                text = dims;
+            }
+            var score = fs + (withName ? (full ? 3 : 1) : -3) + (vertical ? 0 : 1) + (lines === 2 ? 1.5 : 0);
+            if (!best || score > best.score) best = { vertical: vertical, lines: lines, fs: fs, name: name, text: text, aw: aw, ah: ah, score: score };
+        }
+        [false, true].forEach(function (v) { consider(v, 2, true); consider(v, 1, true); consider(v, 1, false); });
+        if (!best) return '';
+
+        var s = 1 / scale, fs = best.fs, fm = fs * s, cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+        var ic = Math.max(8, fs * 0.95), icm = ic * s, h = '';
+        var wantIcon = !!p.rot;
+        if (best.lines === 2) {
+            var withIcon = wantIcon && best.ah >= fs * 2.3 + ic + 2;
+            var off = withIcon ? icm * 0.5 : 0;
+            h += '<text x="' + cx + '" y="' + (cy - fm * 0.15 - off) + '" text-anchor="middle" font-size="' + fm + '" font-weight="600" fill="#26231a" pointer-events="none">' + esc(best.name) + '</text>'
+                + '<text x="' + cx + '" y="' + (cy + fm * 0.85 - off) + '" text-anchor="middle" font-size="' + (fm * 0.85) + '" fill="#3d3829" pointer-events="none">' + dims + '</text>';
+            if (withIcon) h += svgIcon('rotate-cw', cx - icm / 2, cy + fm * 1.0 - off, icm, '#5b5236', 2.4);
+        } else {
+            var tw = best.text.length * CW * fs, inline = wantIcon && best.aw - tw >= ic * 1.5;
+            var tx = inline ? cx - icm * 0.65 : cx;
+            h += '<text x="' + tx + '" y="' + (cy + fm * 0.35) + '" text-anchor="middle" font-size="' + fm + '" font-weight="600" fill="#26231a" pointer-events="none">' + esc(best.text) + '</text>';
+            if (inline) h += svgIcon('rotate-cw', tx + tw * s / 2 + icm * 0.3, cy - icm / 2, icm, '#5b5236', 2.4);
+        }
+        return best.vertical ? '<g transform="rotate(-90 ' + cx + ' ' + cy + ')">' + h + '</g>' : h;
+    }
+    /**
+     * Motif du fil du bois : lignes ondulées parallèles à la longueur du panneau (axe x), qui matérialisent le sens du
+     * fil. Écart et épaisseur sont fixés en pixels écran (donc en mm selon l'échelle) pour rester lisibles à tout zoom.
+     */
+    function grainPattern(id, scale) {
+        var gap = 7 / scale, sw = 0.9 / scale, amp = gap * 0.22, per = 70 / scale, y1 = gap * 0.5, y2 = gap * 1.45;
+        function onde(y) { return 'M0 ' + y + ' q' + (per / 4) + ' ' + (-amp) + ' ' + (per / 2) + ' 0 t' + (per / 2) + ' 0'; }
+        return '<pattern id="' + id + '" width="' + per + '" height="' + (gap * 2) + '" patternUnits="userSpaceOnUse">'
+            + '<path d="' + onde(y1) + '" fill="none" stroke="#8a7550" stroke-opacity=".2" stroke-width="' + sw + '"/>'
+            + '<path d="' + onde(y2) + '" fill="none" stroke="#8a7550" stroke-opacity=".13" stroke-width="' + sw + '"/></pattern>';
+    }
+    function sheetSvg(s, P, gi, si, opts) {
+        var print = !!(opts && opts.print);
+        var scale = print ? opts.scale : estScale(s);
+        if (!print && gi === 0 && si === 0) V.estUsed = scale;
+        var L = s.def.longueur_mm, W = s.def.largeur_mm, k = P.kerf || 0, id = 'cal-hatch-' + (++svgSeq), gid = 'cal-grain-' + svgSeq;
+        var h = '<svg class="cal-sheet" data-g="' + gi + '" data-s="' + si + '" viewBox="0 0 ' + L + ' ' + W + '"' + (print ? ' style="display:block;width:' + Math.round(L * scale) + 'px;max-width:100%;height:auto"' : '') + ' preserveAspectRatio="xMidYMid meet" role="img" aria-label="Panneau ' + L + ' sur ' + W + ' mm">'
+            + '<defs>' + grainPattern(gid, scale)
+            + '<pattern id="' + id + '" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="40" stroke="#9a8f78" stroke-width="6"/></pattern></defs>'
+            + '<rect x="0" y="0" width="' + L + '" height="' + W + '" fill="#f6edd9" stroke="#8a7d5f" stroke-width="6"/>'
+            + '<rect x="0" y="0" width="' + L + '" height="' + W + '" fill="url(#' + gid + ')" pointer-events="none"/>';
+        if (P.rognage > 0) {
+            h += '<rect x="' + P.rognage + '" y="' + P.rognage + '" width="' + (L - 2 * P.rognage) + '" height="' + (W - 2 * P.rognage) + '" fill="none" stroke="#b9ab88" stroke-width="3" stroke-dasharray="14 10"/>';
+        }
+        s.chutes.forEach(function (c) {
+            h += '<g pointer-events="none"><rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" fill="url(#' + id + ')" fill-opacity=".35" stroke="#9a8f78" stroke-width="3" stroke-dasharray="12 8"/>';
+            var fs = Math.min(c.h * 0.22, c.w * 0.12, 46);
+            if (fs >= 16) h += '<text x="' + (c.x + c.w / 2) + '" y="' + (c.y + c.h / 2 + fs * 0.35) + '" text-anchor="middle" font-size="' + fs + '" fill="#6b6046">chute ' + Math.round(c.w) + '×' + Math.round(c.h) + '</text>';
+            h += '</g>';
+        });
+        s.placements.forEach(function (p, idx) {
+            var label = p.nom || 'Pièce';
+            var dims = fmtDim(p.w) + ' × ' + fmtDim(p.h);
+            var cls = 'cal-piece' + (p.locked ? ' is-locked' : '') + (!print && V.sel === p.uid ? ' is-selected' : '');
+            var fp = formeDePlacement(p), couleur = meubleColor(p.meuble);
+            h += '<g class="' + cls + '" data-uid="' + p.uid + '"><title>' + esc((p.meuble ? p.meuble + ' — ' : '') + label + ' : ' + dims + (fp ? ' (forme non rectangulaire)' : '') + (p.rot ? ' (pivotée)' : '') + (p.locked ? ' — verrouillée' : '')) + '</title>'
+                + (fp
+                    ? '<rect class="cal-pr" x="' + p.x + '" y="' + p.y + '" width="' + p.w + '" height="' + p.h + '" fill="' + couleur + '" fill-opacity=".16" stroke="#4b4636" stroke-width="2" stroke-dasharray="10 8"/>'
+                        + '<path d="M' + fp.map(function (q) { return (p.x + q[0]).toFixed(1) + ' ' + (p.y + q[1]).toFixed(1); }).join(' L') + ' Z" fill="' + couleur + '" stroke="#4b4636" stroke-width="3" stroke-linejoin="round" pointer-events="none"/>'
+                    : '<rect class="cal-pr" x="' + p.x + '" y="' + p.y + '" width="' + p.w + '" height="' + p.h + '" fill="' + couleur + '" stroke="#4b4636" stroke-width="3"/>'
+                        + '<rect x="' + p.x + '" y="' + p.y + '" width="' + p.w + '" height="' + p.h + '" fill="url(#' + gid + ')" opacity=".5" pointer-events="none"/>');
+            h += labelSvg(p, scale);
+            if (print && p.w * scale >= 16 && p.h * scale >= 14) {
+                h += '<text x="' + (p.x + 2 / scale) + '" y="' + (p.y + 9 / scale) + '" font-size="' + (8.5 / scale) + '" font-weight="700" fill="#26231a" pointer-events="none">' + (idx + 1) + '</text>';
+            }
+            h += '</g>';
+        });
+        // Traits de scie : un trait rouge au milieu de chaque saignée, à droite et sous chaque pièce (pas contre le bord du
+        // panneau). Largeur réelle (k) mais jamais moins de 1,6 px à l'écran : à l'échelle d'un panneau complet, 3 mm
+        // ne feraient qu'un pixel et le trait de scie serait invisible.
+        if (k > 0) {
+            var kw = Math.max(k, 1.6 / scale), m = P.rognage || 0, lignes = '';
+            s.placements.forEach(function (p) {
+                if (p.x + p.w + k < L - m - 0.5) lignes += '<line x1="' + (p.x + p.w + k / 2) + '" y1="' + p.y + '" x2="' + (p.x + p.w + k / 2) + '" y2="' + (p.y + p.h + k) + '"/>';
+                if (p.y + p.h + k < W - m - 0.5) lignes += '<line x1="' + p.x + '" y1="' + (p.y + p.h + k / 2) + '" x2="' + (p.x + p.w + k) + '" y2="' + (p.y + p.h + k / 2) + '"/>';
+            });
+            h += '<g class="cal-kerf-lines" stroke="#dc2626" stroke-opacity=".9" stroke-width="' + kw + '" pointer-events="none">' + lignes + '</g>';
+        }
+        if ((V.showSeq || (opts && opts.seq)) && s.placements.length) h += seqOverlay(s, P, scale);
+        return h + '</svg>';
+    }
+
+    /** Phrase décrivant une étape de la séquence de coupe (voir CalepinageCore.sequenceCoupes). */
+    function libelleEtape(e) {
+        if (e.type === 'rognage') return 'Rogner les quatre bords de ' + fmt(e.mm) + ' mm';
+        var zone = e.entiere ? 'du panneau' : 'de la zone ' + fmtDim(e.zone.w) + ' × ' + fmtDim(e.zone.h);
+        return 'Coupe ' + (e.dir === 'H' ? 'en long' : 'en travers') + ' à ' + fmtDim(e.pos) + ' mm ' + (e.dir === 'H' ? 'du bord haut' : 'du bord gauche') + ' ' + zone
+            + (e.degagement ? ' (dégage la chute)' : '');
+    }
+
+    /** Séquence d'un panneau (avec le message adapté si elle n'est pas réalisable de bout en bout). */
+    function sequencePanneau(s, P) {
+        if (!s.guillotine) return { ok: false, etapes: [] };
+        return Core.sequenceCoupes(s, P);
+    }
+
+    /** Coupes numérotées dessinées sur le plan (pointillés bleus et pastilles numérotées), si l'affichage est activé. */
+    function seqOverlay(s, P, scale) {
+        var seq = sequencePanneau(s, P);
+        if (!seq.ok) return '';
+        var k = P.kerf || 0, r = 8 / scale, h = '<g class="cal-seq-lines" pointer-events="none">';
+        seq.etapes.forEach(function (e) {
+            if (e.type !== 'coupe') return;
+            var z = e.zone, x1, y1, x2, y2, bx, by;
+            if (e.dir === 'V') { x1 = x2 = e.abs + k / 2; y1 = z.y0; y2 = z.y1; bx = x1; by = y1 + r + 2 / scale; }
+            else { y1 = y2 = e.abs + k / 2; x1 = z.x0; x2 = z.x1; bx = x1 + r + 2 / scale; by = y1; }
+            h += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#1d4ed8" stroke-width="' + (1.5 / scale) + '" stroke-dasharray="' + (9 / scale) + ' ' + (5 / scale) + '"/>'
+                + '<circle cx="' + bx + '" cy="' + by + '" r="' + r + '" fill="#1d4ed8" stroke="#fff" stroke-width="' + (1 / scale) + '"/>'
+                + '<text x="' + bx + '" y="' + (by + 3.2 / scale) + '" text-anchor="middle" font-size="' + (9.5 / scale) + '" font-weight="700" fill="#fff">' + e.n + '</text>';
+        });
+        return h + '</g>';
+    }
+    function sequenceHtml(s, P) {
+        if (!s.guillotine) return '<p class="text-muted cal-seq-msg">Cette disposition n\'est pas réalisable par coupes de bout en bout : pas de séquence à la scie circulaire.</p>';
+        var seq = sequencePanneau(s, P);
+        if (!seq.ok) return '<p class="text-muted cal-seq-msg">Séquence indisponible pour cette disposition.</p>';
+        if (!seq.etapes.length) return '<p class="text-muted cal-seq-msg">Aucune coupe : la pièce occupe tout le panneau.</p>';
+        return '<ol class="cal-seq">' + seq.etapes.map(function (e) { return '<li value="' + e.n + '">' + esc(libelleEtape(e)) + '</li>'; }).join('') + '</ol>'
+            + '<p class="text-muted cal-seq-msg">« En long » : coupe parallèle à la longueur du panneau (le long du fil). Les positions se mesurent côté pièce, avant le trait de scie.</p>';
+    }
+    function poidsPanneau(a) {
+        return a.epaisseur_mm > 0 ? a.longueur_mm * a.largeur_mm * a.epaisseur_mm / 1e9 * Core.densiteBois(a.materiau || a.nom) : null;
+    }
+
+    function renderResult() {
+        var host = paneCal.querySelector('#cal-result');
+        if (!host) return;
+        var v = V.view;
+        updateToolbar();
+        if (!v) {
+            var m0 = paneCal.querySelector('#cal-result-main'), a0 = paneCal.querySelector('#cal-result-aside');
+            if (m0) m0.innerHTML = '';
+            if (a0) a0.innerHTML = '';
+            host.innerHTML = '<div class="cal-placeholder">' + ICON['play'] + '<p>Renseignez vos panneaux et vos découpes, puis lancez le calcul : '
+                + 'les pièces sont réparties dans les panneaux pour perdre le moins de matière possible.</p></div>';
+            return;
+        }
+        if (V.sel != null && !findPiece(V.sel)) V.sel = null;
+        var st = v.stats, P = viewParams(), h = '', hMain = '', hAside = '';
+
+        h += '<div class="cal-print-head"><h1>Calepinage' + ((V.nom || '') ? ' — ' + esc((V.nom || '')) : '') + '</h1>'
+            + '<p>' + esc(S.vehicule || '') + ' · ' + new Date().toLocaleDateString('fr-FR') + ' · '
+            + (P.mode === 'libre' ? 'coupe libre' : 'scie circulaire') + ' · trait de scie ' + fmt(P.kerf) + ' mm' + (P.rognage ? ' · rognage ' + fmt(P.rognage) + ' mm' : '') + '</p></div>';
+
+        if (V.stale) {
+            h += '<div class="cal-banner cal-banner-warn cal-noprint">' + ICON['alert-triangle'] + '<div><strong>Calepinage périmé :</strong> les panneaux ou les découpes ont changé depuis ce calcul. Relancez le calcul pour le mettre à jour.</div></div>';
+        }
+        (v.erreurs || []).forEach(function (e) {
+            h += '<div class="cal-banner cal-banner-error">' + ICON['alert-triangle'] + '<div><strong>' + esc(e.nom) + '</strong> (×' + e.quantite + ') : aucun panneau en '
+                + esc(e.materiau || 'sans matériau') + (e.epaisseur_mm ? ' ' + fmt(e.epaisseur_mm) + ' mm' : '') + '. Ajoutez-le dans l\'onglet Panneaux.</div></div>';
+        });
+        v.groupes.forEach(function (g) {
+            var trop = g.nonPlacees.filter(function (u) { return u.raison === 'trop_grand'; });
+            var stock = g.nonPlacees.filter(function (u) { return u.raison === 'stock_insuffisant'; }).length;
+            if (trop.length) {
+                h += '<div class="cal-banner cal-banner-error">' + ICON['alert-triangle'] + '<div><strong>' + trop.length + ' pièce' + (trop.length > 1 ? 's' : '') + ' ('
+                    + esc(trop.map(function (u) { return (u.nom || 'Pièce') + ' ' + fmtDim(u.w) + '×' + fmtDim(u.h); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', '))
+                    + ') plus grande' + (trop.length > 1 ? 's' : '') + ' que tout panneau</strong> en ' + esc(g.materiau) + ' (rognage compris).</div></div>';
+            }
+            if (stock) {
+                h += '<div class="cal-banner cal-banner-warn">' + ICON['alert-triangle'] + '<div><strong>' + stock + ' pièce' + (stock > 1 ? 's' : '')
+                    + ' non placée' + (stock > 1 ? 's' : '') + '</strong> en ' + esc(g.materiau) + ' : stock insuffisant. Cochez « Ajouter des panneaux si le stock ne suffit pas », ou ajoutez un panneau à la main.</div></div>';
+            }
+        });
+
+        // Totaux : résumé compact ; le détail est dans l'en-tête de chaque matériau et de chaque panneau
+        function totRow(label, value, tone) { return '<div class="cal-tot-item"><dt>' + esc(label) + '</dt><dd' + (tone ? ' class="' + tone + '"' : '') + '>' + value + '</dd></div>'; }
+        var aAcheter = (st.achats || []).filter(function (a) { return !a.est_chute && a.manque > 0; });
+        var nbAchat = aAcheter.reduce(function (t, a) { return t + a.manque; }, 0), coutAchat = aAcheter.reduce(function (t, a) { return t + (a.prix_unitaire > 0 ? a.manque * a.prix_unitaire : 0); }, 0);
+        var notesHtml = '';
+        var totHtml = '<div class="card cal-card cal-totals"><strong>Total</strong><dl>'
+            + totRow('Panneaux utilisés', fmt(st.nbPanneaux, 0) + (st.nbSupplementaires ? ' <small>dont ' + st.nbSupplementaires + ' en plus</small>' : ''))
+            + totRow('À acheter en plus', nbAchat ? '+' + nbAchat + (coutAchat > 0 ? ' <small>≈ ' + fmt(coutAchat, 2) + ' €</small>' : '') : 'rien', nbAchat ? 'is-warn' : 'is-good')
+            + totRow('Taux de chute', fmt(st.chutePct) + ' %', st.chutePct <= 15 ? 'is-good' : (st.chutePct > 30 ? 'is-warn' : ''))
+            + totRow('Perte réelle', fmt(st.pertePct) + ' %')
+            + totRow('Chutes réutilisables', fmt(st.aireChutes / 1e6, 2) + ' m²')
+            + totRow('Débit à la scie', st.guillotine ? 'réalisable' : 'non traversant', st.guillotine ? 'is-good' : 'is-warn')
+            + '</dl></div>';
+        if (V.result && V.result.recherche && !V.edited && V.label === labelBest()) {
+            var rch = V.result.recherche;
+            notesHtml += '<p class="cal-note">' + fmt(rch.essais, 0) + ' dispositions testées en ' + fmt(rch.ms / 1000, 1) + ' s'
+                + (rch.autre ? ' — autre disposition, au même nombre de panneaux.' : '') + (rch.minimum ? ' — <strong>minimum théorique de panneaux atteint</strong>, inutile de chercher plus longtemps.'
+                    : (rch.explorer ? '' : rch.arret === 'delai' ? ' — durée maximale atteinte ; <button type="button" class="cal-linkbtn" data-act="plus-long">Chercher plus longtemps (' + (DUREE_PLUS_LONGUE / 1000) + ' s)</button> peut améliorer le résultat.' : ' — arrêtée : plus d\'amélioration depuis un moment (le minimum théorique est une borne souvent inatteignable).')) + '</p>';
+        }
+        if (V.label || V.edited) {
+            notesHtml += '<p class="cal-note"><strong>Disposition :</strong> ' + esc(V.label || 'enregistrée') + (V.edited ? ' · <strong>modifiée à la main</strong>' : '') + '</p>';
+        }
+        hAside += '<div class="cal-totals-row">' + totHtml + (notesHtml ? '<div class="card cal-card cal-notes"><strong>Recherche</strong>' + notesHtml + '</div>' : '') + '</div>';
+
+        // Panneaux nécessaires d'un matériau (affichés dans l'en-tête de ce matériau)
+        function achatsHtml(g) {
+            var list = (st.achats || []).filter(function (a) { return a.cle ? a.cle === g.key : (a.materiau === g.materiau && a.epaisseur_mm === g.epaisseur_mm); });
+            if (!list.length) return '';
+            var t = '<div class="table-scroll"><table class="cal-table"><thead><tr><th>Panneau</th><th>Format</th><th class="num">Utilisés</th><th class="num">En stock</th><th>À prévoir</th><th class="num">Poids ≈</th><th class="cal-noprint">Pièces &amp; coûts</th></tr></thead><tbody>';
+            list.forEach(function (a) {
+                var i = st.achats.indexOf(a);
+                var nom = a.piece_id ? '<a href="/pieces/' + a.piece_id + '/edit">' + esc(a.nom) + '</a>' : esc(a.nom || a.materiau || 'Panneau');
+                var pu = poidsPanneau(a);
+                var action = '';
+                if (!a.est_chute) {
+                    if (a.piece_id && a.stock === a.utilises) action = '<span class="text-muted">À jour</span>';
+                    else if (!a.id) action = '<span class="text-muted" title="Rechargez la page : le panneau vient d\'être ajouté">—</span>';
+                    else action = '<button type="button" class="btn btn-sm" data-act="sync" data-i="' + i + '">' + (a.piece_id ? 'Quantité → ' + a.utilises : 'Créer la pièce (' + a.utilises + ')') + '</button>';
+                }
+                t += '<tr><td>' + nom + (a.est_chute ? ' <span class="cal-statut">chute</span>' : '') + '</td>'
+                    + '<td>' + fmtDim(a.longueur_mm) + ' × ' + fmtDim(a.largeur_mm) + '</td><td class="num">' + a.utilises + '</td><td class="num">' + fmt(a.stock, 0) + '</td>'
+                    + '<td>' + (a.manque > 0 ? '<span class="cal-need">+' + a.manque + ' à acheter</span>' + (a.prix_unitaire > 0 ? ' <span class="text-muted">(≈ ' + fmt(a.manque * a.prix_unitaire, 2) + ' €)</span>' : '') : '<span class="text-muted">Stock suffisant</span>') + '</td>'
+                    + '<td class="num">' + (pu ? fmt(pu, 1) + ' kg' : '—') + '</td><td class="cal-noprint">' + action + '</td></tr>';
+            });
+            return t + '</tbody></table></div>';
+        }
+        // Légende des meubles
+        var meubles = [];
+        v.groupes.forEach(function (g) { g.panneaux.forEach(function (s) { s.placements.forEach(function (p) { if (meubles.indexOf(p.meuble || '') < 0) meubles.push(p.meuble || ''); }); }); });
+        // Légende : affichée dans la tuile de chaque panneau, à gauche du plan, avec les meubles qu'il porte.
+        var avecLegende = meubles.length > 1 || (meubles.length === 1 && meubles[0]);
+        function legendeSheet(s) {
+            var ms = [];
+            if (avecLegende) s.placements.forEach(function (p) { if (ms.indexOf(p.meuble || '') < 0) ms.push(p.meuble || ''); });
+            return '<div class="cal-legend"><strong>Légende</strong>' + ms.map(function (m) { return '<span><i style="background:' + meubleColor(m) + '"></i>' + esc(m || 'Sans meuble') + '</span>'; }).join('')
+                + (P.kerf > 0 ? '<span><i class="cal-kerf-sw"></i>Trait de scie</span>' : '') + (s.chutes.length ? '<span><i class="cal-offcut-sw"></i>Chute réutilisable</span>' : '') + '</div>';
+        }
+
+
+        // Groupes et panneaux
+        var n = 0;
+        v.groupes.forEach(function (g, gi) {
+            var gUsed = 0, gArea = 0, gCount = 0;
+            g.panneaux.forEach(function (s0) { if (s0.placements.length) { gCount++; gArea += s0.aire; gUsed += s0.aireUtilisee; } });
+            h += '<div class="card cal-card cal-group-card"><div class="cal-group-top"><h2 class="cal-group-title">' + esc(g.materiau || 'Panneaux') + (g.epaisseur_mm ? ' · ' + fmt(g.epaisseur_mm) + ' mm' : '') + '</h2>'
+                + '<span class="cal-group-sum">' + gCount + ' panneau' + (gCount > 1 ? 'x' : '') + ' · chute ' + fmt(gArea > 0 ? (1 - gUsed / gArea) * 100 : 0) + ' %</span></div>'
+                + achatsHtml(g) + '</div>';
+            if (g.nonPlacees.length) {
+                h += '<div class="cal-tray cal-noprint"><span class="cal-tray-title">Pièces non placées (glissez-les dans un panneau) :</span>'
+                    + g.nonPlacees.map(function (u) {
+                        return '<span class="cal-chip" data-uid="' + u.uid + '" style="background:' + meubleColor(u.meuble) + '" title="' + esc(u.raison === 'trop_grand' ? 'Plus grande que tout panneau' : (u.raison === 'retiree' ? 'Retirée du panneau' : 'Stock insuffisant')) + '">'
+                            + esc(u.nom || 'Pièce') + ' <small>' + fmtDim(u.w) + '×' + fmtDim(u.h) + '</small></span>';
+                    }).join('') + '</div>';
+            }
+            if (!g.panneaux.length) h += '<p class="text-muted">Aucun panneau utilisé.</p>';
+            g.panneaux.forEach(function (s, si) {
+                var vide = !s.placements.length;
+                if (!vide) n++;
+                var pct = s.aire > 0 ? s.aireUtilisee / s.aire * 100 : 0;
+                var pills = '';
+                if (!vide) {
+                    var chutesArea = s.chutes.reduce(function (t, c) { return t + c.w * c.h; }, 0);
+                    var perte = s.aire > 0 ? Math.max(0, (s.aire - s.aireUtilisee - chutesArea) / s.aire * 100) : 0;
+                    var ep = s.def.epaisseur_mm || g.epaisseur_mm, dens = Core.densiteBois(s.def.materiau || g.materiau || s.def.nom);
+                    var pPanneau = ep > 0 ? s.aire * ep / 1e9 * dens : null, pPieces = ep > 0 ? s.aireUtilisee * ep / 1e9 * dens : null;
+                    var pill = function (label, value, tone, gauge) {
+                        return '<span class="cal-pill' + (tone ? ' ' + tone : '') + '"><span class="cal-pill-l">' + esc(label) + '</span><b>' + value + '</b>'
+                            + (gauge != null ? '<span class="cal-gauge"><i style="width:' + Math.max(0, Math.min(100, gauge)) + '%"></i></span>' : '') + '</span>';
+                    };
+                    pills = '<div class="cal-pills">'
+                        + pill('Utilisé', fmt(pct) + ' %', pct >= 75 ? 'is-good' : (pct < 40 ? 'is-warn' : ''), pct)
+                        + pill('Chute', fmt(100 - pct) + ' %', 100 - pct <= 25 ? 'is-good' : (100 - pct >= 55 ? 'is-warn' : ''))
+                        + pill('Perte réelle', fmt(perte) + ' %', perte <= 5 ? 'is-good' : (perte >= 15 ? 'is-warn' : ''))
+                        + pill('Chutes réutilisables', fmt(chutesArea / 1e6, 2) + ' m²' + (s.chutes.length ? ' <small>(' + s.chutes.length + ')</small>' : ''))
+                        + (pPanneau ? pill('Poids', '≈ ' + fmt(pPanneau, 1) + ' kg <small>dont pièces ' + fmt(pPieces, 1) + ' kg</small>') : '')
+                        + pill('Scie', s.guillotine ? 'coupes traversantes' : 'non traversant', s.guillotine ? 'is-good' : (P.mode === 'guillotine' ? 'is-warn' : ''))
+                        + '</div>';
+                }
+                h += '<div class="card cal-card cal-sheet-card' + (vide ? ' is-empty cal-noprint' : '') + '"><div class="cal-sheet-head"><strong>' + (vide ? 'Panneau vide' : 'Panneau ' + n) + '</strong>'
+                    + '<span>' + fmtDim(s.def.longueur_mm) + ' × ' + fmtDim(s.def.largeur_mm) + ' mm</span>'
+                    + (vide ? '<span class="text-muted">non compté — déposez-y des pièces</span>' : '<span>' + s.placements.length + ' pièce' + (s.placements.length > 1 ? 's' : '') + '</span>')
+                    + (s.extra ? '<span class="cal-statut cal-statut-warn">supplémentaire</span>' : '') + (s.def.est_chute ? '<span class="cal-statut">chute</span>' : '')
+                    + (vide && s.extra ? '<button type="button" class="cal-icon-btn cal-noprint" data-act="remove-sheet" data-g="' + gi + '" data-s="' + si + '" title="Retirer ce panneau">' + ICON['trash-2'] + '</button>' : '') + '</div>'
+                    + pills
+                    + '<div class="cal-sheet-body' + (vide ? '' : ' has-side') + '">' + (vide ? '' : '<div class="cal-sheet-side"><div class="cal-sel-slot" data-g="' + gi + '" data-s="' + si + '"></div>' + legendeSheet(s) + '</div>') + sheetSvg(s, P, gi, si) + '</div>'
+                    + (vide ? '' : '<details class="cal-sheet-list"><summary><span>Liste des pièces</span></summary><table class="cal-table"><thead><tr><th>Meuble</th><th>Pièce</th><th class="num">Longueur</th><th class="num">Largeur</th><th class="num">Position (x ; y)</th></tr></thead><tbody>'
+                    + s.placements.slice().sort(function (a, b) { return (a.meuble || '').localeCompare(b.meuble || '') || (a.nom || '').localeCompare(b.nom || ''); }).map(function (p) {
+                        return '<tr><td>' + esc(p.meuble) + '</td><td>' + esc(p.nom) + (p.rot ? ' <span class="text-muted">(pivotée)</span>' : '') + '</td><td class="num">' + fmtDim(p.w) + '</td><td class="num">' + fmtDim(p.h) + '</td><td class="num">' + fmtDim(p.x) + ' ; ' + fmtDim(p.y) + '</td></tr>';
+                    }).join('') + '</tbody></table></details>'
+                    + '<details class="cal-sheet-list"><summary><span>Séquence de coupe</span></summary>' + sequenceHtml(s, P) + '</details>') + '</div>';
+            });
+            h += '<div class="cal-noprint"><button type="button" class="btn btn-sm" data-act="add-sheet" data-g="' + gi + '">' + ICON.plus + ' Ajouter un panneau vide</button></div>';
+        });
+        host.innerHTML = h;
+        var elMain = paneCal.querySelector('#cal-result-main'), elAside = paneCal.querySelector('#cal-result-aside');
+        if (elMain) elMain.innerHTML = hMain;
+        if (elAside) elAside.innerHTML = hAside;
+        renderSelBar();
+        placeLockBadges();
+        placeChuteBadges();
+    }
+
+    function kpi(label, value, sub, tone) {
+        return '<div class="kpi ' + tone + '"><div class="kpi-label">' + esc(label) + '</div><div class="kpi-value">' + esc(value) + '</div><div class="cal-kpi-sub">' + esc(sub) + '</div></div>';
+    }
+    // Édition manuelle --------------------------------------------------------------------------
+
+    /** Retrouve une pièce par son uid : placée sur un panneau, ou dans la liste des pièces non placées. */
+    function findPiece(uid) {
+        var groupes = V.view ? V.view.groupes : [];
+        for (var gi = 0; gi < groupes.length; gi++) {
+            var g = groupes[gi];
+            for (var si = 0; si < g.panneaux.length; si++) {
+                var ps = g.panneaux[si].placements;
+                for (var pi = 0; pi < ps.length; pi++) if (ps[pi].uid === uid) return { gi: gi, si: si, pi: pi, g: g, s: g.panneaux[si], p: ps[pi], tray: false };
+            }
+            for (var ti = 0; ti < g.nonPlacees.length; ti++) if (g.nonPlacees[ti].uid === uid) return { gi: gi, ti: ti, g: g, u: g.nonPlacees[ti], tray: true };
+        }
+        return null;
+    }
+
+    function snapshot() { return JSON.stringify(V.view.groupes); }
+
+    /** Prend possession de la disposition affichée avant la première modification (le résultat du calcul reste intact). */
+    function ownView() {
+        if (!V.owned) { V.view.groupes = JSON.parse(JSON.stringify(V.view.groupes)); V.owned = true; }
+    }
+
+    function pushHistory() {
+        ownView();
+        V.undo.push(snapshot());
+        if (V.undo.length > 60) V.undo.shift();
+        V.redo = [];
+    }
+
+    function afterEdit() {
+        V.view.stats = Core.computeStats(V.view.groupes);
+        V.edited = true;
+        renderResult();
+    }
+
+    /** Applique une modification : `fn` renvoie les panneaux touchés (à recalculer), ou false pour annuler. */
+    function mutate(fn) {
+        pushHistory();
+        var touched = fn();
+        if (touched === false) { V.undo.pop(); return false; }
+        var P = viewParams();
+        touched.forEach(function (s) { Core.refreshSheet(s, P); });
+        afterEdit();
+        return true;
+    }
+
+    function restore(json) {
+        V.view.groupes = JSON.parse(json);
+        V.owned = true;
+        afterEdit();
+    }
+    function undo() { if (!V.undo.length) return; V.redo.push(snapshot()); restore(V.undo.pop()); }
+    function redo() { if (!V.redo.length) return; V.undo.push(snapshot()); restore(V.redo.pop()); }
+
+    function select(uid) {
+        if (uid !== V.sel) V.moveOpen = false;
+        V.sel = uid;
+        Array.prototype.forEach.call(paneCal.querySelectorAll('.cal-piece'), function (el) {
+            el.classList.toggle('is-selected', uid != null && +el.getAttribute('data-uid') === uid);
+        });
+        Array.prototype.forEach.call(paneCal.querySelectorAll('.cal-chip'), function (el) {
+            el.classList.toggle('is-selected', uid != null && +el.getAttribute('data-uid') === uid);
+        });
+        renderSelBar();
+    }
+
+    /** Libellé de la disposition issue du dernier calcul (la meilleure, ou une autre de même qualité). */
+    function labelBest() {
+        return V.result && V.result.recherche && V.result.recherche.autre ? 'Autre disposition de même qualité' : 'Meilleur résultat de la recherche';
+    }
+
+    function setHelp(open) {
+        V.helpOpen = !!open;
+        var pop = paneCal.querySelector('#cal-help-pop');
+        if (pop) pop.hidden = !V.helpOpen;
+        var btn = paneCal.querySelector('.cal-tb[data-act="help"]');
+        if (btn) btn.classList.toggle('is-on', V.helpOpen);
+    }
+
+    /** Menu « Déplacer vers… » : les autres panneaux du même matériau, et un nouveau panneau. */
+    function moveMenuHtml(f) {
+        var h = '<div class="cal-move-menu" role="menu">', n = 0;
+        V.view.groupes.forEach(function (g, gi) {
+            g.panneaux.forEach(function (s, si) {
+                var vide = !s.placements.length;
+                if (!vide) n++;
+                if (gi !== f.gi || si === f.si) return;
+                var pct = s.aire > 0 ? s.aireUtilisee / s.aire * 100 : 0;
+                h += '<button type="button" class="cal-move-item" role="menuitem" data-act="move-to" data-target="' + si + '">' + (vide ? 'Panneau vide' : 'Panneau ' + n)
+                    + ' <small>' + (vide ? 'non compté' : 'utilisé à ' + fmt(pct) + ' %') + '</small></button>';
+            });
+        });
+        return h + '<button type="button" class="cal-move-item" role="menuitem" data-act="move-to" data-target="new">' + ICON.plus + ' Nouveau panneau</button></div>';
+    }
+
+    /** Premier emplacement libre du panneau pour un rectangle w × h (haut puis gauche), ou null. */
+    function findSpot(sheet, uid, w, h, P) {
+        var k = P.kerf, m = P.rognage, xs = [m], ys = [m];
+        sheet.placements.forEach(function (o) {
+            if (o.uid === uid) return;
+            xs.push(o.x + o.w + k);
+            ys.push(o.y + o.h + k);
+        });
+        var asc = function (a, b) { return a - b; };
+        xs.sort(asc); ys.sort(asc);
+        for (var j = 0; j < ys.length; j++) {
+            for (var i = 0; i < xs.length; i++) {
+                if (Core.placeCheck(sheet, uid, xs[i], ys[j], w, h, P)) return { x: Math.round(xs[i] * 10) / 10, y: Math.round(ys[j] * 10) / 10 };
+            }
+        }
+        return null;
+    }
+
+    /** Déplace une pièce placée vers un autre panneau du même groupe (index) ou vers un nouveau panneau ('new'). */
+    function movePieceTo(uid, target) {
+        var f = findPiece(uid);
+        if (!f || f.tray || f.p.locked) return;
+        var P = viewParams(), p = f.p, g = f.g, idx = target === 'new' ? -1 : +target;
+        var ts = idx < 0 ? Core.nouveauPanneau(g, P) : g.panneaux[idx];
+        if (!ts || ts === f.s) return;
+        var opts = [{ w: p.w, h: p.h, rot: !!p.rot }];
+        if (p.pivot !== false) opts.push({ w: p.h, h: p.w, rot: !p.rot });
+        var o = null, spot = null;
+        for (var i = 0; i < opts.length && !spot; i++) { spot = findSpot(ts, uid, opts[i].w, opts[i].h, P); o = opts[i]; }
+        if (!spot) { toast('error', 'Pas la place dans ce panneau pour cette pièce.'); return; }
+        V.moveOpen = false;
+        mutate(function () {
+            var f2 = findPiece(uid), g2 = f2.g, ts2;
+            if (idx < 0) { ts2 = Core.nouveauPanneau(g2, P); g2.panneaux.push(ts2); } else ts2 = g2.panneaux[idx];
+            f2.s.placements.splice(f2.pi, 1);
+            var q = f2.p;
+            q.x = spot.x; q.y = spot.y; q.w = o.w; q.h = o.h; q.rot = o.rot;
+            ts2.placements.push(q);
+            return [f2.s, ts2];
+        });
+        var el = paneCal.querySelector('.cal-piece[data-uid="' + uid + '"]');
+        var card = el && el.closest('.cal-sheet-card');
+        if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    function hintHtml() {
+        return '<p class="cal-hint">Glissez une pièce pour la déplacer (aimantation aux bords et aux voisines). Cliquez-la pour la sélectionner :<br>'
+            + '<kbd>R</kbd> ' + ICON['rotate-cw'] + ' pivoter (ou double-clic)<br><kbd>L</kbd> verrouiller<br><kbd>Suppr</kbd> retirer du panneau<br>'
+            + '<kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> déplacer (<kbd>Maj</kbd> : 10 mm)<br><kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler</p>';
+    }
+
+    /**
+     * Détail de la pièce sélectionnée : dans la colonne de gauche de la tuile de son panneau, au-dessus de la
+     * légende. Seule une pièce du bac sélectionnée s'affiche dans la barre d'outils (elle n'est dans aucune tuile).
+     * L'aide de manipulation est dans la fenêtre du bouton « Aide » de la barre d'outils.
+     */
+    function renderSelBar() {
+        var bar = paneCal.querySelector('#cal-selbar');
+        if (!bar) return;
+        var slots = paneCal.querySelectorAll('.cal-sel-slot');
+        Array.prototype.forEach.call(slots, function (el) { el.innerHTML = ''; });
+        var f = V.sel != null ? findPiece(V.sel) : null;
+        if (!f || f.tray) placeHandle();
+        if (f && f.tray) {
+            bar.innerHTML = '<strong>' + esc(f.u.nom || 'Pièce') + '</strong> <span class="text-muted">' + fmtDim(f.u.w) + ' × ' + fmtDim(f.u.h) + ' mm — non placée : glissez-la dans un panneau du même matériau (<kbd>R</kbd> pour la pivoter, y compris pendant le glissement).</span>'
+                + '<button type="button" class="btn btn-sm" data-act="rot"' + (peutPivoter(f) ? '' : ' disabled title="' + esc('Pivotement impossible : ' + raisonNonPivotable(f)) + '"') + '>' + ICON['rotate-cw'] + ' Pivoter</button>';
+        } else {
+            bar.innerHTML = '';
+        }
+        if (f && !f.tray) {
+            var p = f.p, canRot = peutPivoter(f);
+            var slot = paneCal.querySelector('.cal-sel-slot[data-g="' + f.gi + '"][data-s="' + f.si + '"]');
+            if (slot) {
+                slot.innerHTML = '<div class="cal-selbox"><strong>' + esc(p.nom || 'Pièce') + '</strong>' + (p.meuble ? '<span class="text-muted">' + esc(p.meuble) + '</span>' : '')
+                    + '<span class="text-muted">' + fmtDim(p.w) + ' × ' + fmtDim(p.h) + ' mm</span>'
+                    + '<div class="cal-selbox-xy"><label>X <input type="text" inputmode="decimal" data-pos="x" value="' + esc(String(p.x).replace('.', ',')) + '"' + (p.locked ? ' disabled' : '') + '></label>'
+                    + '<label>Y <input type="text" inputmode="decimal" data-pos="y" value="' + esc(String(p.y).replace('.', ',')) + '"' + (p.locked ? ' disabled' : '') + '></label></div>'
+                    + '<button type="button" class="btn btn-sm" data-act="rot"' + (p.locked || !canRot ? ' disabled' : '') + ' title="' + esc(canRot ? 'Tourner de 90° (R)' : 'Pivotement impossible : ' + raisonNonPivotable(f)) + '">' + ICON['rotate-cw'] + ' Pivoter</button>'
+                    + '<button type="button" class="btn btn-sm" data-act="lock">' + (p.locked ? 'Déverrouiller' : 'Verrouiller') + '</button>'
+                    + '<button type="button" class="btn btn-sm" data-act="retirer"' + (p.locked ? ' disabled' : '') + '>Retirer du panneau</button>'
+                    + '<button type="button" class="btn btn-sm" data-act="move" aria-haspopup="menu" aria-expanded="' + (V.moveOpen && !p.locked ? 'true' : 'false') + '"' + (p.locked ? ' disabled' : '') + '>Déplacer vers…</button>'
+                    + (V.moveOpen && !p.locked ? moveMenuHtml(f) : '') + '</div>';
+            }
+            placeHandle();
+        }
+    }
+    function toTray(g, p) {
+        g.nonPlacees.push({ uid: p.uid, did: p.did, nom: p.nom, meuble: p.meuble, w: p.rot ? p.h : p.w, h: p.rot ? p.w : p.h, pivot: p.pivot !== false, raison: 'retiree' });
+    }
+
+    function retirer(uid) {
+        mutate(function () {
+            var f = findPiece(uid);
+            if (!f || f.tray || f.p.locked) return false;
+            f.s.placements.splice(f.pi, 1);
+            toTray(f.g, f.p);
+            return [f.s];
+        });
+    }
+
+    function toggleLock(uid) {
+        mutate(function () {
+            var f = findPiece(uid);
+            if (!f || f.tray) return false;
+            f.p.locked = !f.p.locked;
+            return [];
+        });
+    }
+
+    /** Déplace une pièce (placée ou non) vers (x, y) d'un panneau du même groupe ; `rot` : état de rotation final. */
+    function movePiece(uid, tsi, x, y, w, h, rot) {
+        return mutate(function () {
+            var f = findPiece(uid);
+            if (!f) return false;
+            var g = f.g, ts = g.panneaux[tsi], touched = [ts], p;
+            if (f.tray) {
+                var u = f.u;
+                g.nonPlacees.splice(f.ti, 1);
+                p = { uid: u.uid, did: u.did, nom: u.nom, meuble: u.meuble, pivot: u.pivot !== false };
+            } else {
+                p = f.p;
+                f.s.placements.splice(f.pi, 1);
+                if (f.s !== ts) touched.push(f.s);
+            }
+            p.x = x; p.y = y; p.w = w; p.h = h; p.rot = rot;
+            ts.placements.push(p);
+            return touched;
+        });
+    }
+
+    /** Une pièce se pivote seulement si elle est marquée pivotable (case « Pivot. » de la pièce). */
+    function peutPivoter(f) {
+        if (!f) return false;
+        return f.tray ? f.u.pivot !== false : f.p.pivot !== false;
+    }
+
+    function raisonNonPivotable(f) {
+        return 'la case « Pivot. » est décochée pour cette pièce (onglet Découpes).';
+    }
+
+    /**
+     * Pivote de 90° une pièce placée, si elle est pivotable. Si la pièce pivotée ne tient pas à sa place, on
+     * essaie autour de son centre avant de renoncer.
+     */
+    function rotatePlaced(uid) {
+        var f = findPiece(uid);
+        if (!f || f.tray || f.p.locked) return;
+        if (!peutPivoter(f)) { toast('error', 'Cette pièce ne peut pas pivoter : ' + raisonNonPivotable(f)); return; }
+        var p = f.p, P = viewParams();
+        var nw = p.h, nh = p.w, nx = p.x, ny = p.y;
+        if (!Core.placeCheck(f.s, uid, nx, ny, nw, nh, P)) {
+            nx = Math.round((p.x + (p.w - nw) / 2) * 10) / 10;
+            ny = Math.round((p.y + (p.h - nh) / 2) * 10) / 10;
+            if (!Core.placeCheck(f.s, uid, nx, ny, nw, nh, P)) { toast('error', 'Pas la place pour pivoter ici : déplacez d\'abord la pièce ou libérez de l\'espace.'); return; }
+        }
+        mutate(function () {
+            var g = findPiece(uid), q = g.p;
+            q.x = nx; q.y = ny; q.w = nw; q.h = nh; q.rot = !q.rot;
+            return [g.s];
+        });
+    }
+
+    /** Pivote une pièce non placée (dans le bac) si elle est pivotable : elle sera posée dans cette orientation. */
+    function rotateTray(uid) {
+        var f0 = findPiece(uid);
+        if (!f0 || !f0.tray) return;
+        if (!peutPivoter(f0)) { toast('error', 'Cette pièce ne peut pas pivoter : ' + raisonNonPivotable(f0)); return; }
+        mutate(function () {
+            var f = findPiece(uid);
+            var t = f.u.w;
+            f.u.w = f.u.h; f.u.h = t; f.u.rot = !f.u.rot;
+            return [];
+        });
+    }
+
+    function rotateSelected() {
+        if (V.sel == null) return;
+        var f = findPiece(V.sel);
+        if (!f) return;
+        if (f.tray) rotateTray(V.sel); else rotatePlaced(V.sel);
+    }
+
+    /**
+     * Pastille ronde en haut à droite d'une pièce (taille constante à l'écran, quel que soit le zoom) :
+     * bleue « pivoter » pour la pièce sélectionnée, rouge « verrouillée » pour une pièce verrouillée.
+     * Renvoie le SVG de la pastille, ou '' si la pièce est trop petite pour la porter.
+     */
+    function badgeHtml(p, scale, cls, color, iconName, title, act, slot, off) {
+        var icon = 17 / scale, r = icon * 0.85, m = icon * 0.3, k = slot || 0;
+        if (p.w < r * (3.4 + 2.2 * k) || p.h < r * 3.4) return '';
+        var cx = p.x + p.w - r - m - k * (2 * r + m), cy = p.y + r + m;
+        // `off` : bouton indisponible, grisé et barré d'un trait.
+        return '<g class="' + cls + (off ? ' is-off' : '') + '" data-act="' + act + '"><title>' + esc(title) + '</title>'
+            + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (off ? '#94a3b8' : color) + '" stroke="#fff" stroke-width="' + (icon * 0.1) + '"/>'
+            + svgIcon(iconName, cx - icon / 2, cy - icon / 2, icon, '#fff', 2.4)
+            + (off ? '<line x1="' + (cx - r * 0.68) + '" y1="' + (cy - r * 0.68) + '" x2="' + (cx + r * 0.68) + '" y2="' + (cy + r * 0.68) + '" stroke="#334155" stroke-width="' + (icon * 0.17) + '" stroke-linecap="round"/>' : '') + '</g>';
+    }
+
+    function sheetScale(g) {
+        var svg = g.ownerSVGElement, vb = svg.viewBox.baseVal;
+        return svg.getBoundingClientRect().width / vb.width;
+    }
+
+    /**
+     * Boutons en haut à droite de la pièce sélectionnée (non verrouillée) : Pivoter (si elle est pivotable) et
+     * Verrouiller, côte à côte. Une pièce verrouillée porte à la place sa pastille rouge (voir placeLockBadges).
+     */
+    function placeHandle() {
+        Array.prototype.forEach.call(paneCal.querySelectorAll('.cal-rot-handle, .cal-lock-handle'), function (h) { h.remove(); });
+        if (V.sel == null) return;
+        var f = findPiece(V.sel);
+        if (!f || f.tray || f.p.locked) return;
+        var g = paneCal.querySelector('.cal-piece[data-uid="' + V.sel + '"]');
+        if (!g) return;
+        var scale = sheetScale(g);
+        if (!(scale > 0)) return;
+        // Verrouiller tout à droite (comme la pastille rouge d'une pièce verrouillée), Pivoter à sa gauche.
+        g.insertAdjacentHTML('beforeend', badgeHtml(f.p, scale, 'cal-lock-handle', '#475569', 'lock-open', 'Verrouiller la pièce (L)', 'lock', 0));
+        var peut = peutPivoter(f);
+        g.insertAdjacentHTML('beforeend', badgeHtml(f.p, scale, 'cal-rot-handle', '#2563eb', 'rotate-cw', peut ? 'Pivoter de 90° (R)' : 'Pivotement impossible : ' + raisonNonPivotable(f), 'rot', 1, !peut));
+    }
+    /** Pastille rouge sur chaque pièce verrouillée (un clic la déverrouille). */
+    function placeLockBadges() {
+        Array.prototype.forEach.call(paneCal.querySelectorAll('.cal-lock-badge'), function (h) { h.remove(); });
+        if (!V.view) return;
+        Array.prototype.forEach.call(paneCal.querySelectorAll('.cal-piece.is-locked'), function (g) {
+            var f = findPiece(+g.getAttribute('data-uid'));
+            var scale = sheetScale(g);
+            if (!f || f.tray || !(scale > 0)) return;
+            g.insertAdjacentHTML('beforeend', badgeHtml(f.p, scale, 'cal-lock-badge', '#dc2626', 'lock', 'Pièce verrouillée — cliquer pour la déverrouiller', 'lock'));
+        });
+    }
+
+    /** Clé d'une chute réutilisable (panneau + position + taille) : sert à savoir si elle a déjà été ajoutée aux panneaux. */
+    function cleChute(gi, si, c) { return gi + '|' + si + '|' + c.x + '|' + c.y + '|' + c.w + '|' + c.h; }
+
+    /**
+     * Bouton « + » (vert) en haut à droite de chaque chute réutilisable du plan : un clic l'ajoute à l'onglet Panneaux
+     * comme chute (panneau récupéré, utilisé en priorité aux prochains calculs). Une fois ajoutée, il devient une coche.
+     */
+    function placeChuteBadges() {
+        Array.prototype.forEach.call(paneCal.querySelectorAll('.cal-chute-add'), function (h) { h.remove(); });
+        if (!V.view) return;
+        Array.prototype.forEach.call(paneCal.querySelectorAll('svg.cal-sheet'), function (svg) {
+            var gi = +svg.getAttribute('data-g'), si = +svg.getAttribute('data-s');
+            var s = V.view.groupes[gi] && V.view.groupes[gi].panneaux[si];
+            if (!s) return;
+            var scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+            if (!(scale > 0)) return;
+            s.chutes.forEach(function (c, ci) {
+                var fait = V.chutesAjoutees[cleChute(gi, si, c)];
+                var dims = fmtDim(c.w) + ' × ' + fmtDim(c.h) + ' mm';
+                var html = badgeHtml(c, scale, 'cal-chute-add' + (fait ? ' is-done' : ''), fait ? '#64748b' : '#16a34a', fait ? 'check' : 'plus',
+                    fait ? 'Chute ' + dims + ' déjà ajoutée aux panneaux' : 'Ajouter cette chute (' + dims + ') aux panneaux', fait ? 'rien' : 'chute-add');
+                if (html) svg.insertAdjacentHTML('beforeend', html.replace('data-act="chute-add"', 'data-act="chute-add" data-g="' + gi + '" data-s="' + si + '" data-ci="' + ci + '"'));
+            });
+        });
+    }
+
+    /** Ajoute une chute réutilisable du plan à l'onglet Panneaux (longueur = sens du fil, comme sur le panneau d'origine). */
+    function ajouterChute(gi, si, ci) {
+        var g = V.view && V.view.groupes[gi], s = g && g.panneaux[si], c = s && s.chutes[ci];
+        if (!c) return;
+        var cle = cleChute(gi, si, c);
+        if (V.chutesAjoutees[cle]) return;
+        var avant = V.empreinte === Core.empreinte(cleanInputs().panneaux, cleanInputs().decoupes);   // calepinage à jour avant l'ajout ?
+        var ep = s.def.epaisseur_mm || g.epaisseur_mm || null;
+        S.panneaux.push(newPanneau({
+            nom: 'Chute ' + Math.round(c.w) + ' × ' + Math.round(c.h), materiau: g.materiau || s.def.materiau || '', epaisseur_mm: ep,
+            longueur_mm: c.w, largeur_mm: c.h, quantite: 1, est_chute: 1
+        }));
+        V.chutesAjoutees[cle] = true;
+        // Ajouter une chute n'invalide pas le calepinage affiché : on met à jour son empreinte si elle était à jour.
+        var inp = cleanInputs();
+        if (avant) V.empreinte = Core.empreinte(inp.panneaux, inp.decoupes);
+        if (panePanneauxGrid) panePanneauxGrid.render();
+        panePanneaux.querySelector('#cal-panneaux-lists').innerHTML = panneauxLists();
+        refreshDecoupeLists();
+        saveKind('panneaux', true);
+        placeChuteBadges();
+        toast('success', 'Chute ' + fmtDim(c.w) + ' × ' + fmtDim(c.h) + ' mm ajoutée aux panneaux : elle sera utilisée en priorité aux prochains calculs.');
+    }
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+            if (!V.view || paneCal.hidden) return;
+            var first = V.view.groupes.length && V.view.groupes[0].panneaux[0];
+            var ratio = first && V.estUsed ? estScale(first) / V.estUsed : 1;
+            if (ratio > 1.2 || ratio < 0.83) renderResult(); else { placeHandle(); placeLockBadges(); placeChuteBadges(); }
+        }, 150);
+    });
+    function setPosition(uid, x, y) {
+        var f = findPiece(uid);
+        if (!f || f.tray || f.p.locked) return;
+        if (!Core.placeCheck(f.s, uid, x, y, f.p.w, f.p.h, viewParams())) {
+            toast('error', 'Position impossible : la pièce sortirait du panneau ou chevaucherait une autre pièce.');
+            renderSelBar();
+            return;
+        }
+        mutate(function () {
+            var g = findPiece(uid);
+            g.p.x = Math.round(x * 10) / 10; g.p.y = Math.round(y * 10) / 10;
+            return [g.s];
+        });
+    }
+
+    function addSheet(gi) {
+        mutate(function () {
+            var g = V.view.groupes[gi], s = Core.nouveauPanneau(g, viewParams());
+            if (!s) return false;
+            g.panneaux.push(s);
+            return [];
+        });
+    }
+
+    function removeSheet(gi, si) {
+        mutate(function () {
+            var s = V.view.groupes[gi].panneaux[si];
+            if (!s || s.placements.length) return false;
+            V.view.groupes[gi].panneaux.splice(si, 1);
+            return [];
+        });
+    }
+
+    function reoptimiser() {
+        if (!V.view) return;
+        var btn = paneCal.querySelector('[data-act="reopt"]');
+        if (btn) { btn.disabled = true; btn.title = 'Calcul en cours…'; }
+        setTimeout(function () {
+            pushHistory();
+            var P = viewParams(), n = Math.max(1, V.view.groupes.length);
+            var budget = Math.min(Math.max(P.tempsMs || 2000, 500), 5000) / n;
+            V.view.groupes = V.view.groupes.map(function (g) { return Core.reoptimiser(g, P, budget); });
+            afterEdit();
+            toast('success', 'Pièces non verrouillées replacées.');
+        }, 30);
+    }
+
+    // Glisser-déposer ---------------------------------------------------------------------------
+
+    var drag = null;
+
+    function svgPoint(svg, ev) {
+        var pt = svg.createSVGPoint();
+        pt.x = ev.clientX; pt.y = ev.clientY;
+        return pt.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    function sheetUnder(host, ev) {
+        var svgs = host.querySelectorAll('svg.cal-sheet');
+        for (var i = 0; i < svgs.length; i++) {
+            var r = svgs[i].getBoundingClientRect();
+            if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) return svgs[i];
+        }
+        return null;
+    }
+
+    function clearGhost() {
+        Array.prototype.forEach.call(paneCal.querySelectorAll('.cal-ghost'), function (g) { g.remove(); });
+    }
+
+    function updateDrag(host, ev) {
+        var d = drag;
+        if (!d.moved) {
+            if (Math.abs(ev.clientX - d.startX) + Math.abs(ev.clientY - d.startY) < 5) return;
+            d.moved = true;
+            var orig = paneCal.querySelector('.cal-piece[data-uid="' + d.uid + '"]');
+            if (orig) orig.classList.add('is-dragging');
+            var chip = paneCal.querySelector('.cal-chip[data-uid="' + d.uid + '"]');
+            if (chip) chip.classList.add('is-dragging');
+        }
+        clearGhost();
+        d.target = null; d.ok = false;
+        var svg = sheetUnder(host, ev);
+        if (!svg) return;
+        var gi = +svg.getAttribute('data-g'), si = +svg.getAttribute('data-s');
+        var sheet = V.view.groupes[gi] && V.view.groupes[gi].panneaux[si];
+        if (!sheet) return;
+        var pt = svgPoint(svg, ev), P = viewParams();
+        var scale = svg.getBoundingClientRect().width / sheet.def.longueur_mm;
+        var x = pt.x - d.offX, y = pt.y - d.offY;
+        var sn = Core.snapPosition(sheet, d.uid, x, y, d.w, d.h, P, 10 / scale);
+        var ok = gi === d.gi;
+        var fx = sn.x, fy = sn.y;
+        if (ok) {
+            if (Core.placeCheck(sheet, d.uid, sn.x, sn.y, d.w, d.h, P)) { fx = sn.x; fy = sn.y; }
+            else if (Core.placeCheck(sheet, d.uid, x, y, d.w, d.h, P)) { fx = Math.round(x * 10) / 10; fy = Math.round(y * 10) / 10; }
+            else ok = false;
+        }
+        d.target = { si: si, x: fx, y: fy }; d.ok = ok;
+        var r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        r.setAttribute('class', 'cal-ghost ' + (ok ? 'ok' : 'bad'));
+        r.setAttribute('x', ok ? fx : x); r.setAttribute('y', ok ? fy : y);
+        r.setAttribute('width', d.w); r.setAttribute('height', d.h);
+        r.setAttribute('pointer-events', 'none');
+        svg.appendChild(r);
+    }
+
+    function endDrag(ev, cancel) {
+        var d = drag;
+        drag = null;
+        if (!d) return;
+        clearGhost();
+        Array.prototype.forEach.call(paneCal.querySelectorAll('.is-dragging'), function (el) { el.classList.remove('is-dragging'); });
+        if (cancel || !d.moved) return;
+        if (d.target && d.ok) movePiece(d.uid, d.target.si, d.target.x, d.target.y, d.w, d.h, d.rot);
+        else if (d.target) toast('error', 'Emplacement impossible : la pièce chevaucherait une autre pièce, sortirait du panneau, ou ce panneau est d\'un autre matériau.');
+    }
+
+    function wireResult() {
+        var host = paneCal.querySelector('#cal-result');
+
+        host.addEventListener('pointerdown', function (e) {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (e.target.closest('.cal-rot-handle, .cal-lock-handle')) return;
+            var el = e.target.closest('.cal-piece, .cal-chip');
+            if (!el) return;
+            var uid = +el.getAttribute('data-uid'), f = findPiece(uid);
+            if (!f) return;
+            select(uid);
+            if (!f.tray && f.p.locked) return;
+            var w, h, rot, pivot, offX, offY;
+            if (f.tray) { w = f.u.w; h = f.u.h; rot = !!f.u.rot; pivot = f.u.pivot !== false; offX = w / 2; offY = h / 2; }
+            else {
+                w = f.p.w; h = f.p.h; rot = !!f.p.rot; pivot = f.p.pivot !== false;
+                var pt = svgPoint(el.ownerSVGElement, e);
+                offX = pt.x - f.p.x; offY = pt.y - f.p.y;
+            }
+            drag = { uid: uid, gi: f.gi, w: w, h: h, rot: rot, rot0: rot, pivot: pivot, offX: offX, offY: offY, startX: e.clientX, startY: e.clientY, moved: false, target: null, ok: false, tray: f.tray };
+            try { el.setPointerCapture(e.pointerId); } catch (err) { /* sans effet */ }
+            e.preventDefault();
+        });
+        host.addEventListener('pointermove', function (e) { if (drag) { updateDrag(host, e); e.preventDefault(); } });
+        host.addEventListener('pointerup', function (e) { if (drag) endDrag(e, false); });
+        host.addEventListener('pointercancel', function (e) { if (drag) endDrag(e, true); });
+
+        paneCal.addEventListener('click', function (e) {
+            if (V.helpOpen && !e.target.closest('.cal-help-pop, [data-act="help"]')) setHelp(false);
+            if (V.comboOpen && !e.target.closest('.cal-combo')) setCombo(false);
+            if (V.moveOpen && !e.target.closest('.cal-move-menu, [data-act="move"]')) { V.moveOpen = false; renderSelBar(); }
+            var b = e.target.closest('[data-act]');
+            if (!b) {
+                if (host.contains(e.target) && !e.target.closest('.cal-piece, .cal-chip, input, label, kbd, .cal-selbar, .cal-help-pop, .cal-move-menu') && V.sel != null) select(null);
+                return;
+            }
+            var act = b.getAttribute('data-act');
+            if (act === 'save') saveCalepinage(false);
+            else if (act === 'save-copy') saveCalepinage(true);
+            else if (act === 'delete') deleteCalepinage();
+            else if (act === 'help') setHelp(!V.helpOpen);
+            else if (act === 'combo') setCombo(!V.comboOpen);
+            else if (act === 'combo-pick') { setCombo(false); if (confirmAbandon()) loadCalepinage(b.getAttribute('data-id')); }
+            else if (act === 'new') newCalepinage();
+            else if (act === 'move') { V.moveOpen = !V.moveOpen; renderSelBar(); }
+            else if (act === 'move-to') movePieceTo(V.sel, b.getAttribute('data-target'));
+            else if (act === 'undo') undo();
+            else if (act === 'redo') redo();
+            else if (act === 'reopt') reoptimiser();
+            else if (act === 'autre') run({ autre: true });
+            else if (act === 'seq') { V.showSeq = !V.showSeq; renderResult(); }
+            else if (act === 'plus-long') run({ duree: DUREE_PLUS_LONGUE });
+            else if (act === 'chute-add') ajouterChute(+b.getAttribute('data-g'), +b.getAttribute('data-s'), +b.getAttribute('data-ci'));
+            else if (act === 'print') printCalepinage();
+            else if (act === 'tags') printEtiquettes();
+            else if (act === 'task') openTaskDialog();
+            else if (act === 'sync') syncPiece(+b.getAttribute('data-i'));
+            else if (act === 'add-sheet') addSheet(+b.getAttribute('data-g'));
+            else if (act === 'remove-sheet') removeSheet(+b.getAttribute('data-g'), +b.getAttribute('data-s'));
+            else if (act === 'rot') rotateSelected();
+            else if (act === 'lock' && V.sel != null) toggleLock(V.sel);
+            else if (act === 'retirer' && V.sel != null) retirer(V.sel);
+        });
+
+        host.addEventListener('dblclick', function (e) {
+            var el = e.target.closest('.cal-piece, .cal-chip');
+            if (!el || e.target.closest('.cal-rot-handle, .cal-lock-handle, .cal-lock-badge')) return;
+            select(+el.getAttribute('data-uid'));
+            rotateSelected();
+        });
+
+        host.addEventListener('change', function (e) {
+            var inp = e.target.closest('input[data-pos]');
+            if (!inp || V.sel == null) return;
+            var f = findPiece(V.sel);
+            if (!f || f.tray) return;
+            var nx = parseNum(host.querySelector('input[data-pos="x"]').value), ny = parseNum(host.querySelector('input[data-pos="y"]').value);
+            setPosition(V.sel, nx == null ? f.p.x : nx, ny == null ? f.p.y : ny);
+        });
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (paneCal.hidden) return;
+        // Fermeture des menus avec Échap, même sans calepinage affiché.
+        if (e.key === 'Escape' && V.comboOpen) { setCombo(false); return; }
+        if (!V.view) return;
+        var tag = (e.target.tagName || '').toLowerCase();
+        var typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+        if (e.key === 'Escape' && drag) { endDrag(e, true); return; }
+        if (e.key === 'Escape' && V.comboOpen) { setCombo(false); return; }
+        if (e.key === 'Escape' && V.helpOpen) { setHelp(false); return; }
+        if (e.key === 'Escape' && V.moveOpen) { V.moveOpen = false; renderSelBar(); return; }
+        if ((e.ctrlKey || e.metaKey) && !typing) {
+            if (e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+            if (e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+        }
+        if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+        var k = e.key.toLowerCase();
+        if (drag && k === 'r') {
+            if (drag.pivot) {
+                var t = drag.w; drag.w = drag.h; drag.h = t;
+                t = drag.offX; drag.offX = drag.offY; drag.offY = t;
+                drag.rot = !drag.rot;
+            } else toast('error', 'Cette pièce ne peut pas pivoter (case « Pivot. » décochée).');
+            e.preventDefault();
+            return;
+        }
+        if (V.sel == null) return;
+        var f = findPiece(V.sel);
+        if (!f) return;
+        if (k === 'l' && !f.tray) { e.preventDefault(); toggleLock(V.sel); }
+        else if (k === 'r') { e.preventDefault(); rotateSelected(); }
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && !f.tray) { e.preventDefault(); retirer(V.sel); }
+        else if (!f.tray && /^Arrow(Left|Right|Up|Down)$/.test(e.key) && !f.p.locked) {
+            e.preventDefault();
+            var step = e.shiftKey ? 10 : 1;
+            var dx = e.key === 'ArrowLeft' ? -step : (e.key === 'ArrowRight' ? step : 0), dy = e.key === 'ArrowUp' ? -step : (e.key === 'ArrowDown' ? step : 0);
+            var nx = f.p.x + dx, ny = f.p.y + dy;
+            if (Core.placeCheck(f.s, f.p.uid, nx, ny, f.p.w, f.p.h, viewParams())) setPosition(V.sel, nx, ny);
+        }
+    });
+
+    // Retour vers Pièces & coûts, tâche, impression -----------------------------------------------
+
+    function syncPiece(i) {
+        var a = V.view.stats.achats[i];
+        if (!a || !a.id) return;
+        var pu = poidsPanneau(a);
+        var msg = a.piece_id
+            ? 'Passer la quantité de « ' + a.nom + ' » à ' + a.utilises + ' dans Pièces & coûts ?'
+            : 'Créer dans Pièces & coûts une pièce pour ' + a.utilises + ' panneau' + (a.utilises > 1 ? 'x' : '') + ' ' + fmtDim(a.longueur_mm) + '×' + fmtDim(a.largeur_mm) + ' ?';
+        if (pu) msg += '\nSon poids unitaire (≈ ' + fmt(pu, 1) + ' kg) sera renseigné s\'il est encore vide.';
+        if (!window.confirm(msg)) return;
+        var body = { quantite: a.utilises };
+        if (pu) body.poids = pu.toFixed(2);
+        post('/menuiserie/panneaux/' + a.id + '/synchroniser', body).then(function (res) {
+            if (!res || !res.ok) throw new Error('refus');
+            a.piece_id = res.piece_id; a.stock = a.utilises; a.manque = 0; if (res.cree) a.nom = res.nom;
+            var row = S.panneaux.filter(function (r) { return r.id === a.id; })[0];
+            if (row) { row.piece_id = res.piece_id; row.nom = res.nom; row.quantite = res.quantite; row.prix_unitaire = res.prix; }
+            if (panePanneauxGrid) panePanneauxGrid.render();
+            renderResult();
+            toast('success', res.cree ? 'Pièce créée dans Pièces & coûts.' : 'Quantité mise à jour dans Pièces & coûts.', { url: BASE + '/pieces/' + res.piece_id + '/edit', label: 'Modifier' });
+        }).catch(function () { toast('error', 'La mise à jour de Pièces & coûts a échoué.'); });
+    }
+
+    function openTaskDialog() {
+        var dlg = document.createElement('dialog');
+        dlg.className = 'cal-dialog cal-dialog-small';
+        var nom = (V.nom || '');
+        var st = V.view.stats;
+        var notes = st.nbPanneaux + ' panneau' + (st.nbPanneaux > 1 ? 'x' : '') + ' à débiter, chute ' + fmt(st.chutePct) + ' %.';
+        var phase = S.phases.filter(function (p) { return /am[ée]nagement|menuiserie|mobilier/i.test(p.nom); })[0];
+        dlg.innerHTML = '<form method="dialog" class="cal-dialog-inner"><h2>Créer la tâche de découpe</h2>'
+            + '<label class="cal-field">Titre<input type="text" id="cal-t-titre" maxlength="255" value="' + esc('Découper : ' + (nom || 'meubles')) + '"></label>'
+            + '<label class="cal-field">Phase<select id="cal-t-phase"><option value="">— Aucune —</option>'
+            + S.phases.map(function (p) { return '<option value="' + p.id + '"' + (phase && phase.id === p.id ? ' selected' : '') + '>' + esc(p.nom) + '</option>'; }).join('') + '</select></label>'
+            + '<label class="cal-field">Échéance (facultative)<input type="date" id="cal-t-echeance"></label>'
+            + '<label class="cal-field">Notes<textarea id="cal-t-notes" rows="2">' + esc(notes) + '</textarea></label>'
+            + '<div class="cal-dialog-actions"><button type="button" class="btn" data-cancel>Annuler</button><button type="button" class="btn btn-primary" data-ok>Créer la tâche</button></div></form>';
+        document.body.appendChild(dlg);
+        dlg.addEventListener('close', function () { dlg.remove(); });
+        dlg.querySelector('[data-cancel]').addEventListener('click', function () { dlg.close(); });
+        dlg.querySelector('[data-ok]').addEventListener('click', function () {
+            var titre = dlg.querySelector('#cal-t-titre').value.trim();
+            if (!titre) { dlg.querySelector('#cal-t-titre').focus(); return; }
+            post('/menuiserie/taches', {
+                titre: titre, phase_id: dlg.querySelector('#cal-t-phase').value, echeance: dlg.querySelector('#cal-t-echeance').value,
+                notes: dlg.querySelector('#cal-t-notes').value
+            }).then(function (res) {
+                if (!res || !res.ok) throw new Error('refus');
+                dlg.close();
+                toast('success', 'Tâche ' + res.numero + ' créée.', { url: BASE + '/taches', label: 'Voir les tâches' });
+            }).catch(function () { toast('error', 'La création de la tâche a échoué.'); });
+        });
+        dlg.showModal();
+    }
+
+    /**
+     * Impression optimisée : un document dédié (A4 paysage) construit à partir de la disposition affichée —
+     * une page de synthèse (indicateurs, panneaux nécessaires, légende) puis une page par panneau avec son
+     * plan à grande échelle, ses pièces numérotées et leurs positions. Imprimé depuis un cadre invisible, sans
+     * l'interface de la page.
+     */
+    function printCalepinage() {
+        if (!V.view) return;
+        var v = V.view, st = v.stats, P = viewParams();
+        var nom = (V.nom || '');
+        var titre = 'Calepinage' + (nom ? ' — ' + nom : '');
+        var css = '@page{size:A4 landscape;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}'
+            + 'body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+            + 'h1{font-size:18pt;margin:0 0 1.5mm}h2{font-size:13pt;margin:0 0 1.5mm}h3{font-size:11pt;margin:4mm 0 1.5mm}'
+            + '.meta{color:#444;margin:0 0 4mm;font-size:9.5pt}.head{border-bottom:2px solid #000;margin-bottom:4mm;padding-bottom:1.5mm}'
+            + '.kpis{display:flex;gap:5mm;flex-wrap:wrap;margin:0 0 4mm}.kpi{border:1px solid #999;border-radius:2mm;padding:2mm 4mm;min-width:36mm}'
+            + '.kpi b{display:block;font-size:14pt}.kpi span{font-size:8.5pt;color:#555}'
+            + 'table{border-collapse:collapse;width:100%;font-size:9pt;table-layout:auto}th,td{border:1px solid #999;padding:1mm 2mm;text-align:left;overflow-wrap:anywhere}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid}.num{text-align:right}'
+            + '.legend{display:flex;flex-wrap:wrap;gap:1.5mm 6mm;font-size:9pt;margin:0 0 3mm}.legend i{display:inline-block;width:3.2mm;height:3.2mm;border:1px solid #333;margin-right:1.5mm;vertical-align:-.5mm}'
+            + '.kerf{background:rgba(220,38,38,.6)}.chute{background:repeating-linear-gradient(-45deg,#9a8f78 0 1px,transparent 1px 3px)}'
+            + '.page{width:297mm;min-height:209mm;padding:12mm 14mm;break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}'
+            + '.plan{margin:0 0 3mm}.plan svg{display:block}.cols{display:flex;gap:4mm;align-items:flex-start}.cols table{flex:1;min-width:0;font-size:8.5pt}.cols th,.cols td{padding:.8mm 1.5mm}.warn{border:1px solid #b45309;background:#fff4e5;padding:2mm 3mm;margin:0 0 3mm;font-size:9pt}.note{font-size:9pt;color:#333;margin:2mm 0 0}.seq{margin:2mm 0 0;font-size:9pt}.seq span{color:#555;font-size:8pt}.seq ol{margin:1mm 0 0;padding-left:6mm;font-size:8.5pt;line-height:1.35;column-gap:8mm}.seq li{break-inside:avoid;padding-left:1mm}';
+
+        function legende(ms, withKerf, withChute) {
+            return '<div class="legend">' + ms.map(function (m) { return '<span><i style="background:' + meubleColor(m) + '"></i>' + esc(m || 'Sans meuble') + '</span>'; }).join('')
+                + (withKerf && P.kerf > 0 ? '<span><i class="kerf"></i>Trait de scie</span>' : '') + (withChute ? '<span><i class="chute"></i>Chute réutilisable</span>' : '') + '</div>';
+        }
+
+        var h = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>' + esc(titre) + '</title><style>' + css + '</style></head><body>';
+        h += '<section class="page"><div class="head"><h1>' + esc(titre) + '</h1><div class="meta" style="margin:0">' + esc(S.vehicule || '') + ' · ' + new Date().toLocaleDateString('fr-FR') + ' · '
+            + (P.mode === 'libre' ? 'coupe libre' : 'scie circulaire') + ' · trait de scie ' + fmt(P.kerf) + ' mm' + (P.rognage ? ' · rognage des bords ' + fmt(P.rognage) + ' mm' : '') + '</div></div>'
+            + '<div class="kpis">'
+            + '<div class="kpi"><b>' + fmt(st.nbPanneaux, 0) + '</b><span>panneau' + (st.nbPanneaux > 1 ? 'x' : '') + ' utilisé' + (st.nbPanneaux > 1 ? 's' : '') + (st.nbSupplementaires ? ' (dont ' + st.nbSupplementaires + ' à acheter en plus)' : '') + '</span></div>'
+            + '<div class="kpi"><b>' + fmt(st.chutePct) + ' %</b><span>taux de chute</span></div>'
+            + '<div class="kpi"><b>' + fmt(st.pertePct) + ' %</b><span>perte réelle</span></div>'
+            + '<div class="kpi"><b>' + fmt(st.aireChutes / 1e6, 2) + ' m²</b><span>chutes réutilisables</span></div>'
+            + '<div class="kpi"><b>' + (st.guillotine ? 'Réalisable' : 'Non') + '</b><span>débit à la scie circulaire</span></div></div>';
+        (v.erreurs || []).forEach(function (e) { h += '<div class="warn"><b>' + esc(e.nom) + '</b> (×' + e.quantite + ') : aucun panneau en ' + esc(e.materiau || 'sans matériau') + (e.epaisseur_mm ? ' ' + fmt(e.epaisseur_mm) + ' mm' : '') + '.</div>'; });
+        v.groupes.forEach(function (g) {
+            if (g.nonPlacees.length) h += '<div class="warn"><b>' + g.nonPlacees.length + ' pièce' + (g.nonPlacees.length > 1 ? 's' : '') + ' non placée' + (g.nonPlacees.length > 1 ? 's' : '') + '</b> en ' + esc(g.materiau) + ' : '
+                + esc(g.nonPlacees.map(function (u) { return (u.nom || 'Pièce') + ' ' + fmtDim(u.w) + '×' + fmtDim(u.h); }).join(', ')) + '.</div>';
+        });
+        if (st.achats && st.achats.length) {
+            h += '<h3>Panneaux nécessaires</h3><table><thead><tr><th>Panneau</th><th>Format (mm)</th><th class="num">Utilisés</th><th class="num">En stock</th><th>À prévoir</th><th class="num">Poids ≈</th></tr></thead><tbody>'
+                + st.achats.map(function (a) {
+                    var pu = poidsPanneau(a);
+                    return '<tr><td>' + esc(a.nom || a.materiau || 'Panneau') + (a.epaisseur_mm ? ' · ' + fmt(a.epaisseur_mm) + ' mm' : '') + (a.est_chute ? ' (chute)' : '') + '</td><td>' + fmtDim(a.longueur_mm) + ' × ' + fmtDim(a.largeur_mm) + '</td>'
+                        + '<td class="num">' + a.utilises + '</td><td class="num">' + fmt(a.stock, 0) + '</td><td>' + (a.manque > 0 ? '+' + a.manque + ' à acheter' + (a.prix_unitaire > 0 ? ' (≈ ' + fmt(a.manque * a.prix_unitaire, 2) + ' €)' : '') : 'Stock suffisant')
+                        + '</td><td class="num">' + (pu ? fmt(pu, 1) + ' kg' : '—') + '</td></tr>';
+                }).join('') + '</tbody></table>';
+        }
+        var chm = chantsParMeuble();
+        if (chm.total > 0) {
+            h += '<h3>Chants à poser : ' + fmt(chm.total, 1) + ' m</h3><table><thead><tr><th>Meuble</th><th class="num">Chants (m)</th></tr></thead><tbody>'
+                + chm.liste.map(function (x) { return '<tr><td>' + esc(x.meuble || 'Sans meuble') + '</td><td class="num">' + fmt(x.m, 1) + '</td></tr>'; }).join('') + '</tbody></table>';
+        }
+        h += '</section>';
+
+        var n = 0;
+        v.groupes.forEach(function (g) {
+            g.panneaux.forEach(function (s) {
+                if (!s.placements.length) return;
+                n++;
+                var L = s.def.longueur_mm, W = s.def.largeur_mm, pct = s.aire > 0 ? s.aireUtilisee / s.aire * 100 : 0;
+                var np = s.placements.length;
+                // Tout doit tenir sur une page A4 paysage (zone utile ≈ 1017 × 703 px après marges) : le tableau des
+                // pièces passe sur deux colonnes au-delà de 8 pièces, et le plan prend la hauteur qui reste.
+                var cols = np > 5 ? 2 : 1, perCol = Math.ceil(np / cols);
+                var seqP = sequencePanneau(s, P), seqEt = seqP.ok ? seqP.etapes : [], seqCols = seqEt.length > 8 ? 3 : seqEt.length > 3 ? 2 : 1;
+                var planH = Math.max(150, Math.min(620, 703 - 132 - 20 * (perCol + 1) - (seqEt.length ? 36 + 14 * Math.ceil(seqEt.length / seqCols) : 0)));
+                var scale = Math.min(1000 / L, planH / W);
+                var ms = [];
+                s.placements.forEach(function (p) { if (ms.indexOf(p.meuble || '') < 0) ms.push(p.meuble || ''); });
+                function tableau(from, to) {
+                    return '<table><thead><tr><th class="num">N°</th><th>Meuble</th><th>Pièce</th><th class="num">Long.</th><th class="num">Larg.</th><th class="num">X</th><th class="num">Y</th><th>Pivotée</th><th>Chants</th></tr></thead><tbody>'
+                        + s.placements.slice(from, to).map(function (p, i) {
+                            return '<tr><td class="num">' + (from + i + 1) + '</td><td>' + esc(p.meuble) + '</td><td>' + esc(p.nom) + '</td><td class="num">' + fmtDim(p.w) + '</td><td class="num">' + fmtDim(p.h)
+                                + '</td><td class="num">' + fmtDim(p.x) + '</td><td class="num">' + fmtDim(p.y) + '</td><td>' + (p.rot ? 'oui' : '') + '</td><td>' + esc(chantTexte(chantsDe(p))) + '</td></tr>';
+                        }).join('') + '</tbody></table>';
+                }
+                h += '<section class="page"><div class="head"><h2>Panneau ' + n + ' / ' + st.nbPanneaux + ' — ' + esc(g.materiau || 'Panneau') + (g.epaisseur_mm ? ' · ' + fmt(g.epaisseur_mm) + ' mm' : '') + '</h2>'
+                    + '<div class="meta" style="margin:0">' + fmtDim(L) + ' × ' + fmtDim(W) + ' mm · utilisé à ' + fmt(pct) + ' % · ' + np + ' pièce' + (np > 1 ? 's' : '')
+                    + (s.extra ? ' · panneau à acheter en plus' : '') + (s.def.est_chute ? ' · chute' : '') + ' · ' + esc(titre) + '</div></div>'
+                    + legende(ms, true, s.chutes.length > 0)
+                    + '<div class="plan">' + sheetSvg(s, P, 0, 0, { print: true, scale: scale, seq: seqEt.length > 0 }) + '</div>'
+                    + (cols === 2 ? '<div class="cols">' + tableau(0, perCol) + tableau(perCol, np) + '</div>' : tableau(0, np))
+                    + (seqEt.length ? '<div class="seq"><b>Séquence de coupe</b> <span>(coupes numérotées en bleu sur le plan ; « en long » : parallèle à la longueur du panneau ; positions côté pièce)</span><ol style="column-count:' + seqCols + '">'
+                        + seqEt.map(function (e) { return '<li value="' + e.n + '">' + esc(libelleEtape(e)) + '</li>'; }).join('') + '</ol></div>' : '')
+                    + '<p class="note">Cotes en mm ; X et Y : position du coin haut-gauche de la pièce depuis le coin haut-gauche du panneau.'
+                    + (s.chutes.length ? ' Chutes réutilisables : ' + esc(s.chutes.map(function (c) { return fmtDim(c.w) + ' × ' + fmtDim(c.h); }).join(' ; ')) + '.' : '') + '</p></section>';
+            });
+        });
+        h += '</body></html>';
+
+        var fr = document.createElement('iframe');
+        fr.setAttribute('aria-hidden', 'true');
+        fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+        document.body.appendChild(fr);
+        var doc = fr.contentWindow.document;
+        doc.open(); doc.write(h); doc.close();
+        setTimeout(function () {
+            try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (err) { toast('error', 'L\'impression n\'a pas pu démarrer.'); }
+            setTimeout(function () { fr.remove(); }, 120000);
+        }, 300);
+    }
+    // Les listes de pièces repliées doivent apparaître à l'impression (Ctrl+P sur la page).
+    var detailsOuverts = [];
+    window.addEventListener('beforeprint', function () {
+        detailsOuverts = [];
+        Array.prototype.forEach.call(paneCal.querySelectorAll('details.cal-sheet-list'), function (d) { if (!d.open) { detailsOuverts.push(d); d.open = true; } });
+    });
+    window.addEventListener('afterprint', function () { detailsOuverts.forEach(function (d) { d.open = false; }); detailsOuverts = []; });
+
+    // ------------------------------------------------------------------------------------------
+    // Pièces non rectangulaires : contour dessiné, place réservée = rectangle englobant
+    // ------------------------------------------------------------------------------------------
+
+    var FORMES = [['', 'Rectangle'], ['chamfer', 'Angle coupé'], ['round', 'Angle arrondi'], ['round4', 'Quatre angles arrondis'], ['notch', 'Encoche d\'angle (pièce en L)'], ['trap', 'Trapèze']];
+    var COINS = [['nw', 'Haut gauche'], ['ne', 'Haut droit'], ['se', 'Bas droit'], ['sw', 'Bas gauche']];
+
+    function formeLibelle(f) {
+        if (!f) return 'Rectangle';
+        if (f.t === 'poly') return 'Contour importé';
+        var x = FORMES.filter(function (o) { return o[0] === f.t; })[0];
+        return x ? x[1] : 'Rectangle';
+    }
+
+    /** Sommets du contour (mm, repère de la pièce : longueur sur x, largeur sur y, origine en haut à gauche), ou null pour un rectangle. */
+    function formePoints(f, L, W) {
+        if (!f || !f.t || !(L > 0 && W > 0)) return null;
+        if (f.t === 'poly') return Array.isArray(f.p) && f.p.length >= 3 ? f.p.map(function (q) { return [q[0] * L, q[1] * W]; }) : null;
+        var a = Math.max(0, Math.min(f.a || 0, L)), b = Math.max(0, Math.min(f.b || 0, W)), c = f.c || 'nw';
+        if (f.t === 'trap') return [[Math.min(a, L), 0], [L - Math.min(b, L - Math.min(a, L)), 0], [L, W], [0, W]];
+        var r = Math.max(0, Math.min(f.a || 0, L / 2, W / 2));
+        function arc(cx, cy, a0, a1) {
+            var pts = [], n = Math.max(3, Math.ceil(r / 6)), i;
+            for (i = 0; i <= n; i++) pts.push([cx + r * Math.cos(a0 + (a1 - a0) * i / n), cy + r * Math.sin(a0 + (a1 - a0) * i / n)]);
+            return pts;
+        }
+        var P = Math.PI;
+        var corners = {
+            nw: { pt: [0, 0], chamfer: [[0, b], [a, 0]], notch: [[0, b], [a, b], [a, 0]], round: function () { return arc(r, r, P, 1.5 * P); } },
+            ne: { pt: [L, 0], chamfer: [[L - a, 0], [L, b]], notch: [[L - a, 0], [L - a, b], [L, b]], round: function () { return arc(L - r, r, 1.5 * P, 2 * P); } },
+            se: { pt: [L, W], chamfer: [[L, W - b], [L - a, W]], notch: [[L, W - b], [L - a, W - b], [L - a, W]], round: function () { return arc(L - r, W - r, 0, 0.5 * P); } },
+            sw: { pt: [0, W], chamfer: [[a, W], [0, W - b]], notch: [[a, W], [a, W - b], [0, W - b]], round: function () { return arc(r, W - r, 0.5 * P, P); } }
+        };
+        var out = [];
+        ['nw', 'ne', 'se', 'sw'].forEach(function (k) {
+            var co = corners[k];
+            if (f.t === 'round4' || (k === c && f.t === 'round')) { if (r > 0) out = out.concat(co.round()); else out.push(co.pt); }
+            else if (k === c && f.t === 'chamfer' && (a > 0 || b > 0)) out = out.concat(co.chamfer);
+            else if (k === c && f.t === 'notch' && (a > 0 && b > 0)) out = out.concat(co.notch);
+            else out.push(co.pt);
+        });
+        return out;
+    }
+
+    function polyAire(pts) {
+        var s = 0, n = pts.length, i;
+        for (i = 0; i < n; i++) { var p = pts[i], q = pts[(i + 1) % n]; s += p[0] * q[1] - q[0] * p[1]; }
+        return Math.abs(s) / 2;
+    }
+    /** Surface réelle d'une ligne de découpe (mm², pour une pièce) : celle du contour si la pièce n'est pas rectangulaire. */
+    function aireDecoupe(r) {
+        var fp = r.forme ? formePoints(r.forme, r.longueur_mm, r.largeur_mm) : null;
+        return fp ? polyAire(fp) : r.longueur_mm * r.largeur_mm;
+    }
+    /** Contour d'une pièce placée dans le panneau (mm, repère du panneau relatif au coin de la pièce), tourné de 90° si elle est pivotée. */
+    function formeDePlacement(p) {
+        var d = decoupeDe(p);
+        if (!d || !d.forme) return null;
+        var L0 = p.rot ? p.h : p.w, W0 = p.rot ? p.w : p.h, pts = formePoints(d.forme, L0, W0);
+        if (!pts) return null;
+        return p.rot ? pts.map(function (q) { return [W0 - q[1], q[0]]; }) : pts;
+    }
+
+    /** Vignette du contour (pts en mm dans le rectangle L × W), étirée dans sa case. */
+    function formeMini(pts, L, W) {
+        var d = pts ? 'M' + pts.map(function (q) { return (q[0] / L).toFixed(3) + ' ' + (q[1] / W).toFixed(3); }).join(' L') + ' Z' : 'M0 0 L1 0 L1 1 L0 1 Z';
+        return '<svg class="cal-forme-mini" viewBox="-.04 -.04 1.08 1.08" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>';
+    }
+
+    function openForme(row) {
+        var dlg = document.createElement('dialog');
+        dlg.className = 'cal-dialog cal-dialog-small';
+        var f = row.forme ? JSON.parse(JSON.stringify(row.forme)) : null;
+        var L = row.longueur_mm || 0, W = row.largeur_mm || 0;
+        dlg.innerHTML = '<form method="dialog" class="cal-dialog-inner"><h2>Forme de la pièce</h2>'
+            + '<p class="text-muted cal-seq-msg">' + esc(row.nom || 'Pièce') + ' — rectangle englobant ' + fmtDim(L) + ' × ' + fmtDim(W) + ' mm (la place réservée dans le panneau). La forme est dessinée sur le plan.' + (L > 0 && W > 0 ? '' : ' Renseignez d\'abord la longueur et la largeur de la pièce.') + '</p>'
+            + '<div class="cal-field">Forme<input type="hidden" id="cal-f-t" value="' + (f ? f.t : '') + '"><div class="cal-forme-tiles" role="radiogroup" aria-label="Forme">'
+            + FORMES.concat(f && f.t === 'poly' ? [['poly', 'Contour importé']] : []).map(function (o) {
+                var ex = { chamfer: { t: 'chamfer', a: 24, b: 24, c: 'nw' }, round: { t: 'round', a: 26, c: 'ne' }, round4: { t: 'round4', a: 16 }, notch: { t: 'notch', a: 34, b: 26, c: 'ne' }, trap: { t: 'trap', a: 22, b: 22 } }[o[0]];
+                var pts = o[0] === 'poly' ? formePoints(f, 90, 60) : (ex ? formePoints(ex, 90, 60) : null);
+                return '<button type="button" class="cal-forme-tile" role="radio" data-t="' + o[0] + '" aria-checked="false">' + formeMini(pts, 90, 60) + '<span>' + esc(o[1]) + '</span></button>';
+            }).join('') + '</div></div>'
+            + '<div class="cal-field-row"><label class="cal-field" id="cal-f-wa">Cote a (mm)<input type="text" inputmode="decimal" id="cal-f-a"></label>'
+            + '<label class="cal-field" id="cal-f-wb">Cote b (mm)<input type="text" inputmode="decimal" id="cal-f-b"></label>'
+            + '<label class="cal-field" id="cal-f-wc">Coin<select id="cal-f-c">' + COINS.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select></label></div>'
+            + '<div class="cal-forme-prev" id="cal-f-prev"></div><p class="text-muted cal-seq-msg" id="cal-f-note"></p>'
+            + '<div class="cal-dialog-actions"><button type="button" class="btn" data-cancel>Annuler</button><button type="button" class="btn btn-primary" data-ok>Appliquer</button></div></form>';
+        document.body.appendChild(dlg);
+        dlg.addEventListener('close', function () { dlg.remove(); });
+        function $(id) { return dlg.querySelector('#' + id); }
+        if (f && f.t !== 'poly') { $('cal-f-a').value = f.a ? String(f.a).replace('.', ',') : ''; $('cal-f-b').value = f.b ? String(f.b).replace('.', ',') : ''; $('cal-f-c').value = f.c || 'nw'; }
+        var LABELS = { chamfer: ['Largeur de la coupe (mm)', 'Hauteur de la coupe (mm)'], notch: ['Largeur de l\'encoche (mm)', 'Hauteur de l\'encoche (mm)'], round: ['Rayon (mm)', ''], round4: ['Rayon (mm)', ''], trap: ['Retrait à gauche (mm)', 'Retrait à droite (mm)'] };
+        function lire() {
+            var t = $('cal-f-t').value;
+            if (t === 'poly') return f;
+            if (!t) return null;
+            var a = parseNum($('cal-f-a').value), b = parseNum($('cal-f-b').value);
+            return { t: t, a: a == null ? 0 : a, b: b == null ? 0 : b, c: $('cal-f-c').value };
+        }
+        function maj() {
+            var t = $('cal-f-t').value, lab = LABELS[t] || ['', ''];
+            Array.prototype.forEach.call(dlg.querySelectorAll('.cal-forme-tile'), function (b) { var on = b.getAttribute('data-t') === t; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+            $('cal-f-wa').hidden = !lab[0]; $('cal-f-wb').hidden = !lab[1]; $('cal-f-wc').hidden = !(t === 'chamfer' || t === 'notch' || t === 'round');
+            $('cal-f-wa').firstChild.nodeValue = lab[0]; $('cal-f-wb').firstChild.nodeValue = lab[1];
+            $('cal-f-note').textContent = t === 'poly' ? 'Contour issu d\'un fichier DXF (' + f.p.length + ' points) : choisissez « Rectangle » pour le retirer.' : (t === 'trap' ? 'Trapèze : le grand côté est en bas, le petit côté en haut (côté de la longueur).' : '');
+            var Lp = L > 0 ? L : 300, Wp = W > 0 ? W : 200, fo = lire(), pts = fo ? formePoints(fo, Lp, Wp) : null, k = Math.min(300 / Lp, 150 / Wp);
+            $('cal-f-prev').innerHTML = '<svg viewBox="-6 -6 ' + (Lp * k + 12) + ' ' + (Wp * k + 12) + '" width="' + (Lp * k + 12) + '" height="' + (Wp * k + 12) + '"><rect x="0" y="0" width="' + (Lp * k) + '" height="' + (Wp * k) + '" fill="none" stroke="#999" stroke-dasharray="4 3"/>'
+                + (pts ? '<path d="M' + pts.map(function (q) { return (q[0] * k).toFixed(1) + ' ' + (q[1] * k).toFixed(1); }).join(' L') + ' Z" fill="#d8c79c" stroke="#4b4636" stroke-width="2" stroke-linejoin="round"/>' : '<rect x="0" y="0" width="' + (Lp * k) + '" height="' + (Wp * k) + '" fill="#d8c79c" stroke="#4b4636" stroke-width="2"/>') + '</svg>';
+        }
+        dlg.addEventListener('input', maj); dlg.addEventListener('change', maj);
+        dlg.addEventListener('click', function (e) {
+            var b = e.target.closest('.cal-forme-tile');
+            if (b) { $('cal-f-t').value = b.getAttribute('data-t'); maj(); }
+        });
+        maj();
+        dlg.querySelector('[data-cancel]').addEventListener('click', function () { dlg.close(); });
+        dlg.querySelector('[data-ok]').addEventListener('click', function () {
+            row.forme = lire();
+            dlg.close();
+            if (paneDecoupesGrid) paneDecoupesGrid.render();
+            scheduleSave('decoupes'); schedMasses();
+            if (V.view) renderResult();
+        });
+        dlg.showModal();
+    }
+    // ------------------------------------------------------------------------------------------
+    // Chants, étiquettes, générateur de meubles, contrôle de passage
+    // ------------------------------------------------------------------------------------------
+
+    var CHANTS = [[0, 'Aucun'], [1, '1 long côté'], [3, '2 longs côtés'], [4, '1 côté large'], [12, '2 côtés larges'],
+        [5, '1 long + 1 large'], [7, '2 longs + 1 large'], [13, '1 long + 2 larges'], [15, 'Pourtour (4 côtés)']];
+    function chantLongs(c) { return ((c & 1) ? 1 : 0) + ((c & 2) ? 1 : 0); }
+    function chantLarges(c) { return ((c & 4) ? 1 : 0) + ((c & 8) ? 1 : 0); }
+    /** Longueur de chant d'une ligne de découpe, en mètres (quantité comprise). */
+    function chantMetres(r) {
+        var c = r.chants | 0;
+        return (r.quantite || 0) * (chantLongs(c) * (r.longueur_mm || 0) + chantLarges(c) * (r.largeur_mm || 0)) / 1000;
+    }
+    function chantTexte(c) { return c ? CHANTS.filter(function (x) { return x[0] === c; }).map(function (x) { return x[1]; })[0] || 'chants' : ''; }
+    function chantsParMeuble() {
+        var map = {}, ordre = [], total = 0;
+        S.decoupes.forEach(function (r) {
+            var m = chantMetres(r);
+            if (!(m > 0)) return;
+            var k = String(r.meuble || '').trim();
+            if (map[k] === undefined) { map[k] = 0; ordre.push(k); }
+            map[k] += m; total += m;
+        });
+        return { total: total, liste: ordre.map(function (k) { return { meuble: k, m: map[k] }; }) };
+    }
+
+    /** Ligne de découpe d'une pièce placée (par son identifiant, à défaut par meuble + nom). */
+    function decoupeDe(p) {
+        var d = null;
+        if (p.did != null) d = S.decoupes.filter(function (r) { return r.id === p.did; })[0];
+        if (!d) d = S.decoupes.filter(function (r) { return (r.meuble || '') === (p.meuble || '') && (r.nom || '') === (p.nom || ''); })[0];
+        return d || null;
+    }
+    function chantsDe(p) { var d = decoupeDe(p); return d ? d.chants | 0 : 0; }
+
+    /** Petit schéma d'une pièce : les côtés à chanter sont en trait épais (long côté en haut et en bas, côtés larges à gauche et à droite). */
+    function chantSvg(c, L, W, largeur, hauteur, forme) {
+        var k = Math.min(78 / L, 40 / W), w = L * k, h = W * k, x = (100 - w) / 2, y = (56 - h) / 2 + 2;
+        var fp = forme ? formePoints(forme, L, W) : null;
+        if (fp) return '<svg viewBox="0 0 100 60" width="' + largeur + '" height="' + hauteur + '" xmlns="http://www.w3.org/2000/svg"><path d="M' + fp.map(function (q) { return (x + q[0] * k).toFixed(1) + ' ' + (y + q[1] * k).toFixed(1); }).join(' L') + ' Z" fill="#f1f1f1" stroke="#000" stroke-width="2"/></svg>';
+        function seg(on, x1, y1, x2, y2) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (on ? '#000' : '#999') + '" stroke-width="' + (on ? 4.5 : 1) + '" stroke-linecap="square"/>'; }
+        return '<svg viewBox="0 0 100 60" width="' + largeur + '" height="' + hauteur + '" xmlns="http://www.w3.org/2000/svg"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#f1f1f1"/>'
+            + seg(c & 1, x, y, x + w, y) + seg(c & 2, x, y + h, x + w, y + h) + seg(c & 4, x, y, x, y + h) + seg(c & 8, x + w, y, x + w, y + h) + '</svg>';
+    }
+
+    /** Étiquettes autocollantes (planche A4 portrait de 3 × 8 étiquettes de 70 × 37 mm) : une par pièce placée. */
+    function printEtiquettes() {
+        if (!V.view) return;
+        var v = V.view, st = v.stats, labels = [], n = 0;
+        v.groupes.forEach(function (g) {
+            g.panneaux.forEach(function (s) {
+                if (!s.placements.length) return;
+                n++;
+                s.placements.forEach(function (p, i) { labels.push({ n: n, i: i + 1, g: g, p: p }); });
+            });
+        });
+        if (!labels.length) return;
+        var css = '@page{size:A4 portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}'
+            + 'body{font-family:Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+            + '.sheet{display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm;width:210mm;height:297mm;break-after:page;page-break-after:always}'
+            + '.sheet:last-child{break-after:auto;page-break-after:auto}'
+            + '.lab{display:flex;gap:1.5mm;padding:2.5mm 3mm;overflow:hidden}.lab .tx{flex:1;min-width:0;display:flex;flex-direction:column}'
+            + '.lab .m{font-size:7pt;text-transform:uppercase;letter-spacing:.2mm;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+            + '.lab .n{font-size:11pt;font-weight:700;line-height:1.15;margin:.6mm 0;overflow:hidden;max-height:10mm}'
+            + '.lab .d{font-size:9pt;font-weight:700}.lab .s{font-size:7.5pt;color:#333;margin-top:auto}'
+            + '.lab .sv{width:24mm;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:6.5pt;text-align:center;gap:.6mm}'
+            + '@media screen{.lab{border:1px dashed #ccc}}';
+        var h = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Étiquettes' + (V.nom ? ' — ' + esc(V.nom) : '') + '</title><style>' + css + '</style></head><body>';
+        for (var i = 0; i < labels.length; i += 24) {
+            h += '<div class="sheet">' + labels.slice(i, i + 24).map(function (x) {
+                var p = x.p, d = decoupeDe(p), L = d ? d.longueur_mm : Math.max(p.w, p.h), W = d ? d.largeur_mm : Math.min(p.w, p.h), c = d ? d.chants | 0 : 0;
+                var ep = x.g.epaisseur_mm ? ' · ép. ' + fmt(x.g.epaisseur_mm) + ' mm' : '';
+                return '<div class="lab"><div class="tx"><div class="m">' + esc(p.meuble || 'Sans meuble') + '</div><div class="n">' + esc(p.nom || 'Pièce') + '</div>'
+                    + '<div class="d">' + fmtDim(L) + ' × ' + fmtDim(W) + ' mm</div>'
+                    + '<div class="s">' + esc(x.g.materiau || 'Panneau') + ep + '<br>Panneau ' + x.n + '/' + st.nbPanneaux + ' · n° ' + x.i + (p.rot ? ' · pivotée' : '') + '</div></div>'
+                    + '<div class="sv">' + chantSvg(c, L, W, '24mm', '14.4mm', d ? d.forme : null) + '<span>' + (c ? 'Chants : ' + esc(chantTexte(c)) : 'Sans chant') + '</span></div></div>';
+            }).join('') + '</div>';
+        }
+        h += '</body></html>';
+        var fr = document.createElement('iframe');
+        fr.setAttribute('aria-hidden', 'true');
+        fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+        document.body.appendChild(fr);
+        var doc = fr.contentWindow.document;
+        doc.open(); doc.write(h); doc.close();
+        setTimeout(function () {
+            try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (err) { toast('error', 'L\'impression n\'a pas pu démarrer.'); }
+            setTimeout(function () { fr.remove(); }, 120000);
+        }, 300);
+    }
+
+    // --- Générateur de meubles : un caisson (côtés, dessus, dessous, étagères, fond, portes) à partir de ses cotes extérieures.
+    function openGenerateur() {
+        var gps = groupesPanneaux();
+        if (!gps.length) { toast('error', 'Ajoutez d\'abord un panneau (onglet Panneaux).'); return; }
+        var fin = gps.filter(function (g) { return g.ep && g.ep <= 10; }).sort(function (a, b) { return a.ep - b.ep; })[0];
+        var epais = gps.filter(function (g) { return !(g.ep && g.ep <= 10); })[0] || gps[0];
+        function opts(sel, vide) {
+            return (vide ? '<option value="">' + vide + '</option>' : '') + gps.map(function (g) { return '<option value="' + esc(g.key) + '"' + (g.key === sel ? ' selected' : '') + '>' + esc(g.label) + '</option>'; }).join('');
+        }
+        var dlg = document.createElement('dialog');
+        dlg.className = 'cal-dialog cal-dialog-small';
+        dlg.innerHTML = '<form method="dialog" class="cal-dialog-inner"><h2>Générer un meuble</h2>'
+            + '<p class="text-muted cal-seq-msg">Un caisson à partir de ses cotes extérieures : les pièces sont ajoutées à la liste des découpes (modifiables ensuite).</p>'
+            + '<label class="cal-field">Nom du meuble<input type="text" id="cal-g-nom" maxlength="100" value="Caisson"></label>'
+            + '<div class="cal-field-row"><label class="cal-field">Largeur (mm)<input type="text" inputmode="decimal" id="cal-g-l" value="600"></label>'
+            + '<label class="cal-field">Hauteur (mm)<input type="text" inputmode="decimal" id="cal-g-h" value="720"></label>'
+            + '<label class="cal-field">Profondeur (mm)<input type="text" inputmode="decimal" id="cal-g-p" value="500"></label></div>'
+            + '<label class="cal-field">Panneau de structure<select id="cal-g-pan">' + opts(epais.key) + '</select></label>'
+            + '<div class="cal-field-row"><label class="cal-field">Étagères<input type="text" inputmode="numeric" id="cal-g-etag" value="1"></label>'
+            + '<label class="cal-field">Portes<select id="cal-g-portes"><option value="0">Aucune</option><option value="1">1 porte</option><option value="2">2 portes</option></select></label>'
+            + '<label class="cal-field">Dessus<select id="cal-g-dessus"><option value="1">Oui</option><option value="0">Non (ouvert)</option></select></label></div>'
+            + '<label class="cal-field">Fond<select id="cal-g-fond">' + opts(fin ? fin.key : '', 'Sans fond') + '</select></label>'
+            + '<label class="cal-field">Panneau des portes<select id="cal-g-pp">' + opts(epais.key) + '</select></label>'
+            + '<div class="cal-dialog-actions"><button type="button" class="btn" data-cancel>Annuler</button><button type="button" class="btn btn-primary" data-ok>Ajouter les pièces</button></div></form>';
+        document.body.appendChild(dlg);
+        dlg.addEventListener('close', function () { dlg.remove(); });
+        dlg.querySelector('[data-cancel]').addEventListener('click', function () { dlg.close(); });
+        dlg.querySelector('[data-ok]').addEventListener('click', function () {
+            function val(id) { return dlg.querySelector('#' + id).value; }
+            function dim(id) { var n = parseNum(val(id)); return n == null ? 0 : n; }
+            var L = dim('cal-g-l'), H = dim('cal-g-h'), P = dim('cal-g-p'), nom = val('cal-g-nom').trim() || 'Caisson';
+            var gp = function (id) { return gps.filter(function (g) { return g.key === val(id); })[0] || null; };
+            var gs = gp('cal-g-pan'), gf = gp('cal-g-fond'), gpo = gp('cal-g-pp');
+            var e = (gs && gs.ep) || 18, nEt = Math.max(0, Math.round(dim('cal-g-etag'))), nPo = parseInt(val('cal-g-portes'), 10) || 0, dessus = val('cal-g-dessus') === '1';
+            if (!(L > 2 * e + 50 && H > 2 * e + 50 && P > 50) || !gs) { dlg.querySelector('#cal-g-l').focus(); toast('error', 'Cotes trop petites pour ce panneau.'); return; }
+            var r1 = function (x) { return Math.round(x * 10) / 10; };
+            var base = function (g, o) { return Object.assign({ meuble: nom, materiau: g.materiau, epaisseur_mm: g.ep }, o); };
+            var rows = [
+                base(gs, { nom: 'Côté', longueur_mm: r1(H), largeur_mm: r1(P), quantite: 2, rotation_autorisee: 0, chants: 1 }),
+                base(gs, { nom: dessus ? 'Dessus / dessous' : 'Dessous', longueur_mm: r1(L - 2 * e), largeur_mm: r1(P), quantite: dessus ? 2 : 1, rotation_autorisee: 0, chants: 1 })
+            ];
+            if (nEt > 0) rows.push(base(gs, { nom: 'Étagère', longueur_mm: r1(L - 2 * e), largeur_mm: r1(P - 10), quantite: nEt, rotation_autorisee: 0, chants: 1 }));
+            if (gf) rows.push(base(gf, { nom: 'Fond', longueur_mm: r1(H), largeur_mm: r1(L), quantite: 1, rotation_autorisee: 0, chants: 0 }));
+            if (nPo > 0 && gpo) rows.push(base(gpo, { nom: 'Porte', longueur_mm: r1(H - 3), largeur_mm: r1(L / nPo - 3), quantite: nPo, rotation_autorisee: 0, chants: 15 }));
+            rows.forEach(function (r) { S.decoupes.push(newDecoupe(r)); });
+            reglages().meubles[nom] = [r1(L), r1(H), r1(P)];
+            saveReglages();
+            if (paneDecoupesGrid) paneDecoupesGrid.render();
+            refreshDecoupeLists(); refreshDecoupeAlert(false); scheduleSave('decoupes'); schedMasses();
+            dlg.close();
+            toast('success', 'Meuble « ' + nom + ' » généré : ' + rows.length + ' lignes de pièces ajoutées.');
+        });
+        dlg.showModal();
+    }
+
+    // --- Contrôle de passage : le meuble monté passe-t-il par les ouvertures du véhicule ?
+    var reglagesTimer = null, JEU_PASSAGE = 10;
+    function reglages() {
+        var R = S.reglages = S.reglages || {};
+        if (!Array.isArray(R.ouvertures)) R.ouvertures = [];
+        if (!R.meubles || Array.isArray(R.meubles)) R.meubles = {};
+        return R;
+    }
+    function saveReglages() {
+        clearTimeout(reglagesTimer);
+        reglagesTimer = setTimeout(function () {
+            post('/menuiserie/reglages', { donnees: JSON.stringify(reglages()) }).then(function (r) {
+                if (!r || !r.ok) throw new Error('x');
+                toast('success', 'Contrôle de passage enregistré.');
+            }).catch(function () { toast('error', 'L\'enregistrement a échoué.'); });
+        }, 300);
+    }
+    /** Un parallélépipède passe par une ouverture si ses deux plus petites cotes tiennent dans le rectangle (avec un jeu). */
+    function passePar(dims, o) {
+        var d = dims.slice().sort(function (a, b) { return b - a; }), a = d[1] + JEU_PASSAGE, b = d[2] + JEU_PASSAGE;
+        return (a <= o.l && b <= o.h) || (a <= o.h && b <= o.l);
+    }
+
+    function renderPassage() {
+        var host = paneDecoupes.querySelector('#cal-passage');
+        if (!host) return;
+        var R = reglages(), est = {}, noms = [];
+        S.decoupes.forEach(function (r) {
+            if (!(r.longueur_mm > 0 && r.largeur_mm > 0)) return;
+            var k = String(r.meuble || '').trim();
+            if (!est[k]) { est[k] = [0, 0]; noms.push(k); }
+            est[k][0] = Math.max(est[k][0], r.longueur_mm); est[k][1] = Math.max(est[k][1], r.largeur_mm);
+        });
+        if (!noms.length) { host.innerHTML = ''; return; }
+        var ouv = R.ouvertures.filter(function (o) { return o.l > 0 && o.h > 0; });
+        var h = '<div class="card cal-card"><h3 class="cal-card-title">Contrôle de passage</h3>'
+            + '<p class="text-muted cal-intro">Vérifiez qu\'un meuble monté passe par les ouvertures du véhicule (porte latérale, porte arrière…). Indiquez les ouvertures, puis les trois cotes montées de chaque meuble ; '
+            + 'le calcul retient ses deux plus petites cotes et laisse ' + JEU_PASSAGE + ' mm de jeu. Les cotes proposées en grisé sont les plus grandes pièces : saisissez les cotes réelles du meuble assemblé.</p>'
+            + '<div class="cal-table-wrap"><table class="cal-table cal-masses"><thead><tr><th>Ouverture</th><th class="num">Largeur (mm)</th><th class="num">Hauteur (mm)</th><th></th></tr></thead><tbody>'
+            + (R.ouvertures.length ? R.ouvertures.map(function (o, i) {
+                return '<tr><td><input type="text" class="cal-mini cal-mini-nom" data-o="' + i + '" data-f="nom" value="' + esc(o.nom) + '" placeholder="ex. Porte arrière" aria-label="Nom de l\'ouverture"></td>'
+                    + '<td class="num"><input type="text" inputmode="decimal" class="cal-mini" data-o="' + i + '" data-f="l" value="' + (o.l > 0 ? esc(String(o.l).replace('.', ',')) : '') + '" aria-label="Largeur de l\'ouverture"></td>'
+                    + '<td class="num"><input type="text" inputmode="decimal" class="cal-mini" data-o="' + i + '" data-f="h" value="' + (o.h > 0 ? esc(String(o.h).replace('.', ',')) : '') + '" aria-label="Hauteur de l\'ouverture"></td>'
+                    + '<td><button type="button" class="cal-icon-btn" data-odel="' + i + '" title="Supprimer cette ouverture" aria-label="Supprimer cette ouverture">' + ICON['trash-2'] + '</button></td></tr>';
+            }).join('') : '<tr><td colspan="4" class="text-muted">Aucune ouverture pour l\'instant.</td></tr>')
+            + '</tbody></table></div><div class="cal-actions"><button type="button" class="btn btn-sm" id="cal-o-add">' + ICON.plus + ' Ajouter une ouverture</button></div>'
+            + '<div class="cal-table-wrap"><table class="cal-table cal-masses"><thead><tr><th>Meuble</th><th class="num">Cote 1 (mm)</th><th class="num">Cote 2 (mm)</th><th class="num">Cote 3 (mm)</th><th>Passage</th></tr></thead><tbody>'
+            + noms.map(function (k, i) {
+                var c = R.meubles[k] || [0, 0, 0], ok3 = c[0] > 0 && c[1] > 0 && c[2] > 0, verdict;
+                if (!ok3) verdict = '<span class="text-muted">Renseignez les trois cotes.</span>';
+                else if (!ouv.length) verdict = '<span class="text-muted">Ajoutez une ouverture.</span>';
+                else verdict = ouv.map(function (o) {
+                    var ok = passePar(c, o);
+                    return '<span class="cal-pass-pill ' + (ok ? 'cal-ok' : 'cal-ko') + '">' + (ok ? ICON.check : ICON.x) + esc(o.nom || (fmt(o.l, 0) + ' × ' + fmt(o.h, 0))) + '</span>';
+                }).join('');
+                function cell(j) {
+                    return '<td class="num"><input type="text" inputmode="decimal" class="cal-mini" data-m="' + i + '" data-d="' + j + '" value="' + (c[j] > 0 ? esc(String(c[j]).replace('.', ',')) : '') + '"'
+                        + (j < 2 ? ' placeholder="' + esc(String(Math.round(est[k][j]))) + '"' : '') + ' aria-label="Cote ' + (j + 1) + ' de ' + esc(k || 'ce meuble') + '"></td>';
+                }
+                return '<tr><td>' + esc(k || 'Sans meuble') + '</td>' + cell(0) + cell(1) + cell(2) + '<td>' + verdict + '</td></tr>';
+            }).join('') + '</tbody></table></div></div>';
+        host.innerHTML = h;
+        if (host._noms !== undefined) { host._noms = noms; return; }
+        host._noms = noms;
+        host.addEventListener('change', function (e) {
+            var el = e.target, R2 = reglages();
+            if (!el.matches('input')) return;
+            if (el.hasAttribute('data-o')) {
+                var o = R2.ouvertures[+el.getAttribute('data-o')], f = el.getAttribute('data-f');
+                if (!o) return;
+                if (f === 'nom') o.nom = el.value.trim(); else { var n = parseNum(el.value); o[f] = n == null ? 0 : n; }
+            } else if (el.hasAttribute('data-m')) {
+                var k = host._noms[+el.getAttribute('data-m')], c = (R2.meubles[k] || [0, 0, 0]).slice(), n2 = parseNum(el.value);
+                c[+el.getAttribute('data-d')] = n2 == null ? 0 : n2;
+                R2.meubles[k] = c;
+            } else return;
+            saveReglages();
+            renderPassage();
+        });
+        host.addEventListener('click', function (e) {
+            var R2 = reglages();
+            if (e.target.closest('#cal-o-add')) { R2.ouvertures.push({ nom: '', l: 0, h: 0 }); renderPassage(); var ins = host.querySelectorAll('[data-f="nom"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+            var d = e.target.closest('[data-odel]');
+            if (d) { R2.ouvertures.splice(+d.getAttribute('data-odel'), 1); saveReglages(); renderPassage(); }
+        });
+    }
+    // ------------------------------------------------------------------------------------------
+    // Onglets
+    // ------------------------------------------------------------------------------------------
+
+    var tabs = document.getElementById('cal-tabs');
+    function selectTab(name, push) {
+        Array.prototype.forEach.call(tabs.querySelectorAll('a[data-onglet]'), function (a) {
+            a.classList.toggle('active', a.getAttribute('data-onglet') === name);
+        });
+        Array.prototype.forEach.call(app.querySelectorAll('.cal-pane'), function (p) { show(p, p.getAttribute('data-pane') === name); });
+        if (push) {
+            try { window.history.replaceState(null, '', BASE + '/menuiserie?onglet=' + name); } catch (e) { /* sans effet */ }
+        }
+        if (name === 'calepinage' && V.view && V.cid) {
+            var inp = cleanInputs();
+            var stale = V.empreinte !== Core.empreinte(inp.panneaux, inp.decoupes);
+            if (stale !== V.stale) { V.stale = stale; renderResult(); }
+        } else if (name === 'calepinage' && V.view && V.empreinte) {
+            var inp2 = cleanInputs();
+            var stale2 = V.empreinte !== Core.empreinte(inp2.panneaux, inp2.decoupes);
+            if (stale2 !== V.stale) { V.stale = stale2; renderResult(); }
+        }
+    }
+    tabs.addEventListener('click', function (e) {
+        var a = e.target.closest('a[data-onglet]');
+        if (!a) return;
+        e.preventDefault();
+        selectTab(a.getAttribute('data-onglet'), true);
+    });
+    app.addEventListener('click', function (e) {
+        var a = e.target.closest('a[data-goto]');
+        if (!a) return;
+        e.preventDefault();
+        selectTab(a.getAttribute('data-goto'), true);
+    });
+
+    initDecoupes();
+    initPanneaux();
+    initCalepinage();
+    selectTab(app.getAttribute('data-onglet') || 'panneaux', false);
+})();

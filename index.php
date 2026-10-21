@@ -31,6 +31,7 @@ require_once __DIR__ . '/src/Controllers/LivraisonController.php';
 require_once __DIR__ . '/src/Controllers/MassesController.php';
 require_once __DIR__ . '/src/Controllers/VaspController.php';
 require_once __DIR__ . '/src/Controllers/OutilsController.php';
+require_once __DIR__ . '/src/Controllers/MenuiserieController.php';
 require_once __DIR__ . '/src/Controllers/GalerieController.php';
 require_once __DIR__ . '/src/Controllers/SignetController.php';
 require_once __DIR__ . '/src/Controllers/CoutsController.php';
@@ -100,6 +101,17 @@ $router->get('/outils/{id}', 'outils_show');
 $router->post('/outils/{id}/sauvegardes', 'outils_sauvegarde_create');
 $router->post('/outils/sauvegardes/{id}/supprimer', 'outils_sauvegarde_delete');
 $router->post('/outils/sauvegardes/{id}/renommer', 'outils_sauvegarde_rename');
+
+$router->get('/menuiserie', 'menuiserie_index');
+$router->post('/menuiserie/panneaux', 'menuiserie_panneaux_save');
+$router->post('/menuiserie/decoupes', 'menuiserie_decoupes_save');
+$router->post('/menuiserie/panneaux/{id}/synchroniser', 'menuiserie_panneau_synchroniser');
+$router->post('/menuiserie/reglages', 'menuiserie_reglages_save');
+$router->post('/menuiserie/masse', 'menuiserie_masse_envoyer');
+$router->post('/menuiserie/taches', 'menuiserie_tache_create');
+$router->post('/menuiserie/calepinages', 'menuiserie_calepinage_save');
+$router->get('/menuiserie/calepinages/{id}', 'menuiserie_calepinage_get');
+$router->post('/menuiserie/calepinages/{id}/supprimer', 'menuiserie_calepinage_delete');
 
 $router->get('/galerie', 'galerie_index');
 $router->post('/galerie', 'galerie_upload');

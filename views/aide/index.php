@@ -16,6 +16,7 @@ $sections = [
     'livraisons' => ['Livraisons', 'package'],
     'automatismes' => ['Synchronisations automatiques', 'refresh-cw'],
     'masses' => ['Répartition des masses', 'weight'],
+    'menuiserie' => ['Menuiserie', 'pencil-ruler'],
     'outils' => ['Outils', 'wrench'],
     'galerie' => ['Galerie photos', 'image'],
     'signets' => ['Signets', 'bookmark'],
@@ -338,6 +339,56 @@ $capture = function (string $nom, string $legende): void {
             </div>
         </section>
 
+        <section class="card aide-section" id="menuiserie" data-aide-section>
+            <h2><?= icon('pencil-ruler') ?> Menuiserie</h2>
+            <div class="aide-section-texte">
+            <p>Le <strong>calepinage</strong> répartit les pièces de vos meubles dans vos panneaux de bois pour perdre le moins de matière possible. Trois onglets : <strong>Panneaux</strong>, <strong>Découpes</strong> et <strong>Calepinage</strong>. Les tableaux s'enregistrent tout seuls.</p>
+            <h3>Panneaux</h3>
+            <ul>
+                <li><strong>Reprendre depuis Pièces &amp; coûts</strong> : les panneaux déjà saisis dans vos pièces sont proposés, avec les dimensions lues dans leur nom quand c'est possible. Leur quantité et leur prix restent gérés dans Pièces &amp; coûts ; vous n'ajoutez ici que les dimensions.</li>
+                <li>Le fil du bois est supposé suivre la longueur du panneau (il est dessiné par de fines lignes ondulées sur le plan, qui montrent aussi les pièces tournées en travers du fil) : c'est la case « Pivot. » de chaque pièce qui décide si elle peut être tournée. « Chute » : morceau récupéré, utilisé en priorité. « Utiliser » : décochez pour ignorer un panneau dans le calcul. Une icône <strong>?</strong> à côté de ces titres de colonnes explique leur rôle.</li>
+            </ul>
+            <h3>Découpes</h3>
+            <ul>
+                <li>Une ligne par pièce (ou par lot de pièces identiques) : meuble, nom, longueur, largeur, quantité et <strong>panneau</strong> (choisi dans la liste des panneaux de l'onglet Panneaux : matière et épaisseur en sont reprises), cotes en millimètres. La longueur suit le sens du fil.</li>
+                <li>Vous pouvez <strong>coller des lignes copiées depuis un tableur</strong> (Ctrl+V dans une cellule) : les colonnes sont prises dans l'ordre affiché.</li>
+                <li><strong>Importer un fichier</strong> : CSV, TSV, Excel (.xlsx, .xls), LibreOffice (.ods), export CSV d'OpenCutList ou dessin <strong>DXF</strong> (texte) : pour un DXF, chaque rectangle (polyligne fermée à quatre côtés, ou quatre lignes) devient une pièce, regroupée par calque, avec l'unité du dessin quand elle est indiquée ; les autres formes fermées sont lues par leur boîte englobante, avec un avertissement. Les cotes peuvent porter leur unité (« 720 mm », « 2,5 m », « 47 1/4" »). Les colonnes sont devinées d'après leurs titres (longueur, largeur, quantité, matériau, épaisseur, nom, meuble…) et se corrigent avant l'import ; choisissez l'unité des cotes (mm, cm, m, pouces), un matériau ou une épaisseur par défaut, et d'ajouter ou de remplacer les découpes existantes. Un aperçu indique les lignes ignorées.</li>
+                <li>Décochez « Pivot. » pour une pièce dont le sens du fil compte : elle ne sera pas tournée dans le panneau.</li>
+                <li>Les pièces sont <strong>regroupées par panneau</strong> : un intitulé par panneau indique son nombre de pièces et leur surface, avec ses lignes dessous.</li>
+                <li>Une ligne surlignée n'a pas de panneau correspondant : le matériau et l'épaisseur doivent être les mêmes que ceux d'un panneau.</li>
+            </ul>
+            <h3>Calepinage</h3>
+            <ul>
+                <li><strong>Mode de coupe</strong> : « Scie circulaire » ne produit que des coupes de bout en bout ; « Coupe libre » (CNC, scie sauteuse) remplit mieux le panneau mais n'est pas toujours réalisable à la scie circulaire.</li>
+                <li><strong>Trait de scie</strong> et <strong>rognage des bords</strong> sont pris en compte ; le trait de scie apparaît en rouge.</li>
+                <li>Chaque <strong>panneau</strong> affiche ses propres indicateurs (taux d'utilisation, chute, perte réelle, <strong>chutes réutilisables</strong> en zones hachurées, poids estimé, débit à la scie) ; chaque <strong>matériau</strong> regroupe ses panneaux nécessaires (utilisés, en stock, à acheter) avec le bouton de mise à jour de Pièces &amp; coûts. Un encadré « Total » résume l'ensemble.</li>
+                <li>Un calepinage peut être <strong>enregistré</strong> sous un nom. S'il est modifié après coup (panneaux ou découpes), il est signalé comme périmé.</li>
+            </ul>
+            <h3>Modifier la disposition à la main</h3>
+            <ul>
+                <li><strong>Glissez une pièce</strong> pour la déplacer dans son panneau ou vers un autre panneau du même matériau : elle s'aimante aux bords et aux pièces voisines, le fantôme vert indique un emplacement possible, le rouge un emplacement impossible (chevauchement, hors du panneau). Pendant le glissement, <kbd>R</kbd> pivote la pièce si elle le peut.</li>
+                <li>Cliquez une pièce pour la sélectionner : saisissez sa position (X, Y), <strong>Pivoter</strong> de 90° (petit bouton en haut à droite de la pièce, bouton de la barre, double-clic ou <kbd>R</kbd> ; seulement si la pièce est pivotable : case « Pivot. » cochée dans Découpes), <strong>Verrouiller</strong> (<kbd>L</kbd>), <strong>Retirer du panneau</strong> (<kbd>Suppr</kbd>) ; les flèches la déplacent d'1 mm (<kbd>Maj</kbd> : 10 mm).</li>
+                <li>Les pièces retirées ou non placées apparaissent au-dessus des panneaux : glissez-les dans un panneau. « Ajouter un panneau vide » prépare un panneau supplémentaire.</li>
+                <li><strong>Ajouter une chute aux panneaux</strong> : le bouton vert « + » en haut à droite de chaque zone hachurée (chute réutilisable) l'ajoute à l'onglet Panneaux comme chute, avec la matière, l'épaisseur et les cotes de la zone. Elle sera utilisée en priorité aux prochains calculs ; le bouton devient une coche une fois la chute ajoutée.</li>
+                <li><strong>Pièces non rectangulaires</strong> : la colonne « Forme » de l'onglet Découpes propose angle coupé, angle arrondi, quatre angles arrondis, encoche d'angle (pièce en L) et trapèze ; un DXF importé conserve le contour de ses formes (arcs compris). Longueur et largeur restent celles du <em>rectangle englobant</em> : c'est la place réservée dans le panneau, la forme est seulement dessinée sur le plan (les formes ne s'imbriquent pas) et sa surface réelle sert au poids. Les chants sont comptés sur les côtés du rectangle englobant.</li>
+                <li><strong>Chants</strong> (onglet Découpes) : la colonne « Chants » indique les côtés de chaque pièce à recouvrir d'un chant (long, large ou pourtour). Le total en mètres s'affiche sous la liste et par panneau, et sur la feuille imprimée.</li>
+                <li><strong>Étiquettes</strong> : le bouton étiquette de la barre d'outils imprime une planche A4 de 3 × 8 étiquettes (70 × 37 mm), une par pièce : meuble, nom, cotes, panneau et numéro, avec un schéma où les chants à poser sont en trait épais.</li>
+                <li><strong>Générer un meuble</strong> : le bouton de l'onglet Découpes crée les pièces d'un caisson (côtés, dessus et dessous, étagères, fond, portes) à partir de ses cotes extérieures ; elles restent modifiables.</li>
+                <li><strong>Contrôle de passage</strong> : saisissez les ouvertures du véhicule (porte latérale, arrière…) puis les trois cotes du meuble monté ; le meuble passe si ses deux plus petites cotes tiennent dans l'ouverture avec 10 mm de jeu (passage en biais non pris en compte).</li>
+                <li><strong>Poids des meubles</strong> (onglet Découpes) : le poids estimé de chaque meuble (surface × épaisseur × densité) peut être envoyé vers Pièces &amp; coûts avec sa zone du van, pour la Répartition des masses. Un meuble déjà envoyé est mis à jour automatiquement quand ses découpes changent, et le choix de la zone s'enregistre aussitôt ; la case « Exclure du poids les panneaux liés » évite de compter deux fois la matière.</li>
+                <li><strong>Séquence de coupe</strong> : sous chaque panneau, la liste « Séquence de coupe » donne les coupes dans l'ordre (en long, parallèle au fil, ou en travers, avec leur position côté pièce et la zone coupée) pour une scie circulaire. Le bouton ciseaux de la barre d'outils trace ces coupes numérotées en pointillés bleus sur les plans, et la feuille imprimée les reprend en une ligne. Elle n'existe que si la disposition est réalisable par coupes de bout en bout.</li>
+                <li><strong>Chercher autre chose</strong> (flèches croisées dans la barre d'outils) relance le calcul avec un autre tirage et propose une disposition différente de la précédente, au même nombre de panneaux et avec des chutes aussi bien regroupées, pour comparer. S'il n'en existe pas, un message le dit.</li>
+                <li><strong>Réoptimiser le reste</strong> garde les pièces verrouillées en place et replace toutes les autres au mieux (le résultat peut alors ne plus être réalisable par coupes traversantes : l'indicateur le dit).</li>
+                <li><strong>Annuler</strong> / <strong>Rétablir</strong> (<kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd>) reviennent sur les modifications.</li>
+            </ul>
+            <h3>Relier au reste de l'application</h3>
+            <ul>
+                <li>Dans « Panneaux nécessaires », <strong>Quantité → N</strong> met à jour la quantité de la pièce liée dans Pièces &amp; coûts, et <strong>Créer la pièce</strong> en crée une (catégorie Mobilier) pour un panneau saisi à la main. Le poids unitaire estimé du panneau (surface × épaisseur × densité du bois) est renseigné s'il est encore vide.</li>
+                <li><strong>Créer la tâche de découpe</strong> ajoute une tâche dans la phase de votre choix, avec une échéance facultative.</li>
+                <li><strong>Imprimer</strong> prépare une feuille de découpe pour l'atelier (A4 paysage) : une page de synthèse (indicateurs, panneaux à acheter, légende) puis une page par panneau avec son plan à grande échelle, ses pièces numérotées et leurs positions (X, Y).</li>
+            </ul>
+            </div>
+        </section>
         <section class="card aide-section" id="outils" data-aide-section>
             <h2><?= icon('wrench') ?> Outils</h2>
             <div class="aide-section-cols">

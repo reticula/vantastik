@@ -248,6 +248,67 @@ CREATE TABLE IF NOT EXISTS outils_sauvegardes (
     CONSTRAINT fk_outils_sauvegardes_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Menuiserie : stock de panneaux (lié ou non à une pièce), découpes de meubles à débiter et
+-- calepinages enregistrés (disposition en JSON).
+CREATE TABLE IF NOT EXISTS panneaux_stock (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    vehicule_id INT UNSIGNED NOT NULL,
+    piece_id INT UNSIGNED NULL,
+    nom VARCHAR(150) NOT NULL DEFAULT '',
+    materiau VARCHAR(100) NOT NULL DEFAULT '',
+    epaisseur_mm DECIMAL(5,1) NULL,
+    longueur_mm DECIMAL(8,1) NOT NULL,
+    largeur_mm DECIMAL(8,1) NOT NULL,
+    quantite DECIMAL(10,2) NOT NULL DEFAULT 1,
+    prix_unitaire DECIMAL(10,2) NULL,
+    est_chute TINYINT(1) NOT NULL DEFAULT 0,
+    utilise TINYINT(1) NOT NULL DEFAULT 1,
+    ordre INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_panneaux_stock_vehicule (vehicule_id),
+    CONSTRAINT fk_panneaux_stock_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,
+    CONSTRAINT fk_panneaux_stock_piece FOREIGN KEY (piece_id) REFERENCES pieces(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS decoupes (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    vehicule_id INT UNSIGNED NOT NULL,
+    meuble VARCHAR(100) NOT NULL DEFAULT '',
+    nom VARCHAR(150) NOT NULL DEFAULT '',
+    longueur_mm DECIMAL(8,1) NOT NULL,
+    largeur_mm DECIMAL(8,1) NOT NULL,
+    quantite INT UNSIGNED NOT NULL DEFAULT 1,
+    materiau VARCHAR(100) NOT NULL DEFAULT '',
+    epaisseur_mm DECIMAL(5,1) NULL,
+    rotation_autorisee TINYINT(1) NOT NULL DEFAULT 1,
+    chants TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    forme TEXT NULL,
+    ordre INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_decoupes_vehicule (vehicule_id),
+    CONSTRAINT fk_decoupes_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS menuiserie_reglages (
+    vehicule_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    donnees TEXT NOT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_menuiserie_reglages_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS calepinages (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    vehicule_id INT UNSIGNED NOT NULL,
+    nom VARCHAR(80) NOT NULL,
+    donnees MEDIUMTEXT NOT NULL,
+    taux_chute DECIMAL(5,2) NULL,
+    nb_panneaux INT UNSIGNED NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_calepinages_vehicule (vehicule_id),
+    CONSTRAINT fk_calepinages_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Scénarios de revente (multiplicateurs sur valeur de revente / coût total)
 CREATE TABLE IF NOT EXISTS roi_scenarios (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

@@ -1,0 +1,6 @@
+SheetJS Community Edition (xlsx.mini.min.js) 0.20.3
+Source : https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.mini.min.js
+Licence : Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+Copyright (C) 2012-present SheetJS LLC
+
+Chargé à la demande par assets/calepinage-import.js, uniquement pour lire un fichier .xlsx/.xls/.ods choisi par l utilisateur.

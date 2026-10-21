@@ -79,6 +79,7 @@ tous les véhicules.
 | `/taches` | Tâches unifiées — **vue planning** (par phase, avec dates) et **vue liste** (par poste, avec échéance) |
 | `/pieces` | Pièces & matériaux : budget prévu/réel, statut, fournisseur |
 | `/livraisons` | Suivi des commandes, retards recalculés automatiquement |
+| `/menuiserie` | Calepinage des découpes de meubles dans des panneaux (découpes, panneaux repris de Pièces, disposition optimisée) |
 | `/couts-par-poste` | Répartition du budget par catégorie |
 | `/roi` | Hypothèses de revente + scénarios comparatifs |
 | `/vehicule/{id}/edit` | Fiche d'identité du véhicule (marque, VIN, plaque, poids, prix d'achat...) |

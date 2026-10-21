@@ -354,6 +354,21 @@ function load_demo_data(PDO $pdo): array
             $pieceIdByCategorie[$catNom] = (int)$pdo->lastInsertId();
         }
 
+        // --- Menuiserie : panneaux (le contreplaqué est lié à sa ligne de Pièces) et découpes ---
+        $pdo->prepare('INSERT INTO panneaux_stock
+            (vehicule_id, piece_id, materiau, epaisseur_mm, longueur_mm, largeur_mm, ordre) VALUES (?, ?, ?, ?, ?, ?, 0)')
+            ->execute([$vehiculeId, $pieceIdByCategorie['Mobilier'], 'Contreplaqué bouleau', 18, 2500, 1250]);
+        $decoupes = [
+            ['Meuble cuisine', 'Côté', 720, 560, 2], ['Meuble cuisine', 'Dessus', 1200, 560, 1],
+            ['Meuble cuisine', 'Étagère', 1160, 520, 2], ['Meuble cuisine', 'Façade', 700, 590, 2],
+            ['Lit', 'Plateau', 1900, 700, 2], ['Lit', 'Traverse', 1900, 300, 2], ['Lit', 'Pied', 400, 380, 4],
+        ];
+        $stmt = $pdo->prepare('INSERT INTO decoupes
+            (vehicule_id, meuble, nom, longueur_mm, largeur_mm, quantite, materiau, epaisseur_mm, ordre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($decoupes as $i => [$meuble, $nom, $longueur, $largeur, $quantite]) {
+            $stmt->execute([$vehiculeId, $meuble, $nom, $longueur, $largeur, $quantite, 'Contreplaqué bouleau', 18, $i]);
+        }
+
         // --- Suivi des livraisons ---
         $livraisons = [
             ['Rouleaux isolation', 'Isolation', 'Isodev', -23, -16, -16, 'Livré', 'Arrivé complet'],

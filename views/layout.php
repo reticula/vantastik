@@ -37,6 +37,7 @@ $navItems = [
     '/couts-par-poste' => ['Coûts par poste', 'euro'],
     '/repartition-masses' => ['Répartition des masses', 'weight'],
     '/homologation' => ['Homologation', 'clipboard-check'],
+    '/menuiserie' => ['Menuiserie', 'pencil-ruler'],
     '/outils' => ['Outils', 'wrench'],
     '/galerie' => ['Galerie photos', 'image'],
     '/signets' => ['Signets', 'bookmark'],
