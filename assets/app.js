@@ -302,6 +302,7 @@
                 var span = daysBetween(dateDebut, dateFin);
                 var dragged = false;
                 var deltaDays = 0;
+                var lastDelta = 0;
 
                 function onMove(event) {
                     var deltaPx = event.clientX - startX;
@@ -319,6 +320,11 @@
                         bar.style.width = (origWidth - deltaDays * dw) + 'px';
                     } else {
                         bar.style.width = (origWidth + deltaDays * dw) + 'px';
+                    }
+                    // Les barres se réorganisent en direct (Gantt des tâches : couloirs partagés).
+                    if (opts.onChange && deltaDays !== lastDelta) {
+                        lastDelta = deltaDays;
+                        opts.onChange(bar);
                     }
                 }
 
@@ -377,6 +383,71 @@
         });
     }
 
+    // Gantt des tâches (Charts::gantt()) : les tâches d'une phase se partagent des couloirs (lignes),
+    // chacune dans le premier couloir dont la dernière barre se termine avant son début — même règle
+    // que côté serveur, appliquée ici sur les positions en pixels après un glissé ou un
+    // redimensionnement. Les lignes (.gantt-task-row[data-groupe]) sont créées ou retirées selon le
+    // besoin, et la barre récapitulative de la phase suit l'étendue de ses tâches.
+    function repackGanttGroupe(chart, bar) {
+        var row = bar.closest('.gantt-task-row[data-groupe]');
+        if (!row) return;
+        var groupe = row.getAttribute('data-groupe');
+        var rows = Array.prototype.filter.call(chart.querySelectorAll('.gantt-task-row[data-groupe]'), function (r) {
+            return r.getAttribute('data-groupe') === groupe;
+        });
+        var bars = [];
+        rows.forEach(function (r) {
+            r.querySelectorAll('.gantt-bar[data-task-id]').forEach(function (b) { bars.push(b); });
+        });
+        function pos(b) { return { l: parseFloat(b.style.left), w: parseFloat(b.style.width) }; }
+        bars.sort(function (a, b) {
+            var pa = pos(a), pb = pos(b);
+            return (pa.l - pb.l) || (pa.w - pb.w);
+        });
+        var fins = [];
+        var couloirs = [];
+        var minL = Infinity, maxR = -Infinity;
+        bars.forEach(function (b) {
+            var p = pos(b);
+            minL = Math.min(minL, p.l);
+            maxR = Math.max(maxR, p.l + p.w);
+            var i = 0;
+            while (i < fins.length && fins[i] >= p.l) i++;
+            if (i === fins.length) { fins.push(0); couloirs.push([]); }
+            fins[i] = p.l + p.w;
+            couloirs[i].push(b);
+        });
+
+        // Une ligne modèle (sans barres) pour les couloirs à créer.
+        var modele = rows[0].cloneNode(true);
+        modele.querySelectorAll('.gantt-bar').forEach(function (b) { b.remove(); });
+        while (rows.length < couloirs.length) {
+            var neuve = modele.cloneNode(true);
+            rows[rows.length - 1].after(neuve);
+            rows.push(neuve);
+        }
+        couloirs.forEach(function (barres, i) {
+            var timeline = rows[i].querySelector('.gantt-timeline');
+            barres.forEach(function (b) {
+                if (b.parentElement !== timeline) timeline.appendChild(b);
+            });
+        });
+        // Lignes devenues vides (après le déplacement des barres).
+        while (rows.length > couloirs.length) {
+            rows.pop().remove();
+        }
+
+        // Barre récapitulative de la phase (ligne qui précède ses tâches).
+        var phaseRow = Array.prototype.find.call(chart.querySelectorAll('.gantt-phase-row[data-groupe]'), function (r) {
+            return r.getAttribute('data-groupe') === groupe;
+        });
+        var phaseBar = phaseRow && phaseRow.querySelector('.gantt-bar-phase');
+        if (phaseBar && bars.length) {
+            phaseBar.style.left = minL + 'px';
+            phaseBar.style.width = (maxR - minL) + 'px';
+        }
+    }
+
     document.querySelectorAll('.gantt-chart[data-day-width]').forEach(function (chart) {
         var dayWidth = parseInt(chart.getAttribute('data-day-width'), 10);
         if (!dayWidth) return;
@@ -390,6 +461,7 @@
             endField: 'echeance',
             persistUrl: function (id) { return '/taches/' + id + '/gantt-dates'; },
             popoverFieldIds: function (id) { return { start: 'date_debut-task-' + id, end: 'echeance-task-' + id }; },
+            onChange: function (bar) { repackGanttGroupe(chart, bar); },
         });
 
         initGanttTooltip(chart);

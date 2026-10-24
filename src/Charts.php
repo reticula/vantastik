@@ -880,7 +880,7 @@ final class Charts
                         }
                     ?>
                         <?php $phLabel = $phaseNom === 'Sans phase' ? $phaseNom : 'Phase ' . $phaseNom; ?>
-                        <div class="gantt-row gantt-phase-row">
+                        <div class="gantt-row gantt-phase-row" data-groupe="<?= h($phaseNom) ?>">
                             <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px">
                                 <?= $bg ?>
                                 <?php if ($phStart !== null):
@@ -898,7 +898,12 @@ final class Charts
                                 <?php endif; ?>
                             </div>
                         </div>
-                        <?php foreach ($phaseTasks as $t):
+                        <?php
+                        // Rangement en couloirs, façon Toggl Plan : les tâches de la phase se partagent des
+                        // lignes — chacune va dans le premier couloir dont la dernière tâche est terminée
+                        // avant son début — au lieu d'une ligne par tâche.
+                        $tachesDatees = [];
+                        foreach ($phaseTasks as $t) {
                             if (!$t['date_debut'] && !$t['echeance']) {
                                 continue;
                             }
@@ -907,6 +912,32 @@ final class Charts
                             if ($e < $s) {
                                 [$s, $e] = [$e, $s];
                             }
+                            $tachesDatees[] = [$t, $s, $e];
+                        }
+                        usort($tachesDatees, static fn($a, $b) => [$a[1], $a[2]] <=> [$b[1], $b[2]]);
+                        $couloirs = [];
+                        $finsCouloirs = [];
+                        foreach ($tachesDatees as $td) {
+                            $placee = false;
+                            foreach ($finsCouloirs as $i => $fin) {
+                                if ($fin < $td[1]) {
+                                    $couloirs[$i][] = $td;
+                                    $finsCouloirs[$i] = $td[2];
+                                    $placee = true;
+                                    break;
+                                }
+                            }
+                            if (!$placee) {
+                                $couloirs[] = [$td];
+                                $finsCouloirs[] = $td[2];
+                            }
+                        }
+                        ?>
+                        <?php foreach ($couloirs as $couloir): ?>
+                        <div class="gantt-row gantt-task-row" data-groupe="<?= h($phaseNom) ?>">
+                            <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px">
+                                <?= $bg ?>
+                                <?php foreach ($couloir as [$t, $s, $e]):
                             $left = $domainStart->diff($s)->days * $dayWidth;
                             $width = max($dayWidth - 2, ($s->diff($e)->days + 1) * $dayWidth - 2);
                             $echue = self::tacheEchue($t);
@@ -925,10 +956,7 @@ final class Charts
                             $notes = trim((string)($t['notes'] ?? ''));
                             $poste = (string)($t['categorie_nom'] ?? '');
                         ?>
-                            <div class="gantt-row gantt-task-row">
-                                <div class="gantt-timeline gantt-timeline-clickable" style="width:<?= $timelineWidth ?>px" data-open-popover="edit-task-<?= $t['id'] ?>">
-                                    <?= $bg ?>
-                                    <div class="gantt-bar <?= $barClass ?><?= $hasAlerte ? ' has-alerte' : '' ?><?= $notes !== '' ? ' has-notes' : '' ?>" data-task-id="<?= $t['id'] ?>" data-date-debut="<?= h($s->format('Y-m-d')) ?>" data-echeance="<?= h($e->format('Y-m-d')) ?>"
+                                    <div class="gantt-bar <?= $barClass ?><?= $hasAlerte ? ' has-alerte' : '' ?><?= $notes !== '' ? ' has-notes' : '' ?>" data-open-popover="edit-task-<?= $t['id'] ?>" data-task-id="<?= $t['id'] ?>" data-date-debut="<?= h($s->format('Y-m-d')) ?>" data-echeance="<?= h($e->format('Y-m-d')) ?>"
                                          data-tip-titre="<?= h($t['titre']) ?>" data-tip-statut="<?= h($t['statut']) ?>" data-tip-pct="<?= $pct ?>" data-tip-phase="<?= h((string)($t['phase_nom'] ?? '')) ?>" data-tip-poste="<?= h($poste) ?>" data-tip-priorite="<?= h((string)$t['priorite']) ?>" data-tip-notes="<?= h(mb_strimwidth($notes, 0, 200, '…')) ?>" data-tip-couleur="<?= h($couleur) ?>"<?= $echue ? ' data-tip-echue="1"' : '' ?><?= $hasAlerte ? ' data-tip-alerte="1"' : '' ?>
                                          style="left:<?= $left ?>px;width:<?= $width ?>px;--bar-color:<?= h($couleur) ?>;--bar-ink:<?= self::inkOn($couleur) ?>">
                                         <div class="gantt-bar-handle gantt-bar-handle-start"></div>
@@ -943,8 +971,9 @@ final class Charts
                                         <?php if ($hasAlerte): ?><span class="gantt-bar-alerte<?= $echue ? ' is-late' : '' ?>"><?= icon('bell') ?></span><?php endif; ?>
                                         <div class="gantt-bar-handle gantt-bar-handle-end"></div>
                                     </div>
-                                </div>
+                                <?php endforeach; ?>
                             </div>
+                        </div>
                         <?php endforeach; ?>
                     <?php endforeach; ?>
                 </div>

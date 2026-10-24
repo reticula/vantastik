@@ -190,7 +190,7 @@ $capture = function (string $nom, string $legende): void {
                 <p>Une seule liste de tâches, affichée de trois façons. Une tâche peut être rattachée à une phase, à un poste (catégorie), aux deux ou à aucun.</p>
                 <ul>
                     <li><strong>Vue planning</strong> (par défaut) : tâches groupées par phase, avec début, fin, durée, statut et avancement. Les tâches terminées passent en fin de groupe.</li>
-                    <li><strong>Vue Gantt</strong> : les tâches sur une frise chronologique, groupées par phase.</li>
+                    <li><strong>Vue timeline</strong> : les tâches sur une frise chronologique, groupées par phase ; les tâches qui ne se chevauchent pas partagent la même ligne.</li>
                     <li><strong>Vue liste</strong> : toutes les tâches à plat, avec leur poste, leur échéance et le nombre de jours restants.</li>
                 </ul>
                 <h3>Formulaire d'une tâche</h3>
@@ -223,12 +223,12 @@ $capture = function (string $nom, string $legende): void {
             <h2><?= icon('calendar') ?> Diagrammes de Gantt</h2>
             <div class="aide-section-cols">
                 <div class="aide-section-texte">
-                <p>Disponibles dans <a href="/taches?vue=gantt">Tâches</a> et <a href="/phases?vue=gantt">Phases</a>.</p>
+                <p>Disponibles dans <a href="/taches?vue=gantt">Tâches</a> (vue timeline) et <a href="/phases?vue=gantt">Phases</a> (vue Gantt).</p>
                 <ul>
                     <li>La frise s'ouvre centrée sur <strong>aujourd'hui</strong> (repère vertical). Les week-ends sont grisés.</li>
                     <li>L'en-tête (mois et jours) reste visible pendant le défilement.</li>
                     <li><strong>Glisser une barre</strong> décale toute sa période. <strong>Tirer une extrémité</strong> modifie uniquement le début ou la fin. L'enregistrement est immédiat, sans rechargement.</li>
-                    <li><strong>Cliquer</strong> sur une ligne ouvre le formulaire de la tâche ou de la phase.</li>
+                    <li><strong>Cliquer</strong> sur une barre (ou sur une ligne de phase) ouvre le formulaire de la tâche ou de la phase.</li>
                     <li>Une phase dont les dates sont calculées à partir de ses tâches ne se déplace pas : déplacez plutôt ses tâches.</li>
                     <li>La couleur d'une barre reprend celle de son statut.</li>
                 </ul>

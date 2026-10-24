@@ -1,5 +1,8 @@
 # Vantastik — Journal des modifications
 
+## 0.18.2 (2026-10-24)
+- Amélioration : Tâches — "Vue Gantt" devient "Vue timeline" : les tâches d'une phase qui ne se chevauchent pas partagent la même ligne ; déplacer ou redimensionner une barre réorganise les lignes en direct.
+
 ## 0.18.1 (2026-10-24)
 - Amélioration : Gantt des tâches et des phases redessinés — frise des phases à zoom automatique, barres façon carte (rouges si échues), en-tête jour/semaine, fiche d'infos au survol d'une barre.
 - Correctif : une tâche échue non terminée garde son alerte (bannière "Échéance dépassée", cloche rouge dans les listes).
