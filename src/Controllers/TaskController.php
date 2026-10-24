@@ -57,7 +57,7 @@ function task_index(array $params): void
                 : TASK_SORT_COLUMNS[$tri] . " $sqlDirection") . ', t.ordre'
             : 'COALESCE(ph.ordre, 999), t.ordre, t.date_debut';
 
-        $sql = "SELECT t.*, ph.nom AS phase_nom, ph.ordre AS phase_ordre,
+        $sql = "SELECT t.*, ph.nom AS phase_nom, ph.ordre AS phase_ordre, c.nom AS categorie_nom,
                 DATEDIFF(t.echeance, t.date_debut) AS duree_jours
             FROM tasks t
             LEFT JOIN phases ph ON ph.id = t.phase_id

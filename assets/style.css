@@ -3379,6 +3379,8 @@ dialog.popover[open] { display: flex; flex-direction: column; }
    laisser croire le contraire. */
 .gantt-bar-readonly, .gantt-bar-readonly:active { cursor: default; }
 .gantt-bar-fill { height: 100%; }
+/* Barre récapitulative sur la ligne d'une phase (vue Gantt des tâches) : plus fine que celles des tâches. */
+.gantt-bar-phase { top: 9px; height: 14px; border-radius: 4px; }
 /* Cloche d'alerte (tâche avec alerte activée) : couleur sombre fixe + liseré clair, lisible aussi
    bien sur le fond de barre pâle que sur sa partie remplie, dans les deux thèmes. */
 .gantt-bar-alerte { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); display: flex; pointer-events: none; color: #1e293b; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
@@ -3386,6 +3388,19 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 /* Cloche devant l'intitulé d'une tâche (vues planning et liste) */
 .task-alerte-icon { display: inline-flex; vertical-align: -2px; margin-right: .3rem; color: var(--danger); }
 .task-alerte-icon .icon { width: 14px; height: 14px; }
+/* Tâche échue avec alerte : la cloche sonne (balancier depuis le haut, puis pause), seulement dans ce cas. */
+@keyframes alerte-sonne {
+    0%, 55%, 100% { transform: rotate(0); }
+    10%, 30% { transform: rotate(16deg); }
+    20%, 40% { transform: rotate(-16deg); }
+    48% { transform: rotate(8deg); }
+}
+.task-alerte-icon.is-late .icon,
+.gantt-bar-alerte.is-late .icon { transform-origin: 50% 10%; animation: alerte-sonne 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+    .task-alerte-icon.is-late .icon,
+    .gantt-bar-alerte.is-late .icon { animation: none; }
+}
 /* Poignées de redimensionnement (voir assets/app.js) : bandes invisibles aux deux extrémités de
    la barre, juste assez larges pour un pointeur souris/tactile — le curseur ew-resize suffit à
    les signaler, pas la peine d'un habillage visuel qui alourdirait chaque barre. */
@@ -3396,11 +3411,148 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 .gantt-task-row[data-open-popover]:hover { background: var(--bg); }
 .gantt-task-row[data-open-popover]:hover .gantt-label-col { background: var(--bg); }
 
+/* Gantt des tâches, façon Toggl Plan : en-tête "L 19" avec n° de semaine et trait à chaque lundi,
+   barres en cartes (titre + sous-titre dans la barre), pleines si en cours/échues, blanches à
+   liseré de couleur sinon, estompées une fois terminées. Fiche au survol : .gantt-tip (assets/app.js). */
+.gantt-tasks .gantt-days-row .gantt-timeline, .gantt-tasks .gantt-days-row .gantt-label-col { height: 28px; }
+.gantt-tasks .gantt-day { font-size: .72rem; gap: .2rem; border-right: 0; }
+.gantt-tasks .gantt-day-dow { opacity: .7; }
+.gantt-tasks .gantt-day.is-weekend { font-weight: 500; }
+.gantt-tasks .gantt-day.is-weekend .gantt-day-dow { opacity: .7; }
+.gantt-week-num { position: absolute; top: 2px; left: 4px; font-size: .55rem; line-height: 1; color: var(--text-muted); }
+/* Traits verticaux pointillés, un par jour : dégradé répété (un trait par --day-width) masqué par un
+   motif de tirets verticaux — pas d'élément par jour et par ligne. Les lundis gardent leur trait plein. */
+.gantt-tasks .gantt-row:not(.gantt-header-row) .gantt-timeline::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(to right, color-mix(in srgb, var(--text) 16%, transparent) 0 1px, transparent 1px var(--day-width));
+    -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 6px);
+    mask-image: repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 6px);
+}
+.gantt-week-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid color-mix(in srgb, var(--text) 22%, transparent); }
+.gantt-tasks .gantt-task-row .gantt-timeline, .gantt-tasks .gantt-task-row .gantt-label-col { height: 58px; }
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase) {
+    top: 5px;
+    height: 48px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--bar-color);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    padding: 0 .55rem;
+    user-select: none;
+    color: var(--text);
+    z-index: 1;
+}
+.gantt-tasks .gantt-bar.is-solid { background: var(--bar-color); color: var(--bar-ink); }
+.gantt-tasks .gantt-bar.is-late { background: #a5141a; border-color: #a5141a; color: #fff; }
+.gantt-tasks .gantt-bar.is-done { opacity: .6; border-color: var(--border); box-shadow: none; }
+/* Pas de colonne libellé : l'intitulé est dans la barre, et suit la tâche au défilement horizontal
+   (.gantt-bar-content en sticky — d'où overflow:clip plutôt que hidden, qui ferait de la barre un
+   conteneur de défilement et casserait le sticky). Pas de filets horizontaux entre les lignes. */
+.gantt-tasks .gantt-bar { overflow: clip; }
+.gantt-tasks .gantt-body .gantt-row { border-bottom: 0; }
+.gantt-bar-content { position: sticky; left: 8px; display: flex; align-items: center; gap: .3rem; min-width: 0; max-width: 100%; }
+.gantt-tasks .gantt-phase-row .gantt-timeline { height: 40px; }
+.gantt-tasks .gantt-bar-phase {
+    top: 7px; height: 26px; border-radius: 6px; border: 0; background: var(--bar-color); color: var(--bar-ink);
+    display: flex; align-items: center; padding: 0 .55rem; user-select: none; z-index: 1;
+}
+.gantt-tasks .gantt-bar-phase .gantt-bar-content { gap: .5rem; }
+.gantt-tasks .gantt-bar-phase .gantt-bar-title { font-weight: 700; }
+.gantt-tasks .gantt-bar-phase .gantt-bar-sub { opacity: .8; }
+.gantt-tasks .gantt-bar-phase .gantt-bar-fill { position: absolute; left: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .6); pointer-events: none; }
+.gantt-phase-name { position: sticky; left: 10px; display: inline-block; line-height: 40px; font-weight: 700; white-space: nowrap; z-index: 1; }
+.gantt-bar-check { display: inline-flex; flex-shrink: 0; color: var(--success); }
+.gantt-bar-check .icon { width: 14px; height: 14px; stroke-width: 3; }
+.gantt-bar-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; pointer-events: none; }
+.gantt-bar-title, .gantt-bar-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gantt-bar-title { font-size: .78rem; font-weight: 600; }
+.gantt-bar-sub { font-size: .66rem; opacity: .7; }
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase) .gantt-bar-fill { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--bar-color); pointer-events: none; }
+.gantt-tasks .gantt-bar.is-solid .gantt-bar-fill { background: rgba(255, 255, 255, .6); }
+.gantt-tasks .gantt-bar.has-notes::after {
+    content: ""; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 10px 10px 0;
+    border-color: transparent color-mix(in srgb, var(--text) 30%, transparent) transparent transparent; pointer-events: none;
+}
+.gantt-tasks .gantt-bar.has-alerte { padding-right: 1.7rem; }
+.gantt-tasks .gantt-bar-alerte { color: inherit; filter: none; right: 8px; }
+.gantt-tasks .gantt-bar-alerte .icon { width: 14px; height: 14px; }
+
+/* Fiche d'infos au survol d'une barre (une seule, créée par assets/app.js, positionnée en fixed). */
+.gantt-tip {
+    position: fixed; z-index: 60; width: 280px; max-width: calc(100vw - 16px); box-sizing: border-box;
+    background: var(--surface); color: var(--text); border-radius: 12px; padding: 1rem 1.1rem;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, .18), 0 0 0 1px var(--border);
+    pointer-events: none; font-size: .8rem; display: none;
+}
+.gantt-tip.is-open { display: block; }
+.gantt-tip-accent { width: 28px; height: 4px; border-radius: 2px; margin-bottom: .6rem; }
+.gantt-tip-title { font-size: 1rem; font-weight: 700; line-height: 1.3; margin-bottom: .6rem; overflow-wrap: anywhere; }
+.gantt-tip-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem; }
+.gantt-tip-chip {
+    display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem; border-radius: 999px;
+    background: var(--bg); font-size: .75rem; font-weight: 600; color: var(--text-muted);
+}
+.gantt-tip-chip .icon { width: 12px; height: 12px; }
+.gantt-tip-chip.is-late { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.gantt-tip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.gantt-tip-notes { color: var(--text-muted); line-height: 1.4; margin: .2rem 0 .5rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gantt-tip-hint { font-size: .68rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: .5rem; margin-top: .3rem; }
+
 /* Gantt des phases (voir Charts::ganttPhases()) : deux zones cliquables distinctes plutôt que la
    ligne entière — le nom ouvre les tâches liées, la période n'ouvre qu'un éditeur de dates. */
 .gantt-label-clickable[data-open-popover], .gantt-timeline-clickable[data-open-popover] { cursor: pointer; }
 .gantt-label-clickable[data-open-popover]:hover { background: var(--bg); text-decoration: underline; }
 .gantt-timeline-clickable[data-open-popover]:hover { background: var(--bg); }
+
+/* Gantt des phases : frise "feuille de route", volontairement différente de celle des tâches (jours,
+   petites barres) — gros jalons en pilule avec pastille numérotée (la même que le parcours de la
+   vue liste), graduée au mois seulement, et zoom automatique : positions en pourcentage de la durée
+   totale (voir Charts::ganttPhases()), la frise tient donc dans la largeur disponible. Sur mobile,
+   elle reprend une largeur fixe proportionnelle (--jours) et défile horizontalement. */
+.gantt-phases .gantt-inner { width: 100%; min-width: 0; }
+.gantt-phases .gantt-timeline { flex: 1 1 0; width: auto; min-width: 0; }
+.gantt-phases .gantt-label-col { width: 230px; min-width: 230px; gap: .6rem; }
+.gantt-phases .gantt-header-row .gantt-timeline, .gantt-phases .gantt-header-row .gantt-label-col { height: 38px; }
+.gantt-phases .gantt-month { padding: .55rem .5rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gantt-mois-trait { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); pointer-events: none; }
+.gantt-phase-ligne .gantt-timeline { height: 76px; }
+.gantt-phase-ligne .gantt-label-col { font-weight: 600; }
+.gantt-phase-pastille {
+    flex-shrink: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+    font-size: .8rem; font-weight: 700; background: var(--surface); color: var(--etape-couleur); border: 2px solid var(--etape-couleur);
+}
+.gantt-phase-ligne.is-terminee .gantt-phase-pastille { background: var(--etape-couleur); color: #fff; }
+.gantt-phase-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gantt-phase-ligne.is-terminee .gantt-phase-nom { color: var(--success); }
+.gantt-phase-ligne.is-bloquee .gantt-phase-nom { color: var(--danger); }
+.gantt-phases .gantt-bar { top: 14px; height: 26px; min-width: 14px; background: none; border: none; border-radius: 999px; overflow: visible; }
+.gantt-bar-piste {
+    position: absolute; inset: 0; border-radius: 999px; overflow: hidden; box-sizing: border-box;
+    background: var(--bar-track); border: 1px solid var(--bar-border);
+}
+.gantt-phase-ligne.is-terminee .gantt-bar-piste::after {
+    content: "✓"; position: absolute; right: .6rem; top: 50%; transform: translateY(-50%); color: #fff; font-weight: 700; font-size: .85rem;
+}
+/* Phase bloquée : remplissage hachuré (!important : le fond de la barre est posé en style en ligne). */
+.gantt-phase-ligne.is-bloquee .gantt-bar-fill {
+    background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .4) 0 6px, transparent 6px 12px) !important;
+}
+.gantt-phases .gantt-bar-handle { top: 0; bottom: 0; }
+.gantt-phase-info {
+    position: absolute; top: calc(100% + 6px); left: 2px; display: flex; gap: .55rem; white-space: nowrap;
+    font-size: .72rem; color: var(--text-muted); pointer-events: none;
+}
+.gantt-phase-info strong { color: var(--text); font-size: .78rem; }
+.gantt-phase-info.is-droite { left: auto; right: 2px; }
+@media (max-width: 767px) {
+    .gantt-phases .gantt-inner { width: max-content; min-width: 100%; }
+    .gantt-phases .gantt-timeline { flex: none; width: calc(var(--jours) * 10px); }
+    .gantt-phases .gantt-label-col { width: 140px; min-width: 140px; }
+    .gantt-phases .gantt-phase-pastille { display: none; }
+}
 
 .toggle-switch { display: inline-flex; align-items: center; cursor: pointer; width: fit-content; }
 .toggle-switch input {

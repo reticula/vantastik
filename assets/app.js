@@ -289,8 +289,14 @@
                 if (startEvent.button !== 0) return;
                 startEvent.preventDefault();
                 var startX = startEvent.clientX;
-                var origLeft = parseFloat(bar.style.left);
-                var origWidth = parseFloat(bar.style.width);
+                // Frise "zoom automatique" (Gantt des phases, positions en pourcentage) : largeur d'un
+                // jour déduite de la largeur réelle de la frise, positions de départ lues en pixels ;
+                // les barres du Gantt des tâches gardent une largeur de jour fixe, posée en pixels.
+                var fluid = !!opts.totalDays;
+                var timelineWidth = fluid ? bar.parentElement.clientWidth : 0;
+                var dw = fluid ? timelineWidth / opts.totalDays : dayWidth;
+                var origLeft = fluid ? bar.offsetLeft : parseFloat(bar.style.left);
+                var origWidth = fluid ? bar.offsetWidth : parseFloat(bar.style.width);
                 var dateDebut = bar.getAttribute('data-date-debut');
                 var dateFin = bar.getAttribute(opts.endAttr);
                 var span = daysBetween(dateDebut, dateFin);
@@ -300,20 +306,28 @@
                 function onMove(event) {
                     var deltaPx = event.clientX - startX;
                     if (Math.abs(deltaPx) > 3) dragged = true;
-                    deltaDays = Math.round(deltaPx / dayWidth);
+                    deltaDays = Math.round(deltaPx / dw);
                     // Ni le début ni la fin ne peuvent franchir l'autre : durée mini = 0 jour
                     // (tâche/phase sur une seule journée), jamais négative.
                     if (mode === 'resize-start') deltaDays = Math.min(deltaDays, span);
                     if (mode === 'resize-end') deltaDays = Math.max(deltaDays, -span);
 
                     if (mode === 'move') {
-                        bar.style.left = (origLeft + deltaDays * dayWidth) + 'px';
+                        bar.style.left = (origLeft + deltaDays * dw) + 'px';
                     } else if (mode === 'resize-start') {
-                        bar.style.left = (origLeft + deltaDays * dayWidth) + 'px';
-                        bar.style.width = (origWidth - deltaDays * dayWidth) + 'px';
+                        bar.style.left = (origLeft + deltaDays * dw) + 'px';
+                        bar.style.width = (origWidth - deltaDays * dw) + 'px';
                     } else {
-                        bar.style.width = (origWidth + deltaDays * dayWidth) + 'px';
+                        bar.style.width = (origWidth + deltaDays * dw) + 'px';
                     }
+                }
+
+                // Repasse la barre en pourcentage après un glissé (frise fluide) : elle suit ainsi le
+                // redimensionnement de la fenêtre au lieu de rester figée en pixels.
+                function repasserEnPourcentage() {
+                    if (!fluid || !timelineWidth) return;
+                    bar.style.left = (bar.offsetLeft / timelineWidth * 100) + '%';
+                    bar.style.width = 'calc(' + ((bar.offsetWidth + 2) / timelineWidth * 100) + '% - 2px)';
                 }
 
                 function onUp() {
@@ -325,6 +339,7 @@
                     document.addEventListener('click', function (event) {
                         event.stopPropagation();
                     }, { capture: true, once: true });
+                    repasserEnPourcentage();
                     if (deltaDays === 0) return;
 
                     var newDebut = dateDebut;
@@ -377,7 +392,121 @@
             popoverFieldIds: function (id) { return { start: 'date_debut-task-' + id, end: 'echeance-task-' + id }; },
         });
 
-        initGanttBarsDragResize(chart, dayWidth, ganttCsrfToken, {
+        initGanttTooltip(chart);
+    });
+
+    // Fiche d'infos au survol d'une barre du Gantt des tâches (attributs data-tip-* posés par
+    // Charts::gantt()). Une seule fiche partagée, construite sans innerHTML (les valeurs viennent
+    // de saisies utilisateur). Dates lues sur data-date-debut/data-echeance au moment du survol : elles
+    // sont mises à jour après un glissé (voir persistDates()). Masquée pendant un glissé et au défilement.
+    var ganttTip = null;
+    function initGanttTooltip(chart) {
+        var dragging = false;
+
+        function el(tag, cls, text) {
+            var node = document.createElement(tag);
+            if (cls) node.className = cls;
+            if (text != null) node.textContent = text;
+            return node;
+        }
+        function parseIso(iso) {
+            var p = iso.split('-').map(Number);
+            return new Date(p[0], p[1] - 1, p[2]);
+        }
+        function fmt(date) {
+            return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+        }
+        function chip(text, extraClass, dotColor) {
+            var c = el('span', 'gantt-tip-chip' + (extraClass ? ' ' + extraClass : ''));
+            if (dotColor) {
+                var dot = el('span', 'gantt-tip-dot');
+                dot.style.background = dotColor;
+                c.appendChild(dot);
+            }
+            c.appendChild(document.createTextNode(text));
+            return c;
+        }
+        function hide() { if (ganttTip) ganttTip.classList.remove('is-open'); }
+
+        function show(bar) {
+            if (!ganttTip) {
+                ganttTip = el('div', 'gantt-tip');
+                ganttTip.setAttribute('role', 'tooltip');
+                document.body.appendChild(ganttTip);
+            }
+            var d = bar.dataset;
+            var start = parseIso(d.dateDebut);
+            var end = parseIso(d.echeance);
+            var days = Math.round((end - start) / 86400000) + 1;
+            var today = new Date(); today.setHours(0, 0, 0, 0);
+            var lateDays = d.tipEchue ? Math.round((today - end) / 86400000) : 0;
+
+            ganttTip.textContent = '';
+            var accent = el('div', 'gantt-tip-accent');
+            accent.style.background = d.tipCouleur;
+            ganttTip.appendChild(accent);
+            ganttTip.appendChild(el('div', 'gantt-tip-title', d.tipTitre));
+
+            var dates = el('div', 'gantt-tip-chips');
+            dates.appendChild(chip(days > 1 ? fmt(start) + ' – ' + fmt(end) + ' · ' + days + ' j' : fmt(start)));
+            if (lateDays > 0) dates.appendChild(chip('En retard de ' + lateDays + ' j', 'is-late'));
+            ganttTip.appendChild(dates);
+
+            var chips = el('div', 'gantt-tip-chips');
+            chips.appendChild(chip(d.tipStatut + (d.tipPct !== '0' ? ' · ' + d.tipPct + ' %' : ''), '', d.tipCouleur));
+            if (d.tipPhase) chips.appendChild(chip(d.tipPhase));
+            if (d.tipPoste) chips.appendChild(chip(d.tipPoste));
+            if (d.tipPriorite) chips.appendChild(chip('Priorité ' + d.tipPriorite.toLowerCase()));
+            if (d.tipAlerte) chips.appendChild(chip('Alerte activée', lateDays > 0 ? 'is-late' : ''));
+            ganttTip.appendChild(chips);
+
+            if (d.tipNotes) ganttTip.appendChild(el('div', 'gantt-tip-notes', d.tipNotes));
+            ganttTip.appendChild(el('div', 'gantt-tip-hint', 'Cliquer pour modifier · glisser pour décaler'));
+
+            // Sous la barre, aligné à son bord gauche ; au-dessus s'il n'y a pas la place ; toujours dans la fenêtre.
+            ganttTip.classList.add('is-open');
+            var r = bar.getBoundingClientRect();
+            var w = ganttTip.offsetWidth, h = ganttTip.offsetHeight;
+            // Ancrée sur la partie visible de la barre : celle-ci peut passer sous la colonne libellé (sticky).
+            var labelCol = chart.querySelector('.gantt-label-col');
+            var visibleLeft = Math.max(r.left, labelCol ? labelCol.getBoundingClientRect().right : 0);
+            var left = Math.max(8, Math.min(visibleLeft, window.innerWidth - w - 8));
+            var top = r.bottom + 8;
+            if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+            ganttTip.style.left = left + 'px';
+            ganttTip.style.top = top + 'px';
+        }
+
+        chart.addEventListener('mouseover', function (event) {
+            var bar = event.target.closest('.gantt-bar[data-tip-titre]');
+            if (!bar || dragging) return;
+            if (event.relatedTarget && bar.contains(event.relatedTarget)) return;
+            show(bar);
+        });
+        chart.addEventListener('mouseout', function (event) {
+            var bar = event.target.closest('.gantt-bar[data-tip-titre]');
+            if (!bar || (event.relatedTarget && bar.contains(event.relatedTarget))) return;
+            hide();
+        });
+        chart.addEventListener('pointerdown', function () {
+            dragging = true;
+            hide();
+            document.addEventListener('pointerup', function () { dragging = false; }, { once: true });
+        }, true);
+        chart.querySelectorAll('.table-scroll').forEach(function (s) { s.addEventListener('scroll', hide, { passive: true }); });
+        window.addEventListener('scroll', hide, { passive: true });
+    }
+
+    // Gantt des phases : frise à zoom automatique (data-total-days au lieu de data-day-width, voir
+    // Charts::ganttPhases()) — la largeur d'un jour se calcule au moment du glissé.
+    document.querySelectorAll('.gantt-chart[data-total-days]').forEach(function (chart) {
+        var totalDays = parseInt(chart.getAttribute('data-total-days'), 10);
+        if (!totalDays) return;
+        var ganttCsrfMeta = document.querySelector('meta[name="csrf-token"]');
+        var ganttCsrfToken = ganttCsrfMeta ? ganttCsrfMeta.getAttribute('content') : '';
+
+        initGanttBarsDragResize(chart, 0, ganttCsrfToken, {
+            totalDays: totalDays,
             barSelector: '.gantt-bar[data-phase-id]',
             idAttr: 'data-phase-id',
             endAttr: 'data-date-fin',

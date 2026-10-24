@@ -263,12 +263,12 @@ if (!homologation_active()) {
     <main class="content">
         <?php if (!empty($alertesActives)): ?>
         <div class="alerte-echeance-banner">
-            <?php foreach ($alertesActives as $a): ?>
+            <?php foreach ($alertesActives as $a): $echue = $a['echeance'] < date('Y-m-d'); ?>
                 <div class="alerte-echeance-item">
                     <span class="alerte-echeance-icon"><?= icon('alert-triangle') ?></span>
                     <div class="alerte-echeance-text">
                         <a href="/taches#tache-<?= $a['id'] ?>"><strong><?= h($a['titre']) ?></strong></a>
-                        <span>Échéance <?= french_date($a['echeance']) ?></span>
+                        <span><?= $echue ? 'Échéance dépassée : ' : 'Échéance ' ?><?= french_date($a['echeance']) ?></span>
                     </div>
                     <div class="alerte-echeance-actions">
                         <form method="post" action="/taches/<?= $a['id'] ?>/alerte/reporter">

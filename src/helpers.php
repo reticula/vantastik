@@ -1348,17 +1348,17 @@ function next_task_numero(int $vehiculeId): string
 }
 
 /**
- * Tâches à échéance proche dont l'alerte est armée (voir le bascule "Alerte avant échéance" dans
- * taches/_form.php) : celles dont l'échéance tombe entre aujourd'hui et 48h avant, pas encore
- * terminées, et pas en cours de report ("Me rappeler plus tard", voir task_alerte_snooze() dans
- * TaskController.php). Affichées en bannière dans le layout (voir views/layout.php) à chaque
- * visite tant qu'elles correspondent à ces critères.
+ * Tâches dont l'alerte est armée (voir le bascule "Alerte avant échéance" dans taches/_form.php)
+ * et dont l'échéance est dans moins de 48h ou déjà dépassée, pas encore terminées, et pas en cours
+ * de report ("Me rappeler plus tard", voir task_alerte_snooze() dans TaskController.php).
+ * Affichées en bannière dans le layout (voir views/layout.php) à chaque visite tant qu'elles
+ * correspondent à ces critères : une tâche échue non terminée garde donc son alerte.
  */
 function taches_alertes_actives(int $vehiculeId): array
 {
     $stmt = db()->prepare("SELECT id, numero, titre, echeance FROM tasks
         WHERE vehicule_id = ? AND alerte_active = 1 AND statut <> 'Terminé' AND echeance IS NOT NULL
-            AND CURDATE() BETWEEN DATE_SUB(echeance, INTERVAL 2 DAY) AND echeance
+            AND CURDATE() >= DATE_SUB(echeance, INTERVAL 2 DAY)
             AND (alerte_snooze_until IS NULL OR alerte_snooze_until <= NOW())
         ORDER BY echeance");
     $stmt->execute([$vehiculeId]);
