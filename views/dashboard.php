@@ -191,7 +191,7 @@
                 <?php foreach ($statutSegments as $seg): ?>
                     <?php $partStatut = $seg['value'] / $totalTaches * 100; ?>
                     <li>
-                        <span class="statut-bars-label"><span class="color-dot" style="background:<?= h($seg['color']) ?>"></span><?= h($seg['label']) ?></span>
+                        <span class="statut-bars-label"><?= h($seg['label']) ?></span>
                         <span class="statut-bars-count"><strong><?= (int)$seg['value'] ?></strong> <small><?= round($partStatut) ?> %</small></span>
                         <span class="statut-bars-track"><span style="width:<?= round($partStatut, 1) ?>%;background:<?= h($seg['color']) ?>"></span></span>
                     </li>
@@ -455,7 +455,7 @@
         <?php endif; ?>
         <p class="field-hint">Le poids du conducteur est déjà compté dans le poids à vide. Pensez à ajouter
             <?= number_format(POIDS_PASSAGER_KG, 0) ?> kg en moyenne par passager transporté en plus.</p>
-        <a href="/repartition-masses" class="btn btn-sm" style="margin-top:.5rem">Voir le détail par zone</a>
+        <a href="/repartition-masses" class="btn btn-sm photos-more">Voir le détail par zone</a>
     </div>
     </div>
     <div class="card" style="grid-column:1 / -1">
@@ -474,6 +474,6 @@
         <?php elseif (count($kilometragesGraphique) >= 2): ?>
             <p class="field-hint">Pas assez de relevés après la date d'achat pour calculer une projection fiable.</p>
         <?php endif; ?>
-        <a href="/vehicule/<?= !empty($vehicule) ? (int)$vehicule['id'] . '/edit' : 'nouveau' ?>" class="btn btn-sm" style="margin-top:.5rem">Gérer les relevés</a>
+        <a href="/vehicule/<?= !empty($vehicule) ? (int)$vehicule['id'] . '/edit' : 'nouveau' ?>" class="btn btn-sm photos-more">Gérer les relevés</a>
     </div>
 </div>

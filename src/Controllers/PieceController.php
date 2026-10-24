@@ -346,8 +346,21 @@ function piece_save(?int $id, ?array $existing = null): int
             'url' => '/livraisons/' . $livraisonId . '/edit',
         ]);
     } elseif ($data['statut'] === 'Livré' && $ancienStatut !== 'Livré') {
-        livraisons_marquer_livrees($savedId);
-        Flash::success($message);
+        // Pièce déjà liée à une livraison (suivie depuis "Commandé") : on la marque reçue. Sinon
+        // (pièce ajoutée directement comme livrée, ou passée à "Livré" sans suivi préalable), on
+        // crée la livraison, déjà reçue, pour qu'elle figure quand même dans le suivi.
+        $stmt = db()->prepare('SELECT 1 FROM livraison_pieces WHERE piece_id = ? LIMIT 1');
+        $stmt->execute([$savedId]);
+        if ($stmt->fetch()) {
+            livraisons_marquer_livrees($savedId);
+            Flash::success($message);
+        } else {
+            $livraisonId = livraison_creer_depuis_piece($savedId, $nom, $data['fournisseur'], 'Livré');
+            Flash::success($message . ' Livraison ajoutée automatiquement (reçue).', [
+                'label' => 'Voir la livraison',
+                'url' => '/livraisons/' . $livraisonId . '/edit',
+            ]);
+        }
     } else {
         Flash::success($message);
     }

@@ -467,18 +467,20 @@ function livraisons_marquer_en_retard(int $vehiculeId): void
  * piece_save()) : reprend l'article et le fournisseur de la pièce comme point de départ, avec la
  * date de commande du jour — la date de livraison prévue et le lien de suivi (champ "Suivi",
  * toujours la colonne "fournisseur" en base) restent à compléter à la main, via le lien du
- * message de succès affiché à l'utilisateur.
+ * message de succès affiché à l'utilisateur. Avec $statut = 'Livré' (pièce ajoutée directement
+ * comme déjà reçue), la livraison est créée reçue le jour même.
  */
-function livraison_creer_depuis_piece(int $pieceId, string $nom, ?string $fournisseur): int
+function livraison_creer_depuis_piece(int $pieceId, string $nom, ?string $fournisseur, string $statut = 'Commandé'): int
 {
-    db()->prepare('INSERT INTO livraisons (vehicule_id, article, fournisseur, date_commande, statut)
-        VALUES (:vehicule_id, :article, :fournisseur, :date_commande, :statut)')
+    db()->prepare('INSERT INTO livraisons (vehicule_id, article, fournisseur, date_commande, date_livraison_reelle, statut)
+        VALUES (:vehicule_id, :article, :fournisseur, :date_commande, :date_livraison_reelle, :statut)')
         ->execute([
             'vehicule_id' => current_vehicule_id(),
             'article' => $nom,
             'fournisseur' => $fournisseur,
             'date_commande' => date('Y-m-d'),
-            'statut' => 'Commandé',
+            'date_livraison_reelle' => $statut === 'Livré' ? date('Y-m-d') : null,
+            'statut' => $statut,
         ]);
     $livraisonId = (int)db()->lastInsertId();
     livraison_sync_pieces($livraisonId, [$pieceId]);

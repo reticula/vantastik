@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.18.1 (2026-10-24)
+- Amélioration : Pièces & coûts — une pièce ajoutée ou passée directement à "Livré" crée sa livraison, déjà reçue, avec un lien pour la consulter.
+- Amélioration : tableau de bord — boutons "Voir le détail par zone" et "Gérer les relevés" alignés sur les autres cartes, pastille de couleur retirée des barres de statuts.
+
 ## 0.18.0 (2026-10-21)
 - Nouveau : page Menuiserie (calepinage de meubles, détaillée en 0.17.5 et 0.17.6) ajoutée au menu, avec son chapitre dans l'Aide.
 - Amélioration : van d'exemple — panneau de contreplaqué et découpes de deux meubles (cuisine, lit) pour essayer le calepinage.
