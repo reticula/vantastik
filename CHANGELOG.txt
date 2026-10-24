@@ -1,6 +1,8 @@
 # Vantastik — Journal des modifications
 
 ## 0.18.1 (2026-10-24)
+- Amélioration : Gantt des tâches et des phases redessinés — frise des phases à zoom automatique, barres façon carte (rouges si échues), en-tête jour/semaine, fiche d'infos au survol d'une barre.
+- Correctif : une tâche échue non terminée garde son alerte (bannière "Échéance dépassée", cloche rouge dans les listes).
 - Amélioration : Pièces & coûts — une pièce ajoutée ou passée directement à "Livré" crée sa livraison, déjà reçue, avec un lien pour la consulter.
 - Amélioration : tableau de bord — boutons "Voir le détail par zone" et "Gérer les relevés" alignés sur les autres cartes, pastille de couleur retirée des barres de statuts.
 
