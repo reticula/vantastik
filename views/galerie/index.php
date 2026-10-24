@@ -36,9 +36,9 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
     <?php endif; ?>
 </div>
 
-<details class="card">
-    <summary><strong>+ Ajouter des photos</strong></summary>
-    <div style="margin-top:1rem">
+<details class="card ajout-carte">
+    <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> Ajouter des photos</summary>
+    <div class="ajout-carte-form">
         <?php View::partial('galerie/_upload', ['phases' => $phases, 'tasks' => $tasks]); ?>
     </div>
 </details>

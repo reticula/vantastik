@@ -12,14 +12,14 @@ $ecart = $p['total_reel'] !== null ? (float)$p['total_reel'] - (float)($p['total
 $rowClass = $p['statut'] === 'Livré' ? 'row-livree' : '';
 ?>
 <tr class="<?= $rowClass ?>">
-    <?php if ($showCategorie): ?>
-        <td class="<?= $colonnesFixes ? 'categorie-col' : '' ?>"><?= h($p['categorie_nom']) ?></td>
-    <?php endif; ?>
     <td class="<?= $colonnesFixes ? 'nom-col' : '' ?>">
         <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="Modifier « <?= h($p['nom']) ?> »">
-            <?= h($p['nom']) ?>
+            <strong><?= h($p['nom']) ?></strong>
         </button>
     </td>
+    <?php if ($showCategorie): ?>
+        <td class="<?= $colonnesFixes ? 'categorie-col' : '' ?>"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h($p['categorie_nom']) ?></td>
+    <?php endif; ?>
     <td class="num qte-col"><?= rtrim(rtrim(number_format((float)$p['quantite'], 2, ',', ' '), '0'), ',') ?></td>
     <td class="num poids-col">
         <?php if ((float)$p['poids_total'] > 0): ?>

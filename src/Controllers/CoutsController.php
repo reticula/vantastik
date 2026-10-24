@@ -2,13 +2,13 @@
 
 function couts_index(array $params): void
 {
-    $stmt = db()->prepare("SELECT c.nom AS label,
+    $stmt = db()->prepare("SELECT c.nom AS label, c.couleur,
             COALESCE(SUM(p.quantite * p.cout_unit_prevu), 0) AS prevu,
             COALESCE(SUM(p.quantite * p.cout_unit_reel), 0) AS reel,
             COUNT(p.cout_unit_reel) AS reel_count
         FROM categories c
         LEFT JOIN pieces p ON p.categorie_id = c.id AND p.vehicule_id = ?
-        GROUP BY c.id, c.nom
+        GROUP BY c.id, c.nom, c.couleur
         HAVING prevu > 0 OR reel > 0
         ORDER BY prevu DESC");
     $stmt->execute([current_vehicule_id()]);

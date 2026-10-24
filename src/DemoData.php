@@ -53,12 +53,12 @@ function ensure_listes_valeurs_seeded(PDO $pdo): void
     }
 
     $listes = [
-        ['priorite', 'Basse', '#64748b', 1],
-        ['priorite', 'Moyenne', '#d97706', 2],
-        ['priorite', 'Haute', '#dc2626', 3],
-        ['priorite', 'Urgente', '#c026d3', 4],
+        ['priorite', 'Basse', '#d8b4fe', 1],
+        ['priorite', 'Moyenne', '#9333ea', 2],
+        ['priorite', 'Haute', '#701a75', 3],
+        ['priorite', 'Urgente', '#2e1065', 4],
 
-        ['statut_tache', 'Non commencé', '#94a3b8', 1],
+        ['statut_tache', 'Non commencé', '#64748b', 1],
         ['statut_tache', 'Planifié', '#0ea5e9', 2],
         ['statut_tache', 'En cours', '#2563eb', 3],
         ['statut_tache', 'En attente', '#d97706', 4],
@@ -99,9 +99,9 @@ function ensure_categories_seeded(PDO $pdo): void
         'Mécanique', 'Mobilier', 'Outillage', 'Panneaux solaires', 'Planification',
         'Plomberie', 'Sécurité', 'Sol', 'Tests', 'Ventilation', 'Vitrage',
     ];
-    $stmt = $pdo->prepare('INSERT IGNORE INTO categories (nom, ordre) VALUES (?, ?)');
+    $stmt = $pdo->prepare('INSERT IGNORE INTO categories (nom, ordre, couleur) VALUES (?, ?, ?)');
     foreach ($categories as $i => $nom) {
-        $stmt->execute([$nom, $i + 1]);
+        $stmt->execute([$nom, $i + 1, CATEGORIES_COULEURS_PAR_DEFAUT[$nom] ?? null]);
     }
 }
 

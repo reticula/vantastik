@@ -48,7 +48,7 @@ function piece_index(array $params): void
             : PIECE_SORT_COLUMNS[$tri] . " $sqlDirection, c.ordre, p.nom";
     }
 
-    $sql = "SELECT p.*, c.nom AS categorie_nom,
+    $sql = "SELECT p.*, c.nom AS categorie_nom, c.couleur AS categorie_couleur,
             (p.quantite * p.cout_unit_prevu) AS total_prevu,
             (p.quantite * p.cout_unit_reel) AS total_reel,
             (p.quantite * COALESCE(p.poids_unitaire_kg, 0)) AS poids_total

@@ -3,7 +3,17 @@
 function phase_index(array $params): void
 {
     $vehiculeId = current_vehicule_id();
-    $vue = ($_GET['vue'] ?? 'liste') === 'gantt' ? 'gantt' : 'liste';
+    $vue = ($_GET['vue'] ?? 'gantt') === 'liste' ? 'liste' : 'gantt';
+
+    // Remise à niveau à chaque affichage : les périodes sont normalement recalculées à chaque
+    // modification de tâche, mais toute modification passée par un autre chemin (ancienne version,
+    // import, glissé Gantt avant correctif) les aurait laissées en retard. Idempotent et très
+    // léger (une requête par phase).
+    $idsStmt = db()->prepare('SELECT id FROM phases WHERE vehicule_id = ?');
+    $idsStmt->execute([$vehiculeId]);
+    foreach ($idsStmt->fetchAll(PDO::FETCH_COLUMN) as $phaseId) {
+        phase_recalculer_dates((int)$phaseId);
+    }
 
     // dates_calculees : vrai dès qu'au moins une tâche liée a une date (début ou échéance) — dans
     // ce cas les dates de la phase sont calculées automatiquement à partir des siennes (voir
@@ -45,7 +55,7 @@ function phase_create(array $params): void
 {
     Csrf::verifyOrFail();
     phase_save(null);
-    redirect('/phases');
+    redirect(safe_retour('/phases', '/phases'));
 }
 
 function phase_edit(array $params): void
@@ -70,7 +80,7 @@ function phase_update(array $params): void
         redirect('/phases');
     }
     phase_save($id);
-    redirect('/phases');
+    redirect(safe_retour('/phases', '/phases'));
 }
 
 /**
@@ -166,7 +176,7 @@ function phase_delete(array $params): void
         db()->prepare('DELETE FROM phases WHERE id = ?')->execute([$id]);
         Flash::success('Phase supprimée.');
     }
-    redirect('/phases');
+    redirect(safe_retour('/phases', '/phases'));
 }
 
 function phase_find(int $id): array|false
@@ -190,12 +200,29 @@ function phase_reorder(array $params): void
     Csrf::verifyOrFail();
     $vehiculeId = current_vehicule_id();
     $ids = array_map('intval', (array)($_POST['ids'] ?? []));
+
+    // La liste reçue peut être partielle (la timeline ne montre que les phases datées) : les phases
+    // absentes gardent leur place, seules les positions occupées par les phases reçues sont
+    // réattribuées dans le nouvel ordre.
+    $tousStmt = db()->prepare('SELECT id FROM phases WHERE vehicule_id = ? ORDER BY ordre, id');
+    $tousStmt->execute([$vehiculeId]);
+    $tous = array_map('intval', $tousStmt->fetchAll(PDO::FETCH_COLUMN));
+    $ids = array_values(array_intersect(array_unique($ids), $tous));
+    $file = $ids;
+    foreach ($tous as $position => $id) {
+        if (in_array($id, $ids, true)) {
+            $tous[$position] = array_shift($file);
+        }
+    }
+
     $stmt = db()->prepare('UPDATE phases SET ordre = ? WHERE id = ? AND vehicule_id = ?');
-    foreach ($ids as $index => $id) {
+    $positions = [];
+    foreach ($tous as $index => $id) {
         $stmt->execute([$index, $id, $vehiculeId]);
+        $positions[$id] = $index + 1;
     }
     header('Content-Type: application/json');
-    echo json_encode(['ok' => true]);
+    echo json_encode(['ok' => true, 'positions' => $positions]);
 }
 
 function phase_save(?int $id): void

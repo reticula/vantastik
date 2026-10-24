@@ -690,6 +690,50 @@ final class Charts
         7 => 'Juil.', 8 => 'Août', 9 => 'Sept.', 10 => 'Oct.', 11 => 'Nov.', 12 => 'Déc.',
     ];
 
+    /** Largeur (px) estimée de l'intitulé d'une barre de tâche, bornée à 240 px (voir le rangement en couloirs de gantt()). */
+    private static function largeurLibelle(array $t): int
+    {
+        return min(240, 24 + 7 * mb_strlen((string)$t['titre']));
+    }
+
+    /** Largeur (px) du titre écrit à droite d'une barre étroite, bornée à 220 px (max-width de .gantt-bar-text). */
+    private static function largeurTexte(array $t): int
+    {
+        return min(220, (int)round(6.5 * mb_strlen((string)$t['titre'])) + 4);
+    }
+
+    /**
+     * Picto de priorité d'une tâche : un rond de la couleur de la priorité (texte blanc ou foncé selon le fond)
+     * contenant un point d'exclamation (Urgente), une flèche haut (Haute), un « = » (Moyenne) ou une flèche bas
+     * (Basse) — par nom, sinon d'après le rang dans la liste. Posé à droite de la barre (voir style.css).
+     */
+    private static function prioPicto(array $t, array $prioriteColors): string
+    {
+        $priorite = (string)($t['priorite'] ?? '');
+        if ($priorite === '') {
+            return '';
+        }
+        $couleur = $prioriteColors[$priorite] ?? '#64748b';
+        $cles = array_keys($prioriteColors);
+        $rang = (int)array_search($priorite, $cles, true);
+        $derniers = count($cles) - 1 - $rang;
+        $icone = match (mb_strtolower($priorite)) {
+            'basse' => 'prio-bas',
+            'moyenne' => 'prio-moyen',
+            'haute' => 'prio-haut',
+            'urgente', 'urgent' => 'prio-urgent',
+            default => $derniers === 0 && $rang >= 3 ? 'prio-urgent' : ($rang === 0 ? 'prio-bas' : ($derniers === 0 ? 'prio-haut' : 'prio-moyen')),
+        };
+        return sprintf(
+            '<span class="gantt-bar-prio" style="--prio-color:%s;--prio-ink:%s" title="Priorité %s">%s<span class="sr-only">Priorité %s</span></span>',
+            h($couleur),
+            couleur_texte_sur($couleur),
+            h(mb_strtolower($priorite)),
+            icon($icone),
+            h(mb_strtolower($priorite))
+        );
+    }
+
     /** Même rouge que --danger (assets/style.css), pour les barres de Gantt échues. */
     private const COULEUR_RETARD = '#e92426';
 
@@ -804,10 +848,14 @@ final class Charts
      * suivie de ses tâches, chaque barre positionnée selon date_debut/echeance et colorée par statut.
      * @param array<string, array<int, array<string,mixed>>> $groups tâches groupées par nom de phase (voir task_index())
      * @param array<string,string> $statutColors couleur hex par valeur de statut (listes_valeurs('statut_tache'))
+     * @param array<string,string> $prioriteColors couleur hex par valeur de priorité (listes_valeurs('priorite')), pour la fiche au survol
      */
-    public static function gantt(array $groups, array $statutColors): string
+    public static function gantt(array $groups, array $statutColors, array $prioriteColors = [], string $zoom = 'mois'): string
     {
-        $dayWidth = 40;
+        // Niveaux de zoom (barre flottante, voir taches/index.php) : largeur d'un jour en pixels.
+        $niveaux = ['semaine' => 72, 'mois' => 40, 'trimestre' => 16, 'annee' => 5];
+        $zoom = isset($niveaux[$zoom]) ? $zoom : 'mois';
+        $dayWidth = $niveaux[$zoom];
         $dated = [];
         foreach ($groups as $phaseTasks) {
             foreach ($phaseTasks as $t) {
@@ -816,24 +864,35 @@ final class Charts
                 }
             }
         }
-        if (!$dated) {
-            return '<div class="empty-state">Aucune tâche avec une période renseignée : ajoutez une date de début ou une échéance à vos tâches pour afficher le diagramme de Gantt.</div>';
-        }
-
-        $starts = [];
-        $ends = [];
+        // Aucune tâche datée : la frise couvre quand même le mois courant, pour que les tâches sans date
+        // (rangées sous leur phase, voir plus bas) restent affichées et qu'on puisse en ajouter une au clic.
+        // La frise couvre aussi, au minimum, du mois dernier à dans deux mois : on peut toujours aller à
+        // "aujourd'hui" et naviguer de mois en mois autour (barre flottante).
+        $starts = [new DateTime('today -1 month')];
+        $ends = [new DateTime('today +2 months')];
         foreach ($dated as $t) {
             $starts[] = new DateTime($t['date_debut'] ?: $t['echeance']);
             $ends[] = new DateTime($t['echeance'] ?: $t['date_debut']);
         }
         ['domainStart' => $domainStart, 'timelineWidth' => $timelineWidth, 'months' => $months, 'days' => $days, 'weekendMarkers' => $weekendMarkers, 'weekLines' => $weekLines, 'todayMarker' => $todayMarker]
             = self::timelineMeta($starts, $ends, $dayWidth);
+        $domainEnd = (clone $domainStart)->modify('+' . (intdiv($timelineWidth, $dayWidth) - 1) . ' days');
+        // Frise très comprimée : ni week-ends ni traits de semaine, illisibles à quelques pixels par jour.
+        if ($dayWidth < 12) {
+            $weekendMarkers = '';
+            $weekLines = '';
+        }
+        // En-tête des jours selon la place : "L 19", numéro seul, numéro des lundis ("S43" avec le n° de semaine), rien.
+        $modeJour = $dayWidth >= 30 ? 'complet' : ($dayWidth >= 20 ? 'numero' : ($dayWidth >= 12 ? 'lundis' : 'aucun'));
+        // Marge à droite de la frise : le titre d'une barre étroite s'écrit à sa droite (groupe "Sans phase"),
+        // y compris pour les dernières tâches de la frise.
+        $timelineWidth += 240;
         // Fond commun des lignes : week-ends, traits de semaine (lundis), repère "aujourd'hui".
         $bg = $weekendMarkers . $weekLines . $todayMarker;
 
         ob_start();
         ?>
-        <div class="gantt-chart gantt-tasks" data-day-width="<?= $dayWidth ?>" style="--day-width:<?= $dayWidth ?>px">
+        <div class="gantt-chart gantt-tasks" data-statuts="<?= h(json_encode(array_map(null, array_keys($statutColors), array_values($statutColors)), JSON_UNESCAPED_UNICODE)) ?>" data-priorites="<?= h(json_encode(array_map(null, array_keys($prioriteColors), array_values($prioriteColors)), JSON_UNESCAPED_UNICODE)) ?>" data-zoom="<?= h($zoom) ?>" data-day-width="<?= $dayWidth ?>" data-domain-start="<?= h($domainStart->format('Y-m-d')) ?>" data-domain-end="<?= h($domainEnd->format('Y-m-d')) ?>"<?= $dayWidth >= 24 ? ' data-pack-libelle="1"' : '' ?> style="--day-width:<?= $dayWidth ?>px">
             <div class="table-scroll gantt-sticky-header">
                 <div class="gantt-inner">
                     <div class="gantt-row gantt-header-row">
@@ -846,8 +905,11 @@ final class Charts
                     <div class="gantt-row gantt-days-row">
                         <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px">
                             <?= $weekendMarkers . $weekLines ?>
-                            <?php foreach ($days as $d): ?>
-                                <div class="gantt-day<?= $d['isWeekend'] ? ' is-weekend' : '' ?>" style="left:<?= $d['left'] ?>px;width:<?= $dayWidth ?>px"><?php if ($d['week'] !== null): ?><sup class="gantt-week-num"><?= $d['week'] ?></sup><?php endif; ?><span class="gantt-day-dow"><?= $d['dow'] ?></span> <?= h($d['label']) ?></div>
+                            <?php foreach ($days as $d):
+                                if ($modeJour === 'aucun' || ($modeJour === 'lundis' && $d['week'] === null)) {
+                                    continue;
+                                } ?>
+                                <div class="gantt-day<?= $d['isWeekend'] ? ' is-weekend' : '' ?><?= $modeJour === 'lundis' ? ' is-lundi' : '' ?>" style="left:<?= $d['left'] ?>px;width:<?= $dayWidth ?>px"><?php if ($modeJour === 'lundis'): ?>S<?= $d['week'] ?><?php else: ?><?php if ($d['week'] !== null): ?><sup class="gantt-week-num"><?= $d['week'] ?></sup><?php endif; ?><?php if ($modeJour === 'complet'): ?><span class="gantt-day-dow"><?= $d['dow'] ?></span> <?php endif; ?><?= h($d['label']) ?><?php endif; ?></div>
                             <?php endforeach; ?>
                         </div>
                     </div>
@@ -862,7 +924,6 @@ final class Charts
                         // dès que l'une de ses tâches non terminées est échue.
                         $phStart = $phEnd = null;
                         $phPctSum = $phCount = 0;
-                        $phLate = false;
                         foreach ($phaseTasks as $pt) {
                             if (!$pt['date_debut'] && !$pt['echeance']) {
                                 continue;
@@ -876,25 +937,30 @@ final class Charts
                             $phEnd = $phEnd === null || $pe > $phEnd ? $pe : $phEnd;
                             $phPctSum += $pt['statut'] === 'Terminé' ? 100 : max(0, min(100, (int)$pt['pct_termine']));
                             $phCount++;
-                            $phLate = $phLate || self::tacheEchue($pt);
                         }
                     ?>
-                        <?php $phLabel = $phaseNom === 'Sans phase' ? $phaseNom : 'Phase ' . $phaseNom; ?>
+                        <?php
+                        $phLabel = $phaseNom === 'Sans phase' ? $phaseNom : 'Phase ' . $phaseNom;
+                        // Gélule façon page Phases : couleur du statut de la phase, comme sur la page Phases (neutre pour "Sans phase") —
+                        // texte à l'intérieur, étendue = de la plus ancienne date de début à la plus tardive
+                        // échéance de ses tâches ; sans tâche datée, gélule compacte calée à gauche.
+                        $phPct = $phStart !== null ? (int)round($phPctSum / $phCount) : null;
+                        $phCompte = count($phaseTasks) . ' tâche' . (count($phaseTasks) > 1 ? 's' : '');
+                        $phCouleur = $statutColors[$phaseTasks[0]['phase_statut'] ?? ''] ?? '#64748b';
+                        $phVars = '--bar-color:' . h($phCouleur) . ';--bar-ink:' . self::inkOn($phCouleur);
+                        ?>
                         <div class="gantt-row gantt-phase-row" data-groupe="<?= h($phaseNom) ?>">
-                            <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px">
+                            <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px" data-add-phase="<?= (int)($phaseTasks[0]['phase_id'] ?? 0) ?>">
                                 <?= $bg ?>
                                 <?php if ($phStart !== null):
-                                    $phCouleur = $phLate ? self::COULEUR_RETARD : '#475569';
-                                    $phPct = (int)round($phPctSum / $phCount);
                                     $phLeft = $domainStart->diff($phStart)->days * $dayWidth;
                                     $phWidth = max($dayWidth - 2, ($phStart->diff($phEnd)->days + 1) * $dayWidth - 2);
                                 ?>
-                                    <div class="gantt-bar gantt-bar-phase gantt-bar-readonly" title="<?= h($phLabel) ?> — <?= $phPct ?> % — <?= h(french_date($phStart->format('Y-m-d'))) ?> → <?= h(french_date($phEnd->format('Y-m-d'))) ?>" style="left:<?= $phLeft ?>px;width:<?= $phWidth ?>px;--bar-color:<?= h($phCouleur) ?>;--bar-ink:<?= self::inkOn($phCouleur) ?>">
-                                        <span class="gantt-bar-content"><span class="gantt-bar-title"><?= h($phLabel) ?></span><span class="gantt-bar-sub"><?= $phPct ?> %</span></span>
-                                        <div class="gantt-bar-fill" style="width:<?= $phPct ?>%"></div>
+                                    <div class="gantt-bar gantt-bar-phase gantt-bar-readonly" title="<?= h($phLabel) ?> — <?= $phPct ?> % — <?= h(french_date($phStart->format('Y-m-d'))) ?> → <?= h(french_date($phEnd->format('Y-m-d'))) ?>" style="left:<?= $phLeft ?>px;width:<?= $phWidth ?>px;<?= $phVars ?>">
+                                        <span class="gantt-bar-content"><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-pct" style="--p:<?= $phPct ?>%"><span><?= $phPct ?> %</span></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
                                     </div>
                                 <?php else: ?>
-                                    <span class="gantt-phase-name"><?= h($phLabel) ?></span>
+                                    <span class="gantt-phase-pill" style="<?= $phVars ?>"><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -915,27 +981,53 @@ final class Charts
                             $tachesDatees[] = [$t, $s, $e];
                         }
                         usort($tachesDatees, static fn($a, $b) => [$a[1], $a[2]] <=> [$b[1], $b[2]]);
+                        // Positions en pixels. Groupe "Sans phase" (tâches sans lien entre elles) : une barre réserve
+                        // aussi la place de son intitulé (voir $largeurLibelle), plus 4 px d'écart, pour que deux
+                        // tâches voisines ne se masquent pas le titre — même règle dans assets/app.js (repackGanttGroupe).
+                        $packLibelle = $phaseNom === 'Sans phase' && $dayWidth >= 24;
+                        $ecart = $packLibelle ? 4 : 0;
+                        // Une tâche à ligne choisie à la main (colonne ligne, glisser vertical) va dans cette ligne même si
+                        // elle en recouvre une autre ; les autres prennent la première ligne sans conflit. Les lignes
+                        // restées vides sont supprimées. Même règle dans assets/app.js (repackGanttGroupe).
                         $couloirs = [];
-                        $finsCouloirs = [];
-                        foreach ($tachesDatees as $td) {
-                            $placee = false;
-                            foreach ($finsCouloirs as $i => $fin) {
-                                if ($fin < $td[1]) {
-                                    $couloirs[$i][] = $td;
-                                    $finsCouloirs[$i] = $td[2];
-                                    $placee = true;
-                                    break;
+                        $intervalles = [];
+                        $ordrePlacement = array_merge(
+                            array_filter($tachesDatees, static fn($td) => $td[0]['ligne'] !== null),
+                            array_filter($tachesDatees, static fn($td) => $td[0]['ligne'] === null)
+                        );
+                        foreach ($ordrePlacement as $td) {
+                            $tdLeft = $domainStart->diff($td[1])->days * $dayWidth;
+                            $tdWidth = max($dayWidth - 2, ($td[1]->diff($td[2])->days + 1) * $dayWidth - 2);
+                            // "Sans phase" : la barre s'élargit visuellement (min-width) pour contenir son intitulé,
+                            // et réserve cette largeur dans son couloir.
+                            $tdFin = $tdLeft + ($packLibelle ? max($tdWidth, self::largeurLibelle($td[0])) : $tdWidth);
+                            if ($td[0]['ligne'] !== null) {
+                                $i = (int)$td[0]['ligne'];
+                            } else {
+                                $i = 0;
+                                while (true) {
+                                    $libre = true;
+                                    foreach ($intervalles[$i] ?? [] as [$gauche, $droite]) {
+                                        if ($tdLeft <= $droite + $ecart && $tdFin + $ecart >= $gauche) {
+                                            $libre = false;
+                                            break;
+                                        }
+                                    }
+                                    if ($libre) {
+                                        break;
+                                    }
+                                    $i++;
                                 }
                             }
-                            if (!$placee) {
-                                $couloirs[] = [$td];
-                                $finsCouloirs[] = $td[2];
-                            }
+                            $couloirs[$i][] = $td;
+                            $intervalles[$i][] = [$tdLeft, $tdFin];
                         }
+                        ksort($couloirs);
+                        $couloirs = array_values($couloirs);
                         ?>
                         <?php foreach ($couloirs as $couloir): ?>
-                        <div class="gantt-row gantt-task-row" data-groupe="<?= h($phaseNom) ?>">
-                            <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px">
+                        <div class="gantt-row gantt-task-row" data-groupe="<?= h($phaseNom) ?>"<?= $packLibelle ? ' data-pack-libelle="1"' : '' ?>>
+                            <div class="gantt-timeline gantt-timeline-addable" style="width:<?= $timelineWidth ?>px" data-add-phase="<?= (int)($phaseTasks[0]['phase_id'] ?? 0) ?>">
                                 <?= $bg ?>
                                 <?php foreach ($couloir as [$t, $s, $e]):
                             $left = $domainStart->diff($s)->days * $dayWidth;
@@ -956,9 +1048,9 @@ final class Charts
                             $notes = trim((string)($t['notes'] ?? ''));
                             $poste = (string)($t['categorie_nom'] ?? '');
                         ?>
-                                    <div class="gantt-bar <?= $barClass ?><?= $hasAlerte ? ' has-alerte' : '' ?><?= $notes !== '' ? ' has-notes' : '' ?>" data-open-popover="edit-task-<?= $t['id'] ?>" data-task-id="<?= $t['id'] ?>" data-date-debut="<?= h($s->format('Y-m-d')) ?>" data-echeance="<?= h($e->format('Y-m-d')) ?>"
-                                         data-tip-titre="<?= h($t['titre']) ?>" data-tip-statut="<?= h($t['statut']) ?>" data-tip-pct="<?= $pct ?>" data-tip-phase="<?= h((string)($t['phase_nom'] ?? '')) ?>" data-tip-poste="<?= h($poste) ?>" data-tip-priorite="<?= h((string)$t['priorite']) ?>" data-tip-notes="<?= h(mb_strimwidth($notes, 0, 200, '…')) ?>" data-tip-couleur="<?= h($couleur) ?>"<?= $echue ? ' data-tip-echue="1"' : '' ?><?= $hasAlerte ? ' data-tip-alerte="1"' : '' ?>
-                                         style="left:<?= $left ?>px;width:<?= $width ?>px;--bar-color:<?= h($couleur) ?>;--bar-ink:<?= self::inkOn($couleur) ?>">
+                                    <div class="gantt-bar <?= $barClass ?><?= $hasAlerte ? ' has-alerte' : '' ?><?= $notes !== '' ? ' has-notes' : '' ?><?= $packLibelle && $width < self::largeurLibelle($t) ? ' is-elargie' : '' ?>" data-open-popover="edit-task-<?= $t['id'] ?>" data-task-id="<?= $t['id'] ?>"<?= $t['ligne'] !== null ? ' data-ligne="' . (int)$t['ligne'] . '"' : '' ?> data-largeur-libelle="<?= self::largeurLibelle($t) ?>" data-date-debut="<?= h($s->format('Y-m-d')) ?>" data-echeance="<?= h($e->format('Y-m-d')) ?>"
+                                         data-tip-titre="<?= h($t['titre']) ?>" data-tip-statut="<?= h($t['statut']) ?>" data-tip-pct="<?= $pct ?>" data-tip-phase="<?= h((string)($t['phase_nom'] ?? '')) ?>" data-tip-poste="<?= h($poste) ?>" data-tip-priorite="<?= h((string)$t['priorite']) ?>" data-tip-priorite-couleur="<?= h($prioriteColors[$t['priorite']] ?? '#64748b') ?>" data-tip-priorite-encre="<?= h(couleur_texte_sur($prioriteColors[$t['priorite']] ?? '#64748b')) ?>" data-tip-statut-couleur="<?= h($statutColors[$t['statut']] ?? '#64748b') ?>" data-tip-notes="<?= h(mb_strimwidth($notes, 0, 200, '…')) ?>" data-tip-couleur="<?= h($couleur) ?>"<?= $echue ? ' data-tip-echue="1"' : '' ?><?= $hasAlerte ? ' data-tip-alerte="1"' : '' ?>
+                                         style="left:<?= $left ?>px;width:<?= $width ?>px;<?= $packLibelle ? 'min-width:' . self::largeurLibelle($t) . 'px;' : '' ?>--bar-color:<?= h($couleur) ?>;--bar-ink:<?= self::inkOn($couleur) ?>">
                                         <div class="gantt-bar-handle gantt-bar-handle-start"></div>
                                         <span class="gantt-bar-content">
                                             <?php if ($termine): ?><span class="gantt-bar-check"><?= icon('check') ?></span><?php endif; ?>
@@ -968,13 +1060,52 @@ final class Charts
                                             </span>
                                         </span>
                                         <?php if ($pct > 0 && !$termine): ?><div class="gantt-bar-fill" style="width:<?= $pct ?>%"></div><?php endif; ?>
-                                        <?php if ($hasAlerte): ?><span class="gantt-bar-alerte<?= $echue ? ' is-late' : '' ?>"><?= icon('bell') ?></span><?php endif; ?>
+                                        <?= $termine ? '' : self::prioPicto($t, $prioriteColors) ?><?php if ($hasAlerte): ?><span class="gantt-bar-alerte<?= $echue ? ' is-late' : '' ?>"><?= icon('bell') ?></span><?php endif; ?>
                                         <div class="gantt-bar-handle gantt-bar-handle-end"></div>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
                         </div>
                         <?php endforeach; ?>
+                        <?php
+                        // Tâches sans date : pas de position sur la frise, donc rangées en cartes dans une ligne
+                        // propre à la phase (suit le défilement horizontal, voir .gantt-undated-list) ; un clic
+                        // ouvre l'édition, où l'on peut leur donner une période.
+                        $sansDate = array_values(array_filter($phaseTasks, fn($x) => !$x['date_debut'] && !$x['echeance']));
+                        ?>
+                        <?php if ($sansDate): ?>
+                        <div class="gantt-row gantt-undated-row" data-groupe="<?= h($phaseNom) ?>">
+                            <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px">
+                                <?= $weekendMarkers ?>
+                                <?php // Calée sur la limite gauche de la phase (début de sa gélule) ; sans tâche datée, au bord gauche visible.
+                                $ancre = $phStart !== null ? $domainStart->diff($phStart)->days * $dayWidth : null; ?>
+                                <div class="gantt-undated-list<?= $ancre !== null ? ' is-anchored' : '' ?>"<?= $ancre !== null ? ' style="left:' . $ancre . 'px;max-width:' . max(220, $timelineWidth - $ancre) . 'px"' : '' ?>>
+                                    <span class="gantt-undated-label">Sans date</span>
+                                    <?php foreach ($sansDate as $t):
+                                        $termine = $t['statut'] === 'Terminé';
+                                        $couleur = $statutColors[$t['statut']] ?? '#64748b';
+                                        $pct = max(0, min(100, (int)$t['pct_termine']));
+                                        $notes = trim((string)($t['notes'] ?? ''));
+                                        $hasAlerte = !empty($t['alerte_active']);
+                                        $barClass = $termine ? 'is-done' : ($t['statut'] === 'En cours' ? 'is-solid' : '');
+                                    ?>
+                                        <div class="gantt-bar gantt-bar-undated <?= $barClass ?><?= $hasAlerte ? ' has-alerte' : '' ?><?= $notes !== '' ? ' has-notes' : '' ?>" data-open-popover="edit-task-<?= $t['id'] ?>"
+                                             data-tip-titre="<?= h($t['titre']) ?>" data-tip-statut="<?= h($t['statut']) ?>" data-tip-pct="<?= $pct ?>" data-tip-phase="<?= h((string)($t['phase_nom'] ?? '')) ?>" data-tip-poste="<?= h((string)($t['categorie_nom'] ?? '')) ?>" data-tip-priorite="<?= h((string)$t['priorite']) ?>" data-tip-priorite-couleur="<?= h($prioriteColors[$t['priorite']] ?? '#64748b') ?>" data-tip-priorite-encre="<?= h(couleur_texte_sur($prioriteColors[$t['priorite']] ?? '#64748b')) ?>" data-tip-statut-couleur="<?= h($statutColors[$t['statut']] ?? '#64748b') ?>" data-tip-notes="<?= h(mb_strimwidth($notes, 0, 200, '…')) ?>" data-tip-couleur="<?= h($couleur) ?>"<?= $hasAlerte ? ' data-tip-alerte="1"' : '' ?>
+                                             style="--bar-color:<?= h($couleur) ?>;--bar-ink:<?= self::inkOn($couleur) ?>">
+                                            <span class="gantt-bar-content">
+                                                <?php if ($termine): ?><span class="gantt-bar-check"><?= icon('check') ?></span><?php endif; ?>
+                                                <span class="gantt-bar-text">
+                                                    <span class="gantt-bar-title"><?= h($t['titre']) ?></span>
+                                                    <span class="gantt-bar-sub"><?= h($t['statut']) ?><?= $pct > 0 && !$termine ? ' · ' . $pct . ' %' : '' ?></span>
+                                                </span>
+                                            </span>
+                                            <?= $termine ? '' : self::prioPicto($t, $prioriteColors) ?><?php if ($hasAlerte): ?><span class="gantt-bar-alerte"><?= icon('bell') ?></span><?php endif; ?>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </div>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </div>
             </div>
@@ -1049,7 +1180,7 @@ final class Charts
                 </div>
             </div>
             <div class="table-scroll gantt-body">
-                <div class="gantt-inner">
+                <div class="gantt-inner" data-reorder-url="/phases/reordonner">
                     <?php foreach ($phases as $i => $p):
                         if (!$p['date_debut'] && !$p['date_fin']) {
                             continue;
@@ -1085,9 +1216,10 @@ final class Charts
                         // sélecteur de assets/app.js) ni redimensionnable (poignées omises).
                         $datesCalculees = !empty($p['dates_calculees']);
                     ?>
-                        <div class="gantt-row gantt-task-row gantt-phase-ligne<?= $classeLigne ?>" style="--etape-couleur:<?= h($couleur) ?>">
+                        <div class="gantt-row gantt-task-row gantt-phase-ligne<?= $classeLigne ?>" data-id="<?= $p['id'] ?>" style="--etape-couleur:<?= h($couleur) ?>">
                             <div class="gantt-label-col gantt-label-clickable" data-open-popover="edit-phase-<?= $p['id'] ?>" title="<?= h($p['nom']) ?> — cliquer pour modifier la phase et voir ses tâches liées">
-                                <span class="gantt-phase-pastille" aria-hidden="true"><?= $pastille ?></span>
+                                <span class="drag-handle gantt-phase-poignee" title="Glisser pour réordonner"><?= icon('grip-vertical') ?></span>
+                                <span class="gantt-phase-pastille" aria-hidden="true"<?= ctype_digit($pastille) ? ' data-numero="' . h($pastille) . '"' : '' ?>><?= $pastille ?></span>
                                 <span class="gantt-phase-nom"><?= h($p['nom']) ?></span>
                             </div>
                             <div class="gantt-timeline gantt-timeline-clickable" data-open-popover="edit-phase-<?= $p['id'] ?>" title="<?= h($p['nom']) ?> — <?= h($p['statut']) ?> (<?= $avancement ?> %) — <?= $datesCalculees ? 'dates calculées à partir des tâches liées, cliquer pour modifier la phase' : 'cliquer pour modifier la phase, glisser la barre pour ajuster la période' ?>">

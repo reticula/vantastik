@@ -18,11 +18,12 @@
 
         <div class="table-scroll">
         <table>
-            <thead><tr><th class="drag-col"></th><th>Nom</th><th>Notes</th><th class="num">Pièces liées</th><th></th></tr></thead>
+            <thead><tr><th class="drag-col"></th><th class="couleur-col">Couleur</th><th>Nom</th><th>Notes</th><th class="num">Pièces liées</th><th></th></tr></thead>
             <tbody data-reorder-url="/parametres/categories/reordonner">
             <?php foreach ($categories as $c): $fid = 'cat-' . $c['id']; ?>
                 <tr data-id="<?= $c['id'] ?>">
                     <td class="drag-handle" title="Glisser pour réordonner"><?= icon('grip-vertical') ?></td>
+                    <td class="couleur-col"><input type="color" name="couleur" form="<?= $fid ?>" value="<?= h(couleur_hex_valide($c['couleur'] ?? null) ?? CATEGORIE_COULEUR_NEUTRE) ?>" aria-label="Couleur de « <?= h($c['nom']) ?> »"></td>
                     <td><input type="text" name="nom" form="<?= $fid ?>" value="<?= h($c['nom']) ?>"></td>
                     <td><input type="text" name="notes" form="<?= $fid ?>" value="<?= h($c['notes'] ?? '') ?>"></td>
                     <td class="num"><?= (int)$c['nb_pieces'] ?></td>
@@ -47,12 +48,13 @@
         </table>
         </div>
 
-        <details style="margin-top:1rem">
-            <summary><strong>+ Ajouter une catégorie</strong></summary>
-            <form method="post" action="/parametres/categories" class="form-grid cols-3" style="margin-top:1rem">
+        <details class="card ajout-carte" style="margin-top:1rem">
+            <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> Ajouter une catégorie</summary>
+            <form method="post" action="/parametres/categories" class="form-grid cols-3 ajout-carte-form">
                 <?= Csrf::field() ?>
                 <div class="field"><label for="new_cat_nom">Nom</label><input type="text" id="new_cat_nom" name="nom" required></div>
                 <div class="field"><label for="new_cat_notes">Notes</label><input type="text" id="new_cat_notes" name="notes"></div>
+                <div class="field"><label for="new_cat_couleur">Couleur</label><input type="color" id="new_cat_couleur" name="couleur" value="<?= h(categorie_couleur_suivante('', array_filter(array_column($categories, 'couleur')))) ?>"></div>
                 <div class="form-actions span-all"><button type="submit" class="btn btn-primary">Ajouter</button></div>
             </form>
         </details>
@@ -93,9 +95,9 @@
             </tbody>
         </table>
         </div>
-        <details style="margin-top:1rem">
-            <summary><strong>+ Ajouter une valeur</strong></summary>
-            <form method="post" action="/parametres/listes" class="form-grid cols-3" style="margin-top:1rem">
+        <details class="card ajout-carte" style="margin-top:1rem">
+            <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> Ajouter une valeur</summary>
+            <form method="post" action="/parametres/listes" class="form-grid cols-3 ajout-carte-form">
                 <?= Csrf::field() ?>
                 <input type="hidden" name="type" value="<?= h($type) ?>">
                 <div class="field"><label>Valeur</label><input type="text" name="valeur" required></div>

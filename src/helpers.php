@@ -1,7 +1,7 @@
 <?php
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.18.2';
+const APP_VERSION = '0.18.3';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -369,6 +369,11 @@ function icon(string $name, string $class = ''): string
         'party-popper' => '<path d="M5.8 11.3 2 22l10.7-3.79" /><path d="M4 3h.01" /><path d="M22 8h.01" /><path d="M15 2h.01" /><path d="M22 20h.01" /><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10" /><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17" /><path d="m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7" /><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z" />',
         'check-circle' => '<path d="M21.801 10A10 10 0 1 1 17 3.335" /><path d="m9 11 3 3L22 4" />',
         'x-circle' => '<circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" />',
+        'prio-bas' => '<path d="M12 5v14" /><path d="m19 12-7 7-7-7" />',
+        'prio-moyen' => '<path d="M5 9h14" /><path d="M5 15h14" />',
+        'prio-haut' => '<path d="M12 19V5" /><path d="m5 12 7-7 7 7" />',
+        'prio-urgent' => '<path d="M12 5v9" /><path d="M12 19h.01" />',
+        'zoom-in' => '<circle cx="11" cy="11" r="8" /><path d="m21 21-4.34-4.34" /><path d="M11 8v6" /><path d="M8 11h6" />',
         'chevron-right' => '<path d="m9 18 6-6-6-6" />',
         'chevron-left' => '<path d="m15 18-6-6 6-6" />',
         'chevron-down' => '<path d="m6 9 6 6 6-6" />',
@@ -1123,12 +1128,34 @@ function listes_valeurs(string $type): array
     return $cache[$type] = $result;
 }
 
+/** Blanc ou ardoise foncé, selon ce qui se lit le mieux sur un fond de couleur hex donnée. */
+function couleur_texte_sur(string $hex): string
+{
+    $hex = ltrim($hex, '#');
+    if (strlen($hex) !== 6 || !ctype_xdigit($hex)) {
+        return '#ffffff';
+    }
+    $lin = fn(string $c) => (($v = hexdec($c) / 255) <= .03928) ? $v / 12.92 : (($v + .055) / 1.055) ** 2.4;
+    $lum = .2126 * $lin(substr($hex, 0, 2)) + .7152 * $lin(substr($hex, 2, 2)) + .0722 * $lin(substr($hex, 4, 2));
+    return $lum > .45 ? '#1e293b' : '#ffffff';
+}
+
 function badge(string $type, ?string $valeur): string
 {
     if (!$valeur) {
         return '<span class="badge badge-muted">—</span>';
     }
     $couleur = listes_valeurs($type)[$valeur] ?? '#64748b';
+    // Priorités : badge plein (fond = couleur de la valeur, texte blanc ou foncé) pour que l'échelle de teintes
+    // se distingue d'un coup d'œil dans les listes ; les statuts gardent le badge teinté.
+    if ($type === 'priorite') {
+        return sprintf(
+            '<span class="badge badge-plein" style="--badge-color:%s;--badge-ink:%s">%s</span>',
+            h($couleur),
+            couleur_texte_sur($couleur),
+            h($valeur)
+        );
+    }
     return sprintf(
         '<span class="badge" style="--badge-color:%s">%s</span>',
         h($couleur),
@@ -1144,28 +1171,37 @@ function badge(string $type, ?string $valeur): string
  * de sauvegarde habituelle (voir piece_update_statut() etc.), pour préserver tous les effets de
  * bord déjà attachés au changement de statut (ex. création automatique d'une livraison).
  */
-function badge_select(string $type, string $valeur, string $action): string
+function badge_select(string $type, string $valeur, string $action, string $champ = 'statut'): string
 {
     $couleurs = listes_valeurs($type);
     $options = '';
-    foreach (array_keys($couleurs) as $option) {
+    foreach ($couleurs as $option => $couleur) {
         $options .= sprintf(
-            '<option value="%s" %s>%s</option>',
+            '<option value="%s" data-couleur="%s" %s>%s</option>',
             h($option),
+            h($couleur),
             $option === $valeur ? 'selected' : '',
             h($option)
         );
     }
     $couleurActuelle = $couleurs[$valeur] ?? '#64748b';
+    // Priorités : badge plein (fond = couleur de la valeur), comme badge() ; menu déroulant stylé par assets/app.js.
+    $plein = $type === 'priorite';
     return sprintf(
         '<form method="post" action="%s" class="statut-inline-form">%s' .
         '<input type="hidden" name="_retour" value="%s">' .
-        '<select name="statut" class="badge-select" style="--badge-color:%s" onchange="this.form.submit()">%s</select>' .
-        '</form>',
+        '<span class="badge-select-wrap" style="--badge-color:%6$s%7$s">' .
+        '<select name="%s" class="badge-select%s" style="--badge-color:%s%s" data-titre="%s" aria-label="%s" onchange="this.form.submit()">%s</select>' .
+        '</span></form>',
         h($action),
         Csrf::field(),
         h(current_path_with_query()),
+        h($champ),
+        $plein ? ' badge-select-plein' : '',
         h($couleurActuelle),
+        $plein ? ';--badge-ink:' . couleur_texte_sur($couleurActuelle) : '',
+        $plein ? 'Priorité' : 'Statut',
+        $plein ? 'Priorité' : 'Statut',
         $options
     );
 }
@@ -1454,6 +1490,58 @@ const CATEGORIES_SANS_POIDS_PAR_DEFAUT = [
  * l'instant (pas de calcul de bilan électrique dans l'appli).
  */
 const CATEGORIES_AVEC_CONSO_W = ['Électricité', 'Electronique', 'Électroménager'];
+
+/**
+ * Couleur de repérage de chaque catégorie par défaut (pastille/liseré dans Pièces & coûts) :
+ * teintes sobres et espacées, volontairement différentes des couleurs de statut (vert "Livré",
+ * rouge d'écart). Modifiable ensuite catégorie par catégorie dans Paramètres ; les catégories
+ * ajoutées par l'utilisateur reprennent cette palette dans l'ordre (voir categorie_couleur_suivante()).
+ */
+const CATEGORIES_COULEURS_PAR_DEFAUT = [
+    'Confort' => '#d98e73', 'Consommable' => '#9aa5b1', 'Documentation' => '#8a7f72',
+    'Électricité' => '#e0a526', 'Électroménager' => '#e07b39', 'Electronique' => '#7c5cbf',
+    'Entretien' => '#6aa84f', 'Extérieur' => '#3d8b5f', 'Finitions' => '#d17a9b',
+    'Fixations' => '#7d8590', 'Isolation' => '#c9a66b', 'Mécanique' => '#4b6584',
+    'Mobilier' => '#9c6b45', 'Outillage' => '#b8574a', 'Panneaux solaires' => '#2f6fb3',
+    'Planification' => '#6c7ae0', 'Plomberie' => '#36a2c4', 'Sécurité' => '#d6403b',
+    'Sol' => '#8f9e46', 'Tests' => '#b36bd1', 'Ventilation' => '#5fc2b4', 'Vitrage' => '#8fc1e3',
+];
+
+/** Couleur neutre quand une catégorie n'en a pas (ou une valeur invalide). */
+const CATEGORIE_COULEUR_NEUTRE = '#9aa5b1';
+
+/** Valide un code couleur #rrggbb ; null sinon (jamais de valeur libre dans un attribut style). */
+function couleur_hex_valide(?string $couleur): ?string
+{
+    return $couleur !== null && preg_match('/^#[0-9a-fA-F]{6}$/', $couleur) ? strtolower($couleur) : null;
+}
+
+/**
+ * Couleur à attribuer à une catégorie qui n'en a pas : celle de la palette par défaut portant son
+ * nom si elle existe, sinon la première couleur de la palette qu'aucune catégorie n'utilise encore
+ * (en repartant du début une fois toutes prises).
+ * @param list<string> $dejaUtilisees couleurs déjà prises par les autres catégories
+ */
+function categorie_couleur_suivante(string $nom, array $dejaUtilisees): string
+{
+    if (isset(CATEGORIES_COULEURS_PAR_DEFAUT[$nom])) {
+        return CATEGORIES_COULEURS_PAR_DEFAUT[$nom];
+    }
+    $palette = array_values(CATEGORIES_COULEURS_PAR_DEFAUT);
+    $dejaUtilisees = array_map('strtolower', $dejaUtilisees);
+    foreach ($palette as $couleur) {
+        if (!in_array($couleur, $dejaUtilisees, true)) {
+            return $couleur;
+        }
+    }
+    return $palette[count($dejaUtilisees) % count($palette)];
+}
+
+/** Pastille de couleur d'une catégorie (HTML), à placer devant son nom. */
+function categorie_pastille(?string $couleur): string
+{
+    return '<span class="cat-dot" style="--cat-couleur:' . h(couleur_hex_valide($couleur) ?? CATEGORIE_COULEUR_NEUTRE) . '" aria-hidden="true"></span>';
+}
 
 /**
  * Grille des zones de répartition des masses dans le van (3 colonnes gauche/centre/droite

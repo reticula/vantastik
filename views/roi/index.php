@@ -36,9 +36,9 @@
     </form>
 </div>
 
-<details class="card">
-    <summary><strong>+ Ajouter un scénario</strong></summary>
-    <div style="margin-top:1rem">
+<details class="card ajout-carte">
+    <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> Ajouter un scénario</summary>
+    <div class="ajout-carte-form">
         <?php View::partial('roi/_scenario_form', ['scenario' => null, 'action' => '/roi/scenarios']); ?>
     </div>
 </details>

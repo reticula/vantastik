@@ -897,7 +897,40 @@ td.num, th.num { text-align: right; }
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.pieces-fournisseur-count { font-size: .85rem; font-weight: 500; }
+/* En-tête de groupe (vue par catégorie / par fournisseur, voir pieces/_groupe_header.php) : titre,
+   nombre de pièces, coûts réel/prévu et avancement des livraisons sur une ligne — lisible aussi
+   quand la carte est repliée (voir .is-collapsed, état mémorisé dans app.js). */
+.piece-groupe-header { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
+.piece-groupe-header h3 { margin: 0; }
+.piece-groupe-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; padding: 0;
+    border: none; border-radius: 6px; background: none;
+    color: var(--text-muted); cursor: pointer;
+}
+.piece-groupe-toggle:hover { background: var(--bg); color: var(--text); }
+.piece-groupe-toggle .icon { width: 18px; height: 18px; transition: transform .15s; }
+.piece-groupe.is-collapsed .piece-groupe-toggle .icon { transform: rotate(-90deg); }
+.piece-groupe-count {
+    font-size: .75rem; font-weight: 600; color: var(--text-muted);
+    padding: .15rem .55rem; border-radius: 999px; background: var(--bg);
+}
+.piece-groupe-montants { margin-left: auto; font-size: .85rem; white-space: nowrap; }
+.piece-groupe-avancement { display: inline-flex; align-items: center; gap: .5rem; font-size: .8rem; white-space: nowrap; }
+.piece-groupe-avancement .progress-track { display: block; width: 90px; min-width: 90px; height: 6px; }
+.piece-groupe-avancement .progress-fill { display: block; }
+/* Couleur de catégorie (voir categorie_pastille() dans helpers.php) : simple repère — pastille
+   devant le nom, liseré à gauche de la carte en vue par catégorie — jamais de fond ni de texte
+   coloré, pour ne pas concurrencer les couleurs de statut. */
+.cat-dot {
+    display: inline-block; width: .65rem; height: .65rem; margin-right: .3rem;
+    border-radius: 50%; background: var(--cat-couleur, #9aa5b1);
+    vertical-align: baseline; flex-shrink: 0;
+}
+.piece-groupe-colore { border-left: 4px solid var(--cat-couleur, transparent); }
+.piece-groupe-header h3 .cat-dot { width: .8rem; height: .8rem; margin-right: .45rem; }
+.piece-groupe-body { margin-top: .75rem; }
+.piece-groupe.is-collapsed .piece-groupe-body { display: none; }
 .pieces-categorie-add { margin-top: .75rem; }
 .taches-phase-add { margin-top: .75rem; }
 
@@ -995,6 +1028,26 @@ tr.row-en-retard .date-inline-input::-webkit-calendar-picker-indicator {
 .phases-etape-notes .icon { width: 1rem; height: 1rem; flex-shrink: 0; }
 .phases-etape-notes span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phases-etape-taches { margin-left: auto; white-space: nowrap; }
+/* Liste repliable des tâches d'une phase (vue liste) : la flèche est à droite du compteur « x / x
+   tâches » ; ouverte/fermée mémorisée par phase (voir app.js). */
+.phases-etape-toggle { display: inline-flex; align-items: center; gap: .3rem; background: none; border: none; padding: 0; font: inherit; cursor: pointer; }
+.phases-etape-toggle:hover { color: var(--text); }
+.phases-etape-toggle .icon { width: 1rem; height: 1rem; transition: transform .2s ease; }
+.phases-etape-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.phases-etape-liste { border-top: 1px solid var(--border); padding-top: .25rem; }
+.phases-etape-liste[hidden] { display: none; }
+.phases-etape-taches-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.phases-etape-taches-liste li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-bottom: 1px dashed var(--border); font-size: .85rem; }
+.phases-etape-taches-liste li:last-child { border-bottom: none; }
+.phases-etape-taches-liste li.is-terminee .phases-tache-titre { color: var(--text-muted); text-decoration: line-through; }
+.phases-tache-num { flex-shrink: 0; width: 3.2rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.phases-tache-titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phases-tache-echeance { flex-shrink: 0; width: 5.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 639px) {
+    .phases-etape-taches-liste li { flex-wrap: wrap; }
+    .phases-tache-titre { flex-basis: calc(100% - 4rem); white-space: normal; }
+    .phases-tache-num { width: auto; }
+}
 .phases-etape.dragging { opacity: .4; }
 .phases-etape.is-bloquee .date-inline-input {
     color: var(--danger) !important;
@@ -1072,7 +1125,7 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
     border-radius: 999px;
     font-size: .78rem;
     font-weight: 600;
-    color: var(--badge-color, var(--text-muted));
+    color: var(--badge-ink, var(--badge-color, var(--text-muted)));
     background: color-mix(in srgb, var(--badge-color, var(--text-muted)) 14%, var(--surface));
     white-space: nowrap;
 }
@@ -2398,6 +2451,7 @@ details[open] > summary::before { transform: rotate(90deg); }
 details > summary:hover::before { background-color: var(--primary); }
 details > summary:hover { color: var(--primary-accent); }
 
+
 details::details-content {
     overflow: hidden;
     height: 0;
@@ -3428,10 +3482,18 @@ dialog.popover[open] { display: flex; flex-direction: column; }
     -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 6px);
     mask-image: repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 6px);
 }
+/* Repère "+" sur le jour survolé d'un espace vide de la frise (voir initGanttAddOnClick() dans assets/app.js). */
+.gantt-timeline-addable { cursor: cell; }
+.gantt-add-ghost {
+    position: absolute; top: 4px; bottom: 4px; display: flex; align-items: center; justify-content: center;
+    border-radius: 6px; font-size: 1rem; font-weight: 600; line-height: 1; pointer-events: none;
+    color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent);
+    border: 1px dashed color-mix(in srgb, var(--primary) 45%, transparent); box-sizing: border-box;
+}
 .gantt-week-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid color-mix(in srgb, var(--text) 22%, transparent); }
-.gantt-tasks .gantt-task-row .gantt-timeline, .gantt-tasks .gantt-task-row .gantt-label-col { height: 58px; }
+.gantt-tasks .gantt-task-row .gantt-timeline, .gantt-tasks .gantt-task-row .gantt-label-col { height: 52px; }
 .gantt-tasks .gantt-bar:not(.gantt-bar-phase) {
-    top: 5px;
+    top: 2px;
     height: 48px;
     border-radius: 7px;
     background: var(--surface);
@@ -3499,7 +3561,6 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 .gantt-tip-chip.is-late { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
 .gantt-tip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .gantt-tip-notes { color: var(--text-muted); line-height: 1.4; margin: .2rem 0 .5rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.gantt-tip-hint { font-size: .68rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: .5rem; margin-top: .3rem; }
 
 /* Gantt des phases (voir Charts::ganttPhases()) : deux zones cliquables distinctes plutôt que la
    ligne entière — le nom ouvre les tâches liées, la période n'ouvre qu'un éditeur de dates. */
@@ -3526,6 +3587,15 @@ dialog.popover[open] { display: flex; flex-direction: column; }
 }
 .gantt-phase-ligne.is-terminee .gantt-phase-pastille { background: var(--etape-couleur); color: #fff; }
 .gantt-phase-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Poignée de réordonnancement (glisser une phase vers le haut ou le bas, voir assets/app.js). */
+.gantt-phase-poignee { flex-shrink: 0; display: grid; place-items: center; width: 16px; margin-left: -.2rem; color: var(--text-muted); cursor: grab; touch-action: none; user-select: none; }
+.gantt-phase-poignee .icon { width: 1rem; height: 1rem; }
+.gantt-phase-poignee:hover { color: var(--text); }
+.gantt-phase-ligne.dragging { opacity: .4; background: var(--bg); }
+.gantt-phase-ligne.dragging .gantt-label-col { background: var(--bg); }
+/* Survol : le soulignement ne doit toucher que le nom de la phase, pas la pastille (numéro / coche). */
+.gantt-phases .gantt-label-clickable[data-open-popover]:hover { text-decoration: none; }
+.gantt-phases .gantt-label-clickable[data-open-popover]:hover .gantt-phase-nom { text-decoration: underline; }
 .gantt-phase-ligne.is-terminee .gantt-phase-nom { color: var(--success); }
 .gantt-phase-ligne.is-bloquee .gantt-phase-nom { color: var(--danger); }
 .gantt-phases .gantt-bar { top: 14px; height: 26px; min-width: 14px; background: none; border: none; border-radius: 999px; overflow: visible; }
@@ -4434,11 +4504,26 @@ dialog.popover[open] { display: flex; flex-direction: column; }
     .vasp-layout, .phases-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
     .vasp-side, .phases-side { position: sticky; top: calc(var(--topbar-height) + 1rem); }
 }
-/* Phases : carte « Ajouter une phase » compacte, en tête de la colonne de gauche (au même niveau
-   que la carte d'avancement). */
-.phases-ajout { padding: .55rem 1rem; margin-bottom: 1rem; }
-.phases-ajout summary { font-size: .9rem; cursor: pointer; }
-.phases-ajout-form { margin-top: .75rem; }
+/* Carte « + Ajouter … » repliable, commune à tout le site (Phases, Tâches, Pièces, Livraisons, ROI,
+   Galerie, Paramètres) : emplacement en pointillés (comme un « ajouter ici »), pastille + qui pivote
+   en × à l'ouverture ; devient une carte pleine une fois ouverte. Markup : details.card.ajout-carte >
+   summary (.ajout-carte-plus + libellé) puis un bloc .ajout-carte-form. */
+.ajout-carte { padding: 0; margin-bottom: 1rem; background: transparent; border: 2px dashed color-mix(in srgb, var(--text-muted) 45%, var(--surface)); box-shadow: none; transition: border-color .15s ease, background-color .15s ease; }
+.ajout-carte > summary { gap: .6rem; padding: .6rem 1rem; font-size: .9rem; font-weight: 600; color: var(--text-muted); transition: color .15s ease; }
+.ajout-carte > summary::before { display: none; }
+.ajout-carte > summary:hover { color: var(--primary-accent, var(--primary)); }
+.ajout-carte:hover { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.ajout-carte[open] { border-style: solid; border-color: var(--border); background: var(--surface); box-shadow: var(--shadow); }
+.ajout-carte-plus {
+    display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    background: color-mix(in srgb, var(--primary) 28%, var(--surface)); color: var(--primary-accent, var(--primary));
+    transition: transform .2s ease, background-color .2s ease;
+}
+.ajout-carte-plus .icon { width: 15px; height: 15px; }
+.ajout-carte:hover .ajout-carte-plus { background: color-mix(in srgb, var(--primary) 42%, var(--surface)); }
+.ajout-carte[open] .ajout-carte-plus { transform: rotate(45deg); }
+.ajout-carte-form { padding: .25rem 1rem 1rem; }
+@media (prefers-reduced-motion: reduce) { .ajout-carte-plus { transition: none; } }
 /* Phases : la synthèse passe avant la liste sur écran étroit (voir .vasp-side plus bas). */
 @media (max-width: 1099px) {
     .phases-side { order: -1; }
@@ -5159,3 +5244,354 @@ dialog.popover.popover-lightbox.lightbox-dark { width: 100vw; height: 100vh; max
 .cal-forme-tile:hover { border-color: var(--primary-accent); }
 .cal-forme-tile.is-on { border-color: var(--primary-accent); color: var(--text); background: color-mix(in srgb, var(--primary-accent) 12%, var(--surface)); box-shadow: 0 0 0 1px var(--primary-accent); }
 .cal-dialog-inner { overflow-x: hidden; }
+
+/* Bouton Supprimer des popovers d'édition (voir taches/_form.php) : poussé à droite de la barre d'actions. */
+.form-actions-end { margin-left: auto; }
+
+/* Tâches sans date du Gantt (ligne propre à chaque phase, voir Charts::gantt()) : cartes de même style
+   que les barres, mais en flux normal. La liste reste calée à gauche de la zone visible au défilement
+   horizontal et passe à la ligne sur la largeur du diagramme (--gantt-visible, posé par assets/app.js). */
+.gantt-tasks .gantt-undated-row .gantt-timeline { height: auto; min-height: 52px; }
+.gantt-undated-list {
+    position: sticky; left: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+    width: calc(var(--gantt-visible, 900px) - 16px); padding: 2px 0; box-sizing: border-box;
+}
+.gantt-undated-label { flex: 0 0 100%; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); padding-top: .25rem; }
+.gantt-tasks .gantt-bar.gantt-bar-undated { position: relative; top: auto; left: auto; width: 220px; flex: 0 0 auto; cursor: pointer; }
+.gantt-tasks .gantt-bar-undated .gantt-bar-content { position: static; }
+
+/* Glisser une tâche sans date vers la frise (voir initGanttUndatedDrag() dans assets/app.js). */
+.gantt-tasks .gantt-bar-undated { touch-action: none; cursor: grab; }
+.gantt-bar-undated.is-dragging { opacity: .35; }
+.gantt-drag-floater {
+    position: fixed !important; z-index: 70; pointer-events: none; opacity: .92; transform: rotate(-1.5deg);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .25) !important;
+}
+
+/* Ligne "Sans date" : traits de jour pointillés conservés, mais plus clairs (rien n'y est positionné dans le temps). */
+.gantt-tasks .gantt-row.gantt-undated-row .gantt-timeline::before {
+    background: repeating-linear-gradient(to right, color-mix(in srgb, var(--text) 7%, transparent) 0 1px, transparent 1px var(--day-width));
+}
+
+/* Phases du Gantt des tâches : présentation unique pour toutes (avec ou sans tâche datée, "Sans phase"
+   comprise) — intitulé calé à gauche + fine barre d'étendue neutre dessous (voir Charts::gantt()). */
+.gantt-tasks .gantt-phase-row .gantt-timeline { height: 44px; }
+.gantt-tasks .gantt-phase-name { top: 0; line-height: 30px; display: inline-flex; align-items: baseline; gap: .5rem; }
+.gantt-phase-pct { font-size: .72rem; font-weight: 500; color: var(--text-muted); }
+.gantt-tasks .gantt-bar.gantt-bar-phase {
+    top: 31px; height: 6px; border-radius: 3px; border: 0; padding: 0; display: block;
+    background: color-mix(in srgb, #475569 28%, transparent); color: inherit;
+}
+.gantt-tasks .gantt-bar-phase .gantt-bar-fill { position: absolute; left: 0; top: 0; bottom: auto; height: 100%; background: #475569; }
+.gantt-tasks .gantt-undated-label { text-transform: none; letter-spacing: 0; font-size: .75rem; }
+
+/* Phases du Gantt des tâches : blocs bien séparés (espace blanc entre groupes, comme Toggl Plan) et
+   en-tête plus lisible — titre, pastille d'avancement, nombre de tâches ; barre d'étendue un peu plus épaisse. */
+.gantt-tasks .gantt-body .gantt-inner { padding-bottom: 12px; }
+.gantt-tasks .gantt-phase-row { margin-top: 22px; border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--text) 5%, var(--surface)); }
+.gantt-tasks .gantt-body .gantt-inner > .gantt-phase-row:first-child { margin-top: 0; }
+.gantt-tasks .gantt-phase-row .gantt-timeline { height: 46px; }
+.gantt-tasks .gantt-phase-name { gap: .6rem; line-height: 32px; align-items: center; }
+.gantt-phase-title { font-size: .9rem; font-weight: 700; }
+.gantt-tasks .gantt-phase-pct {
+    font-size: .68rem; font-weight: 700; padding: 0 .45rem; border-radius: 999px; line-height: 1.5;
+    background: color-mix(in srgb, #475569 14%, transparent); color: #475569;
+}
+.gantt-phase-count { font-size: .72rem; font-weight: 500; color: var(--text-muted); }
+.gantt-tasks .gantt-bar.gantt-bar-phase { top: 33px; height: 7px; border-radius: 4px; }
+
+/* Phases du Gantt des tâches : gélules pleines à la couleur du statut de la phase (comme la page Phases),
+   texte à l'intérieur, sans bandeau de fond — seul l'espace entre les groupes les sépare. */
+.gantt-tasks .gantt-phase-row { background: none; border-radius: 0; }
+.gantt-tasks .gantt-phase-row .gantt-timeline { height: 44px; }
+.gantt-tasks .gantt-bar.gantt-bar-phase, .gantt-phase-pill {
+    top: 6px; height: 32px; min-width: 14px; box-sizing: border-box; border: 0; border-radius: 999px;
+    background: var(--bar-color); color: var(--bar-ink); display: flex; align-items: center; padding: 0 1rem; z-index: 1;
+}
+.gantt-phase-pill { position: sticky; left: 8px; display: inline-flex; margin-top: 6px; gap: .6rem; white-space: nowrap; opacity: .75; }
+.gantt-tasks .gantt-bar-phase .gantt-bar-content { gap: .6rem; white-space: nowrap; }
+.gantt-tasks .gantt-phase-title { font-size: .85rem; font-weight: 700; }
+.gantt-tasks .gantt-phase-pct { font-size: .68rem; font-weight: 700; padding: 0 .45rem; border-radius: 999px; line-height: 1.5; background: rgba(255, 255, 255, .28); color: inherit; }
+.gantt-tasks .gantt-phase-count { font-size: .72rem; font-weight: 500; opacity: .8; color: inherit; }
+.gantt-tasks .gantt-bar-phase .gantt-bar-fill { position: absolute; left: 0; right: auto; top: auto; bottom: 0; height: 3px; background: rgba(255, 255, 255, .6); }
+
+/* L'avancement d'une phase est dans la pastille de pourcentage elle-même : sa piste se remplit à --p
+   (plus de trait sous la gélule). Texte teinté de la couleur de la phase, lisible sur la partie claire. */
+.gantt-tasks .gantt-phase-pct {
+    position: relative; padding: 0 .55rem; line-height: 1.6; font-size: .7rem; overflow: hidden;
+    background: linear-gradient(to right, rgba(255, 255, 255, .92) var(--p), rgba(255, 255, 255, .32) var(--p));
+    color: color-mix(in srgb, var(--bar-color) 55%, #000);
+}
+.gantt-tasks .gantt-phase-pct > span { position: relative; }
+
+/* Espace entre les phases : au lieu d'une marge (qui coupait les traits de jour pointillés, les
+   week-ends et le repère "aujourd'hui"), la frise de chaque ligne de phase est rallongée de 22 px
+   au-dessus de la gélule — le fond de frise continue ainsi sans interruption. */
+.gantt-tasks .gantt-phase-row { margin-top: 0; }
+.gantt-tasks .gantt-phase-row .gantt-timeline { height: 66px; }
+.gantt-tasks .gantt-bar.gantt-bar-phase { top: 28px; }
+.gantt-tasks .gantt-phase-pill { margin-top: 28px; }
+.gantt-tasks .gantt-body .gantt-inner > .gantt-phase-row:first-child .gantt-timeline { height: 44px; }
+.gantt-tasks .gantt-body .gantt-inner > .gantt-phase-row:first-child .gantt-bar.gantt-bar-phase { top: 6px; }
+.gantt-tasks .gantt-body .gantt-inner > .gantt-phase-row:first-child .gantt-phase-pill { margin-top: 6px; }
+
+/* Tâches sans date d'une phase datée : liste calée sur la limite gauche de la phase (début de sa
+   gélule, position posée en ligne) plutôt que collée au bord visible de la frise. */
+.gantt-undated-list.is-anchored { position: relative; }
+
+/* Ligne "Sans date" : week-ends conservés, mais plus clairs que sur la frise des tâches datées. */
+.gantt-undated-row .gantt-weekend { background: color-mix(in srgb, var(--text) 2.5%, transparent); }
+
+/* Tâches sans date : atténuées pour les distinguer des barres datées ; pleine opacité au survol. */
+.gantt-tasks .gantt-bar.gantt-bar-undated { opacity: .6; transition: opacity .15s; }
+.gantt-tasks .gantt-bar.gantt-bar-undated:hover { opacity: 1; }
+.gantt-tasks .gantt-bar.gantt-bar-undated.is-dragging { opacity: .25; }
+
+/* Barres de tâches pleines à la couleur de leur statut (et plus seulement un liseré) : toutes, y compris
+   terminées (estompées) et sans date. Les tâches échues gardent leur rouge foncé. */
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase) { background: var(--bar-color); border-color: var(--bar-color); color: var(--bar-ink); }
+.gantt-tasks .gantt-bar.is-late:not(.gantt-bar-phase) { background: #a5141a; border-color: #a5141a; color: #fff; }
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase) .gantt-bar-fill { background: rgba(255, 255, 255, .6); }
+.gantt-tasks .gantt-bar .gantt-bar-check { color: inherit; }
+.gantt-tasks .gantt-bar.has-notes:not(.gantt-bar-phase)::after { border-color: transparent color-mix(in srgb, var(--bar-ink) 55%, transparent) transparent transparent; }
+.gantt-tasks .gantt-bar.is-done:not(.gantt-bar-phase) { opacity: .72; }
+
+/* Couleurs exactes du statut (celles de la page Phases) : plus d'estompage des tâches terminées, qui
+   éclaircissait leur vert ; rouge échu = rouge du site (--danger) plutôt qu'un rouge à part. */
+.gantt-tasks .gantt-bar.is-done:not(.gantt-bar-phase) { opacity: 1; border-color: var(--bar-color); }
+.gantt-tasks .gantt-bar.is-late:not(.gantt-bar-phase) { background: var(--danger); border-color: var(--danger); }
+/* Groupe "Sans phase" : la barre s'élargit (min-width posé en ligne, voir Charts::gantt()) pour contenir son
+   intitulé dans la cellule ; l'avancement reste le trait blanc en bas, comme sur toutes les barres. */
+
+/* Glisser une barre du Gantt des tâches : un clone "soulevé" (.gantt-bar-flotteur, ombre, légèrement penché)
+   suit le curseur librement ; la barre réelle reste dans la frise comme prévisualisation estompée
+   (.is-placeholder) à l'endroit où elle atterrira ; les autres barres glissent vers leur nouvelle ligne
+   (animation FLIP dans assets/app.js, ganttAnimer()). */
+.gantt-bar.is-placeholder {
+    opacity: .35; pointer-events: none; transition: none;
+    outline: 2px dashed var(--bar-color, var(--primary)); outline-offset: 1px;
+}
+.gantt-bar.gantt-bar-flotteur {
+    position: fixed !important; z-index: 90; margin: 0; pointer-events: none; cursor: grabbing; transition: none;
+    transform: rotate(-1.2deg); opacity: .96;
+    box-shadow: 0 14px 30px rgba(15, 23, 42, .32), 0 3px 8px rgba(15, 23, 42, .2) !important;
+}
+
+/* Barre flottante du Gantt des tâches (taches/index.php, initGanttNavigation() dans assets/app.js) :
+   zoom, sélecteur de mois, retour à aujourd'hui — en bas à droite, au-dessus du contenu. */
+.gantt-flottant {
+    position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 45; display: flex; align-items: center; gap: .15rem;
+    padding: .3rem .45rem; background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, .2);
+}
+.gantt-flottant-item { position: relative; }
+.gantt-flottant-sep { width: 1px; height: 22px; background: var(--border); margin: 0 .15rem; }
+.gantt-flottant-btn {
+    display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .6rem; border: 0; background: none; border-radius: 999px;
+    font: inherit; font-size: .85rem; font-weight: 600; color: var(--primary); cursor: pointer;
+}
+.gantt-flottant-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.gantt-flottant-btn:disabled { opacity: .35; cursor: default; }
+.gantt-flottant-btn .icon { width: 18px; height: 18px; }
+.gantt-flottant kbd, .gantt-menu kbd {
+    display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 .3rem; border: 1px solid var(--border);
+    border-radius: 5px; background: var(--bg); color: var(--text-muted); font: inherit; font-size: .68rem; font-weight: 600;
+}
+.gantt-menu {
+    position: absolute; bottom: calc(100% + 14px); left: 0; min-width: 190px; padding: .4rem; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, .22);
+}
+.gantt-menu[hidden] { display: none; }
+.gantt-menu-titre { padding: .3rem .5rem; font-size: .66rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.gantt-menu-item {
+    display: flex; align-items: center; gap: .7rem; width: 100%; padding: .5rem .6rem; border: 0; background: none; border-radius: 8px;
+    font: inherit; font-size: .9rem; color: var(--text); cursor: pointer; text-align: left;
+}
+.gantt-menu-item:hover { background: var(--bg); }
+.gantt-menu-item.is-active { color: var(--primary); font-weight: 600; }
+.gantt-menu-item.is-active kbd { border-color: var(--primary); color: var(--primary); }
+.gantt-menu-mois { width: 280px; left: auto; right: -40px; padding: .75rem; }
+.gantt-mois-entete { display: flex; align-items: center; justify-content: space-between; }
+.gantt-mois-entete .gantt-flottant-btn { border: 1px solid var(--border); border-radius: 8px; padding: .3rem .5rem; }
+.gantt-mois-grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; margin: .7rem 0; }
+.gantt-mois-btn { padding: .55rem .2rem; border: 0; background: none; border-radius: 8px; font: inherit; font-size: .9rem; color: var(--text); cursor: pointer; }
+.gantt-mois-btn:hover:not(:disabled) { background: var(--bg); }
+.gantt-mois-btn.is-active { background: var(--primary); color: var(--primary-text); font-weight: 600; }
+.gantt-mois-btn:disabled { opacity: .3; cursor: default; }
+.gantt-mois-courant {
+    display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; padding: .6rem; border: 0; border-top: 1px solid var(--border);
+    background: none; font: inherit; font-size: .88rem; font-weight: 600; color: var(--primary); cursor: pointer;
+}
+.gantt-mois-courant .icon { width: 16px; height: 16px; }
+
+/* Niveaux de zoom : en-tête des jours réduit aux lundis quand la place manque ; pas de traits de jour
+   pointillés aux zooms 3 mois et année. */
+.gantt-tasks .gantt-day.is-lundi { justify-content: flex-start; padding-left: 3px; overflow: visible; white-space: nowrap; font-size: .62rem; }
+.gantt-tasks[data-zoom="trimestre"] .gantt-row:not(.gantt-header-row) .gantt-timeline::before,
+.gantt-tasks[data-zoom="annee"] .gantt-row:not(.gantt-header-row) .gantt-timeline::before { display: none; }
+@media (max-width: 767px) {
+    .gantt-flottant { right: .6rem; bottom: .6rem; }
+}
+/* Le sélecteur de mois s'ancre sur toute la barre flottante (et reste dans l'écran), pas sur son seul bouton. */
+.gantt-flottant-item:has(.gantt-menu-mois) { position: static; }
+.gantt-menu-mois { right: 0; left: auto; width: min(280px, calc(100vw - 1.2rem)); }
+
+/* Accessibilité de la barre flottante : texte masqué visuellement mais lu par les lecteurs d'écran ; couleurs
+   d'accent assombries (le terracotta du thème sur fond blanc n'atteint pas 4,5:1) ; focus clavier visible ;
+   cibles d'au moins 36 px ; pas d'animation si l'utilisateur les a réduites. */
+.sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+    white-space: nowrap; border: 0;
+}
+.gantt-flottant { --gantt-accent: color-mix(in srgb, var(--primary) 62%, #000); --gantt-accent-fond: color-mix(in srgb, var(--primary) 14%, transparent); }
+:root[data-theme="dark"] .gantt-flottant { --gantt-accent: color-mix(in srgb, var(--primary) 55%, #fff); }
+.gantt-flottant-btn, .gantt-mois-courant, .gantt-menu-item.is-active { color: var(--gantt-accent); }
+.gantt-flottant-btn { min-height: 36px; min-width: 36px; justify-content: center; }
+.gantt-flottant kbd, .gantt-menu kbd { color: var(--text); background: var(--bg); border-color: color-mix(in srgb, var(--text) 35%, transparent); }
+.gantt-menu-item.is-active kbd { border-color: var(--gantt-accent); color: var(--gantt-accent); }
+.gantt-menu-item, .gantt-mois-btn { min-height: 36px; }
+.gantt-mois-btn.is-active { background: var(--gantt-accent); color: #fff; }
+:root[data-theme="dark"] .gantt-mois-btn.is-active { color: #111; }
+.gantt-menu-titre { color: color-mix(in srgb, var(--text) 75%, transparent); }
+.gantt-flottant-btn:focus-visible, .gantt-menu-item:focus-visible, .gantt-mois-btn:focus-visible, .gantt-mois-courant:focus-visible {
+    outline: 3px solid var(--gantt-accent); outline-offset: 2px;
+}
+.gantt-menu-item[aria-checked="true"]::after { content: "✓"; margin-left: auto; font-weight: 700; }
+@media (forced-colors: active) {
+    .gantt-flottant, .gantt-menu { border: 1px solid CanvasText; }
+    .gantt-mois-btn.is-active, .gantt-menu-item[aria-checked="true"] { outline: 2px solid Highlight; }
+}
+
+/* Barres de tâches en teintes pastel : fond clair de la couleur du statut, liseré plus soutenu, texte sombre ;
+   le trait d'avancement garde la couleur pleine du statut. Les phases, elles, reprennent les couleurs de la
+   page Phases (gélules pleines, voir Charts::gantt()). */
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase):not(.is-late) {
+    background: color-mix(in srgb, var(--bar-color) 26%, #fff);
+    border-color: color-mix(in srgb, var(--bar-color) 60%, #fff);
+    color: #1e293b;
+}
+.gantt-tasks .gantt-bar.is-late:not(.gantt-bar-phase) {
+    background: color-mix(in srgb, var(--danger) 24%, #fff);
+    border-color: var(--danger);
+    color: #7f1d1d;
+}
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase) .gantt-bar-fill { background: var(--bar-color); }
+.gantt-tasks .gantt-bar.is-late:not(.gantt-bar-phase) .gantt-bar-fill { background: var(--danger); }
+.gantt-tasks .gantt-bar.has-notes:not(.gantt-bar-phase)::after {
+    border-color: transparent color-mix(in srgb, var(--bar-color) 70%, #000) transparent transparent;
+}
+.gantt-tasks .gantt-bar-undated { opacity: .8; border-style: dashed; }
+.gantt-tasks .gantt-bar-undated:hover { opacity: 1; }
+
+/* Barre flottante : même langage visuel que le reste du site (coins arrondis --radius, pas de gélule). */
+.gantt-flottant { border-radius: var(--radius); padding: .3rem; box-shadow: var(--shadow), 0 10px 24px rgba(15, 23, 42, .14); }
+.gantt-flottant-btn { border-radius: calc(var(--radius) - 2px); }
+.gantt-menu { border-radius: var(--radius); }
+.gantt-mois-btn, .gantt-menu-item { border-radius: calc(var(--radius) - 2px); }
+
+/* Menu contextuel d'une tâche du Gantt (clic droit, initGanttMenuContextuel() dans assets/app.js). */
+.gantt-ctx {
+    position: fixed; z-index: 95; min-width: 220px; max-width: 280px; max-height: calc(100vh - 16px); overflow-y: auto; padding: .4rem;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, .24);
+}
+.gantt-ctx-titre { padding: .35rem .6rem .5rem; font-weight: 700; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid var(--border); margin-bottom: .25rem; }
+.gantt-ctx-groupe { padding: .45rem .6rem .15rem; font-size: .66rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--text) 70%, transparent); }
+.gantt-ctx-item {
+    display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 34px; padding: .35rem .6rem; border: 0; background: none;
+    border-radius: calc(var(--radius) - 2px); font: inherit; font-size: .9rem; color: var(--text); text-align: left; cursor: pointer;
+}
+.gantt-ctx-item:hover, .gantt-ctx-item:focus-visible { background: var(--bg); outline: none; }
+.gantt-ctx-item:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary) 62%, #000); }
+.gantt-ctx-item[aria-checked="true"] { font-weight: 600; }
+.gantt-ctx-item[aria-checked="true"]::after { content: "✓"; margin-left: auto; font-weight: 700; }
+.gantt-ctx-pastille { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.gantt-ctx-sep { height: 1px; background: var(--border); margin: .35rem .25rem; }
+.gantt-ctx-item.is-danger { color: var(--danger); font-weight: 600; }
+.gantt-ctx-item.is-danger:hover, .gantt-ctx-item.is-danger:focus-visible { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+/* Priorité d'une tâche (vue timeline) : liseré épais sur le bord gauche de la barre, à la couleur de la
+   priorité (--prio-color, posée par Charts::gantt() d'après les listes de valeurs). */
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase)::before {
+    content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 6px; background: var(--prio-color, transparent);
+    pointer-events: none;
+}
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase) { padding-left: calc(.55rem + 4px); }
+
+/* Liseré de priorité d'épaisseur croissante : 3 px (Basse) à 9 px (Urgente), posée par Charts::gantt() dans
+   --prio-largeur d'après le rang de la priorité — la forme double la couleur. */
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase)::before { width: calc(var(--prio-largeur, 5px) + 1px); }
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase) { padding-left: calc(.55rem + var(--prio-largeur, 5px) - 2px); }
+
+/* Badges de priorité pleins (listes planning et liste) : la couleur de la valeur en fond, texte blanc ou foncé. */
+.badge.badge-plein { background: var(--badge-color); color: var(--badge-ink, #fff); }
+
+/* Priorité d'une tâche : picto dans un rond de la couleur de la priorité, à droite de la barre (remplace l'ancien
+   liseré à gauche). La barre est un conteneur : le rond disparaît sur les barres trop étroites (un jour). */
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase)::before { display: none; }
+.gantt-tasks .gantt-bar:not(.gantt-bar-phase) { padding-left: .55rem; container-type: inline-size; }
+.gantt-bar-prio {
+    position: absolute; right: 7px; top: 50%; transform: translateY(-50%); display: grid; place-items: center;
+    width: 22px; height: 22px; border-radius: 50%; background: var(--prio-color); color: var(--prio-ink, #fff);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); pointer-events: none; z-index: 1;
+}
+.gantt-bar-prio .icon { width: 14px; height: 14px; stroke-width: 3; }
+.gantt-tasks .gantt-bar:has(> .gantt-bar-prio) { padding-right: 36px; }
+.gantt-tasks .gantt-bar:has(> .gantt-bar-prio) .gantt-bar-alerte { right: 36px; }
+.gantt-tasks .gantt-bar:has(> .gantt-bar-prio):has(> .gantt-bar-alerte) { padding-right: 60px; }
+@container (max-width: 64px) { .gantt-bar-prio { display: none; } }
+
+/* Priorité éditable en ligne : badge plein (voir badge_select() dans helpers.php). */
+.badge-select.badge-select-plein { background-color: var(--badge-color); color: var(--badge-ink, #fff); }
+.badge-select.badge-select-plein:hover { background-color: color-mix(in srgb, var(--badge-color) 88%, #000); }
+
+/* Picto de priorité plus petit, sans contour blanc. */
+.gantt-bar-prio { right: 7px; width: 17px; height: 17px; box-shadow: none; }
+.gantt-bar-prio .icon { width: 11px; height: 11px; stroke-width: 3.2; }
+.gantt-tasks .gantt-bar:has(> .gantt-bar-prio) { padding-right: 30px; }
+.gantt-tasks .gantt-bar:has(> .gantt-bar-prio) .gantt-bar-alerte { right: 30px; }
+.gantt-tasks .gantt-bar:has(> .gantt-bar-prio):has(> .gantt-bar-alerte) { padding-right: 54px; }
+
+/* Chevron des listes déroulantes de badges : dessiné (et non plus la flèche grise du navigateur) dans la couleur
+   du texte du badge — --badge-ink pour les badges pleins (priorités), sinon --badge-color. L'enveloppe
+   .badge-select-wrap est posée par badge_select() (helpers.php) et signets/_card.php. */
+.badge-select { -webkit-appearance: none; appearance: none; }
+.badge-select-wrap { position: relative; display: inline-block; max-width: 100%; }
+.table-planning .badge-select-wrap { display: block; }
+.badge-select-wrap::after {
+    content: ""; position: absolute; right: .62rem; top: 50%; width: 5px; height: 5px; pointer-events: none;
+    border-right: 2px solid var(--badge-ink, var(--badge-color, currentColor));
+    border-bottom: 2px solid var(--badge-ink, var(--badge-color, currentColor));
+    transform: translateY(-72%) rotate(45deg);
+}
+/* Le chevron gris du style global des <select> est retiré sur les badges : seul le chevron coloré de .badge-select-wrap reste. */
+.badge-select { background-image: none; }
+
+/* Fiche au survol : la phase en surtitre au-dessus du nom de la tâche. */
+.gantt-tip-surtitre { font-size: .68rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: color-mix(in srgb, var(--text) 70%, transparent); margin-bottom: .2rem; overflow-wrap: anywhere; }
+.gantt-tip-surtitre + .gantt-tip-title { margin-top: 0; }
+/* Chevrons des listes de badges un peu plus petits. */
+.badge-select-wrap::after { width: 4px; height: 4px; right: .68rem; border-right-width: 1.5px; border-bottom-width: 1.5px; }
+/* La barre d'actions d'un formulaire en grille occupe toute la largeur (elle ne couvrait qu'une colonne), ce qui
+   permet de pousser « Supprimer » (.form-actions-end) tout à droite de la fenêtre d'édition. */
+.form-grid > .form-actions { grid-column: 1 / -1; }
+
+/* Vue planning : en-tête de phase en gélule, comme dans la vue timeline (couleur du statut de la phase,
+   pastille d'avancement, nombre de tâches). */
+.phase-gelule {
+    display: inline-flex; align-items: center; gap: .6rem; max-width: 100%; padding: .4rem 1rem; margin-bottom: 1rem;
+    border-radius: 999px; background: var(--bar-color); color: var(--bar-ink, #fff);
+}
+.phase-gelule-titre { font-size: .9rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phase-gelule-pct {
+    flex-shrink: 0; padding: 0 .55rem; border-radius: 999px; font-size: .7rem; font-weight: 700; line-height: 1.6;
+    background: linear-gradient(to right, rgba(255, 255, 255, .92) var(--p), rgba(255, 255, 255, .32) var(--p));
+    color: color-mix(in srgb, var(--bar-color) 55%, #000);
+}
+.phase-gelule-compte { flex-shrink: 0; font-size: .75rem; font-weight: 500; opacity: .85; white-space: nowrap; }
+/* Le nom de la phase garde la taille de l'ancien titre h3 (1 rem). */
+.phase-gelule-titre { font-size: 1rem; }
+/* Phases de la vue timeline : même taille de texte que la vue planning (nom 1 rem, pastille .7 rem, compte .75 rem). */
+.gantt-tasks .gantt-phase-title { font-size: 1rem; }
+.gantt-tasks .gantt-phase-pct { font-size: .7rem; }
+.gantt-tasks .gantt-phase-count { font-size: .75rem; }

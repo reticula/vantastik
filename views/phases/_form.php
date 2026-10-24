@@ -10,6 +10,7 @@ $uid = 'phase-' . ($phase['id'] ?? 'new');
 ?>
 <form method="post" action="<?= h($action) ?>" class="form-grid cols-2">
     <?= Csrf::field() ?>
+    <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
     <div class="field span-2">
         <label for="nom-<?= $uid ?>">Nom de la phase</label>
         <input type="text" id="nom-<?= $uid ?>" name="nom" required value="<?= h($phase['nom'] ?? '') ?>">

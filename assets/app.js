@@ -188,6 +188,24 @@
         });
     });
 
+    // Fenêtre d'une phase (#edit-phase-N) : changer le statut d'une de ses tâches liées recharge la page
+    // (formulaire du <select>) — la fenêtre est alors rouverte au chargement, pour pouvoir enchaîner
+    // les changements sans la rouvrir à chaque fois.
+    document.addEventListener('change', function (event) {
+        var select = event.target;
+        if (!select.matches || !select.matches('select.badge-select')) return;
+        var dialog = select.closest('dialog[id^="edit-phase-"]');
+        if (dialog) {
+            try { sessionStorage.setItem('phases:fenetre-ouverte', dialog.id); } catch (e) {}
+        }
+    }, true);
+    (function () {
+        var id = null;
+        try { id = sessionStorage.getItem('phases:fenetre-ouverte'); sessionStorage.removeItem('phases:fenetre-ouverte'); } catch (e) {}
+        var dialog = id ? document.getElementById(id) : null;
+        if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+    })();
+
     // Diagrammes de Gantt (Tâches et Phases, voir Charts::gantt()/ganttPhases()) : positionne le
     // défilement horizontal pour placer le repère "aujourd'hui" (.gantt-today) au premier quart
     // de la zone visible plutôt que de laisser la vue s'ouvrir sur le tout début de la frise (un
@@ -208,6 +226,11 @@
         var header = chart.querySelector('.gantt-sticky-header');
         if (!body) return;
 
+        // Largeur visible du corps, pour le retour à la ligne des tâches sans date (.gantt-undated-list).
+        function majLargeurVisible() { chart.style.setProperty('--gantt-visible', body.clientWidth + 'px'); }
+        majLargeurVisible();
+        if (window.ResizeObserver) new ResizeObserver(majLargeurVisible).observe(body);
+
         var today = chart.querySelector('.gantt-today');
         if (today) {
             var labelCol = chart.querySelector('.gantt-label-col');
@@ -217,19 +240,21 @@
         }
 
         if (header) {
-            header.scrollLeft = body.scrollLeft;
-            var syncingGanttHeader = false;
+            // Les événements scroll sont asynchrones : un drapeau remis à faux aussitôt ne reconnaît pas l'écho
+            // du défilement qu'on vient de provoquer, et cet écho (position périmée) ramenait le corps en
+            // arrière en plein défilement animé — "Aujourd'hui" et la navigation par mois n'aboutissaient pas.
+            // On retient donc la position posée sur l'autre élément et on ignore l'événement qui la confirme.
+            var posEnteteImposee = header.scrollLeft = body.scrollLeft;
+            var posCorpsImposee = -1000;
             body.addEventListener('scroll', function () {
-                if (syncingGanttHeader) return;
-                syncingGanttHeader = true;
-                header.scrollLeft = body.scrollLeft;
-                syncingGanttHeader = false;
+                if (Math.abs(body.scrollLeft - posCorpsImposee) < 1.5) return;
+                posEnteteImposee = body.scrollLeft;
+                header.scrollLeft = posEnteteImposee;
             });
             header.addEventListener('scroll', function () {
-                if (syncingGanttHeader) return;
-                syncingGanttHeader = true;
-                body.scrollLeft = header.scrollLeft;
-                syncingGanttHeader = false;
+                if (Math.abs(header.scrollLeft - posEnteteImposee) < 1.5) return;
+                posCorpsImposee = header.scrollLeft;
+                body.scrollLeft = posCorpsImposee;
             });
         }
     });
@@ -261,12 +286,19 @@
             return Math.round((db - da) / 86400000);
         }
 
-        function persistDates(bar, dateDebut, dateFin) {
+        function persistDates(bar, dateDebut, dateFin, avantV, apresV) {
             var id = bar.getAttribute(opts.idAttr);
+            var avantDebut = bar.getAttribute('data-date-debut');
+            var avantFin = bar.getAttribute(opts.endAttr);
             var body = new URLSearchParams();
             body.set('_csrf', csrfToken);
             body.set('date_debut', dateDebut);
             body.set(opts.endField, dateFin);
+            // Glissé vertical (Gantt des tâches) : phase et ligne choisies, voir initGanttVertical().
+            if (apresV) {
+                body.set('phase_id', apresV.phase);
+                body.set('ligne', apresV.ligne === null ? '' : String(apresV.ligne));
+            }
             fetch((window.APP_BASE || '') + opts.persistUrl(id), { method: 'POST', body: body })
                 .catch(function () {});
             bar.setAttribute('data-date-debut', dateDebut);
@@ -282,13 +314,43 @@
             if (endInput) endInput.value = dateFin;
             var rangeWrapper = startInput && startInput.closest('[data-date-range]');
             if (rangeWrapper && rangeWrapper.refreshDateRangeDisplay) rangeWrapper.refreshDateRangeDisplay();
+            if (opts.onPersist) opts.onPersist(bar, avantDebut, avantFin, dateDebut, dateFin, avantV || null, apresV || null);
         }
 
-        chart.querySelectorAll(opts.barSelector).forEach(function (bar) {
+        function attachBar(bar) {
             function startDrag(startEvent, mode) {
                 if (startEvent.button !== 0) return;
                 startEvent.preventDefault();
                 var startX = startEvent.clientX;
+                var startY = startEvent.clientY;
+                // Glisser vertical (Gantt des tâches seulement, déplacement entier de la barre).
+                var vertical = mode === 'move' && opts.vertical ? opts.vertical : null;
+                var verticalOrigine = vertical ? vertical.debut(bar) : null;
+                // Bloc "soulevé" : un clone suit le curseur librement, tandis que la barre réelle reste en place dans
+                // la frise comme prévisualisation (estompée, calée sur le jour et la ligne visés).
+                var rectDepart = bar.getBoundingClientRect();
+                var prise = { x: startX - rectDepart.left, y: startY - rectDepart.top };
+                var flotteur = null;
+                function soulever(event) {
+                    if (mode !== 'move') return;
+                    if (!flotteur) {
+                        flotteur = bar.cloneNode(true);
+                        ['data-task-id', 'data-phase-id', 'data-open-popover', 'data-tip-titre'].forEach(function (a) { flotteur.removeAttribute(a); });
+                        flotteur.classList.add('gantt-bar-flotteur');
+                        flotteur.style.width = rectDepart.width + 'px';
+                        flotteur.style.height = rectDepart.height + 'px';
+                        flotteur.style.minWidth = '0';
+                        chart.appendChild(flotteur);
+                        bar.classList.add('is-placeholder');
+                    }
+                    flotteur.style.left = (event.clientX - prise.x) + 'px';
+                    flotteur.style.top = (event.clientY - prise.y) + 'px';
+                }
+                function reposer() {
+                    if (flotteur) flotteur.remove();
+                    flotteur = null;
+                    bar.classList.remove('is-placeholder');
+                }
                 // Frise "zoom automatique" (Gantt des phases, positions en pourcentage) : largeur d'un
                 // jour déduite de la largeur réelle de la frise, positions de départ lues en pixels ;
                 // les barres du Gantt des tâches gardent une largeur de jour fixe, posée en pixels.
@@ -306,7 +368,7 @@
 
                 function onMove(event) {
                     var deltaPx = event.clientX - startX;
-                    if (Math.abs(deltaPx) > 3) dragged = true;
+                    if (Math.abs(deltaPx) > 3 || (vertical && Math.abs(event.clientY - startY) > 3)) dragged = true;
                     deltaDays = Math.round(deltaPx / dw);
                     // Ni le début ni la fin ne peuvent franchir l'autre : durée mini = 0 jour
                     // (tâche/phase sur une seule journée), jamais négative.
@@ -321,6 +383,8 @@
                     } else {
                         bar.style.width = (origWidth + deltaDays * dw) + 'px';
                     }
+                    if (dragged) soulever(event);
+                    if (vertical && dragged) vertical.survol(bar, event, verticalOrigine);
                     // Les barres se réorganisent en direct (Gantt des tâches : couloirs partagés).
                     if (opts.onChange && deltaDays !== lastDelta) {
                         lastDelta = deltaDays;
@@ -339,6 +403,7 @@
                 function onUp() {
                     document.removeEventListener('pointermove', onMove);
                     document.removeEventListener('pointerup', onUp);
+                    reposer();
                     // Glissé négligeable (jitter) ou qui s'annule après arrondi/butée : rien à
                     // enregistrer, et surtout pas ouvrir la popover comme un simple clic le ferait.
                     if (!dragged) return;
@@ -346,7 +411,16 @@
                         event.stopPropagation();
                     }, { capture: true, once: true });
                     repasserEnPourcentage();
-                    if (deltaDays === 0) return;
+                    var avantV = null, apresV = null;
+                    if (vertical) {
+                        vertical.finaliser(bar, verticalOrigine);
+                        var v = vertical.etat(bar);
+                        if (v.groupe !== verticalOrigine.groupe || v.ligne !== verticalOrigine.ligne) {
+                            avantV = verticalOrigine;
+                            apresV = v;
+                        }
+                    }
+                    if (deltaDays === 0 && !apresV) return;
 
                     var newDebut = dateDebut;
                     var newFin = dateFin;
@@ -358,7 +432,7 @@
                     } else {
                         newFin = isoAddDays(dateFin, deltaDays);
                     }
-                    persistDates(bar, newDebut, newFin);
+                    persistDates(bar, newDebut, newFin, avantV, apresV);
                 }
 
                 document.addEventListener('pointermove', onMove);
@@ -380,42 +454,144 @@
                     startDrag(event, 'resize-end');
                 });
             }
+        }
+
+        chart.querySelectorAll(opts.barSelector).forEach(attachBar);
+        // attach : branche glisser/redimensionner sur une barre créée après coup (tâche sans date
+        // déposée sur la frise, voir initGanttUndatedDrag()) ; persist : enregistre ses dates.
+        return { attach: attachBar, persist: persistDates };
+    }
+
+    // Vrai pendant un glissé vertical d'une barre (voir initGanttVertical()).
+    var ganttEnGlisse = false;
+
+    // Lignes d'un groupe du Gantt des tâches (data-groupe = nom de la phase, ou "Sans phase").
+    function ganttRows(chart, groupe, selector) {
+        return Array.prototype.filter.call(chart.querySelectorAll(selector), function (r) {
+            return r.getAttribute('data-groupe') === groupe;
         });
     }
 
-    // Gantt des tâches (Charts::gantt()) : les tâches d'une phase se partagent des couloirs (lignes),
-    // chacune dans le premier couloir dont la dernière barre se termine avant son début — même règle
-    // que côté serveur, appliquée ici sur les positions en pixels après un glissé ou un
-    // redimensionnement. Les lignes (.gantt-task-row[data-groupe]) sont créées ou retirées selon le
-    // besoin, et la barre récapitulative de la phase suit l'étendue de ses tâches.
+    // Ligne de tâche vide pour un groupe qui n'en a pas (phase dont toutes les tâches sont sans date) :
+    // clonée depuis sa ligne de phase (fond de frise, position d'ajout), placée juste dessous.
+    function ganttCreerLigne(chart, groupe) {
+        var phaseRow = ganttRows(chart, groupe, '.gantt-phase-row[data-groupe]')[0];
+        if (!phaseRow) return null;
+        var row = phaseRow.cloneNode(true);
+        row.className = 'gantt-row gantt-task-row';
+        var tl = row.querySelector('.gantt-timeline');
+        tl.classList.add('gantt-timeline-addable');
+        tl.querySelectorAll('.gantt-bar, .gantt-phase-pill').forEach(function (n) { n.remove(); });
+        if (groupe === 'Sans phase' && chart.hasAttribute('data-pack-libelle')) row.setAttribute('data-pack-libelle', '1');
+        phaseRow.after(row);
+        return row;
+    }
+
+    // Gantt des tâches (Charts::gantt()) : les tâches d'un groupe se partagent des couloirs (lignes) —
+    // même règle que côté serveur, appliquée ici sur les positions en pixels après un glissé ou un
+    // redimensionnement. Une tâche à ligne choisie à la main (attribut data-ligne, colonne tasks.ligne)
+    // va dans cette ligne même si elle en recouvre une autre ; les autres prennent la première ligne
+    // sans conflit ; les lignes restées vides disparaissent. Les lignes (.gantt-task-row[data-groupe])
+    // sont créées ou retirées selon le besoin, et la barre récapitulative de la phase suit l'étendue
+    // de ses tâches.
     function repackGanttGroupe(chart, bar) {
         var row = bar.closest('.gantt-task-row[data-groupe]');
-        if (!row) return;
-        var groupe = row.getAttribute('data-groupe');
-        var rows = Array.prototype.filter.call(chart.querySelectorAll('.gantt-task-row[data-groupe]'), function (r) {
-            return r.getAttribute('data-groupe') === groupe;
+        if (row) repackGanttGroupeNomme(chart, row.getAttribute('data-groupe'));
+    }
+
+    // Animation FLIP : les barres (tâches, gélules de phase, cartes sans date) qui changent de ligne glissent
+    // jusqu'à leur nouvelle place au lieu d'y sauter — on mesure leur position, on exécute le changement, puis
+    // chaque barre déplacée verticalement part de son ancienne position pour revenir à zéro.
+    function ganttAnimer(chart, changement) {
+        var reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var barres = reduit || !Element.prototype.animate ? [] : Array.prototype.slice.call(chart.querySelectorAll('.gantt-bar:not(.gantt-bar-flotteur)'));
+        var avant = barres.map(function (b) { return b.getBoundingClientRect().top; });
+        changement();
+        barres.forEach(function (b, i) {
+            var dy = avant[i] - b.getBoundingClientRect().top;
+            if (Math.abs(dy) < 1) return;
+            b.animate(
+                [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(0)' }],
+                { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' }
+            );
         });
+    }
+
+    // Gélule compacte d'une phase sans tâche datée (.gantt-phase-pill) -> barre récapitulative
+    // (.gantt-bar-phase), avec la même structure que celle rendue par Charts::gantt().
+    function ganttGeluleEnBarre(phaseRow) {
+        var pill = phaseRow.querySelector('.gantt-phase-pill');
+        if (!pill) return null;
+        var barre = document.createElement('div');
+        barre.className = 'gantt-bar gantt-bar-phase gantt-bar-readonly';
+        barre.setAttribute('style', pill.getAttribute('style') || '');
+        var contenu = document.createElement('span');
+        contenu.className = 'gantt-bar-content';
+        var titre = pill.querySelector('.gantt-phase-title');
+        var compte = pill.querySelector('.gantt-phase-count');
+        if (titre) contenu.appendChild(titre.cloneNode(true));
+        var pct = document.createElement('span');
+        pct.className = 'gantt-phase-pct';
+        pct.appendChild(document.createElement('span'));
+        contenu.appendChild(pct);
+        if (compte) contenu.appendChild(compte.cloneNode(true));
+        barre.appendChild(contenu);
+        pill.replaceWith(barre);
+        return barre;
+    }
+
+    function repackGanttGroupeNomme(chart, groupe) {
+        ganttAnimer(chart, function () { repackGanttGroupeSec(chart, groupe); });
+    }
+
+    function repackGanttGroupeSec(chart, groupe) {
+        var rows = ganttRows(chart, groupe, '.gantt-task-row[data-groupe]');
+        if (!rows.length) return;
         var bars = [];
         rows.forEach(function (r) {
             r.querySelectorAll('.gantt-bar[data-task-id]').forEach(function (b) { bars.push(b); });
         });
-        function pos(b) { return { l: parseFloat(b.style.left), w: parseFloat(b.style.width) }; }
-        bars.sort(function (a, b) {
+        // Groupe "Sans phase" (data-pack-libelle, voir Charts::gantt()) : chaque barre réserve aussi la
+        // place de son intitulé (data-largeur-libelle) + 4 px, pour que les titres restent lisibles.
+        var packLibelle = !!rows[0].getAttribute('data-pack-libelle');
+        var ecart = packLibelle ? 4 : 0;
+        function pos(b) {
+            var w = parseFloat(b.style.width);
+            // Barre élargie visuellement à la largeur de son intitulé (min-width) : elle la réserve dans son couloir.
+            return { l: parseFloat(b.style.left), w: w, reserve: packLibelle ? Math.max(w, parseFloat(b.getAttribute('data-largeur-libelle')) || 0) : w };
+        }
+        function parPosition(a, b) {
             var pa = pos(a), pb = pos(b);
             return (pa.l - pb.l) || (pa.w - pb.w);
-        });
-        var fins = [];
-        var couloirs = [];
+        }
+        var manuelles = bars.filter(function (b) { return b.hasAttribute('data-ligne'); });
+        var autres = bars.filter(function (b) { return !b.hasAttribute('data-ligne'); }).sort(parPosition);
+        var intervalles = [];
+        var lanes = [];
         var minL = Infinity, maxR = -Infinity;
-        bars.forEach(function (b) {
+        function placer(b, i) {
             var p = pos(b);
             minL = Math.min(minL, p.l);
             maxR = Math.max(maxR, p.l + p.w);
+            (lanes[i] = lanes[i] || []).push(b);
+            (intervalles[i] = intervalles[i] || []).push([p.l, p.l + p.reserve]);
+        }
+        manuelles.forEach(function (b) { placer(b, parseInt(b.getAttribute('data-ligne'), 10) || 0); });
+        autres.forEach(function (b) {
+            var p = pos(b);
             var i = 0;
-            while (i < fins.length && fins[i] >= p.l) i++;
-            if (i === fins.length) { fins.push(0); couloirs.push([]); }
-            fins[i] = p.l + p.w;
-            couloirs[i].push(b);
+            while ((intervalles[i] || []).some(function (iv) { return p.l <= iv[1] + ecart && p.l + p.reserve + ecart >= iv[0]; })) i++;
+            placer(b, i);
+        });
+        // Lignes restées vides entre deux autres : supprimées (filter ignore les trous).
+        var couloirs = lanes.filter(function (l) { return l && l.length; });
+
+        // Largeur visuelle des barres : au moins celle de l'intitulé dans "Sans phase" (voir Charts::gantt()),
+        // sans minimum ailleurs (une tâche qui rejoint ou quitte ce groupe change de régime).
+        bars.forEach(function (b) {
+            var libelle = packLibelle ? (parseFloat(b.getAttribute('data-largeur-libelle')) || 0) : 0;
+            b.style.minWidth = libelle ? libelle + 'px' : '';
+            b.classList.toggle('is-elargie', !!libelle && parseFloat(b.style.width) < libelle);
         });
 
         // Une ligne modèle (sans barres) pour les couloirs à créer.
@@ -432,20 +608,145 @@
                 if (b.parentElement !== timeline) timeline.appendChild(b);
             });
         });
-        // Lignes devenues vides (après le déplacement des barres).
-        while (rows.length > couloirs.length) {
+        // Lignes devenues vides (après le déplacement des barres) : retirées, sauf pendant un glissé — la frise ne
+        // doit pas se réorganiser sous le curseur ; elles disparaissent au relâchement (voir finaliser()).
+        while (!ganttEnGlisse && rows.length > couloirs.length) {
             rows.pop().remove();
         }
 
-        // Barre récapitulative de la phase (ligne qui précède ses tâches).
-        var phaseRow = Array.prototype.find.call(chart.querySelectorAll('.gantt-phase-row[data-groupe]'), function (r) {
-            return r.getAttribute('data-groupe') === groupe;
-        });
+        // Ligne de phase : nombre de tâches, et barre récapitulative (étendue des tâches datées).
+        var phaseRow = ganttRows(chart, groupe, '.gantt-phase-row[data-groupe]')[0];
+        var undatedRow = ganttRows(chart, groupe, '.gantt-undated-row[data-groupe]')[0];
         var phaseBar = phaseRow && phaseRow.querySelector('.gantt-bar-phase');
+        // Phase qui n'avait encore aucune tâche datée (simple gélule) : sa première tâche datée la
+        // transforme en barre récapitulative, comme le ferait le serveur au rechargement.
+        if (phaseRow && !phaseBar && bars.length) phaseBar = ganttGeluleEnBarre(phaseRow);
+        var compte = phaseRow && phaseRow.querySelector('.gantt-phase-count');
+        if (compte) {
+            var n = bars.length + (undatedRow ? undatedRow.querySelectorAll('.gantt-bar-undated').length : 0);
+            compte.textContent = n + ' tâche' + (n > 1 ? 's' : '');
+        }
         if (phaseBar && bars.length) {
             phaseBar.style.left = minL + 'px';
             phaseBar.style.width = (maxR - minL) + 'px';
+            // Avancement moyen des tâches datées (même calcul que le serveur : terminée = 100 %).
+            var somme = 0;
+            bars.forEach(function (b) {
+                somme += b.classList.contains('is-done') ? 100 : (parseInt(b.getAttribute('data-tip-pct'), 10) || 0);
+            });
+            var moyenne = Math.round(somme / bars.length);
+            var pctEl = phaseBar.querySelector('.gantt-phase-pct');
+            if (pctEl) {
+                pctEl.style.setProperty('--p', moyenne + '%');
+                var pctTexte = pctEl.querySelector('span');
+                if (pctTexte) pctTexte.textContent = moyenne + ' %';
+            }
+            // Les tâches sans date restent calées sur la limite gauche de la phase.
+            var undatedList = undatedRow && undatedRow.querySelector('.gantt-undated-list.is-anchored');
+            if (undatedList) undatedList.style.left = minL + 'px';
         }
+    }
+
+    // Glisser vertical d'une barre du Gantt des tâches : en la faisant passer sur une autre ligne, la tâche
+    // y est rangée à la main (ligne choisie, mémorisée dans tasks.ligne) ; sur une ligne d'une autre phase
+    // — ou sur sa ligne de phase —, elle est rattachée à cette phase (ou à "Sans phase"). Branché sur
+    // initGanttBarsDragResize() via opts.vertical ; le serveur reçoit phase_id et ligne avec les dates
+    // (task_gantt_dates()).
+    function initGanttVertical(chart, csrfToken) {
+        var touches = {};
+        var candidate = null;
+        var dernierChangement = 0;
+
+        function lignes(groupe) { return ganttRows(chart, groupe, '.gantt-task-row[data-groupe]'); }
+
+        function etat(bar) {
+            var row = bar.closest('.gantt-task-row[data-groupe]');
+            var tl = row && row.querySelector('.gantt-timeline');
+            var phase = tl ? tl.getAttribute('data-add-phase') : '';
+            return {
+                groupe: row ? row.getAttribute('data-groupe') : '',
+                phase: phase && phase !== '0' ? phase : '',
+                ligne: bar.hasAttribute('data-ligne') ? parseInt(bar.getAttribute('data-ligne'), 10) : null,
+            };
+        }
+
+        function debut(bar) {
+            touches = {};
+            candidate = null;
+            dernierChangement = 0;
+            var e = etat(bar);
+            e.index = lignes(e.groupe).indexOf(bar.closest('.gantt-task-row[data-groupe]'));
+            touches[e.groupe] = true;
+            return e;
+        }
+
+        function survol(bar, event, origine) {
+            ganttEnGlisse = true;
+            // Le clone soulevé et la prévisualisation ont pointer-events:none : elementFromPoint voit la frise dessous.
+            var el = document.elementFromPoint(event.clientX, event.clientY);
+            var cible = el && el.closest('.gantt-task-row[data-groupe], .gantt-phase-row[data-groupe]');
+            if (!cible || !chart.contains(cible)) return;
+            var groupe = cible.getAttribute('data-groupe');
+            var row = cible;
+            if (cible.classList.contains('gantt-phase-row')) {
+                row = lignes(groupe)[0] || ganttCreerLigne(chart, groupe);
+                if (!row) return;
+            }
+            var actuelle = bar.closest('.gantt-task-row[data-groupe]');
+            if (row === actuelle) { candidate = null; return; }
+            // Anti-clignotement : la ligne visée doit l'être sur deux mouvements consécutifs, et pas juste après un
+            // changement (la mise en page bouge alors sous le curseur).
+            if (Date.now() - dernierChangement < 140) return;
+            if (candidate !== row) { candidate = row; return; }
+            candidate = null;
+            dernierChangement = Date.now();
+            var ancien = actuelle.getAttribute('data-groupe');
+            var index = lignes(groupe).indexOf(row);
+            row.querySelector('.gantt-timeline').appendChild(bar);
+            // De retour sur sa ligne d'origine : rangement automatique comme avant.
+            if (origine && groupe === origine.groupe && index === origine.index && origine.ligne === null) bar.removeAttribute('data-ligne');
+            else bar.setAttribute('data-ligne', String(index));
+            touches[groupe] = true;
+            if (ancien !== groupe) repackGanttGroupeNomme(chart, ancien);
+            repackGanttGroupeNomme(chart, groupe);
+        }
+
+        function persisterLigne(b) {
+            var body = new URLSearchParams();
+            body.set('_csrf', csrfToken);
+            body.set('date_debut', b.getAttribute('data-date-debut') || '');
+            body.set('echeance', b.getAttribute('data-echeance') || '');
+            body.set('ligne', b.getAttribute('data-ligne') || '');
+            fetch((window.APP_BASE || '') + '/taches/' + b.getAttribute('data-task-id') + '/gantt-dates', { method: 'POST', body: body }).catch(function () {});
+        }
+
+        // Fin du glissé : lignes vides refermées, numéros de ligne remis en phase avec les lignes réelles
+        // (les autres tâches rangées à la main dont le numéro change sont enregistrées au passage), phase
+        // affichée mise à jour (fiche au survol, formulaire d'édition).
+        function finaliser(bar, origine) {
+            ganttEnGlisse = false;
+            Object.keys(touches).forEach(function (g) { repackGanttGroupeNomme(chart, g); });
+            var e = etat(bar);
+            [e.groupe, origine && origine.groupe].forEach(function (g) {
+                if (!g) return;
+                lignes(g).forEach(function (row, i) {
+                    row.querySelectorAll('.gantt-bar[data-ligne]').forEach(function (b) {
+                        if (parseInt(b.getAttribute('data-ligne'), 10) !== i) {
+                            b.setAttribute('data-ligne', String(i));
+                            if (b !== bar) persisterLigne(b);
+                        }
+                    });
+                });
+            });
+            if (origine && e.groupe !== origine.groupe) {
+                bar.setAttribute('data-tip-phase', e.groupe === 'Sans phase' ? '' : e.groupe);
+                var select = document.getElementById('phase_id-task-' + bar.getAttribute('data-task-id'));
+                if (select) select.value = e.phase;
+            }
+            touches = {};
+        }
+
+        return { etat: etat, debut: debut, survol: survol, finaliser: finaliser };
     }
 
     document.querySelectorAll('.gantt-chart[data-day-width]').forEach(function (chart) {
@@ -454,7 +755,12 @@
         var ganttCsrfMeta = document.querySelector('meta[name="csrf-token"]');
         var ganttCsrfToken = ganttCsrfMeta ? ganttCsrfMeta.getAttribute('content') : '';
 
-        initGanttBarsDragResize(chart, dayWidth, ganttCsrfToken, {
+        var ganttHistorique = null;
+        var ganttApi = initGanttBarsDragResize(chart, dayWidth, ganttCsrfToken, {
+            vertical: initGanttVertical(chart, ganttCsrfToken),
+            onPersist: function (bar, avantD, avantF, apresD, apresF, avantV, apresV) {
+                if (ganttHistorique) ganttHistorique.enregistrer(bar, avantD, avantF, apresD, apresF, avantV, apresV);
+            },
             barSelector: '.gantt-bar[data-task-id]',
             idAttr: 'data-task-id',
             endAttr: 'data-echeance',
@@ -465,7 +771,804 @@
         });
 
         initGanttTooltip(chart);
+        initGanttAddOnClick(chart, dayWidth);
+        initGanttUndatedDrag(chart, dayWidth, ganttApi, ganttCsrfToken);
+        ganttHistorique = initGanttHistorique(chart, dayWidth, ganttApi, ganttCsrfToken);
+        initGanttNavigation(chart, dayWidth);
+        initGanttMenuContextuel(chart, ganttHistorique, ganttCsrfToken);
     });
+
+    // Listes déroulantes des badges éditables (statuts, priorités — voir badge_select() dans helpers.php) :
+    // le menu natif du navigateur est remplacé par le même menu que le clic droit du Gantt (pastille de
+    // couleur, coche sur la valeur actuelle, flèches du clavier). Le <select> reste le vrai contrôle : on y
+    // pose la valeur choisie et on déclenche son événement change, qui envoie le formulaire comme avant.
+    (function () {
+        var menu = null;
+        var origine = null;
+
+        function fermer(rendreFocus) {
+            if (menu) menu.remove();
+            menu = null;
+            document.removeEventListener('pointerdown', clicExterieur, true);
+            window.removeEventListener('resize', fermer);
+            window.removeEventListener('scroll', fermer, true);
+            if (rendreFocus && origine) origine.focus();
+            origine = null;
+        }
+        function clicExterieur(event) { if (menu && !menu.contains(event.target) && event.target !== origine) fermer(); }
+
+        function ouvrir(select) {
+            fermer();
+            origine = select;
+            menu = document.createElement('div');
+            menu.className = 'gantt-ctx';
+            menu.setAttribute('role', 'menu');
+            var titre = document.createElement('div');
+            titre.className = 'gantt-ctx-groupe';
+            titre.textContent = select.getAttribute('data-titre') || 'Valeur';
+            menu.appendChild(titre);
+            Array.prototype.forEach.call(select.options, function (opt) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'gantt-ctx-item';
+                b.setAttribute('role', 'menuitemradio');
+                b.setAttribute('aria-checked', opt.selected ? 'true' : 'false');
+                b.tabIndex = -1;
+                var couleur = opt.getAttribute('data-couleur');
+                if (couleur) {
+                    var pastille = document.createElement('span');
+                    pastille.className = 'gantt-ctx-pastille';
+                    pastille.style.background = couleur;
+                    b.appendChild(pastille);
+                }
+                var libelle = document.createElement('span');
+                libelle.className = 'gantt-ctx-libelle';
+                libelle.textContent = opt.textContent;
+                b.appendChild(libelle);
+                b.addEventListener('click', function () {
+                    var change = select.value !== opt.value;
+                    var cible = select;
+                    fermer(true);
+                    if (change) {
+                        cible.value = opt.value;
+                        cible.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                });
+                menu.appendChild(b);
+            });
+            document.body.appendChild(menu);
+            var r = select.getBoundingClientRect();
+            var w = Math.max(menu.offsetWidth, r.width), h = menu.offsetHeight;
+            menu.style.minWidth = Math.max(r.width, 200) + 'px';
+            menu.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
+            var dessous = r.bottom + 4;
+            menu.style.top = (dessous + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 4) : dessous) + 'px';
+            var premier = menu.querySelector('[aria-checked="true"]') || menu.querySelector('button');
+            if (premier) premier.focus();
+            menu.addEventListener('keydown', function (event) {
+                var items = Array.prototype.slice.call(menu.querySelectorAll('button'));
+                var i = items.indexOf(document.activeElement);
+                if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); fermer(true); }
+                else if (event.key === 'ArrowDown') { event.preventDefault(); items[(i + 1) % items.length].focus(); }
+                else if (event.key === 'ArrowUp') { event.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+                else if (event.key === 'Home') { event.preventDefault(); items[0].focus(); }
+                else if (event.key === 'End') { event.preventDefault(); items[items.length - 1].focus(); }
+            });
+            document.addEventListener('pointerdown', clicExterieur, true);
+            window.addEventListener('resize', fermer);
+            window.addEventListener('scroll', fermer, true);
+        }
+
+        document.querySelectorAll('select.badge-select').forEach(function (select) {
+            // mousedown : empêche l'ouverture du menu natif ; clavier : Entrée, Espace et flèches ouvrent le nôtre.
+            select.addEventListener('mousedown', function (event) {
+                if (event.button !== 0) return;
+                event.preventDefault();
+                select.focus();
+                if (menu && origine === select) fermer(); else ouvrir(select);
+            });
+            select.addEventListener('keydown', function (event) {
+                if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].indexOf(event.key) === -1) return;
+                event.preventDefault();
+                ouvrir(select);
+            });
+        });
+    })();
+
+    // Clic droit sur une tâche du Gantt (barre ou carte sans date) : menu contextuel pour changer son statut
+    // ou sa priorité, ou la supprimer — sans recharger la page : le changement est enregistré (JSON) puis les
+    // lignes de son groupe sont remplacées par celles du serveur (voir rafraichirGroupe() de l'historique).
+    // Les listes de statuts et de priorités (avec leurs couleurs) viennent de data-statuts / data-priorites.
+    function initGanttMenuContextuel(chart, historique, csrfToken) {
+        var statuts = [], priorites = [];
+        try {
+            statuts = JSON.parse(chart.getAttribute('data-statuts') || '[]');
+            priorites = JSON.parse(chart.getAttribute('data-priorites') || '[]');
+        } catch (e) {}
+        var menu = null;
+
+        function fermer() {
+            if (menu) menu.remove();
+            menu = null;
+            document.removeEventListener('pointerdown', surClicExterieur, true);
+            window.removeEventListener('resize', fermer);
+            window.removeEventListener('scroll', fermer, true);
+        }
+        function surClicExterieur(event) { if (menu && !menu.contains(event.target)) fermer(); }
+
+        function el(tag, cls, texte) {
+            var n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (texte != null) n.textContent = texte;
+            return n;
+        }
+        function post(id, route, champs) {
+            var body = new URLSearchParams();
+            body.set('_csrf', csrfToken);
+            Object.keys(champs || {}).forEach(function (k) { body.set(k, champs[k]); });
+            return fetch((window.APP_BASE || '') + '/taches/' + id + '/' + route, { method: 'POST', body: body })
+                .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
+        }
+        function toast(type, message) { if (window.showToast) window.showToast(type, message); }
+        function titreDe(bar) { return bar.getAttribute('data-tip-titre') || ''; }
+
+        function option(texte, couleur, coche, onClick) {
+            var b = el('button', 'gantt-ctx-item');
+            b.type = 'button';
+            b.setAttribute('role', 'menuitemradio');
+            b.setAttribute('aria-checked', coche ? 'true' : 'false');
+            b.tabIndex = -1;
+            if (couleur) {
+                var pastille = el('span', 'gantt-ctx-pastille');
+                pastille.style.background = couleur;
+                b.appendChild(pastille);
+            }
+            b.appendChild(el('span', 'gantt-ctx-libelle', texte));
+            b.addEventListener('click', onClick);
+            return b;
+        }
+
+        function appliquer(bar, champs, message) {
+            var id = bar.getAttribute('data-task-id') || (bar.getAttribute('data-open-popover') || '').replace('edit-task-', '');
+            var ligne = bar.closest('[data-groupe]');
+            var groupe = ligne ? ligne.getAttribute('data-groupe') : '';
+            fermer();
+            post(id, 'gantt-attributs', champs).then(function (r) {
+                // Formulaire d'édition (rendu une fois au chargement) : valeurs remises à jour.
+                var s = document.getElementById('statut-task-' + id);
+                var p = document.getElementById('priorite-task-' + id);
+                var pct = document.getElementById('pct_termine-task-' + id);
+                if (s && r.statut) s.value = r.statut;
+                if (p && r.priorite) p.value = r.priorite;
+                if (pct && r.pct != null) {
+                    pct.value = r.pct;
+                    var sortie = document.getElementById('pct_output-task-' + id);
+                    if (sortie) sortie.textContent = r.pct + ' %';
+                }
+                return historique && groupe ? historique.rafraichirGroupe(groupe) : window.location.reload();
+            }).then(function () { toast('success', message); })
+              .catch(function () { toast('error', 'Modification impossible.'); });
+        }
+
+        function supprimer(bar) {
+            var id = bar.getAttribute('data-task-id') || (bar.getAttribute('data-open-popover') || '').replace('edit-task-', '');
+            var ligne = bar.closest('[data-groupe]');
+            var groupe = ligne ? ligne.getAttribute('data-groupe') : '';
+            fermer();
+            if (!window.confirm('Supprimer la tâche « ' + titreDe(bar) + ' » ?')) return;
+            post(id, 'gantt-supprimer').then(function () {
+                var dialogue = document.getElementById('edit-task-' + id);
+                if (dialogue) dialogue.remove();
+                return historique && groupe ? historique.rafraichirGroupe(groupe) : window.location.reload();
+            }).then(function () { toast('success', 'Tâche supprimée.'); })
+              .catch(function () { toast('error', 'Suppression impossible.'); });
+        }
+
+        function ouvrir(bar, x, y) {
+            fermer();
+            var statutActuel = bar.getAttribute('data-tip-statut');
+            var prioriteActuelle = bar.getAttribute('data-tip-priorite');
+            menu = el('div', 'gantt-ctx');
+            menu.setAttribute('role', 'menu');
+            menu.setAttribute('aria-label', 'Actions sur la tâche ' + titreDe(bar));
+            menu.appendChild(el('div', 'gantt-ctx-titre', titreDe(bar)));
+
+            menu.appendChild(el('div', 'gantt-ctx-groupe', 'Statut'));
+            statuts.forEach(function (s) {
+                menu.appendChild(option(s[0], s[1], s[0] === statutActuel, function () {
+                    if (s[0] !== statutActuel) appliquer(bar, { statut: s[0] }, 'Statut : ' + s[0]);
+                    else fermer();
+                }));
+            });
+            menu.appendChild(el('div', 'gantt-ctx-groupe', 'Priorité'));
+            priorites.forEach(function (p) {
+                menu.appendChild(option(p[0], p[1], p[0] === prioriteActuelle, function () {
+                    if (p[0] !== prioriteActuelle) appliquer(bar, { priorite: p[0] }, 'Priorité : ' + p[0]);
+                    else fermer();
+                }));
+            });
+            menu.appendChild(el('div', 'gantt-ctx-sep'));
+            var sup = el('button', 'gantt-ctx-item is-danger', 'Supprimer la tâche');
+            sup.type = 'button';
+            sup.setAttribute('role', 'menuitem');
+            sup.tabIndex = -1;
+            sup.addEventListener('click', function () { supprimer(bar); });
+            menu.appendChild(sup);
+
+            document.body.appendChild(menu);
+            // Position : au curseur, ramenée dans la fenêtre.
+            var w = menu.offsetWidth, h = menu.offsetHeight;
+            menu.style.left = Math.max(8, Math.min(x, document.documentElement.clientWidth - w - 8)) + 'px';
+            menu.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
+            var premier = menu.querySelector('[aria-checked="true"]') || menu.querySelector('button');
+            if (premier) premier.focus();
+
+            menu.addEventListener('keydown', function (event) {
+                var items = Array.prototype.slice.call(menu.querySelectorAll('button'));
+                var i = items.indexOf(document.activeElement);
+                if (event.key === 'Escape') { event.preventDefault(); fermer(); }
+                else if (event.key === 'ArrowDown') { event.preventDefault(); items[(i + 1) % items.length].focus(); }
+                else if (event.key === 'ArrowUp') { event.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+                else if (event.key === 'Home') { event.preventDefault(); items[0].focus(); }
+                else if (event.key === 'End') { event.preventDefault(); items[items.length - 1].focus(); }
+                else if (event.key === 'Tab') { event.preventDefault(); fermer(); }
+            });
+            document.addEventListener('pointerdown', surClicExterieur, true);
+            window.addEventListener('resize', fermer);
+            window.addEventListener('scroll', fermer, true);
+        }
+
+        chart.addEventListener('contextmenu', function (event) {
+            var bar = event.target.closest && event.target.closest('.gantt-bar[data-tip-titre]');
+            if (!bar) return;
+            event.preventDefault();
+            ouvrir(bar, event.clientX, event.clientY);
+        });
+    }
+
+    // Barre flottante du Gantt des tâches (taches/index.php) : niveaux de zoom, sélecteur de mois, retour à
+    // aujourd'hui. Le zoom recharge la page avec ?zoom=… (les positions sont calculées côté serveur, voir
+    // Charts::gantt()) en mémorisant la date au centre de l'écran, qu'on retrouve ensuite au centre.
+    // Raccourcis : W semaine, M mois, Q 3 mois, A année, T aujourd'hui.
+    function initGanttNavigation(chart, dayWidth) {
+        var nav = document.querySelector('[data-gantt-nav]');
+        var body = chart.querySelector('.gantt-body');
+        var domainStart = chart.getAttribute('data-domain-start');
+        var domainEnd = chart.getAttribute('data-domain-end');
+        if (!nav || !body || !domainStart || !domainEnd) return;
+
+        var MOIS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
+        var MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+        function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+        function parse(iso) { var p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+        function toIso(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+        function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / 86400000); }
+        function dateAt(px) {
+            var d = parse(domainStart);
+            d.setDate(d.getDate() + Math.floor(px / dayWidth));
+            return d;
+        }
+        var reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var statut = nav.querySelector('[data-gantt-statut]');
+        function annoncer(texte) { if (statut) statut.textContent = texte; }
+        function aller(iso, position, doux, annonce) {
+            var cible = Math.max(0, daysBetween(domainStart, iso) * dayWidth - body.clientWidth * position);
+            if (doux && !reduit && body.scrollTo) body.scrollTo({ left: cible, behavior: 'smooth' });
+            else body.scrollLeft = cible;
+            if (annonce) annoncer(annonce);
+        }
+        var debutFrise = parse(domainStart), finFrise = parse(domainEnd);
+
+        // Date de référence : un tiers de l'écran depuis la gauche (année affichée, mois en surbrillance).
+        function reference() { return dateAt(body.scrollLeft + body.clientWidth / 3); }
+
+        var anneeLabel = nav.querySelector('[data-gantt-annee]');
+        var anneeTitre = nav.querySelector('[data-gantt-annee-titre]');
+        var grille = nav.querySelector('[data-gantt-mois-grille]');
+        var anneeAffichee = reference().getFullYear();
+        var enAttente = false;
+        function majReference() {
+            enAttente = false;
+            var r = reference();
+            anneeLabel.textContent = String(r.getFullYear());
+            if (!nav.querySelector('[data-gantt-popup="mois"]').hidden) { anneeAffichee = r.getFullYear(); dessinerMois(); }
+        }
+        body.addEventListener('scroll', function () {
+            if (!enAttente) { enAttente = true; requestAnimationFrame(majReference); }
+        }, { passive: true });
+
+        function dessinerMois() {
+            var r = reference();
+            anneeTitre.textContent = String(anneeAffichee);
+            nav.querySelector('[data-gantt-annee-prec]').disabled = anneeAffichee <= debutFrise.getFullYear();
+            nav.querySelector('[data-gantt-annee-suiv]').disabled = anneeAffichee >= finFrise.getFullYear();
+            grille.textContent = '';
+            MOIS.forEach(function (nom, m) {
+                var premier = new Date(anneeAffichee, m, 1);
+                var dernier = new Date(anneeAffichee, m + 1, 0);
+                var b = document.createElement('button');
+                b.type = 'button';
+                var courant = r.getFullYear() === anneeAffichee && r.getMonth() === m;
+                b.className = 'gantt-mois-btn' + (courant ? ' is-active' : '');
+                b.textContent = nom.replace('.', '');
+                b.setAttribute('aria-label', MOIS_LONGS[m] + ' ' + anneeAffichee);
+                if (courant) b.setAttribute('aria-current', 'true');
+                b.disabled = dernier < debutFrise || premier > finFrise;
+                b.addEventListener('click', function () {
+                    aller(toIso(premier < debutFrise ? debutFrise : premier), 0.04, true, MOIS_LONGS[m] + ' ' + anneeAffichee);
+                    fermer(true);
+                });
+                grille.appendChild(b);
+            });
+        }
+
+        // Fenêtres : une seule ouverte à la fois, fermées au clic ailleurs ou sur Échap.
+        function fermer(rendreFocus) {
+            nav.querySelectorAll('[data-gantt-popup]').forEach(function (p) {
+                if (p.hidden) return;
+                p.hidden = true;
+                var btn = nav.querySelector('[data-gantt-menu="' + p.getAttribute('data-gantt-popup') + '"]');
+                if (btn) {
+                    btn.setAttribute('aria-expanded', 'false');
+                    if (rendreFocus) btn.focus();
+                }
+            });
+        }
+        nav.querySelectorAll('[data-gantt-menu]').forEach(function (btn) {
+            btn.addEventListener('click', function (event) {
+                event.stopPropagation();
+                var popup = nav.querySelector('[data-gantt-popup="' + btn.getAttribute('data-gantt-menu') + '"]');
+                var ouvrir = popup.hidden;
+                fermer();
+                popup.hidden = !ouvrir;
+                btn.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
+                if (!ouvrir) return;
+                // Focus à l'ouverture : élément actif du menu de zoom, ou mois affiché dans le sélecteur.
+                if (popup.getAttribute('data-gantt-popup') === 'mois') {
+                    anneeAffichee = reference().getFullYear();
+                    dessinerMois();
+                    var cibleFocus = grille.querySelector('.is-active') || grille.querySelector('button:not(:disabled)');
+                    if (cibleFocus) cibleFocus.focus();
+                } else {
+                    var actif = popup.querySelector('[aria-checked="true"]') || popup.querySelector('[role="menuitemradio"]');
+                    if (actif) actif.focus();
+                }
+            });
+        });
+        document.addEventListener('click', function (event) {
+            if (!nav.contains(event.target)) fermer();
+        });
+        // Clavier dans les fenêtres : Échap ferme et rend le focus au bouton ; flèches dans le menu de zoom
+        // (haut/bas) et dans la grille des mois (gauche/droite/haut/bas) ; Tab reste dans la fenêtre ouverte.
+        nav.addEventListener('keydown', function (event) {
+            var popup = event.target.closest && event.target.closest('[data-gantt-popup]');
+            if (event.key === 'Escape' && nav.querySelector('[data-gantt-popup]:not([hidden])')) {
+                event.preventDefault();
+                fermer(true);
+                return;
+            }
+            if (!popup) return;
+            var type = popup.getAttribute('data-gantt-popup');
+            var elements = Array.prototype.slice.call(popup.querySelectorAll(type === 'zoom' ? '[role="menuitemradio"]' : '.gantt-mois-btn:not(:disabled)'));
+            var i = elements.indexOf(document.activeElement);
+            var pas = { ArrowDown: type === 'zoom' ? 1 : 4, ArrowUp: type === 'zoom' ? -1 : -4, ArrowRight: type === 'mois' ? 1 : 0, ArrowLeft: type === 'mois' ? -1 : 0 }[event.key];
+            if (pas && i >= 0) {
+                event.preventDefault();
+                var suivant = elements[Math.max(0, Math.min(elements.length - 1, i + pas))];
+                if (suivant) suivant.focus();
+            } else if (event.key === 'Home' && elements.length) { event.preventDefault(); elements[0].focus(); }
+            else if (event.key === 'End' && elements.length) { event.preventDefault(); elements[elements.length - 1].focus(); }
+            else if (event.key === 'Tab') {
+                var focalisables = Array.prototype.slice.call(popup.querySelectorAll('button:not(:disabled)'));
+                if (!focalisables.length) return;
+                var premier = focalisables[0], dernier = focalisables[focalisables.length - 1];
+                if (event.shiftKey && document.activeElement === premier) { event.preventDefault(); dernier.focus(); }
+                else if (!event.shiftKey && document.activeElement === dernier) { event.preventDefault(); premier.focus(); }
+            }
+        });
+        nav.querySelector('[data-gantt-annee-prec]').addEventListener('click', function (event) {
+            event.stopPropagation();
+            anneeAffichee--;
+            dessinerMois();
+        });
+        nav.querySelector('[data-gantt-annee-suiv]').addEventListener('click', function (event) {
+            event.stopPropagation();
+            anneeAffichee++;
+            dessinerMois();
+        });
+        nav.querySelector('[data-gantt-mois-courant]').addEventListener('click', function () {
+            var t = new Date();
+            aller(toIso(new Date(t.getFullYear(), t.getMonth(), 1)), 0.04, true, MOIS_LONGS[t.getMonth()] + ' ' + t.getFullYear());
+            fermer(true);
+        });
+
+        function aujourdhui() { aller(toIso(new Date()), 0.25, true, 'Aujourd\'hui'); }
+        nav.querySelector('[data-gantt-today]').addEventListener('click', aujourdhui);
+
+        // Zoom : recharge avec le niveau choisi, en gardant la même date au centre.
+        function zoomer(niveau) {
+            if (niveau === chart.getAttribute('data-zoom')) { fermer(true); return; }
+            try { sessionStorage.setItem('gantt:centre', toIso(dateAt(body.scrollLeft + body.clientWidth / 2))); } catch (e) {}
+            var url = new URL(window.location.href);
+            url.searchParams.set('zoom', niveau);
+            window.location.href = url.toString();
+        }
+        nav.querySelectorAll('[data-gantt-zoom]').forEach(function (btn) {
+            btn.addEventListener('click', function () { zoomer(btn.getAttribute('data-gantt-zoom')); });
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            if (event.target && event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+            if (document.querySelector('dialog[open]')) return;
+            var k = (event.key || '').toLowerCase();
+            var niveaux = { w: 'semaine', m: 'mois', q: 'trimestre', a: 'annee' };
+            if (niveaux[k]) { event.preventDefault(); zoomer(niveaux[k]); }
+            else if (k === 't') { event.preventDefault(); aujourdhui(); }
+        });
+
+        // Après un changement de zoom : retrouve la date mémorisée au centre.
+        var centre = null;
+        try { centre = sessionStorage.getItem('gantt:centre'); sessionStorage.removeItem('gantt:centre'); } catch (e) {}
+        if (centre && /^\d{4}-\d{2}-\d{2}$/.test(centre)) aller(centre, 0.5, false);
+        majReference();
+    }
+
+    // Phase, ligne et groupe actuels d'une barre du Gantt des tâches (null si la barre n'existe pas).
+    function ganttVerticalEtat(bar) {
+        if (!bar) return null;
+        var row = bar.closest('.gantt-task-row[data-groupe]');
+        var tl = row && row.querySelector('.gantt-timeline');
+        var phase = tl ? tl.getAttribute('data-add-phase') : '';
+        return {
+            groupe: row ? row.getAttribute('data-groupe') : '',
+            phase: phase && phase !== '0' ? phase : '',
+            ligne: bar.hasAttribute('data-ligne') ? parseInt(bar.getAttribute('data-ligne'), 10) : null,
+        };
+    }
+
+    // Annuler / rétablir (Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y) les changements de dates faits sur le Gantt des
+    // tâches : glissé, redimensionnement, dépôt d'une tâche sans date. Historique en mémoire (perdu au
+    // rechargement de la page), 100 actions. Un changement entre deux dates se rejoue directement sur la
+    // barre ; le passage daté <-> sans date remplace les lignes du groupe par celles du serveur (la barre
+    // redevient carte, ou l'inverse), sans recharger la page — sauf si la frise a changé d'étendue.
+    function initGanttHistorique(chart, dayWidth, api, csrfToken) {
+        var domainStart = chart.getAttribute('data-domain-start');
+        if (!domainStart || !api) return null;
+        var annulables = [], retablissables = [], applying = false, busy = false;
+
+        function daysBetween(isoA, isoB) {
+            var pa = isoA.split('-').map(Number), pb = isoB.split('-').map(Number);
+            return Math.round((new Date(pb[0], pb[1] - 1, pb[2]) - new Date(pa[0], pa[1] - 1, pa[2])) / 86400000);
+        }
+        function barre(id) { return chart.querySelector('.gantt-bar[data-task-id="' + id + '"]'); }
+        function titre(id) {
+            var el = chart.querySelector('[data-open-popover="edit-task-' + id + '"]');
+            return el ? el.getAttribute('data-tip-titre') || '' : '';
+        }
+        function majPopover(id, d, f) {
+            var start = document.getElementById('date_debut-task-' + id);
+            var end = document.getElementById('echeance-task-' + id);
+            if (start) start.value = d || '';
+            if (end) end.value = f || '';
+            var wrapper = start && start.closest('[data-date-range]');
+            if (wrapper && wrapper.refreshDateRangeDisplay) wrapper.refreshDateRangeDisplay();
+        }
+        function post(id, d, f, v) {
+            var body = new URLSearchParams();
+            body.set('_csrf', csrfToken);
+            body.set('date_debut', d || '');
+            body.set('echeance', f || '');
+            if (v) {
+                body.set('phase_id', v.phase);
+                body.set('ligne', v.ligne === null ? '' : String(v.ligne));
+            }
+            return fetch((window.APP_BASE || '') + '/taches/' + id + '/gantt-dates', { method: 'POST', body: body });
+        }
+        function rafraichirGroupe(groupe) {
+            return fetch(window.location.href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var chartNeuf = doc.querySelector('.gantt-tasks');
+                var tlNeuf = chartNeuf && chartNeuf.querySelector('.gantt-timeline');
+                var tlActuel = chart.querySelector('.gantt-timeline');
+                var memeFrise = !!(tlNeuf && tlActuel
+                    && chartNeuf.getAttribute('data-domain-start') === domainStart
+                    && tlNeuf.style.width === tlActuel.style.width);
+                function duGroupe(racine) {
+                    return Array.prototype.filter.call(racine.querySelectorAll('.gantt-row[data-groupe]'), function (r) {
+                        return r.getAttribute('data-groupe') === groupe;
+                    });
+                }
+                var anciennes = duGroupe(chart.querySelector('.gantt-body') || chart);
+                var neuves = chartNeuf ? duGroupe(chartNeuf) : [];
+                if (!memeFrise || !anciennes.length || !neuves.length) { window.location.reload(); return; }
+                var ancre = anciennes[0];
+                neuves.forEach(function (n) {
+                    var copie = document.importNode(n, true);
+                    ancre.before(copie);
+                    copie.querySelectorAll('.gantt-bar[data-task-id]').forEach(api.attach);
+                    copie.querySelectorAll('[data-open-popover]').forEach(function (opener) {
+                        opener.addEventListener('click', function () { openPopover(opener.getAttribute('data-open-popover')); });
+                    });
+                });
+                anciennes.forEach(function (r) { r.remove(); });
+            });
+        }
+
+        // Rejoue un état de dates ({d, f} ou null = sans date) sur la tâche de l'entrée.
+        function appliquer(entree, etat) {
+            var bar = barre(entree.id);
+            var vers = etat && etat.v;
+            var vertical = ganttVerticalEtat(bar);
+            var change = !!(vers && vertical && (vers.phase !== vertical.phase || vers.ligne !== vertical.ligne));
+            if (etat && bar && !change) {
+                applying = true;
+                bar.style.left = (daysBetween(domainStart, etat.d) * dayWidth) + 'px';
+                bar.style.width = ((daysBetween(etat.d, etat.f) + 1) * dayWidth - 2) + 'px';
+                api.persist(bar, etat.d, etat.f);
+                repackGanttGroupe(chart, bar);
+                applying = false;
+                return Promise.resolve();
+            }
+            // Changement de phase ou de ligne (ou passage daté <-> sans date) : enregistré, puis les lignes des
+            // groupes concernés sont remplacées par celles du serveur.
+            var groupes = [vertical && vertical.groupe, vers && vers.groupe, entree.groupe].filter(function (g, i, tous) {
+                return g && tous.indexOf(g) === i;
+            });
+            return post(entree.id, etat && etat.d, etat && etat.f, vers).then(function () {
+                majPopover(entree.id, etat && etat.d, etat && etat.f);
+                var select = document.getElementById('phase_id-task-' + entree.id);
+                if (select && vers) select.value = vers.phase;
+                return groupes.reduce(function (suite, g) {
+                    return suite.then(function () { return rafraichirGroupe(g); });
+                }, Promise.resolve());
+            });
+        }
+
+        function rejouer(depuis, vers, cle, verbe) {
+            if (busy) return;
+            var entree = depuis.pop();
+            if (!entree) {
+                if (window.showToast) window.showToast('info', 'Rien à ' + (cle === 'avant' ? 'annuler' : 'rétablir') + '.');
+                return;
+            }
+            busy = true;
+            appliquer(entree, entree[cle]).then(function () {
+                vers.push(entree);
+                if (window.showToast) window.showToast('success', verbe + ' : « ' + titre(entree.id) + ' »');
+            }).catch(function () {
+                depuis.push(entree);
+            }).then(function () { busy = false; });
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+            var k = (event.key || '').toLowerCase();
+            var annuler = k === 'z' && !event.shiftKey;
+            var retablir = (k === 'z' && event.shiftKey) || k === 'y';
+            if (!annuler && !retablir) return;
+            if (event.target && event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+            if (document.querySelector('dialog[open]')) return;
+            event.preventDefault();
+            if (annuler) rejouer(annulables, retablissables, 'avant', 'Annulé');
+            else rejouer(retablissables, annulables, 'apres', 'Rétabli');
+        });
+
+        return {
+            // Remplace les lignes d'un groupe par celles du serveur (menu contextuel : statut, priorité, suppression).
+            rafraichirGroupe: rafraichirGroupe,
+            enregistrer: function (bar, avantD, avantF, apresD, apresF, avantV, apresV) {
+                if (applying) return;
+                var ligne = bar.closest('[data-groupe]');
+                annulables.push({
+                    id: bar.getAttribute('data-task-id'),
+                    groupe: ligne ? ligne.getAttribute('data-groupe') : '',
+                    // v : phase / ligne / groupe avant et après un glissé vertical (null si la barre est restée sur sa ligne).
+                    avant: avantD ? { d: avantD, f: avantF, v: avantV } : (avantV ? { d: null, f: null, v: avantV } : null),
+                    apres: { d: apresD, f: apresF, v: apresV },
+                });
+                if (annulables.length > 100) annulables.shift();
+                retablissables.length = 0;
+            },
+        };
+    }
+
+
+    // Tâches sans date (cartes .gantt-bar-undated, voir Charts::gantt()) : on les glisse sur la frise,
+    // dans une ligne de leur propre phase, pour leur donner une période d'un jour au jour visé (un repère
+    // pointillé l'indique) — elles deviennent alors de vraies barres, glissables et redimensionnables,
+    // rangées en couloirs par repackGanttGroupe(), sans recharger la page. Un simple clic (sans glissé)
+    // ouvre toujours l'édition. Si le diagramme n'a encore aucune ligne de tâche (rien de daté), la page
+    // est rechargée une fois les dates enregistrées.
+    function initGanttUndatedDrag(chart, dayWidth, api, csrfToken) {
+        var domainStart = chart.getAttribute('data-domain-start');
+        if (!domainStart || !api) return;
+        var dropGhost = document.createElement('div');
+        dropGhost.className = 'gantt-add-ghost';
+
+        function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+        function isoAt(idx) {
+            var p = domainStart.split('-').map(Number);
+            var d = new Date(p[0], p[1] - 1, p[2] + idx);
+            return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+        }
+        function rowsOf(groupe, selector) {
+            return Array.prototype.filter.call(chart.querySelectorAll(selector), function (r) {
+                return r.getAttribute('data-groupe') === groupe;
+            });
+        }
+
+        // Ligne de tâche vide pour un groupe qui n'en a pas (phase dont toutes les tâches sont sans date) :
+        // clonée depuis sa ligne de phase (fond de frise, position d'ajout), placée juste dessous. Créée dès
+        // le début d'un glissé pour que la frise s'ouvre sous la phase, comme quand le rangement en couloirs
+        // ajoute une ligne.
+        function creerLigne(groupe) { return ganttCreerLigne(chart, groupe); }
+
+        function placer(chip, timeline, idx, groupe) {
+            var id = chip.getAttribute('data-open-popover').replace('edit-task-', '');
+            var iso = isoAt(idx);
+            var row = rowsOf(groupe, '.gantt-task-row[data-groupe]')[0];
+            if (!row) {
+                row = creerLigne(groupe);
+                if (!row) {
+                    // Pas de ligne de phase à cloner : enregistre puis recharge.
+                    var body = new URLSearchParams();
+                    body.set('_csrf', csrfToken);
+                    body.set('date_debut', iso);
+                    body.set('echeance', iso);
+                    var recharger = function () { window.location.reload(); };
+                    fetch((window.APP_BASE || '') + '/taches/' + id + '/gantt-dates', { method: 'POST', body: body }).then(recharger, recharger);
+                    return;
+                }
+            }
+
+            // Carte -> barre : même structure que celles rendues par le serveur (poignées comprises).
+            var undatedRow = chip.closest('.gantt-undated-row');
+            chip.classList.remove('gantt-bar-undated', 'is-dragging');
+            chip.setAttribute('data-task-id', id);
+            chip.style.left = (idx * dayWidth) + 'px';
+            chip.style.width = (dayWidth - 2) + 'px';
+            var pct = parseInt(chip.getAttribute('data-tip-pct'), 10) || 0;
+            if (pct > 0 && !chip.classList.contains('is-done') && !chip.querySelector('.gantt-bar-fill')) {
+                var fill = document.createElement('div');
+                fill.className = 'gantt-bar-fill';
+                fill.style.width = pct + '%';
+                chip.appendChild(fill);
+            }
+            var today = new Date();
+            var todayIso = today.getFullYear() + '-' + pad2(today.getMonth() + 1) + '-' + pad2(today.getDate());
+            if (iso < todayIso && !chip.classList.contains('is-done')) {
+                chip.classList.add('is-solid', 'is-late');
+                chip.style.setProperty('--bar-color', '#e92426');
+                chip.style.setProperty('--bar-ink', '#fff');
+                chip.setAttribute('data-tip-couleur', '#e92426');
+                chip.setAttribute('data-tip-echue', '1');
+            }
+            var hStart = document.createElement('div');
+            hStart.className = 'gantt-bar-handle gantt-bar-handle-start';
+            var hEnd = document.createElement('div');
+            hEnd.className = 'gantt-bar-handle gantt-bar-handle-end';
+            chip.insertBefore(hStart, chip.firstChild);
+            chip.appendChild(hEnd);
+            row.querySelector('.gantt-timeline').appendChild(chip);
+
+            api.attach(chip);
+            api.persist(chip, iso, iso);
+            repackGanttGroupe(chart, chip);
+            if (undatedRow && !undatedRow.querySelector('.gantt-bar-undated')) undatedRow.remove();
+        }
+
+        chart.addEventListener('pointerdown', function (event) {
+            var chip = event.target.closest('.gantt-bar-undated');
+            if (!chip || event.button !== 0) return;
+            var undatedRow = chip.closest('.gantt-undated-row');
+            var groupe = undatedRow && undatedRow.getAttribute('data-groupe');
+            if (groupe === null) return;
+            var startX = event.clientX, startY = event.clientY;
+            var dragging = false, floater = null, target = null, idx = 0, ligneCreee = null;
+
+            function cible(x, y) {
+                var el = document.elementFromPoint(x, y);
+                // Lignes de tâches uniquement : la ligne de phase n'accepte pas de dépôt (la ligne
+                // nécessaire est ouverte dès le début du glissé, voir creerLigne()).
+                var tl = el && el.closest('.gantt-task-row .gantt-timeline[data-add-phase]');
+                if (!tl || !chart.contains(tl)) return null;
+                var row = tl.closest('.gantt-row[data-groupe]');
+                return row && row.getAttribute('data-groupe') === groupe ? tl : null;
+            }
+            function onMove(e) {
+                if (!dragging) {
+                    if (Math.hypot(e.clientX - startX, e.clientY - startY) < 5) return;
+                    dragging = true;
+                    floater = chip.cloneNode(true);
+                    floater.classList.add('gantt-drag-floater');
+                    floater.style.width = chip.offsetWidth + 'px';
+                    document.body.appendChild(floater);
+                    chip.classList.add('is-dragging');
+                    if (!rowsOf(groupe, '.gantt-task-row[data-groupe]').length) ligneCreee = creerLigne(groupe);
+                }
+                floater.style.left = (e.clientX - 24) + 'px';
+                floater.style.top = (e.clientY - 18) + 'px';
+                target = cible(e.clientX, e.clientY);
+                if (target) {
+                    idx = Math.max(0, Math.floor((e.clientX - target.getBoundingClientRect().left) / dayWidth));
+                    if (dropGhost.parentElement !== target) target.appendChild(dropGhost);
+                    dropGhost.style.left = (idx * dayWidth) + 'px';
+                    dropGhost.style.width = dayWidth + 'px';
+                } else {
+                    dropGhost.remove();
+                }
+            }
+            function onUp() {
+                document.removeEventListener('pointermove', onMove);
+                if (floater) floater.remove();
+                dropGhost.remove();
+                chip.classList.remove('is-dragging');
+                if (!dragging) return;
+                document.addEventListener('click', function (e) { e.stopPropagation(); }, { capture: true, once: true });
+                if (target) placer(chip, target, idx, groupe);
+                // Glissé relâché ailleurs : la ligne ouverte pour l'occasion se referme.
+                if (ligneCreee && !ligneCreee.querySelector('.gantt-bar')) ligneCreee.remove();
+            }
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onUp, { once: true });
+        });
+    }
+
+    // Clic sur un espace vide de la frise du Gantt des tâches : ouvre la popover d'ajout
+    // (#ajouter-tache-gantt, voir views/taches/index.php) avec la phase de la ligne et le jour cliqué
+    // en début et en échéance. Délégué sur le diagramme : les lignes créées par repackGanttGroupe()
+    // (clones, attribut data-add-phase compris) en profitent aussi. Un repère "+" suit la souris sur
+    // le jour visé ; les clics sur une barre (édition) ou après un glissé sont ignorés.
+    function initGanttAddOnClick(chart, dayWidth) {
+        var dialog = document.getElementById('ajouter-tache-gantt');
+        var domainStart = chart.getAttribute('data-domain-start');
+        if (!dialog || !domainStart) return;
+        var ghost = document.createElement('div');
+        ghost.className = 'gantt-add-ghost';
+        ghost.textContent = '+';
+
+        function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+        function dayIndex(event, timeline) {
+            return Math.max(0, Math.floor((event.clientX - timeline.getBoundingClientRect().left) / dayWidth));
+        }
+        function emptyTimeline(event) {
+            if (event.target.closest('.gantt-bar')) return null;
+            return event.target.closest('.gantt-timeline-addable');
+        }
+
+        chart.addEventListener('mousemove', function (event) {
+            var timeline = emptyTimeline(event);
+            if (!timeline || event.buttons) { ghost.remove(); return; }
+            if (ghost.parentElement !== timeline) timeline.appendChild(ghost);
+            ghost.style.left = (dayIndex(event, timeline) * dayWidth) + 'px';
+            ghost.style.width = dayWidth + 'px';
+        });
+        chart.addEventListener('mouseleave', function () { ghost.remove(); });
+
+        chart.addEventListener('click', function (event) {
+            var timeline = emptyTimeline(event);
+            if (!timeline) return;
+            var p = domainStart.split('-').map(Number);
+            var d = new Date(p[0], p[1] - 1, p[2] + dayIndex(event, timeline));
+            var iso = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+
+            var form = dialog.querySelector('form');
+            form.reset();
+            var phase = form.querySelector('select[name="phase_id"]');
+            var phaseId = timeline.getAttribute('data-add-phase');
+            if (phase) phase.value = phaseId && phaseId !== '0' ? phaseId : '';
+            var start = form.querySelector('[data-range-start]');
+            var end = form.querySelector('[data-range-end]');
+            if (start) start.value = iso;
+            if (end) end.value = iso;
+            var rangeWrapper = start && start.closest('[data-date-range]');
+            if (rangeWrapper && rangeWrapper.refreshDateRangeDisplay) rangeWrapper.refreshDateRangeDisplay();
+            openPopover('ajouter-tache-gantt');
+            var titre = form.querySelector('input[name="titre"]');
+            if (titre) titre.focus();
+        });
+    }
 
     // Fiche d'infos au survol d'une barre du Gantt des tâches (attributs data-tip-* posés par
     // Charts::gantt()). Une seule fiche partagée, construite sans innerHTML (les valeurs viennent
@@ -507,33 +1610,52 @@
                 document.body.appendChild(ganttTip);
             }
             var d = bar.dataset;
-            var start = parseIso(d.dateDebut);
-            var end = parseIso(d.echeance);
-            var days = Math.round((end - start) / 86400000) + 1;
+            // Tâche sans date (carte rangée sous sa phase) : pas de période à afficher.
+            var datee = !!d.dateDebut;
+            var start = datee ? parseIso(d.dateDebut) : null;
+            var end = datee ? parseIso(d.echeance) : null;
+            var days = datee ? Math.round((end - start) / 86400000) + 1 : 0;
             var today = new Date(); today.setHours(0, 0, 0, 0);
-            var lateDays = d.tipEchue ? Math.round((today - end) / 86400000) : 0;
+            var lateDays = datee && d.tipEchue ? Math.round((today - end) / 86400000) : 0;
 
             ganttTip.textContent = '';
             var accent = el('div', 'gantt-tip-accent');
             accent.style.background = d.tipCouleur;
             ganttTip.appendChild(accent);
+            // Surtitre : la phase de la tâche, au-dessus de son nom — "Sans phase" quand elle n'en a pas, pour que toutes
+            // les fiches aient la même structure (le poste, lui, est libellé à part plus bas).
+            ganttTip.appendChild(el('div', 'gantt-tip-surtitre', d.tipPhase || 'Sans phase'));
             ganttTip.appendChild(el('div', 'gantt-tip-title', d.tipTitre));
 
             var dates = el('div', 'gantt-tip-chips');
-            dates.appendChild(chip(days > 1 ? fmt(start) + ' – ' + fmt(end) + ' · ' + days + ' j' : fmt(start)));
+            dates.appendChild(chip(!datee ? 'Sans date' : days > 1 ? fmt(start) + ' – ' + fmt(end) + ' · ' + days + ' j' : fmt(start)));
             if (lateDays > 0) dates.appendChild(chip('En retard de ' + lateDays + ' j', 'is-late'));
             ganttTip.appendChild(dates);
 
-            var chips = el('div', 'gantt-tip-chips');
-            chips.appendChild(chip(d.tipStatut + (d.tipPct !== '0' ? ' · ' + d.tipPct + ' %' : ''), '', d.tipCouleur));
-            if (d.tipPhase) chips.appendChild(chip(d.tipPhase));
-            if (d.tipPoste) chips.appendChild(chip(d.tipPoste));
-            if (d.tipPriorite) chips.appendChild(chip('Priorité ' + d.tipPriorite.toLowerCase()));
-            if (d.tipAlerte) chips.appendChild(chip('Alerte activée', lateDays > 0 ? 'is-late' : ''));
-            ganttTip.appendChild(chips);
+            // Priorité puis statut sur la même ligne : les badges des vues planning et liste (classe .badge,
+            // voir badge() dans helpers.php).
+            var badges = el('div', 'gantt-tip-chips');
+            if (d.tipPriorite) {
+                var badgePrio = document.createElement('span');
+                badgePrio.className = 'badge badge-plein';
+                badgePrio.style.setProperty('--badge-color', d.tipPrioriteCouleur || '#64748b');
+                badgePrio.style.setProperty('--badge-ink', d.tipPrioriteEncre || '#fff');
+                badgePrio.textContent = 'Priorité ' + d.tipPriorite.toLowerCase();
+                badges.appendChild(badgePrio);
+            }
+            var badgeStatut = document.createElement('span');
+            badgeStatut.className = 'badge';
+            badgeStatut.style.setProperty('--badge-color', d.tipStatutCouleur || d.tipCouleur);
+            badgeStatut.textContent = d.tipStatut + (d.tipPct !== '0' ? ' · ' + d.tipPct + ' %' : '');
+            badges.appendChild(badgeStatut);
+            ganttTip.appendChild(badges);
+
+            var autres = el('div', 'gantt-tip-chips');
+            if (d.tipPoste) autres.appendChild(chip('Poste : ' + d.tipPoste));
+            if (d.tipAlerte) autres.appendChild(chip('Alerte activée', lateDays > 0 ? 'is-late' : ''));
+            if (autres.children.length) ganttTip.appendChild(autres);
 
             if (d.tipNotes) ganttTip.appendChild(el('div', 'gantt-tip-notes', d.tipNotes));
-            ganttTip.appendChild(el('div', 'gantt-tip-hint', 'Cliquer pour modifier · glisser pour décaler'));
 
             // Sous la barre, aligné à son bord gauche ; au-dessus s'il n'y a pas la place ; toujours dans la fenêtre.
             ganttTip.classList.add('is-open');
@@ -577,7 +1699,53 @@
         var ganttCsrfMeta = document.querySelector('meta[name="csrf-token"]');
         var ganttCsrfToken = ganttCsrfMeta ? ganttCsrfMeta.getAttribute('content') : '';
 
-        initGanttBarsDragResize(chart, 0, ganttCsrfToken, {
+        // Historique des glissés (Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y), comme pour le Gantt des tâches : chaque
+        // entrée garde les dates d'une phase avant/après ; rejouer une entrée replace la barre et
+        // enregistre les dates par le même chemin qu'un glissé (api.persist).
+        var annulables = [];
+        var retablissables = [];
+        var applying = false;
+        var api = null;
+
+        function isoShift(iso, days) {
+            var p = iso.split('-').map(Number);
+            var d = new Date(p[0], p[1] - 1, p[2] + days);
+            return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+        }
+        function daysBetween(a, b) {
+            var pa = a.split('-').map(Number), pb = b.split('-').map(Number);
+            return Math.round((new Date(pb[0], pb[1] - 1, pb[2]) - new Date(pa[0], pa[1] - 1, pa[2])) / 86400000);
+        }
+        // Premier jour de la frise, déduit d'une barre telle que rendue par le serveur (position en %).
+        var domainStart = null;
+        var premiere = chart.querySelector('.gantt-bar[data-phase-id]');
+        if (premiere) domainStart = isoShift(premiere.getAttribute('data-date-debut'), -Math.round(parseFloat(premiere.style.left) / 100 * totalDays));
+
+        function nomPhase(id) {
+            var label = chart.querySelector('.gantt-label-col[data-open-popover="edit-phase-' + id + '"]');
+            return label ? label.textContent.replace(/\s+/g, ' ').trim() : '';
+        }
+        function appliquer(entree, etat) {
+            var bar = chart.querySelector('.gantt-bar[data-phase-id="' + entree.id + '"]');
+            if (!bar || !api || !domainStart) return;
+            applying = true;
+            bar.style.left = (daysBetween(domainStart, etat.d) / totalDays * 100) + '%';
+            bar.style.width = 'calc(' + ((daysBetween(etat.d, etat.f) + 1) / totalDays * 100) + '% - 2px)';
+            api.persist(bar, etat.d, etat.f);
+            applying = false;
+        }
+        function rejouer(depuis, vers, cle, verbe) {
+            var entree = depuis.pop();
+            if (!entree) {
+                if (window.showToast) window.showToast('info', 'Rien à ' + (cle === 'avant' ? 'annuler' : 'rétablir') + '.');
+                return;
+            }
+            appliquer(entree, entree[cle]);
+            vers.push(entree);
+            if (window.showToast) window.showToast('success', verbe + ' : « ' + nomPhase(entree.id) + ' »');
+        }
+
+        api = initGanttBarsDragResize(chart, 0, ganttCsrfToken, {
             totalDays: totalDays,
             barSelector: '.gantt-bar[data-phase-id]',
             idAttr: 'data-phase-id',
@@ -585,6 +1753,25 @@
             endField: 'date_fin',
             persistUrl: function (id) { return '/phases/' + id + '/gantt-dates'; },
             popoverFieldIds: function (id) { return { start: 'date_debut-phase-' + id, end: 'date_fin-phase-' + id }; },
+            onPersist: function (bar, avantD, avantF, apresD, apresF) {
+                if (applying) return;
+                annulables.push({ id: bar.getAttribute('data-phase-id'), avant: { d: avantD, f: avantF }, apres: { d: apresD, f: apresF } });
+                if (annulables.length > 100) annulables.shift();
+                retablissables.length = 0;
+            },
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+            var k = (event.key || '').toLowerCase();
+            var annuler = k === 'z' && !event.shiftKey;
+            var retablir = (k === 'z' && event.shiftKey) || k === 'y';
+            if (!annuler && !retablir) return;
+            if (event.target && event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+            if (document.querySelector('dialog[open]')) return;
+            event.preventDefault();
+            if (annuler) rejouer(annulables, retablissables, 'avant', 'Annulé');
+            else rejouer(retablissables, annulables, 'apres', 'Rétabli');
         });
     });
 
@@ -959,6 +2146,85 @@
                 }
             });
         }
+
+        // Annuler / rétablir (Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y) les changements de couleurs. Un état = les
+        // valeurs des sélecteurs + le lien clair/sombre de la couleur principale (qui dérive l'une de
+        // l'autre tant que les deux n'ont pas été modifiées à la main). Une série de modifications
+        // rapprochées (glisser dans le sélecteur, taper un code hexadécimal) ne forme qu'une étape :
+        // elle se termine au « change » du sélecteur ou après une courte pause. Le Ctrl+Z natif des
+        // champs hexadécimaux est remplacé par celui-ci, qui couvre aussi les sélecteurs.
+        (function () {
+            var champs = Array.prototype.slice.call(themeInputs);
+            if (!champs.length) return;
+            var annulables = [];
+            var retablissables = [];
+            var courant = instantane();
+            var enCours = false;
+            var minuteur = null;
+
+            function instantane() {
+                return {
+                    valeurs: champs.map(function (c) { return c.value; }),
+                    liens: typeof primaryManuallyEdited !== 'undefined' ? { light: primaryManuallyEdited.light, dark: primaryManuallyEdited.dark } : null,
+                };
+            }
+            function terminer() {
+                clearTimeout(minuteur);
+                if (!enCours) return;
+                enCours = false;
+                courant = instantane();
+            }
+            champs.forEach(function (champ) {
+                champ.addEventListener('input', function () {
+                    if (!enCours) {
+                        enCours = true;
+                        annulables.push(courant);
+                        if (annulables.length > 100) annulables.shift();
+                        retablissables.length = 0;
+                    }
+                    clearTimeout(minuteur);
+                    minuteur = setTimeout(terminer, 700);
+                });
+                champ.addEventListener('change', terminer);
+            });
+
+            function appliquer(etat) {
+                champs.forEach(function (c, i) { c.value = etat.valeurs[i]; });
+                if (etat.liens && typeof primaryManuallyEdited !== 'undefined') {
+                    primaryManuallyEdited.light = etat.liens.light;
+                    primaryManuallyEdited.dark = etat.liens.dark;
+                }
+                courant = etat;
+                applyPreview();
+            }
+            function rejouer(depuis, vers, verbe) {
+                terminer();
+                var etat = depuis.pop();
+                if (!etat) {
+                    if (window.showToast) window.showToast('info', 'Rien à ' + (verbe === 'Annulé' ? 'annuler' : 'rétablir') + '.');
+                    return;
+                }
+                vers.push(instantane());
+                appliquer(etat);
+                if (window.showToast) window.showToast('success', verbe + ' : couleurs');
+            }
+
+            document.addEventListener('keydown', function (event) {
+                if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+                var k = (event.key || '').toLowerCase();
+                var annuler = k === 'z' && !event.shiftKey;
+                var retablir = (k === 'z' && event.shiftKey) || k === 'y';
+                if (!annuler && !retablir) return;
+                var panneau = champs[0].closest('[data-tab-panel]') || document;
+                if (panneau.offsetParent === null) return;
+                var cible = event.target;
+                if (cible && cible.closest && cible.closest('input, textarea, select, [contenteditable="true"]') && !cible.closest('.color-field')) return;
+                if (document.querySelector('dialog[open]')) return;
+                event.preventDefault();
+                if (annuler) rejouer(annulables, retablissables, 'Annulé');
+                else rejouer(retablissables, annulables, 'Rétabli');
+            });
+        })();
 
         if (themeToggle) {
             if (themeToggle.matches('input[type="checkbox"]')) {
@@ -1854,13 +3120,31 @@
             body.set('_csrf', csrfToken);
             rows.forEach(function (row) { body.append('ids[]', row.getAttribute('data-id')); });
 
+            // Pastilles numérotées des Phases (parcours et timeline, attribut data-numero) : le numéro suit la
+            // nouvelle place, telle que renvoyée par le serveur (la timeline ne liste que les phases datées,
+            // la position réelle dans l'ensemble des phases n'est connue que de lui).
             fetch(tbody.getAttribute('data-reorder-url'), { method: 'POST', body: body })
+                .then(function (reponse) { return reponse.json(); })
+                .then(function (donnees) {
+                    if (!donnees || !donnees.positions) return;
+                    rows.forEach(function (row) {
+                        var pastille = row.querySelector('[data-numero]');
+                        var position = donnees.positions[row.getAttribute('data-id')];
+                        if (pastille && position) {
+                            pastille.textContent = String(position);
+                            pastille.setAttribute('data-numero', String(position));
+                        }
+                    });
+                })
                 .catch(function () {});
 
             draggedRow = null;
         }
 
         tbody.querySelectorAll('.drag-handle').forEach(function (handle) {
+            // La poignée peut se trouver dans une zone cliquable (libellé de la timeline des Phases) : un
+            // relâchement sur elle ne doit pas ouvrir la fenêtre d'édition.
+            handle.addEventListener('click', function (event) { event.stopPropagation(); });
             handle.addEventListener('pointerdown', function (event) {
                 var row = handle.closest('[data-id]');
                 if (!row) return;
@@ -1873,6 +3157,32 @@
             });
         });
     });
+
+    // Page Phases (vue liste) : listes de tâches repliables par phase — l'état ouvert/fermé est
+    // mémorisé pour la session, car changer le statut d'une tâche depuis la liste recharge la page.
+    (function () {
+        var KEY = 'phases:taches-ouvertes';
+        var ouvertes = [];
+        try { ouvertes = JSON.parse(sessionStorage.getItem(KEY)) || []; } catch (e) { ouvertes = []; }
+        document.querySelectorAll('[data-phase-taches-toggle]').forEach(function (bouton) {
+            var id = bouton.getAttribute('data-phase-taches-toggle');
+            var liste = document.getElementById(bouton.getAttribute('aria-controls'));
+            if (!liste) return;
+            function afficher(ouvert) {
+                liste.hidden = !ouvert;
+                bouton.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+            }
+            afficher(ouvertes.indexOf(id) !== -1);
+            bouton.addEventListener('click', function () {
+                var ouvert = liste.hidden;
+                afficher(ouvert);
+                var i = ouvertes.indexOf(id);
+                if (ouvert && i === -1) ouvertes.push(id);
+                if (!ouvert && i !== -1) ouvertes.splice(i, 1);
+                try { sessionStorage.setItem(KEY, JSON.stringify(ouvertes)); } catch (e) {}
+            });
+        });
+    })();
 
     // Menus d'actions « kebab » (⋮) des tableaux : ouverture/fermeture et
     // positionnement en position fixed (le menu est déplacé dans <body> pendant
@@ -3592,6 +4902,44 @@
         appliquerVisibilite(select, field, input);
         select.addEventListener('change', function () {
             appliquerVisibilite(select, field, input);
+        });
+    });
+})();
+
+// Pièces & coûts (vues par catégorie / par fournisseur) : le bouton chevron de l'en-tête de chaque
+// groupe (voir views/pieces/_groupe_header.php) replie/déplie la carte. L'état est mémorisé par
+// groupe dans le navigateur (localStorage) : un tri ou un filtre recharge la page, qui sinon
+// redéploierait tout ce qui vient d'être replié. Sans localStorage (navigation privée...), le
+// repli fonctionne simplement jusqu'au prochain rechargement.
+(function () {
+    'use strict';
+
+    var STORAGE_KEY = 'pieces-groupes-replies';
+    var replies = [];
+    try { replies = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') || []; } catch (e) { replies = []; }
+
+    function sauvegarder() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(replies)); } catch (e) { /* ignore */ }
+    }
+
+    function appliquer(bouton, replie) {
+        var carte = bouton.closest('.piece-groupe');
+        if (!carte) return;
+        carte.classList.toggle('is-collapsed', replie);
+        bouton.setAttribute('aria-expanded', replie ? 'false' : 'true');
+    }
+
+    document.querySelectorAll('.piece-groupe-toggle').forEach(function (bouton) {
+        var cle = bouton.getAttribute('data-groupe-cle');
+        appliquer(bouton, replies.indexOf(cle) !== -1);
+
+        bouton.addEventListener('click', function () {
+            var replie = bouton.getAttribute('aria-expanded') === 'true';
+            appliquer(bouton, replie);
+            var i = replies.indexOf(cle);
+            if (replie && i === -1) replies.push(cle);
+            if (!replie && i !== -1) replies.splice(i, 1);
+            sauvegarder();
         });
     });
 })();

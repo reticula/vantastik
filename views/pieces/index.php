@@ -8,9 +8,9 @@
     <a href="/pieces?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>"><?= icon('list') ?> Vue liste</a>
 </div>
 
-<details class="card" id="ajouter-piece">
-    <summary><strong>+ Ajouter une pièce</strong></summary>
-    <div style="margin-top:1rem">
+<details class="card ajout-carte" id="ajouter-piece">
+    <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> Ajouter une pièce</summary>
+    <div class="ajout-carte-form">
         <?php View::partial('pieces/_form', ['piece' => null, 'categories' => $categories, 'statuts' => $statuts, 'action' => '/pieces']); ?>
     </div>
 </details>
@@ -35,8 +35,10 @@
     <?php $sortBase = array_filter(['vue' => 'categorie', 'categorie_id' => $filtreCategories, 'statut' => $filtreStatuts, 'recherche' => $recherche]); ?>
     <?php foreach ($groupes as $categorieNom => $piecesCategorie): ?>
         <?php $categorieId = (int)$piecesCategorie[0]['categorie_id']; ?>
-        <div class="card">
-            <h3 class="mt-0"><?= h($categorieNom) ?></h3>
+        <?php $couleurCategorie = couleur_hex_valide($piecesCategorie[0]['categorie_couleur'] ?? null) ?? CATEGORIE_COULEUR_NEUTRE; ?>
+        <div class="card piece-groupe piece-groupe-colore" style="--cat-couleur:<?= h($couleurCategorie) ?>">
+            <?php View::partial('pieces/_groupe_header', ['titre' => $categorieNom, 'pieces' => $piecesCategorie, 'cle' => 'categorie:' . $categorieId, 'couleur' => $couleurCategorie]); ?>
+            <div class="piece-groupe-body">
             <div class="table-scroll">
             <table class="pieces-categorie-table">
                 <thead>
@@ -78,27 +80,29 @@
             <div class="pieces-categorie-add">
                 <button type="button" class="btn btn-sm" data-open-popover="ajouter-piece-cat-<?= $categorieId ?>">+ Ajouter une pièce</button>
             </div>
+            </div>
         </div>
     <?php endforeach; ?>
 
 <?php elseif ($vue === 'fournisseur'): ?>
 
     <?php $sortBase = array_filter(['vue' => 'fournisseur', 'categorie_id' => $filtreCategories, 'statut' => $filtreStatuts, 'recherche' => $recherche]); ?>
-    <?php foreach ($groupesFournisseur as $groupe): ?>
+    <?php foreach ($groupesFournisseur as $cleFournisseur => $groupe): ?>
         <?php
             $piecesFournisseur = $groupe['pieces'];
             $totalPoidsF = array_sum(array_column($piecesFournisseur, 'poids_total'));
             $totalPrevuF = array_sum(array_column($piecesFournisseur, 'total_prevu'));
             $totalReelF = array_sum(array_map(fn($p) => (float)($p['total_reel'] ?? 0), $piecesFournisseur));
         ?>
-        <div class="card">
-            <h3 class="mt-0"><?= h($groupe['libelle']) ?> <span class="text-muted pieces-fournisseur-count">(<?= count($piecesFournisseur) ?>)</span></h3>
+        <div class="card piece-groupe">
+            <?php View::partial('pieces/_groupe_header', ['titre' => $groupe['libelle'], 'pieces' => $piecesFournisseur, 'cle' => 'fournisseur:' . $cleFournisseur]); ?>
+            <div class="piece-groupe-body">
             <div class="table-scroll">
             <table class="pieces-categorie-table pieces-fournisseur-table">
                 <thead>
                 <tr>
-                    <?= sort_th('Catégorie', 'categorie', $tri, $direction, $sortBase, 'categorie-col') ?>
                     <?= sort_th('Pièce / matériau', 'nom', $tri, $direction, $sortBase, 'nom-col') ?>
+                    <?= sort_th('Catégorie', 'categorie', $tri, $direction, $sortBase, 'categorie-col') ?>
                     <th class="num qte-col">Qté</th>
                     <?= sort_th('Poids', 'poids', $tri, $direction, $sortBase, 'num poids-col') ?>
                     <?= sort_th('Coût prévu', 'total_prevu', $tri, $direction, $sortBase, 'num cout-prevu-col') ?>
@@ -126,6 +130,7 @@
                 </tfoot>
             </table>
             </div>
+            </div>
         </div>
     <?php endforeach; ?>
 
@@ -136,8 +141,9 @@
     <table>
         <thead>
         <tr>
+            <th>Pièce / matériau</th>
             <?= sort_th('Catégorie', 'categorie', $tri, $direction, $sortBase) ?>
-            <th>Pièce / matériau</th><th class="num qte-col">Qté</th>
+            <th class="num qte-col">Qté</th>
             <?= sort_th('Poids', 'poids', $tri, $direction, $sortBase, 'num poids-col') ?>
             <?= sort_th('Coût prévu', 'total_prevu', $tri, $direction, $sortBase, 'num cout-prevu-col') ?>
             <?= sort_th('Coût réel', 'total_reel', $tri, $direction, $sortBase, 'num cout-reel-col') ?>

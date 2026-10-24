@@ -15,8 +15,9 @@ const TASK_SORT_COLUMNS = [
 function task_index(array $params): void
 {
     $vehiculeId = current_vehicule_id();
-    $vueDemandee = (string)($_GET['vue'] ?? 'planning');
-    $vue = in_array($vueDemandee, ['liste', 'gantt'], true) ? $vueDemandee : 'planning';
+    // Vue timeline (Gantt) par défaut.
+    $vueDemandee = (string)($_GET['vue'] ?? 'gantt');
+    $vue = in_array($vueDemandee, ['liste', 'planning'], true) ? $vueDemandee : 'gantt';
     $filtreStatuts = get_filter_values('statut');
     $filtrePriorites = get_filter_values('priorite');
     $filtrePhases = get_filter_int_values('phase_id');
@@ -57,7 +58,7 @@ function task_index(array $params): void
                 : TASK_SORT_COLUMNS[$tri] . " $sqlDirection") . ', t.ordre'
             : 'COALESCE(ph.ordre, 999), t.ordre, t.date_debut';
 
-        $sql = "SELECT t.*, ph.nom AS phase_nom, ph.ordre AS phase_ordre, c.nom AS categorie_nom,
+        $sql = "SELECT t.*, ph.nom AS phase_nom, ph.ordre AS phase_ordre, ph.statut AS phase_statut, c.nom AS categorie_nom,
                 DATEDIFF(t.echeance, t.date_debut) AS duree_jours
             FROM tasks t
             LEFT JOIN phases ph ON ph.id = t.phase_id
@@ -102,6 +103,7 @@ function task_index(array $params): void
     View::render('taches/index', [
         'pageTitle' => 'Tâches',
         'vue' => $vue,
+        'zoom' => in_array($_GET['zoom'] ?? '', ['semaine', 'mois', 'trimestre', 'annee'], true) ? $_GET['zoom'] : 'mois',
         'tasks' => $tasks,
         'groups' => $groups,
         'statuts' => listes_valeurs('statut_tache'),
@@ -180,8 +182,10 @@ function task_update_statut(array $params): void
         default => (int)$existing['pct_termine'],
     };
     // Lu avant d'écraser $_POST ci-dessous (safe_retour() lirait sinon la reconstitution de
-    // l'enregistrement plutôt que la vraie page d'origine).
-    $retour = safe_retour('/taches', '/taches');
+    // l'enregistrement plutôt que la vraie page d'origine). '/phases' accepté : le statut d'une
+    // tâche se change aussi depuis la fenêtre d'une phase (liste « Tâches liées »), où l'on doit
+    // rester au lieu d'être renvoyé vers la page Tâches.
+    $retour = safe_retour(['/taches', '/phases'], '/taches');
 
     $_POST = [
         'titre' => $existing['titre'],
@@ -207,6 +211,38 @@ function task_update_statut(array $params): void
  * task_update_statut() : recharge l'existant, ne remplace que les deux dates, puis rappelle
  * task_save() normalement.
  */
+/**
+ * Changement de priorité depuis la liste déroulante d'une ligne (vues planning et liste) — jumelle de
+ * task_update_statut() : même reconstitution de l'enregistrement, seule la priorité change.
+ */
+function task_update_priorite(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $existing = task_find($id);
+    if (!$existing) {
+        redirect('/taches');
+    }
+    $priorite = post_str('priorite', $existing['priorite']);
+    // Lu avant d'écraser $_POST (voir task_update_statut()).
+    $retour = safe_retour('/taches', '/taches');
+
+    $_POST = [
+        'titre' => $existing['titre'],
+        'phase_id' => $existing['phase_id'] !== null ? (string)$existing['phase_id'] : '',
+        'categorie_id' => $existing['categorie_id'] !== null ? (string)$existing['categorie_id'] : '',
+        'priorite' => $priorite,
+        'statut' => $existing['statut'],
+        'pct_termine' => (string)$existing['pct_termine'],
+        'date_debut' => $existing['date_debut'] ?? '',
+        'echeance' => $existing['echeance'] ?? '',
+        'notes' => $existing['notes'] ?? '',
+        'alerte' => $existing['alerte_active'] ? '1' : '',
+        '_retour' => $retour,
+    ];
+    task_save($id);
+    redirect($retour);
+}
 function task_update_dates(array $params): void
 {
     Csrf::verifyOrFail();
@@ -248,17 +284,132 @@ function task_gantt_dates(array $params): void
     Csrf::verifyOrFail();
     header('Content-Type: application/json');
     $id = (int)$params['id'];
-    if (!task_find($id)) {
+    $task = task_find($id);
+    if (!$task) {
         http_response_code(404);
         echo json_encode(['ok' => false]);
         return;
     }
-    db()->prepare('UPDATE tasks SET date_debut = :date_debut, echeance = :echeance WHERE id = :id')
+    // Glisser vertical (voir assets/app.js) : 'phase_id' (vide = sans phase) rattache la tâche à la phase de
+    // la ligne visée, 'ligne' (vide = rangement automatique) fixe son numéro de ligne dans le groupe.
+    // Champs absents du POST = inchangés (cas d'un glissé horizontal ou d'un annuler/rétablir de dates).
+    $phaseId = $task['phase_id'];
+    if (array_key_exists('phase_id', $_POST)) {
+        $demandee = trim((string)$_POST['phase_id']);
+        if ($demandee === '') {
+            $phaseId = null;
+        } elseif (find_owned('phases', (int)$demandee)) {
+            $phaseId = (int)$demandee;
+        } else {
+            http_response_code(400);
+            echo json_encode(['ok' => false]);
+            return;
+        }
+    }
+    $ligne = $task['ligne'];
+    if (array_key_exists('ligne', $_POST)) {
+        $demandee = trim((string)$_POST['ligne']);
+        $ligne = $demandee === '' ? null : max(0, min(50, (int)$demandee));
+    }
+    db()->prepare('UPDATE tasks SET date_debut = :date_debut, echeance = :echeance, phase_id = :phase_id, ligne = :ligne WHERE id = :id')
         ->execute([
             'date_debut' => post_str('date_debut'),
             'echeance' => post_str('echeance'),
+            'phase_id' => $phaseId,
+            'ligne' => $ligne,
             'id' => $id,
         ]);
+    // Ce chemin ne passe pas par task_save() : sans ce recalcul, la période de la phase (calculée à
+    // partir de ses tâches, voir phase_recalculer_dates() dans PhaseController.php) restait figée
+    // après un glissé dans le Gantt des tâches — la phase quittée comme celle rejointe.
+    foreach (array_unique(array_filter([$task['phase_id'], $phaseId], fn($p) => $p !== null)) as $p) {
+        phase_recalculer_dates((int)$p);
+        // Une tâche terminée qui change de phase peut finir (ou laisser finie) la phase concernée.
+        phase_completer_si_taches_terminees((int)$p);
+    }
+    echo json_encode(['ok' => true]);
+}
+
+/**
+ * Menu contextuel du Gantt (voir assets/app.js, initGanttMenuContextuel()) : change le statut et/ou la
+ * priorité d'une tâche en arrière-plan (JSON, ni flash ni redirection). Mêmes valeurs autorisées que les
+ * formulaires (listes_valeurs) ; mêmes couplages statut <-> avancement que task_update_statut().
+ */
+function task_gantt_attributs(array $params): void
+{
+    Csrf::verifyOrFail();
+    header('Content-Type: application/json');
+    $id = (int)$params['id'];
+    $task = task_find($id);
+    if (!$task) {
+        http_response_code(404);
+        echo json_encode(['ok' => false]);
+        return;
+    }
+    $sets = [];
+    $args = ['id' => $id];
+    $reponse = ['ok' => true];
+    if (array_key_exists('statut', $_POST)) {
+        $statut = trim((string)$_POST['statut']);
+        if (!array_key_exists($statut, listes_valeurs('statut_tache'))) {
+            http_response_code(400);
+            echo json_encode(['ok' => false]);
+            return;
+        }
+        $pct = match ($statut) {
+            'Terminé' => 100,
+            'Non commencé' => 0,
+            default => (int)$task['pct_termine'],
+        };
+        $sets[] = 'statut = :statut';
+        $sets[] = 'pct_termine = :pct';
+        $args['statut'] = $statut;
+        $args['pct'] = $pct;
+        $reponse['statut'] = $statut;
+        $reponse['pct'] = $pct;
+    }
+    if (array_key_exists('priorite', $_POST)) {
+        $priorite = trim((string)$_POST['priorite']);
+        if (!array_key_exists($priorite, listes_valeurs('priorite'))) {
+            http_response_code(400);
+            echo json_encode(['ok' => false]);
+            return;
+        }
+        $sets[] = 'priorite = :priorite';
+        $args['priorite'] = $priorite;
+        $reponse['priorite'] = $priorite;
+    }
+    if (!$sets) {
+        http_response_code(400);
+        echo json_encode(['ok' => false]);
+        return;
+    }
+    db()->prepare('UPDATE tasks SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($args);
+    // Même couplage que task_save() : terminer la dernière tâche en attente d'une phase la termine aussi.
+    if (isset($args['statut']) && $task['phase_id'] !== null) {
+        phase_completer_si_taches_terminees((int)$task['phase_id']);
+    }
+    echo json_encode($reponse);
+}
+
+/** Suppression en arrière-plan depuis le menu contextuel du Gantt (JSON) — même effet que task_delete(). */
+function task_gantt_supprimer(array $params): void
+{
+    Csrf::verifyOrFail();
+    header('Content-Type: application/json');
+    $id = (int)$params['id'];
+    $task = task_find($id);
+    if (!$task) {
+        http_response_code(404);
+        echo json_encode(['ok' => false]);
+        return;
+    }
+    db()->prepare('DELETE FROM tasks WHERE id = ?')->execute([$id]);
+    if ($task['phase_id'] !== null) {
+        phase_recalculer_dates((int)$task['phase_id']);
+        // Supprimer la dernière tâche non terminée laisse une phase entièrement terminée.
+        phase_completer_si_taches_terminees((int)$task['phase_id']);
+    }
     echo json_encode(['ok' => true]);
 }
 
@@ -273,6 +424,8 @@ function task_delete(array $params): void
     delete_owned('tasks', $id, 'Tâche supprimée.');
     if ($phaseId !== null) {
         phase_recalculer_dates((int)$phaseId);
+        // Supprimer la dernière tâche non terminée laisse une phase entièrement terminée.
+        phase_completer_si_taches_terminees((int)$phaseId);
     }
     redirect(safe_retour('/taches', '/taches'));
 }
@@ -359,7 +512,7 @@ function task_save(?int $id): void
         if ($id !== null) {
             set_field_error('task', $id, 'echeance');
         }
-        redirect(safe_retour('/taches', '/taches'));
+        redirect(safe_retour(['/taches', '/phases'], '/taches'));
     }
 
     if ($id === null) {

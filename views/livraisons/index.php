@@ -2,9 +2,9 @@
     <h1><?= icon('package') ?> Suivi des livraisons</h1>
 </div>
 
-<details class="card">
-    <summary><strong>+ Ajouter une livraison</strong></summary>
-    <div style="margin-top:1rem">
+<details class="card ajout-carte">
+    <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> Ajouter une livraison</summary>
+    <div class="ajout-carte-form">
         <?php View::partial('livraisons/_form', [
             'livraison' => null, 'pieces' => $pieces, 'pieceLiees' => [], 'statuts' => $statuts, 'action' => '/livraisons',
         ]); ?>

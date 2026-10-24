@@ -119,6 +119,34 @@ function ensure_pieces_conso_w_column(PDO $pdo): void
 }
 
 /**
+ * Ajoute categories.couleur (pastille/liseré de repérage dans Pièces & coûts) et attribue une
+ * couleur aux catégories qui n'en ont pas encore : celle de la palette par défaut pour les noms
+ * connus, sinon la première couleur de la palette encore libre (voir categorie_couleur_suivante()
+ * dans helpers.php). Sans effet une fois toutes les catégories colorées.
+ */
+function ensure_categories_couleur_column(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'categories' AND COLUMN_NAME = 'couleur'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec('ALTER TABLE categories ADD COLUMN couleur CHAR(7) NULL AFTER notes');
+    }
+
+    $sansCouleur = $pdo->query('SELECT id, nom FROM categories WHERE couleur IS NULL ORDER BY ordre, id')->fetchAll();
+    if (!$sansCouleur) {
+        return;
+    }
+    $utilisees = $pdo->query('SELECT couleur FROM categories WHERE couleur IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN);
+    $maj = $pdo->prepare('UPDATE categories SET couleur = ? WHERE id = ?');
+    foreach ($sansCouleur as $row) {
+        $couleur = categorie_couleur_suivante($row['nom'], $utilisees);
+        $utilisees[] = $couleur;
+        $maj->execute([$couleur, $row['id']]);
+    }
+}
+
+/**
  * Convertit en WebP les photos de galerie encore en JPEG/PNG, et génère la vignette manquante
  * pour toute photo qui n'en a pas encore — que ce soit une photo tout juste convertie ci-dessus,
  * ou une photo déjà en WebP fournie avant l'ajout des vignettes (ex. photos d'exemple). Par
@@ -310,6 +338,21 @@ function ensure_tasks_alerte_columns(PDO $pdo): void
         $pdo->exec("ALTER TABLE tasks
             ADD COLUMN alerte_active TINYINT(1) NOT NULL DEFAULT 0 AFTER notes,
             ADD COLUMN alerte_snooze_until DATETIME NULL AFTER alerte_active");
+    }
+}
+
+/**
+ * Ajoute tasks.ligne : numéro de ligne (0 = la première) choisi à la main pour une tâche dans la vue
+ * Gantt, quand l'utilisateur la glisse verticalement vers une autre ligne de sa phase (voir
+ * Charts::gantt()). NULL = rangement automatique. Absent des installations antérieures.
+ */
+function ensure_tasks_ligne_column(PDO $pdo): void
+{
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tasks' AND COLUMN_NAME = 'ligne'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec("ALTER TABLE tasks ADD COLUMN ligne TINYINT UNSIGNED NULL AFTER alerte_snooze_until");
     }
 }
 

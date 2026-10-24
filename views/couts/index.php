@@ -8,22 +8,23 @@
     $pctConso = $totalPrevu > 0 ? $totalReel / $totalPrevu * 100 : 0;
     $tonEcart = $totalReelCount == 0 ? 'kpi-warn' : ($totalEcart > 0 ? 'kpi-danger' : 'kpi-good');
     $tonConso = $totalReel > $totalPrevu ? 'kpi-danger' : '';
-    // Camembert : un segment par poste d'au moins 2 % du budget (dans la limite de la palette), le reste regroupé dans « Autres ».
-    $palette = ['#2563eb', '#16a34a', '#f59e0b', '#9333ea', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5', '#0d9488', '#b45309', '#ca8a04', '#0284c7', '#c026d3', '#059669', '#7c3aed', '#be123c', '#475569', '#84cc16', '#e879f9'];
+    // Camembert : un segment par poste d'au moins 2 % du budget, le reste regroupé dans « Autres ».
+    // Couleurs = celles des catégories (Paramètres), les mêmes que dans Pièces & coûts.
+    $neutre = '#94a3b8';
     $segments = [];
     $couleurs = [];
     $autres = 0.0;
     foreach ($rows as $i => $r) {
         $partR = $totalPrevu > 0 ? (float)$r['prevu'] / $totalPrevu * 100 : 0;
-        if ($i < count($palette) && $partR >= 2) {
-            $couleurs[$i] = $palette[$i];
-            $segments[] = ['label' => $r['label'], 'value' => (float)$r['prevu'], 'color' => $palette[$i], 'tooltip' => $r['label'] . ' : ' . euros($r['prevu']) . ' (' . pct($partR, 1) . ')'];
+        if ($partR >= 2) {
+            $couleurs[$i] = couleur_hex_valide($r['couleur'] ?? null) ?? $neutre;
+            $segments[] = ['label' => $r['label'], 'value' => (float)$r['prevu'], 'color' => $couleurs[$i], 'tooltip' => $r['label'] . ' : ' . euros($r['prevu']) . ' (' . pct($partR, 1) . ')'];
         } else {
             $autres += (float)$r['prevu'];
         }
     }
     if ($autres > 0) {
-        $segments[] = ['label' => 'Autres', 'value' => $autres, 'color' => '#94a3b8', 'tooltip' => 'Autres : ' . euros($autres) . ' (' . pct($totalPrevu > 0 ? $autres / $totalPrevu * 100 : 0, 1) . ')'];
+        $segments[] = ['label' => 'Autres', 'value' => $autres, 'color' => $neutre, 'tooltip' => 'Autres : ' . euros($autres) . ' (' . pct($totalPrevu > 0 ? $autres / $totalPrevu * 100 : 0, 1) . ')'];
     }
 ?>
 <div class="couts-layout couts-layout-rev">
@@ -35,7 +36,7 @@
         </thead>
         <tbody>
         <?php foreach ($rows as $i => $r):
-            $couleurC = $couleurs[$i] ?? '#94a3b8';
+            $couleurC = couleur_hex_valide($r['couleur'] ?? null) ?? $neutre;
             $prevuC = (float)$r['prevu'];
             $reelC = (float)$r['reel'];
             $ecart = $reelC - $prevuC;
@@ -44,10 +45,10 @@
             $tonC = $depasseC ? 'over' : ($reelC <= 0 ? 'idle' : 'ok');
             $part = $totalPrevu > 0 ? $prevuC / $totalPrevu * 100 : 0;
         ?>
-            <tr class="cout-row cout-row-<?= $tonC ?>" style="--poste-color:<?= h($couleurC) ?>">
+            <tr class="cout-row cout-row-<?= $tonC ?>">
                 <td class="couts-poste">
                     <div class="cout-row-top">
-                        <span class="cout-name"><span class="color-dot" style="background:<?= h($couleurC) ?>"></span><?= h($r['label']) ?> <small class="text-muted"><?= pct($part, 1) ?> du budget</small></span>
+                        <span class="cout-name"><?= categorie_pastille($couleurC) ?><?= h($r['label']) ?> <small class="text-muted"><?= pct($part, 1) ?> du budget</small></span>
                         <span class="cout-badge"><?= $depasseC ? '+' . round($ratioC - 100) . ' %' : ($reelC <= 0 ? 'À venir' : round($ratioC) . ' %') ?></span>
                     </div>
                     <div class="cout-track"><span style="width:<?= round(min(100, $ratioC)) ?>%"></span></div>

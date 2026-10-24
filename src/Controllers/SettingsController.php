@@ -91,8 +91,10 @@ function categorie_create(array $params): void
         // Pas de champ "ordre" dans le formulaire : le glisser-déposer suffit à réordonner,
         // donc une nouvelle catégorie s'ajoute simplement en dernière position.
         $ordre = (int)db()->query('SELECT COALESCE(MAX(ordre), -1) + 1 FROM categories')->fetchColumn();
-        db()->prepare('INSERT INTO categories (nom, ordre, notes) VALUES (?, ?, ?)')
-            ->execute([$nom, $ordre, post_str('notes')]);
+        $utilisees = db()->query('SELECT couleur FROM categories WHERE couleur IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN);
+        $couleur = couleur_hex_valide(post_str('couleur')) ?? categorie_couleur_suivante($nom, $utilisees);
+        db()->prepare('INSERT INTO categories (nom, ordre, notes, couleur) VALUES (?, ?, ?, ?)')
+            ->execute([$nom, $ordre, post_str('notes'), $couleur]);
         Flash::success('Catégorie ajoutée.');
     } catch (PDOException $e) {
         Flash::error('Cette catégorie existe déjà.');
@@ -112,8 +114,9 @@ function categorie_update(array $params): void
     try {
         // "ordre" n'est plus dans le formulaire (voir categorie_reorder pour le glisser-déposer) :
         // ne pas l'écraser ici.
-        db()->prepare('UPDATE categories SET nom = ?, notes = ? WHERE id = ?')
-            ->execute([$nom, post_str('notes'), $id]);
+        // Couleur invalide ou absente : on garde celle déjà enregistrée plutôt que de l'effacer.
+        db()->prepare('UPDATE categories SET nom = ?, notes = ?, couleur = COALESCE(?, couleur) WHERE id = ?')
+            ->execute([$nom, post_str('notes'), couleur_hex_valide(post_str('couleur')), $id]);
         Flash::success('Catégorie mise à jour.');
     } catch (PDOException $e) {
         Flash::error('Cette catégorie existe déjà.');

@@ -3,8 +3,8 @@
 </div>
 
 <div class="tabs">
+    <a href="/phases?vue=gantt" class="<?= $vue === 'gantt' ? 'active' : '' ?>"><?= icon('chart-gantt') ?> Vue timeline</a>
     <a href="/phases?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>"><?= icon('list') ?> Vue liste</a>
-    <a href="/phases?vue=gantt" class="<?= $vue === 'gantt' ? 'active' : '' ?>"><?= icon('chart-gantt') ?> Vue Gantt</a>
 </div>
 
 <?php
@@ -20,10 +20,10 @@ $pctPhases = count($phases) > 0 ? (int)round($nbPhasesTerminees / count($phases)
 <div class="phases-layout">
 <div class="phases-list-col">
 <?php /* Carte d'ajout compacte, dans la colonne de gauche : la carte d'avancement démarre ainsi au
-         même niveau qu'elle (voir .phases-ajout dans style.css). */ ?>
-<details class="card phases-ajout">
-    <summary><strong>+ Ajouter une phase</strong></summary>
-    <div class="phases-ajout-form">
+         même niveau qu'elle (voir .ajout-carte dans style.css). */ ?>
+<details class="card ajout-carte">
+    <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> Ajouter une phase</summary>
+    <div class="ajout-carte-form">
         <?php View::partial('phases/_form', ['phase' => null, 'statuts' => $statuts, 'action' => '/phases']); ?>
     </div>
 </details>
@@ -68,7 +68,7 @@ $pctPhases = count($phases) > 0 ? (int)round($nbPhasesTerminees / count($phases)
         };
     ?>
         <li class="phases-etape<?= $classeEtape ?>" data-id="<?= $phase['id'] ?>" style="--etape-couleur:<?= h($couleur) ?>">
-            <span class="phases-etape-pastille" aria-hidden="true"><?= $pastille ?></span>
+            <span class="phases-etape-pastille" aria-hidden="true"<?= ctype_digit($pastille) ? ' data-numero="' . h($pastille) . '"' : '' ?>><?= $pastille ?></span>
             <div class="phases-etape-carte">
                 <div class="phases-etape-tete">
                     <span class="drag-handle" title="Glisser pour réordonner"><?= icon('grip-vertical') ?></span>
@@ -82,6 +82,7 @@ $pctPhases = count($phases) > 0 ? (int)round($nbPhasesTerminees / count($phases)
                             <button type="button" class="kebab-item" data-open-popover="edit-phase-<?= $phase['id'] ?>"><?= icon('pencil') ?> Modifier</button>
                             <form method="post" action="/phases/<?= $phase['id'] ?>/delete" data-confirm="Supprimer la phase « <?= h($phase['nom']) ?> » ? Les tâches liées seront détachées.">
                                 <?= Csrf::field() ?>
+                                <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
                                 <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> Supprimer</button>
                             </form>
                         </div>
@@ -110,8 +111,29 @@ $pctPhases = count($phases) > 0 ? (int)round($nbPhasesTerminees / count($phases)
                     <?php if (trim((string)$phase['notes']) !== ''): ?>
                         <p class="phases-etape-notes" title="<?= h($phase['notes']) ?>"><?= icon('notepad-text') ?> <span><?= h($phase['notes']) ?></span></p>
                     <?php endif; ?>
-                    <span class="text-muted phases-etape-taches"><?= $done ?> / <?= $total ?> tâches</span>
+                    <?php $tachesEtape = $tachesParPhase[$phase['id']] ?? []; ?>
+                    <?php if ($tachesEtape): ?>
+                        <button type="button" class="text-muted phases-etape-taches phases-etape-toggle" data-phase-taches-toggle="<?= $phase['id'] ?>" aria-expanded="false" aria-controls="phase-taches-<?= $phase['id'] ?>" title="Afficher / masquer les tâches de la phase">
+                            <?= $done ?> / <?= $total ?> tâches <?= icon('chevron-down') ?>
+                        </button>
+                    <?php else: ?>
+                        <span class="text-muted phases-etape-taches"><?= $done ?> / <?= $total ?> tâches</span>
+                    <?php endif; ?>
                 </div>
+                <?php if ($tachesEtape): ?>
+                    <div class="phases-etape-liste" id="phase-taches-<?= $phase['id'] ?>" hidden>
+                        <ul class="phases-etape-taches-liste">
+                            <?php foreach ($tachesEtape as $t): ?>
+                                <li class="<?= $t['statut'] === 'Terminé' ? 'is-terminee' : '' ?>">
+                                    <span class="phases-tache-num"><?= h($t['numero']) ?></span>
+                                    <span class="phases-tache-titre" title="<?= h($t['titre']) ?>"><?= h($t['titre']) ?></span>
+                                    <?= badge_select('statut_tache', $t['statut'], '/taches/' . $t['id'] . '/statut') ?>
+                                    <span class="phases-tache-echeance text-muted" title="Échéance"><?= $t['echeance'] ? french_date($t['echeance']) : '—' ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
             </div>
         </li>
     <?php endforeach; ?>

@@ -10,6 +10,7 @@ $task = $task ?? [];
 $cancelPopover = $cancelPopover ?? false;
 $pct = (int)($task['pct_termine'] ?? 0);
 $uid = 'task-' . ($task['id'] ?? 'new');
+$editing = ctype_digit((string)($task['id'] ?? ''));
 ?>
 <form method="post" action="<?= h($action) ?>" class="form-grid cols-2">
     <?= Csrf::field() ?>
@@ -91,5 +92,15 @@ $uid = 'task-' . ($task['id'] ?? 'new');
         <?php else: ?>
             <a href="/taches" class="btn">Annuler</a>
         <?php endif; ?>
+        <?php if ($editing): ?>
+            <?php /* Formulaire de suppression séparé (pas de <form> imbriqué) : le bouton s'y rattache par l'attribut form. */ ?>
+            <button type="submit" form="delete-<?= $uid ?>" class="btn btn-danger form-actions-end"><?= icon('trash-2') ?> Supprimer</button>
+        <?php endif; ?>
     </div>
 </form>
+<?php if ($editing): ?>
+<form id="delete-<?= $uid ?>" method="post" action="/taches/<?= (int)$task['id'] ?>/delete" data-confirm="Supprimer la tâche « <?= h($task['titre'] ?? '') ?> » ?">
+    <?= Csrf::field() ?>
+    <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
+</form>
+<?php endif; ?>

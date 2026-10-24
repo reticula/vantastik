@@ -165,8 +165,8 @@ $capture = function (string $nom, string $legende): void {
                 <div class="aide-section-texte">
                 <p>Les grandes étapes du chantier (préparation, isolation, électricité, mobilier…). Chaque tâche peut être rattachée à une phase.</p>
                 <ul>
+                    <li><strong>Vue timeline</strong> : les phases sur une frise chronologique (voir <a href="#gantt">Diagrammes de Gantt</a>).</li>
                     <li><strong>Vue liste</strong> : nom, statut, nombre de tâches terminées, barre d'avancement, dates et notes. Les phases terminées sont grisées et les phases bloquées signalées.</li>
-                    <li><strong>Vue Gantt</strong> : les phases sur une frise chronologique (voir <a href="#gantt">Diagrammes de Gantt</a>).</li>
                     <li><strong>Réordonner</strong> : faites glisser une ligne par sa poignée ⋮⋮ à gauche. Cet ordre est aussi celui des groupes de la vue planning des tâches.</li>
                     <li><strong>Modifier</strong> : un clic sur le nom ouvre le formulaire de la phase et, dessous, la liste de ses tâches liées (statuts modifiables sur place) avec un lien « Voir dans Tâches ».</li>
                 </ul>
@@ -223,11 +223,12 @@ $capture = function (string $nom, string $legende): void {
             <h2><?= icon('calendar') ?> Diagrammes de Gantt</h2>
             <div class="aide-section-cols">
                 <div class="aide-section-texte">
-                <p>Disponibles dans <a href="/taches?vue=gantt">Tâches</a> (vue timeline) et <a href="/phases?vue=gantt">Phases</a> (vue Gantt).</p>
+                <p>Disponibles dans <a href="/taches?vue=gantt">Tâches</a> (vue timeline) et <a href="/phases?vue=gantt">Phases</a> (vue timeline).</p>
                 <ul>
                     <li>La frise s'ouvre centrée sur <strong>aujourd'hui</strong> (repère vertical). Les week-ends sont grisés.</li>
                     <li>L'en-tête (mois et jours) reste visible pendant le défilement.</li>
                     <li><strong>Glisser une barre</strong> décale toute sa période. <strong>Tirer une extrémité</strong> modifie uniquement le début ou la fin. L'enregistrement est immédiat, sans rechargement.</li>
+                    <li><strong>Ctrl+Z</strong> annule le dernier déplacement ou redimensionnement ; <strong>Ctrl+Maj+Z</strong> (ou Ctrl+Y) le rétablit. Valable dans le Gantt des tâches comme dans celui des phases, tant qu'aucun champ ni fenêtre n'a le focus.</li>
                     <li><strong>Cliquer</strong> sur une barre (ou sur une ligne de phase) ouvre le formulaire de la tâche ou de la phase.</li>
                     <li>Une phase dont les dates sont calculées à partir de ses tâches ne se déplace pas : déplacez plutôt ses tâches.</li>
                     <li>La couleur d'une barre reprend celle de son statut.</li>
@@ -479,7 +480,7 @@ $capture = function (string $nom, string $legende): void {
                 <ul>
                     <li><strong>Catégories</strong> : les postes budgétaires, utilisés par Pièces & coûts, la vue liste des Tâches et les Signets. Ajout, renommage, notes et réordonnancement par glisser-déposer.</li>
                     <li><strong>Listes de valeurs</strong> : priorités des tâches, statuts des tâches et phases, statuts des pièces, statuts des livraisons. Chaque valeur a une couleur d'étiquette et l'ordre se règle par glisser-déposer. Certains statuts déclenchent des automatismes (« Terminé », « Commandé », « Livré », « En retard », « Remboursé »…) : gardez leur nom pour que ces automatismes continuent de fonctionner.</li>
-                    <li><strong>Personnalisation</strong> : couleur principale et couleur de fond, pour le thème clair et pour le thème sombre, avec un aperçu en direct. Rien n'est appliqué avant « Enregistrer ». « Réinitialiser les couleurs par défaut » revient aux couleurs d'origine.</li>
+                    <li><strong>Personnalisation</strong> : couleur principale et couleur de fond, pour le thème clair et pour le thème sombre, avec un aperçu en direct. Rien n'est appliqué avant « Enregistrer ». Ctrl+Z annule le dernier changement de couleur, Ctrl+Maj+Z (ou Ctrl+Y) le rétablit. « Réinitialiser les couleurs par défaut » revient aux couleurs d'origine.</li>
                     <li><strong>Mise à jour</strong> : envoie l'archive .zip d'une nouvelle version ; l'application affiche ses nouveautés puis propose de l'installer. Vos données ne sont pas modifiées, mais une sauvegarde de la base avant la mise à jour reste conseillée. Le badge « MAJ disponible » de la barre du haut signale une archive prête à installer.</li>
                     <li><strong>Données d'exemple</strong> : charger ou supprimer le van d'exemple « Bertha ».</li>
                     <li><strong>Sécurité</strong> : changer l'adresse email de connexion (mot de passe demandé pour confirmer) et le mot de passe (8 caractères minimum).</li>

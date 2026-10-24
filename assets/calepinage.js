@@ -973,7 +973,7 @@
             + tb('delete', 'trash-2', 'Supprimer le calepinage enregistré')
             + sep
             + tb('undo', 'undo-2', 'Annuler (Ctrl+Z)')
-            + tb('redo', 'redo-2', 'Rétablir (Ctrl+Y)')
+            + tb('redo', 'redo-2', 'Rétablir (Ctrl+Maj+Z ou Ctrl+Y)')
             + sep
             + tb('reopt', 'refresh-cw', 'Réoptimiser le reste : replace les pièces non verrouillées au mieux, en gardant les pièces verrouillées en place')
             + tb('autre', 'shuffle', 'Chercher autre chose : une autre disposition de même qualité (même nombre de panneaux), pour comparer')

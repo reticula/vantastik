@@ -54,11 +54,13 @@ $prix = signet_prix_display($s['prix']);
             <form method="post" action="/signets/<?= $id ?>/statut" class="signet-statut-form">
                 <?= Csrf::field() ?>
                 <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
+                <span class="badge-select-wrap" style="--badge-color: <?= h($statutCouleur) ?>">
                 <select name="statut" class="badge-select" style="--badge-color: <?= h($statutCouleur) ?>" title="Statut" aria-label="Statut" onchange="this.form.submit()">
                     <?php foreach (SIGNET_STATUTS as $cle => [$libelle]): ?>
                         <option value="<?= h($cle) ?>" <?= $s['statut'] === $cle ? 'selected' : '' ?>><?= h($libelle) ?></option>
                     <?php endforeach; ?>
                 </select>
+                </span>
             </form>
             <?php if ($s['task_id']): ?>
                 <a href="/taches#tache-<?= (int)$s['task_id'] ?>" class="signet-card-task" title="Tâche liée : <?= h($s['task_titre']) ?>"><?= icon('list-checks') ?> <?= h(($s['task_numero'] ? $s['task_numero'] . ' · ' : '') . $s['task_titre']) ?></a>
