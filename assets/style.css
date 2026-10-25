@@ -154,7 +154,23 @@ input[type="color"] { padding: 2px; width: 100%; height: 2.3rem; cursor: pointer
 .color-field .color-hex-input { flex: 0 0 6rem; width: 6rem; font-family: monospace; text-transform: lowercase; }
 
 .ordre-col { width: 1%; white-space: nowrap; }
-.couleur-col { width: 70px; }
+.couleur-col { width: 10.5rem; }
+.couleur-col .color-hex-input { flex-basis: 5.5rem; width: 5.5rem; }
+/* Listes de valeurs : cartes étroites en grille — le min-width global des tableaux (640px) les ferait
+   toujours défiler, la colonne Couleur restant hors de vue. */
+.parametres-cols { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: start; }
+.parametres-cols > * { min-width: 0; }
+.parametres-cols .parametres-cats { margin-bottom: 0; }
+@media (min-width: 1100px) {
+    .parametres-cols { grid-template-columns: minmax(28rem, 4fr) 8fr; }
+}
+.cards-grid-2.listes-grid { grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr)); }
+.parametres-cols .table-scroll { overflow-x: hidden; }
+.parametres-cols table { min-width: 0; }
+.parametres-cols th, .parametres-cols td { padding-left: .4rem; padding-right: .4rem; }
+.listes-grid table { min-width: 0; }
+.listes-grid .couleur-col { width: 9.5rem; }
+.listes-grid td input[name="valeur"], .parametres-cats td input[name="nom"] { width: 100%; min-width: 0; max-width: 14rem; }
 td input.input-ordre, .field input.input-ordre { width: 3.4rem; flex-shrink: 0; padding-right: .3rem; }
 .vehicule-switcher select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
@@ -885,11 +901,6 @@ td.num, th.num { text-align: right; }
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-/* Vue par fournisseur (Pièces & coûts) : même table que la vue par catégorie, mais colonne
-   Catégorie (130px) à la place de Fournisseur (110px, déjà dans l'en-tête de chaque groupe) —
-   min-width = 130+200+55+86+100+95+95+140+50+160+44. Placé après .pieces-categorie-table pour
-   l'emporter à spécificité égale. */
-.pieces-fournisseur-table { min-width: 1155px; }
 .pieces-categorie-table th.categorie-col { width: 130px; max-width: 130px; }
 .pieces-categorie-table td.categorie-col {
     max-width: 130px;
@@ -897,6 +908,49 @@ td.num, th.num { text-align: right; }
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+/* Vue par fournisseur (Pièces & coûts) : une carte (.card) par fournisseur façon ticket de caisse
+   (voir pieces/index.php) — seul le bord inférieur en dents de scie diffère d'une carte normale.
+   Le montant d'une ligne est le coût réel, sinon le prévu (précédé de « ~ » et atténué). */
+.tickets-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; align-items: start; }
+/* Le filtre (contour 1px + ombre de .card) est sur le conteneur : il suit la découpe en dents de
+   scie du masque appliqué à la carte, qui sinon perdrait sa bordure et son ombre en bas. */
+.ticket {
+    --ticket-dent: 5px;
+    margin-bottom: 1.25rem;
+    filter: drop-shadow(1px 0 0 var(--border)) drop-shadow(-1px 0 0 var(--border))
+            drop-shadow(0 1px 0 var(--border)) drop-shadow(0 -1px 0 var(--border))
+            drop-shadow(0 1px 2px rgba(24, 25, 24, .08));
+}
+.ticket-carte {
+    margin: 0; border: none; border-radius: var(--radius) var(--radius) 0 0; box-shadow: none;
+    padding-bottom: calc(1rem + var(--ticket-dent));
+    -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--ticket-dent)) no-repeat,
+                  conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--ticket-dent) * 2) var(--ticket-dent) repeat-x;
+    mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--ticket-dent)) no-repeat,
+          conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--ticket-dent) * 2) var(--ticket-dent) repeat-x;
+}
+.ticket-titre { margin: 0 0 .75rem; }
+.ticket-site { display: inline-flex; align-self: center; flex: none; color: var(--text-muted); }
+.ticket-site:hover { color: var(--text); }
+.ticket-site .icon { width: 13px; height: 13px; }
+.ticket-lignes { list-style: none; margin: 0; padding: 0; font-size: .85rem; }
+.ticket-ligne, .ticket-total { display: flex; align-items: baseline; gap: .4rem; padding: .2rem 0; }
+.ticket-nom {
+    padding: 0; border: none; background: none; font: inherit; color: var(--text); text-align: left;
+    cursor: pointer; flex: 0 1 auto; min-width: 0;
+}
+.ticket-nom:hover { text-decoration: underline; }
+.ticket-qte { color: var(--text-muted); }
+.ticket-points { flex: 1 1 auto; min-width: .5rem; border-bottom: 1px dotted var(--text-muted); transform: translateY(-.25em); opacity: .6; }
+.ticket-prix { white-space: nowrap; }
+.ticket-prix.is-prevu { color: var(--text-muted); font-style: italic; }
+/* Couleur du statut de la pièce (commandé, en cours, livré… : celle des badges), légèrement mêlée au
+   texte pour rester lisible en thème clair comme sombre. */
+.ticket-ligne.a-couleur-statut .ticket-nom, .ticket-ligne.a-couleur-statut .ticket-prix, .ticket-ligne.a-couleur-statut .ticket-qte {
+    color: color-mix(in srgb, var(--statut-couleur) 80%, var(--text));
+}
+.ticket-ligne.is-payee .ticket-nom, .ticket-ligne.is-payee .ticket-prix { text-decoration: line-through; }
+.ticket-total { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--border); }
 /* En-tête de groupe (vue par catégorie / par fournisseur, voir pieces/_groupe_header.php) : titre,
    nombre de pièces, coûts réel/prévu et avancement des livraisons sur une ligne — lisible aussi
    quand la carte est repliée (voir .is-collapsed, état mémorisé dans app.js). */
@@ -1249,6 +1303,164 @@ th.notes-cell { width: 160px; max-width: 160px; }
     overflow: hidden;
 }
 .progress-fill { background: var(--primary); height: 100%; border-radius: 999px; }
+
+/* Livraisons, vue « statuts » (voir livraisons/index.php et _carte.php) : une colonne par statut,
+   teintée de la couleur du statut (--statut-couleur, posée en style inline car personnalisable dans
+   les Paramètres), les cartes dessous. Défilement horizontal si les colonnes dépassent la largeur. */
+.statuts-board {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(250px, 1fr);
+    gap: 1rem;
+    /* stretch : toutes les colonnes prennent la hauteur de la plus haute, pour pouvoir déposer une
+       carte dans une colonne courte ou vide (la zone de dépôt est la colonne entière). */
+    align-items: stretch;
+    overflow-x: auto;
+    padding-bottom: .5rem;
+}
+.statut-colonne {
+    min-width: 0;
+    background: color-mix(in srgb, var(--statut-couleur) 8%, var(--bg));
+    border: 1px solid color-mix(in srgb, var(--statut-couleur) 25%, var(--border));
+    border-top: 3px solid var(--statut-couleur);
+    border-radius: 10px;
+    padding: .6rem;
+}
+.statut-colonne-tete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .1rem .2rem .6rem;
+}
+.statut-colonne-titre { font-weight: 700; font-size: .9rem; color: var(--statut-couleur); }
+.statut-colonne-nb {
+    min-width: 1.5rem;
+    padding: .05rem .45rem;
+    border-radius: 999px;
+    text-align: center;
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--statut-couleur);
+    background: color-mix(in srgb, var(--statut-couleur) 16%, var(--surface));
+}
+/* Colonne « En attente » sans carte : masquée (voir livraisons/index.php), sauf pendant un glisser-déposer
+   pour pouvoir y déposer une carte. */
+.statut-colonne.is-vide { display: none; }
+body.is-dragging-carte .statut-colonne.is-vide { display: block; }
+.statut-colonne-cartes { display: flex; flex-direction: column; gap: .6rem; }
+.statut-colonne-vide { padding: .75rem .4rem; text-align: center; font-size: .82rem; color: var(--text-muted); }
+
+.livraison-carte {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .7rem .75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: .85rem;
+}
+/* Glisser-déposer (voir .statuts-board dans app.js) : la carte d'origine s'estompe, un clone suit la
+   souris (pointer-events:none pour que elementFromPoint voie la colonne dessous), la colonne visée
+   s'entoure de la couleur de son statut. Clic droit maintenu : défilement du tableau. */
+.livraison-carte { cursor: grab; }
+.statuts-board.is-panning, .statuts-board.is-panning * { cursor: grabbing; }
+body.is-dragging-carte, body.is-dragging-carte * { cursor: grabbing !important; user-select: none; }
+.livraison-carte.is-drag-origin { opacity: .35; }
+.livraison-carte-fantome {
+    position: fixed;
+    z-index: 1000;
+    margin: 0;
+    pointer-events: none;
+    box-shadow: 0 10px 28px rgb(0 0 0 / .22);
+    transform: rotate(1.5deg);
+}
+.statut-colonne.is-drop-target {
+    outline: 2px dashed var(--statut-couleur);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--statut-couleur) 18%, var(--bg));
+}
+.livraison-carte.is-late { border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+.livraison-carte.is-closed { opacity: .6; }
+.livraison-carte-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: .4rem; }
+.livraison-carte-tete .row-nom-btn { min-width: 0; overflow-wrap: anywhere; }
+/* Le bouton ⋮ (32 px) est plus haut qu'une ligne de titre (~19 px) : sans marges négatives, il imposait sa
+   hauteur à l'en-tête et l'espace sous un titre d'une ligne était plus grand que sous un titre de deux. */
+.livraison-carte-tete .kebab { margin: -.5rem 0; }
+/* Titre coupé à 3 lignes (le titre complet reste dans l'infobulle du bouton). */
+.livraison-carte-tete .row-nom-btn strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
+.livraison-carte-suivi { display: flex; align-items: center; gap: .35rem; color: var(--text-muted); min-width: 0; overflow-wrap: anywhere; }
+.livraison-carte-suivi .icon { width: 13px; height: 13px; flex-shrink: 0; }
+/* Frise horizontale commande → livraison (voir _carte.php) : deux points reliés par une barre qui avance
+   avec le temps écoulé jusqu'à la date prévue (pleine une fois livré, rouge si en retard). Les dates sont
+   sous les points ; à droite, la date prévue est grisée en italique tant que la livraison n'est pas reçue.
+   Les libellés ne sont qu'en infobulle. */
+.livraison-frise { margin: 0; }
+.livraison-frise-piste { position: relative; height: .7rem; margin: .1rem .35rem 0; }
+.livraison-frise-piste::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 999px;
+    background: var(--border);
+}
+.livraison-frise-remplissage {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 999px;
+    background: var(--statut-couleur);
+}
+.livraison-frise-point {
+    position: absolute;
+    top: 0;
+    width: .7rem;
+    height: .7rem;
+    box-sizing: border-box;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+}
+.livraison-frise-point.is-debut { left: -.35rem; }
+.livraison-frise-point.is-fin { right: -.35rem; }
+.livraison-frise-point.is-atteint { background: var(--statut-couleur); border-color: var(--statut-couleur); }
+.livraison-frise.is-late .livraison-frise-remplissage,
+.livraison-frise.is-late .livraison-frise-point.is-atteint { background: var(--danger); border-color: var(--danger); }
+.livraison-frise-dates { display: flex; justify-content: space-between; gap: .5rem; margin-top: .3rem; }
+.livraison-frise-date { font-size: .72rem; font-weight: 600; color: var(--text); }
+.livraison-frise-date.is-prevue { font-weight: 400; font-style: italic; color: var(--text-muted); }
+.livraison-frise.is-late .livraison-frise-date.is-prevue { color: var(--danger); }
+.livraison-carte-retard { font-weight: 700; color: var(--danger); }
+.livraison-carte-pieces { display: flex; flex-wrap: wrap; gap: .3rem; }
+.livraison-carte-piece {
+    max-width: 100%;
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    background: var(--bg);
+    font-size: .75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.livraison-carte-piece.is-more { color: var(--text-muted); }
+.livraison-carte-pied { display: flex; }
+@media (max-width: 640px) {
+    .statuts-board { grid-auto-columns: minmax(240px, 85%); scroll-snap-type: x proximity; }
+    .statut-colonne { scroll-snap-align: start; }
+}
 .progress-cell { display: flex; align-items: center; gap: .5rem; }
 .progress-cell .text-muted { flex-shrink: 0; width: 2.8em; text-align: right; white-space: nowrap; }
 
@@ -1440,7 +1652,7 @@ th.notes-cell { width: 160px; max-width: 160px; }
    sous le champ Poids unitaire, lui aussi aligné à gauche, un schéma centré paraissait décalé. */
 .van-location-schema { display: flex; flex-direction: column; gap: .5rem; }
 .van-location-schema .van-schema { margin: 0; }
-/* Catégories qui ne se pèsent typiquement pas (voir CATEGORIES_SANS_POIDS_PAR_DEFAUT dans
+/* Catégories qui ne se pèsent typiquement pas (voir categorie_sans_poids() dans
    helpers.php, appliqué par app.js) : grisé et non cliquable par défaut, purement indicatif — pas
    l'attribut HTML disabled, pour ne jamais perdre une zone déjà cochée à l'enregistrement si la
    catégorie change après coup. */
@@ -1655,7 +1867,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
    dans le panneau latéral étroit du formulaire pièce, à côté du schéma du van. */
 .input-with-suffix .input-poids { flex: 1 1 auto; min-width: 0; max-width: 8rem; }
 /* Même usage que .input-poids ci-dessus, pour le champ "Consommation (W)" (catégories électriques/
-   électroniques uniquement, voir CATEGORIES_AVEC_CONSO_W). */
+   électroniques uniquement, voir categorie_conso_w()). */
 .input-with-suffix .input-conso-w { flex: 1 1 auto; min-width: 0; max-width: 8rem; }
 .field input[type="file"] { padding: .4rem; border: 1px dashed var(--border); background: var(--bg); }
 .field input[type="checkbox"] { width: auto; flex-shrink: 0; }
@@ -5246,7 +5458,7 @@ dialog.popover.popover-lightbox.lightbox-dark { width: 100vw; height: 100vh; max
 .cal-dialog-inner { overflow-x: hidden; }
 
 /* Bouton Supprimer des popovers d'édition (voir taches/_form.php) : poussé à droite de la barre d'actions. */
-.form-actions-end { margin-left: auto; }
+.form-actions-end { margin-left: auto; align-self: center; }
 
 /* Tâches sans date du Gantt (ligne propre à chaque phase, voir Charts::gantt()) : cartes de même style
    que les barres, mais en flux normal. La liste reste calée à gauche de la zone visible au défilement
@@ -5595,3 +5807,32 @@ dialog.popover.popover-lightbox.lightbox-dark { width: 100vw; height: 100vh; max
 .gantt-tasks .gantt-phase-title { font-size: 1rem; }
 .gantt-tasks .gantt-phase-pct { font-size: .7rem; }
 .gantt-tasks .gantt-phase-count { font-size: .75rem; }
+
+/* Paramètres : langue et formats */
+.field .field-label { font-size: .82rem; font-weight: 600; color: var(--text-muted); }
+.field .lang-radios { display: flex; flex-wrap: wrap; gap: .5rem; }
+.field label.lang-radio {
+    display: inline-flex; align-items: center; gap: .5rem; cursor: pointer;
+    padding: .45rem .8rem; border: 1px solid var(--border); border-radius: 8px;
+    font-size: .95rem; font-weight: 500; color: var(--text);
+}
+.lang-radio input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.lang-flag { width: 24px; height: 16px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); flex-shrink: 0; }
+.lang-radio:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.lang-radio:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Indicateur de force du mot de passe (install + Paramètres > Sécurité). */
+.pw-strength { margin-top: .5rem; }
+.pw-strength-head { display: flex; align-items: center; gap: .6rem; font-size: .8rem; }
+.pw-strength-bar { flex: 0 0 8rem; height: .4rem; border-radius: 99px; background: var(--border); overflow: hidden; }
+.pw-strength-bar > span { display: block; height: 100%; width: 0; background: var(--text-muted); transition: width .2s, background-color .2s; }
+.pw-strength[data-level="0"] .pw-strength-bar > span { width: 20%; background: #dc2626; }
+.pw-strength[data-level="1"] .pw-strength-bar > span { width: 40%; background: #ea580c; }
+.pw-strength[data-level="2"] .pw-strength-bar > span { width: 60%; background: #ca8a04; }
+.pw-strength[data-level="3"] .pw-strength-bar > span { width: 80%; background: #65a30d; }
+.pw-strength[data-level="4"] .pw-strength-bar > span { width: 100%; background: #16a34a; }
+.pw-strength-help { margin: .4rem 0 .3rem; }
+.pw-strength-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .15rem .9rem; font-size: .78rem; color: var(--text-muted); }
+.pw-strength-rules li::before { content: "○ "; }
+.pw-strength-rules li.ok { color: #16a34a; }
+.pw-strength-rules li.ok::before { content: "✓ "; }

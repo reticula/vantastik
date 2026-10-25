@@ -1,6 +1,19 @@
 (function () {
     'use strict';
 
+    // Première lettre en majuscule (noms de mois/jours issus d'Intl, en minuscules en français).
+    function ucfirst(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    // Vocabulaire métier (statuts, carburants…) : la base stocke ces valeurs dans la langue choisie à
+    // l'installation (« Livré » ou « Delivered »), donc jamais de libellé en dur — on passe par la clé
+    // (I18N.vocab, voir assets/i18n.js) et par l'option du <select> reconnue sous cette clé.
+    // Sans option correspondante (valeur renommée ou retirée de la liste), le champ reste inchangé.
+    function selectByKey(select, key) {
+        var v = select ? I18N.vocab.optionValue(select, key) : null;
+        if (v !== null) select.value = v;
+        return v !== null;
+    }
+
     // Restaure la position de défilement après une action qui recharge la page (modification
     // d'une entrée, changement de statut/date inline...) : par défaut le navigateur revient en
     // haut à chaque rechargement complet (POST-redirect-GET côté serveur, pas de navigation
@@ -624,7 +637,7 @@
         var compte = phaseRow && phaseRow.querySelector('.gantt-phase-count');
         if (compte) {
             var n = bars.length + (undatedRow ? undatedRow.querySelectorAll('.gantt-bar-undated').length : 0);
-            compte.textContent = n + ' tâche' + (n > 1 ? 's' : '');
+            compte.textContent = _n('%d tâche', '%d tâches', n);
         }
         if (phaseBar && bars.length) {
             phaseBar.style.left = minL + 'px';
@@ -639,7 +652,7 @@
             if (pctEl) {
                 pctEl.style.setProperty('--p', moyenne + '%');
                 var pctTexte = pctEl.querySelector('span');
-                if (pctTexte) pctTexte.textContent = moyenne + ' %';
+                if (pctTexte) pctTexte.textContent = __('%d %%', moyenne);
             }
             // Les tâches sans date restent calées sur la limite gauche de la phase.
             var undatedList = undatedRow && undatedRow.querySelector('.gantt-undated-list.is-anchored');
@@ -805,7 +818,7 @@
             menu.setAttribute('role', 'menu');
             var titre = document.createElement('div');
             titre.className = 'gantt-ctx-groupe';
-            titre.textContent = select.getAttribute('data-titre') || 'Valeur';
+            titre.textContent = select.getAttribute('data-titre') || __('Valeur');
             menu.appendChild(titre);
             Array.prototype.forEach.call(select.options, function (opt) {
                 var b = document.createElement('button');
@@ -943,11 +956,11 @@
                 if (pct && r.pct != null) {
                     pct.value = r.pct;
                     var sortie = document.getElementById('pct_output-task-' + id);
-                    if (sortie) sortie.textContent = r.pct + ' %';
+                    if (sortie) sortie.textContent = __('%d %%', r.pct);
                 }
                 return historique && groupe ? historique.rafraichirGroupe(groupe) : window.location.reload();
             }).then(function () { toast('success', message); })
-              .catch(function () { toast('error', 'Modification impossible.'); });
+              .catch(function () { toast('error', __('Modification impossible.')); });
         }
 
         function supprimer(bar) {
@@ -955,13 +968,13 @@
             var ligne = bar.closest('[data-groupe]');
             var groupe = ligne ? ligne.getAttribute('data-groupe') : '';
             fermer();
-            if (!window.confirm('Supprimer la tâche « ' + titreDe(bar) + ' » ?')) return;
+            if (!window.confirm(__('Supprimer la tâche « %s » ?', titreDe(bar)))) return;
             post(id, 'gantt-supprimer').then(function () {
                 var dialogue = document.getElementById('edit-task-' + id);
                 if (dialogue) dialogue.remove();
                 return historique && groupe ? historique.rafraichirGroupe(groupe) : window.location.reload();
-            }).then(function () { toast('success', 'Tâche supprimée.'); })
-              .catch(function () { toast('error', 'Suppression impossible.'); });
+            }).then(function () { toast('success', __('Tâche supprimée.')); })
+              .catch(function () { toast('error', __('Suppression impossible.')); });
         }
 
         function ouvrir(bar, x, y) {
@@ -970,25 +983,25 @@
             var prioriteActuelle = bar.getAttribute('data-tip-priorite');
             menu = el('div', 'gantt-ctx');
             menu.setAttribute('role', 'menu');
-            menu.setAttribute('aria-label', 'Actions sur la tâche ' + titreDe(bar));
+            menu.setAttribute('aria-label', __('Actions sur la tâche %s', titreDe(bar)));
             menu.appendChild(el('div', 'gantt-ctx-titre', titreDe(bar)));
 
-            menu.appendChild(el('div', 'gantt-ctx-groupe', 'Statut'));
+            menu.appendChild(el('div', 'gantt-ctx-groupe', __('Statut')));
             statuts.forEach(function (s) {
-                menu.appendChild(option(s[0], s[1], s[0] === statutActuel, function () {
-                    if (s[0] !== statutActuel) appliquer(bar, { statut: s[0] }, 'Statut : ' + s[0]);
+                menu.appendChild(option(__(s[0]), s[1], s[0] === statutActuel, function () {
+                    if (s[0] !== statutActuel) appliquer(bar, { statut: s[0] }, __('Statut : %s', __(s[0])));
                     else fermer();
                 }));
             });
-            menu.appendChild(el('div', 'gantt-ctx-groupe', 'Priorité'));
+            menu.appendChild(el('div', 'gantt-ctx-groupe', __('Priorité')));
             priorites.forEach(function (p) {
-                menu.appendChild(option(p[0], p[1], p[0] === prioriteActuelle, function () {
-                    if (p[0] !== prioriteActuelle) appliquer(bar, { priorite: p[0] }, 'Priorité : ' + p[0]);
+                menu.appendChild(option(__(p[0]), p[1], p[0] === prioriteActuelle, function () {
+                    if (p[0] !== prioriteActuelle) appliquer(bar, { priorite: p[0] }, __('Priorité : %s', __(p[0])));
                     else fermer();
                 }));
             });
             menu.appendChild(el('div', 'gantt-ctx-sep'));
-            var sup = el('button', 'gantt-ctx-item is-danger', 'Supprimer la tâche');
+            var sup = el('button', 'gantt-ctx-item is-danger', __('Supprimer la tâche'));
             sup.type = 'button';
             sup.setAttribute('role', 'menuitem');
             sup.tabIndex = -1;
@@ -1037,8 +1050,11 @@
         var domainEnd = chart.getAttribute('data-domain-end');
         if (!nav || !body || !domainStart || !domainEnd) return;
 
-        var MOIS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
-        var MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+        var MOIS = [], MOIS_LONGS = [];
+        for (var mi = 1; mi <= 12; mi++) {
+            MOIS.push(ucfirst(I18N.monthName(mi, true)));
+            MOIS_LONGS.push(I18N.monthName(mi, false));
+        }
         function pad2(n) { return n < 10 ? '0' + n : '' + n; }
         function parse(iso) { var p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
         function toIso(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -1182,7 +1198,7 @@
             fermer(true);
         });
 
-        function aujourdhui() { aller(toIso(new Date()), 0.25, true, 'Aujourd\'hui'); }
+        function aujourdhui() { aller(toIso(new Date()), 0.25, true, __('Aujourd\'hui')); }
         nav.querySelector('[data-gantt-today]').addEventListener('click', aujourdhui);
 
         // Zoom : recharge avec le niveau choisi, en gardant la même date au centre.
@@ -1329,13 +1345,13 @@
             if (busy) return;
             var entree = depuis.pop();
             if (!entree) {
-                if (window.showToast) window.showToast('info', 'Rien à ' + (cle === 'avant' ? 'annuler' : 'rétablir') + '.');
+                if (window.showToast) window.showToast('info', cle === 'avant' ? __('Rien à annuler.') : __('Rien à rétablir.'));
                 return;
             }
             busy = true;
             appliquer(entree, entree[cle]).then(function () {
                 vers.push(entree);
-                if (window.showToast) window.showToast('success', verbe + ' : « ' + titre(entree.id) + ' »');
+                if (window.showToast) window.showToast('success', cle === 'avant' ? __('Annulé : « %s »', titre(entree.id)) : __('Rétabli : « %s »', titre(entree.id)));
             }).catch(function () {
                 depuis.push(entree);
             }).then(function () { busy = false; });
@@ -1589,7 +1605,7 @@
             return new Date(p[0], p[1] - 1, p[2]);
         }
         function fmt(date) {
-            return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+            return I18N.formatDateLong(date, { day: 'numeric', month: 'short' });
         }
         function chip(text, extraClass, dotColor) {
             var c = el('span', 'gantt-tip-chip' + (extraClass ? ' ' + extraClass : ''));
@@ -1624,12 +1640,12 @@
             ganttTip.appendChild(accent);
             // Surtitre : la phase de la tâche, au-dessus de son nom — "Sans phase" quand elle n'en a pas, pour que toutes
             // les fiches aient la même structure (le poste, lui, est libellé à part plus bas).
-            ganttTip.appendChild(el('div', 'gantt-tip-surtitre', d.tipPhase || 'Sans phase'));
+            ganttTip.appendChild(el('div', 'gantt-tip-surtitre', d.tipPhase || __('Sans phase')));
             ganttTip.appendChild(el('div', 'gantt-tip-title', d.tipTitre));
 
             var dates = el('div', 'gantt-tip-chips');
-            dates.appendChild(chip(!datee ? 'Sans date' : days > 1 ? fmt(start) + ' – ' + fmt(end) + ' · ' + days + ' j' : fmt(start)));
-            if (lateDays > 0) dates.appendChild(chip('En retard de ' + lateDays + ' j', 'is-late'));
+            dates.appendChild(chip(!datee ? __('Sans date') : days > 1 ? fmt(start) + ' – ' + fmt(end) + ' · ' + __('%d j', days) : fmt(start)));
+            if (lateDays > 0) dates.appendChild(chip(__('En retard de %d j', lateDays), 'is-late'));
             ganttTip.appendChild(dates);
 
             // Priorité puis statut sur la même ligne : les badges des vues planning et liste (classe .badge,
@@ -1640,19 +1656,19 @@
                 badgePrio.className = 'badge badge-plein';
                 badgePrio.style.setProperty('--badge-color', d.tipPrioriteCouleur || '#64748b');
                 badgePrio.style.setProperty('--badge-ink', d.tipPrioriteEncre || '#fff');
-                badgePrio.textContent = 'Priorité ' + d.tipPriorite.toLowerCase();
+                badgePrio.textContent = __('Priorité %s', I18N.lang === 'fr' ? __(d.tipPriorite).toLowerCase() : __(d.tipPriorite));
                 badges.appendChild(badgePrio);
             }
             var badgeStatut = document.createElement('span');
             badgeStatut.className = 'badge';
             badgeStatut.style.setProperty('--badge-color', d.tipStatutCouleur || d.tipCouleur);
-            badgeStatut.textContent = d.tipStatut + (d.tipPct !== '0' ? ' · ' + d.tipPct + ' %' : '');
+            badgeStatut.textContent = __(d.tipStatut) + (d.tipPct !== '0' ? ' · ' + __('%d %%', d.tipPct) : '');
             badges.appendChild(badgeStatut);
             ganttTip.appendChild(badges);
 
             var autres = el('div', 'gantt-tip-chips');
-            if (d.tipPoste) autres.appendChild(chip('Poste : ' + d.tipPoste));
-            if (d.tipAlerte) autres.appendChild(chip('Alerte activée', lateDays > 0 ? 'is-late' : ''));
+            if (d.tipPoste) autres.appendChild(chip(__('Poste : %s', __(d.tipPoste))));
+            if (d.tipAlerte) autres.appendChild(chip(__('Alerte activée'), lateDays > 0 ? 'is-late' : ''));
             if (autres.children.length) ganttTip.appendChild(autres);
 
             if (d.tipNotes) ganttTip.appendChild(el('div', 'gantt-tip-notes', d.tipNotes));
@@ -1737,12 +1753,12 @@
         function rejouer(depuis, vers, cle, verbe) {
             var entree = depuis.pop();
             if (!entree) {
-                if (window.showToast) window.showToast('info', 'Rien à ' + (cle === 'avant' ? 'annuler' : 'rétablir') + '.');
+                if (window.showToast) window.showToast('info', cle === 'avant' ? __('Rien à annuler.') : __('Rien à rétablir.'));
                 return;
             }
             appliquer(entree, entree[cle]);
             vers.push(entree);
-            if (window.showToast) window.showToast('success', verbe + ' : « ' + nomPhase(entree.id) + ' »');
+            if (window.showToast) window.showToast('success', cle === 'avant' ? __('Annulé : « %s »', nomPhase(entree.id)) : __('Rétabli : « %s »', nomPhase(entree.id)));
         }
 
         api = initGanttBarsDragResize(chart, 0, ganttCsrfToken, {
@@ -1810,6 +1826,274 @@
         });
     });
 
+    // Livraisons, vue « statuts » (voir livraisons/index.php) : tableau de colonnes par statut.
+    //  - Clic droit maintenu + déplacement : fait défiler le tableau horizontalement uniquement, comme
+    //    sur .table-scroll ci-dessus (le défilement vertical de la page reste à la molette).
+    //  - Glisser-déposer d'une carte vers une autre colonne : change son statut. Le changement passe par
+    //    le <select> de statut de la carte (même formulaire que le changement manuel, donc mêmes effets
+    //    de bord côté serveur : date de réception, pièces liées…) ; la page se recharge ensuite, d'où la
+    //    position de défilement mémorisée pour ne pas ramener le tableau au début.
+    //    Pointer Events (souris/stylet) avec un seuil de déplacement, pour qu'un simple clic sur le titre
+    //    ouvre toujours la fiche. Au toucher, le geste est réservé au défilement natif : le sélecteur de
+    //    statut de la carte reste disponible.
+    document.querySelectorAll('.statuts-board').forEach(function (board) {
+        var SCROLL_KEY = 'livraisons:statuts-scroll';
+
+        try {
+            var saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY));
+            sessionStorage.removeItem(SCROLL_KEY);
+            if (saved) {
+                board.scrollLeft = saved.x;
+                window.scrollTo(0, saved.y);
+            }
+        } catch (e) { /* stockage indisponible : on reste en haut à gauche */ }
+
+        // --- Défilement au clic droit
+        var panning = false;
+        var lastX = 0;
+
+        board.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+        board.addEventListener('mousedown', function (event) {
+            if (event.button !== 2) return;
+            panning = true;
+            lastX = event.clientX;
+            board.classList.add('is-panning');
+            event.preventDefault();
+        });
+        document.addEventListener('mousemove', function (event) {
+            if (!panning) return;
+            board.scrollLeft -= event.clientX - lastX;
+            lastX = event.clientX;
+        });
+        document.addEventListener('mouseup', function (event) {
+            if (!panning || event.button !== 2) return;
+            panning = false;
+            board.classList.remove('is-panning');
+        });
+
+        // --- Glisser-déposer des cartes
+        var DRAG_THRESHOLD = 5;
+        var EDGE = 70;
+        var card = null;
+        var ghost = null;
+        var started = false;
+        var originX = 0;
+        var originY = 0;
+        var offsetX = 0;
+        var offsetY = 0;
+        var pointerX = 0;
+        var targetColumn = null;
+        var rafId = 0;
+
+        function columnAt(x, y) {
+            var el = document.elementFromPoint(x, y);
+            var col = el ? el.closest('.statut-colonne') : null;
+            return col && col.hasAttribute('data-statut') ? col : null;
+        }
+
+        function setTarget(col) {
+            if (col === targetColumn) return;
+            if (targetColumn) targetColumn.classList.remove('is-drop-target');
+            targetColumn = col;
+            if (targetColumn) targetColumn.classList.add('is-drop-target');
+        }
+
+        function autoScroll() {
+            if (!started) return;
+            var rect = board.getBoundingClientRect();
+            if (pointerX < rect.left + EDGE) board.scrollLeft -= 14;
+            else if (pointerX > rect.right - EDGE) board.scrollLeft += 14;
+            rafId = requestAnimationFrame(autoScroll);
+        }
+
+        function startDrag(event) {
+            started = true;
+            var rect = card.getBoundingClientRect();
+            offsetX = originX - rect.left;
+            offsetY = originY - rect.top;
+            ghost = card.cloneNode(true);
+            ghost.classList.add('livraison-carte-fantome');
+            ghost.style.width = rect.width + 'px';
+            // Hors de sa colonne, le clone perd la couleur de statut héritée (variable CSS posée sur la colonne).
+            ghost.style.setProperty('--statut-couleur', getComputedStyle(card).getPropertyValue('--statut-couleur'));
+            document.body.appendChild(ghost);
+            card.classList.add('is-drag-origin');
+            document.body.classList.add('is-dragging-carte');
+            if (window.getSelection) window.getSelection().removeAllRanges();
+            rafId = requestAnimationFrame(autoScroll);
+        }
+
+        function onMove(event) {
+            if (!card) return;
+            pointerX = event.clientX;
+            if (!started) {
+                if (Math.abs(event.clientX - originX) < DRAG_THRESHOLD && Math.abs(event.clientY - originY) < DRAG_THRESHOLD) return;
+                startDrag(event);
+            }
+            event.preventDefault();
+            ghost.style.left = (event.clientX - offsetX) + 'px';
+            ghost.style.top = (event.clientY - offsetY) + 'px';
+            setTarget(columnAt(event.clientX, event.clientY));
+        }
+
+        function endDrag(event) {
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+            document.removeEventListener('pointercancel', onCancel);
+            cancelAnimationFrame(rafId);
+            var dragged = card;
+            var wasStarted = started;
+            var column = event && event.type === 'pointerup' ? targetColumn : null;
+            setTarget(null);
+            if (ghost) ghost.remove();
+            document.body.classList.remove('is-dragging-carte');
+            if (dragged) dragged.classList.remove('is-drag-origin');
+            card = null;
+            ghost = null;
+            started = false;
+
+            if (!wasStarted) return;
+            // Le relâchement qui suit un vrai glisser ne doit pas compter comme un clic (ouverture de la fiche).
+            var bloquerClic = function (e) { e.stopPropagation(); e.preventDefault(); };
+            board.addEventListener('click', bloquerClic, true);
+            // Retiré peu après : si le relâchement a eu lieu ailleurs, aucun clic n'arrive et l'écouteur
+            // avalerait sinon le prochain vrai clic.
+            setTimeout(function () { board.removeEventListener('click', bloquerClic, true); }, 50);
+
+            if (!column || !dragged || column === dragged.closest('.statut-colonne')) return;
+            var select = dragged.querySelector('select[name="statut"]');
+            if (!select) return;
+            var statut = column.getAttribute('data-statut');
+            var option = Array.prototype.find.call(select.options, function (o) { return o.value === statut; });
+            if (!option) return;
+
+            column.querySelector('.statut-colonne-cartes').appendChild(dragged);
+            var avant = select.value;
+            select.value = statut;
+            enregistrer(dragged, avant, statut);
+            appliquerStatut(select);
+        }
+
+        // Enregistre la position de défilement puis soumet le formulaire de statut (la page se recharge).
+        // dateReelle (optionnelle) : date de réception à redonner au serveur quand on revient à « Livré »
+        // (annulation) — une livraison sortie de « Livré » perd sa date, voir livraison_update_statut().
+        function appliquerStatut(select, dateReelle) {
+            try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ x: board.scrollLeft, y: window.scrollY })); } catch (e) { /* idem */ }
+            if (dateReelle) {
+                var champ = document.createElement('input');
+                champ.type = 'hidden';
+                champ.name = 'date_livraison_reelle';
+                champ.value = dateReelle;
+                select.form.appendChild(champ);
+            }
+            select.form.submit();
+        }
+        function onUp(event) { endDrag(event); }
+        function onCancel(event) { endDrag(event); }
+
+        board.addEventListener('pointerdown', function (event) {
+            if (event.button !== 0 || event.pointerType === 'touch') return;
+            var target = event.target.closest('.livraison-carte');
+            if (!target || event.target.closest('a, select, input, textarea, .kebab, .statut-inline-form')) return;
+            card = target;
+            started = false;
+            originX = event.clientX;
+            originY = event.clientY;
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onUp);
+            document.addEventListener('pointercancel', onCancel);
+        });
+
+        // --- Annuler / rétablir (Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y), comme sur le Gantt des phases
+        // Chaque changement de statut (glissé ou sélecteur de la carte) recharge la page : l'historique
+        // vit donc en sessionStorage plutôt qu'en mémoire. Rejouer une entrée remet le statut d'origine
+        // (ou le nouveau) par le même formulaire qu'un changement manuel, donc avec les mêmes effets
+        // côté serveur. Une carte absente (supprimée, masquée par un filtre) ou un statut qui n'existe
+        // plus font passer à l'entrée suivante.
+        var HISTORY_KEY = 'livraisons:statuts-historique';
+        var TOAST_KEY = 'livraisons:statuts-toast';
+        var applying = false;
+
+        function lireHistorique() {
+            try {
+                var h = JSON.parse(sessionStorage.getItem(HISTORY_KEY));
+                if (h && Array.isArray(h.annulables) && Array.isArray(h.retablissables)) return h;
+            } catch (e) { /* historique illisible : on repart de zéro */ }
+            return { annulables: [], retablissables: [] };
+        }
+        function ecrireHistorique(h) {
+            try { sessionStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch (e) { /* stockage indisponible */ }
+        }
+        function titreCarte(card) {
+            var s = card.querySelector('.livraison-carte-tete strong');
+            return s ? s.textContent.trim() : '';
+        }
+        function enregistrer(card, avant, apres) {
+            if (applying || avant === apres) return;
+            var h = lireHistorique();
+            h.annulables.push({ id: card.getAttribute('data-livraison-id'), avant: avant, apres: apres, date: card.getAttribute('data-date-reelle') || '' });
+            if (h.annulables.length > 100) h.annulables.shift();
+            h.retablissables = [];
+            ecrireHistorique(h);
+        }
+        function rejouer(annuler) {
+            var h = lireHistorique();
+            var depuis = annuler ? h.annulables : h.retablissables;
+            var vers = annuler ? h.retablissables : h.annulables;
+            var cle = annuler ? 'avant' : 'apres';
+            while (depuis.length) {
+                var entree = depuis.pop();
+                var card = board.querySelector('.livraison-carte[data-livraison-id="' + entree.id + '"]');
+                var select = card ? card.querySelector('select[name="statut"]') : null;
+                var existe = select && Array.prototype.some.call(select.options, function (o) { return o.value === entree[cle]; });
+                if (!existe) continue;
+                vers.push(entree);
+                ecrireHistorique(h);
+                try {
+                    sessionStorage.setItem(TOAST_KEY, annuler ? __('Annulé : « %s »', titreCarte(card)) : __('Rétabli : « %s »', titreCarte(card)));
+                } catch (e) { /* idem */ }
+                applying = true;
+                select.value = entree[cle];
+                appliquerStatut(select, annuler ? entree.date : '');
+                return;
+            }
+            ecrireHistorique(h);
+            if (window.showToast) window.showToast('info', annuler ? __('Rien à annuler.') : __('Rien à rétablir.'));
+        }
+
+        // Changement fait avec le sélecteur de statut de la carte : l'ancien statut est mémorisé au chargement.
+        board.querySelectorAll('.livraison-carte select[name="statut"]').forEach(function (select) {
+            select.setAttribute('data-statut-avant', select.value);
+        });
+        board.addEventListener('change', function (event) {
+            var select = event.target;
+            if (!select.matches || !select.matches('.livraison-carte select[name="statut"]')) return;
+            enregistrer(select.closest('.livraison-carte'), select.getAttribute('data-statut-avant'), select.value);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+            var k = (event.key || '').toLowerCase();
+            var annuler = k === 'z' && !event.shiftKey;
+            var retablir = (k === 'z' && event.shiftKey) || k === 'y';
+            if (!annuler && !retablir) return;
+            if (event.target && event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+            if (document.querySelector('dialog[open]')) return;
+            event.preventDefault();
+            if (started || applying) return;
+            rejouer(annuler);
+        });
+
+        // Message de l'annulation/rétablissement qui vient de recharger la page.
+        try {
+            var message = sessionStorage.getItem(TOAST_KEY);
+            if (message) {
+                sessionStorage.removeItem(TOAST_KEY);
+                setTimeout(function () { if (window.showToast) window.showToast('success', message); }, 0);
+            }
+        } catch (e) { /* idem */ }
+    });
+
     // Vue planning (Tâches) : une table par phase (voir taches/index.php), chacune avec son
     // propre .table-scroll indépendant. Sans synchronisation, faire défiler l'une pour voir une
     // colonne cachée (Statut, Avancement...) désaligne visuellement ses colonnes de celles des
@@ -1845,8 +2129,39 @@
             var shown = input.type === 'text';
             input.type = shown ? 'password' : 'text';
             btn.setAttribute('aria-pressed', String(!shown));
-            btn.title = shown ? 'Afficher le mot de passe' : 'Masquer le mot de passe';
+            btn.title = shown ? __('Afficher le mot de passe') : __('Masquer le mot de passe');
         });
+    });
+
+    // Indicateur de force du mot de passe (bloc rendu par password_strength_block()) :
+    // 6 critères cochés en direct, niveau 0-4 d'après leur nombre ; sous 8 caractères, toujours « très faible ».
+    document.querySelectorAll('[data-password-strength]').forEach(function (box) {
+        var input = document.getElementById(box.getAttribute('data-password-strength'));
+        if (!input) return;
+        var labels = JSON.parse(box.getAttribute('data-labels') || '[]');
+        var label = box.querySelector('.pw-strength-label');
+        var idle = label.textContent;
+        var tests = {
+            len: function (v) { return v.length >= 8; },
+            long: function (v) { return v.length >= 12; },
+            lower: function (v) { return /[a-zà-ÿ]/.test(v); },
+            upper: function (v) { return /[A-ZÀ-Ý]/.test(v); },
+            digit: function (v) { return /[0-9]/.test(v); },
+            symbol: function (v) { return /[^A-Za-z0-9À-ÿ]/.test(v); }
+        };
+        var update = function () {
+            var v = input.value, score = 0;
+            Object.keys(tests).forEach(function (k) {
+                var ok = tests[k](v);
+                if (ok) score++;
+                box.querySelector('[data-rule="' + k + '"]').classList.toggle('ok', ok);
+            });
+            var level = !v ? -1 : (!tests.len(v) ? 0 : Math.min(4, Math.max(0, score - 1)));
+            box.setAttribute('data-level', String(level));
+            label.textContent = level < 0 ? idle : idle + ' : ' + labels[level];
+        };
+        input.addEventListener('input', update);
+        update();
     });
 
     var toggle = document.getElementById('sidenav-toggle');
@@ -2111,6 +2426,9 @@
             var colorInput = wrap.querySelector('input[type="color"]');
             var hexInput = wrap.querySelector('.color-hex-input');
             if (!colorInput || !hexInput) return;
+            colorInput.addEventListener('input', function () {
+                if (document.activeElement !== hexInput) hexInput.value = colorInput.value;
+            });
             hexInput.addEventListener('input', function () {
                 var v = hexInput.value.trim();
                 if (/^#[0-9a-fA-F]{6}$/.test(v)) {
@@ -2201,12 +2519,12 @@
                 terminer();
                 var etat = depuis.pop();
                 if (!etat) {
-                    if (window.showToast) window.showToast('info', 'Rien à ' + (verbe === 'Annulé' ? 'annuler' : 'rétablir') + '.');
+                    if (window.showToast) window.showToast('info', verbe === 'Annulé' ? __('Rien à annuler.') : __('Rien à rétablir.'));
                     return;
                 }
                 vers.push(instantane());
                 appliquer(etat);
-                if (window.showToast) window.showToast('success', verbe + ' : couleurs');
+                if (window.showToast) window.showToast('success', verbe === 'Annulé' ? __('Annulé : couleurs') : __('Rétabli : couleurs'));
             }
 
             document.addEventListener('keydown', function (event) {
@@ -2275,7 +2593,7 @@
     document.querySelectorAll('input[type="range"][data-pct-output]').forEach(function (range) {
         var output = document.getElementById(range.getAttribute('data-pct-output'));
         if (!output) return;
-        var sync = function () { output.textContent = range.value + ' %'; };
+        var sync = function () { output.textContent = __('%d %%', range.value); };
         range.addEventListener('input', sync);
         sync();
     });
@@ -2293,17 +2611,17 @@
         pctInput.addEventListener('input', function () {
             var pct = parseInt(pctInput.value, 10);
             if (pct === 100) {
-                statutSelect.value = 'Terminé';
+                selectByKey(statutSelect, 'done');
             } else if (pct === 0) {
-                statutSelect.value = 'Non commencé';
+                selectByKey(statutSelect, 'not_started');
             } else {
-                statutSelect.value = 'En cours';
+                selectByKey(statutSelect, 'in_progress');
             }
         });
 
         statutSelect.addEventListener('change', function () {
             var pct = parseInt(pctInput.value, 10);
-            var wanted = statutSelect.value === 'Terminé' ? 100 : (statutSelect.value === 'Non commencé' ? 0 : null);
+            var wanted = I18N.vocab.is(statutSelect.value, 'done') ? 100 : (I18N.vocab.is(statutSelect.value, 'not_started') ? 0 : null);
             if (wanted !== null && pct !== wanted) {
                 pctInput.value = wanted;
                 pctInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -2347,16 +2665,16 @@
                     .then(function (r) { return r.json(); })
                     .then(function (data) {
                         if (!data || !data.pays) {
-                            vinHint.textContent = 'Pays/constructeur non reconnus localement.';
+                            vinHint.textContent = __('Pays/constructeur non reconnus localement.');
                             return;
                         }
-                        var texte = 'Détecté : ' + (data.constructeur || 'constructeur inconnu') + ' (' + data.pays + ')';
+                        var texte = __('Détecté : %s (%s)', data.constructeur || __('constructeur inconnu'), data.pays);
                         vinHint.textContent = texte;
                         if (data.constructeur && marqueInput && !marqueInput.value) {
                             vinHint.textContent += ' — ';
                             var link = document.createElement('a');
                             link.href = '#';
-                            link.textContent = 'utiliser';
+                            link.textContent = __('utiliser');
                             link.addEventListener('click', function (e) {
                                 e.preventDefault();
                                 var marque = data.constructeur.replace(/\s*\(.+\)$/, '');
@@ -2539,7 +2857,7 @@
                 input.value = opt.value;
                 input.dispatchEvent(new Event('input', { bubbles: true }));
             },
-            emptyText: function (hasAny) { return hasAny ? 'Aucun résultat' : 'Aucune suggestion — saisie libre'; },
+            emptyText: function (hasAny) { return hasAny ? __('Aucun résultat') : __('Aucune suggestion — saisie libre'); },
         });
     }
 
@@ -2575,8 +2893,9 @@
         var menuHost = wrapper.closest('dialog') || document.body;
         menuHost.appendChild(menu);
 
-        var MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
-        var WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+        var MONTHS = [], WEEKDAYS = [];
+        for (var mi = 1; mi <= 12; mi++) MONTHS.push(ucfirst(I18N.monthName(mi, false)));
+        for (var wi = 1; wi <= 7; wi++) WEEKDAYS.push(ucfirst(I18N.weekdayName(wi, true)).replace(/\.$/, ''));
 
         function pad(n) { return n < 10 ? '0' + n : '' + n; }
         function parseIso(str) {
@@ -2586,7 +2905,7 @@
             return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
         }
         function toIso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-        function toDisplay(d) { return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
+        function toDisplay(d) { return I18N.formatDate(d); }
         function sameDay(a, b) { return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
 
         var rangeStart = parseIso(startInput.value);
@@ -2602,7 +2921,7 @@
                 text.textContent = toDisplay(rangeStart) + ' → …';
                 display.classList.remove('is-placeholder');
             } else {
-                text.textContent = wrapper.getAttribute('data-placeholder') || 'Choisir une période';
+                text.textContent = wrapper.getAttribute('data-placeholder') || __('Choisir une période');
                 display.classList.add('is-placeholder');
             }
         }
@@ -2651,8 +2970,8 @@
                 html += '<button type="button" class="' + cls.join(' ') + '" data-day="' + day + '">' + day + '</button>';
             }
             html += '</div><div class="daterange-footer">' +
-                '<button type="button" class="btn btn-sm" data-action="clear">Effacer</button>' +
-                '<button type="button" class="btn btn-sm" data-action="today">Aujourd\'hui</button></div>';
+                '<button type="button" class="btn btn-sm" data-action="clear">' + __('Effacer') + '</button>' +
+                '<button type="button" class="btn btn-sm" data-action="today">' + __('Aujourd\'hui') + '</button></div>';
             menu.innerHTML = html;
         }
 
@@ -2819,17 +3138,19 @@
         // laisse tel quel plutôt que de risquer une déduction fausse.
         function inferCarburant(label) {
             if (!label) return null;
-            if (/kWh|Électrique|électrique|Z\.E\.|E-Tech/.test(label)) return 'Électrique';
-            if (/Hybrid|hybride/i.test(label)) return 'Hybride';
-            if (/TDI|HDi|dCi|CDI|CDTI|DTI|Multijet|MultiJet|D-4D|TDCi|EcoBlue|JTD|Turbo D|\bTD\b|\bD\b/.test(label)) return 'Diesel';
-            if (/TSI|TCe|EcoBoost|VR6|Essence|T-Jet|16V/.test(label)) return 'Essence';
+            // Renvoie la clé du carburant (fuel_*), pas son libellé : l'option du <select> est ensuite
+            // retrouvée par clé, dans la langue des données.
+            if (/kWh|Électrique|électrique|Electric|Z\.E\.|E-Tech/.test(label)) return 'fuel_electric';
+            if (/Hybrid|hybride/i.test(label)) return 'fuel_hybrid';
+            if (/TDI|HDi|dCi|CDI|CDTI|DTI|Multijet|MultiJet|D-4D|TDCi|EcoBlue|JTD|Turbo D|\bTD\b|\bD\b/.test(label)) return 'fuel_diesel';
+            if (/TSI|TCe|EcoBoost|VR6|Essence|Gasoline|T-Jet|16V/.test(label)) return 'fuel_gasoline';
             return null;
         }
 
         if (carburantSelect) {
             motorisationInput.addEventListener('input', function () {
                 var carburant = inferCarburant(motorisationInput.value);
-                if (carburant) carburantSelect.value = carburant;
+                if (carburant) selectByKey(carburantSelect, carburant);
             });
         }
 
@@ -2847,8 +3168,11 @@
         // constructeur publiait bien cette cote (voir VehiculeDimensions.php).
         var formatM = function (value, unite) {
             if (value === undefined || value === null) return null;
-            var decimales = unite === 'm³' ? 1 : 2;
-            return value.toFixed(decimales).replace('.', ',') + ' ' + (unite || 'm');
+            if (unite === 'm³') {
+                if (I18N.imperial()) return I18N.formatNumber(value * 35.3146667, 1) + ' ft³';
+                return I18N.formatNumber(value, 1) + ' m³';
+            }
+            return I18N.unit.fmt('length_m', value, 2);
         };
         // Schéma à gauche, surtitre + valeur(s) à droite dans une colonne (.kpi-body) — voir
         // assets/style.css, .kpi-has-schema.
@@ -2921,20 +3245,21 @@
 
                 if (gabaritDimensionsEl) {
                     gabaritDimensionsEl.textContent = dims
-                        ? 'Longueur hors tout ' + formatM(dims.longueur_m) + ' · largeur hors tout ' + formatM(dims.largeur_m)
-                            + (dims.hauteur_m ? ' · hauteur hors tout ' + formatM(dims.hauteur_m) : '')
+                        ? (dims.hauteur_m
+                            ? __('Longueur hors tout %s · largeur hors tout %s · hauteur hors tout %s', formatM(dims.longueur_m), formatM(dims.largeur_m), formatM(dims.hauteur_m))
+                            : __('Longueur hors tout %s · largeur hors tout %s', formatM(dims.longueur_m), formatM(dims.largeur_m)))
                         : '';
                 }
 
                 if (ficheTechniqueCard && ficheTechniqueGrid) {
                     var u = dims ? (dims.utile || {}) : {};
                     var tiles = !dims ? '' : [
-                        kpiDimsTile('Hors tout', [['Longueur', formatM(dims.longueur_m)], ['Largeur', formatM(dims.largeur_m)], ['Hauteur', formatM(dims.hauteur_m)]], SCHEMA_HORS_TOUT),
-                        kpiDimsTile('Zone de chargement', [['Longueur', formatM(u.longueur_m)], ['Largeur', formatM(u.largeur_m)], ['Hauteur', formatM(u.hauteur_m)]], SCHEMA_ZONE_CHARGEMENT),
-                        kpiDimsTile('Porte latérale coulissante', [['Largeur', formatM(u.porte_laterale_largeur_m)], ['Hauteur', formatM(u.porte_laterale_hauteur_m)]], SCHEMA_PORTE_LATERALE),
-                        kpiDimsTile('Porte arrière', [['Largeur', formatM(u.porte_arriere_largeur_m)], ['Hauteur', formatM(u.porte_arriere_hauteur_m)]], SCHEMA_PORTE_ARRIERE),
-                        kpiTile('Largeur entre<br>passage de roues', formatM(u.largeur_entre_roues_m), SCHEMA_ENTRE_ROUES),
-                        kpiTile('Volume utile', formatM(u.volume_m3, 'm³'), SCHEMA_VOLUME),
+                        kpiDimsTile(__('Hors tout'), [[__('Longueur'), formatM(dims.longueur_m)], [__('Largeur'), formatM(dims.largeur_m)], [__('Hauteur'), formatM(dims.hauteur_m)]], SCHEMA_HORS_TOUT),
+                        kpiDimsTile(__('Zone de chargement'), [[__('Longueur'), formatM(u.longueur_m)], [__('Largeur'), formatM(u.largeur_m)], [__('Hauteur'), formatM(u.hauteur_m)]], SCHEMA_ZONE_CHARGEMENT),
+                        kpiDimsTile(__('Porte latérale coulissante'), [[__('Largeur'), formatM(u.porte_laterale_largeur_m)], [__('Hauteur'), formatM(u.porte_laterale_hauteur_m)]], SCHEMA_PORTE_LATERALE),
+                        kpiDimsTile(__('Porte arrière'), [[__('Largeur'), formatM(u.porte_arriere_largeur_m)], [__('Hauteur'), formatM(u.porte_arriere_hauteur_m)]], SCHEMA_PORTE_ARRIERE),
+                        kpiTile(__('Largeur entre<br>passage de roues'), formatM(u.largeur_entre_roues_m), SCHEMA_ENTRE_ROUES),
+                        kpiTile(__('Volume utile'), formatM(u.volume_m3, 'm³'), SCHEMA_VOLUME),
                     ].join('');
                     ficheTechniqueGrid.innerHTML = tiles;
                     ficheTechniqueCard.hidden = !tiles;
@@ -2986,9 +3311,9 @@
 
         var sync = function () {
             if (reelleInput.value) {
-                statutSelect.value = 'Livré';
+                selectByKey(statutSelect, 'delivered');
             } else if (prevueInput.value && prevueInput.value < new Date().toISOString().slice(0, 10)) {
-                statutSelect.value = 'En retard';
+                selectByKey(statutSelect, 'late');
             }
         };
         reelleInput.addEventListener('input', sync);
@@ -3005,7 +3330,7 @@
             validate: function (immat, achat) {
                 achat.setCustomValidity(
                     immat.value && achat.value && achat.value < immat.value
-                        ? "La date d'achat ne peut pas être antérieure à la première mise en circulation."
+                        ? __("La date d'achat ne peut pas être antérieure à la première mise en circulation.")
                         : ''
                 );
             },
@@ -3015,7 +3340,7 @@
             validate: function (nouveau, confirmation) {
                 confirmation.setCustomValidity(
                     confirmation.value && nouveau.value !== confirmation.value
-                        ? 'La confirmation ne correspond pas au nouveau mot de passe.'
+                        ? __('La confirmation ne correspond pas au nouveau mot de passe.')
                         : ''
                 );
             },
@@ -3338,7 +3663,7 @@
         var closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'toast-close';
-        closeBtn.setAttribute('aria-label', 'Fermer');
+        closeBtn.setAttribute('aria-label', __('Fermer'));
         closeBtn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>';
         toast.appendChild(closeBtn);
         container.appendChild(toast);
@@ -3356,7 +3681,9 @@
                 chargeOutput.value = '—';
                 return;
             }
-            chargeOutput.value = (ptac - vide) + ' kg';
+            var charge = ptac - vide;
+            if (I18N.imperial()) charge = Math.round(charge * 10) / 10;
+            chargeOutput.value = charge + ' ' + I18N.unit.label('mass');
         };
         chargeInputs.forEach(function (input) { input.addEventListener('input', updateCharge); });
         updateCharge();
@@ -3379,7 +3706,7 @@
         input.type = 'text';
         input.className = 'autocomplete-input';
         input.autocomplete = 'off';
-        input.placeholder = select.getAttribute('data-placeholder') || 'Rechercher…';
+        input.placeholder = select.getAttribute('data-placeholder') || __('Rechercher…');
         if (select.id) {
             input.id = select.id;
             select.id = select.id + '__select';
@@ -3408,7 +3735,7 @@
                 var current = select.options[select.selectedIndex];
                 input.value = (current && current.value !== '') ? current.textContent : '';
             },
-            emptyText: function () { return 'Aucun résultat'; },
+            emptyText: function () { return __('Aucun résultat'); },
         });
     }
 
@@ -3453,7 +3780,7 @@
             } else if (checked.length <= 2) {
                 labelEl.textContent = checked.map(function (cb) { return cb.parentNode.textContent.trim(); }).join(', ');
             } else {
-                labelEl.textContent = checked.length + ' sélectionnés';
+                labelEl.textContent = __('%d sélectionnés', checked.length);
             }
         }
 
@@ -3567,9 +3894,9 @@
             row.setAttribute('data-livraison-piece-row', '');
             row.setAttribute('data-piece-id', id);
             row.innerHTML = '<span class="livraison-piece-nom"></span>' +
-                '<label class="livraison-piece-cout">Coût réel' +
+                '<label class="livraison-piece-cout">' + __('Coût réel') +
                 '<input type="number" step="0.01" min="0" name="cout_reel[' + id + ']" placeholder="—">€</label>' +
-                '<button type="button" class="livraison-piece-remove" data-remove-piece="' + id + '" title="Retirer cette pièce de la livraison" aria-label="Retirer cette pièce de la livraison">' +
+                '<button type="button" class="livraison-piece-remove" data-remove-piece="' + id + '" title="' + __('Retirer cette pièce de la livraison') + '" aria-label="' + __('Retirer cette pièce de la livraison') + '">' +
                     '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>';
             row.querySelector('.livraison-piece-nom').textContent = nom;
             var cout = couts[id];
@@ -3696,10 +4023,8 @@
             var compareBtn = document.getElementById('galerie-compare-open');
             if (compareBtn) compareBtn.hidden = n < 2;
             document.documentElement.classList.toggle('galerie-selecting', n > 0);
-            galerieBulkCount.textContent = n + (n > 1 ? ' photos sélectionnées' : ' photo sélectionnée');
-            galerieBulkForm.setAttribute('data-confirm', n > 1
-                ? 'Supprimer ces ' + n + ' photos ?'
-                : 'Supprimer cette photo ?');
+            galerieBulkCount.textContent = _n('%d photo sélectionnée', '%d photos sélectionnées', n);
+            galerieBulkForm.setAttribute('data-confirm', n > 1 ? __('Supprimer ces %d photos ?', n) : __('Supprimer cette photo ?'));
         };
 
         galerieCheckboxes.forEach(function (cb) {
@@ -3878,7 +4203,7 @@
         };
         var monthLabel = function (iso) {
             var d = new Date(iso + 'T12:00:00');
-            return isNaN(d) ? 'Date inconnue' : d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+            return isNaN(d) ? __('Date inconnue') : I18N.formatDateLong(d, { month: 'long', year: 'numeric' });
         };
 
         // Remet les photos dans leur grille de phase (triées), ou les répartit par mois.
@@ -3903,7 +4228,7 @@
                 order.forEach(function (key) {
                     var n = months[key].querySelectorAll('.galerie-item').length;
                     var badge = document.createElement('span');
-                    badge.textContent = n + (n > 1 ? ' photos' : ' photo');
+                    badge.textContent = _n('%d photo', '%d photos', n);
                     months[key].querySelector('h3').appendChild(badge);
                 });
             } else {
@@ -4026,8 +4351,8 @@
             var a = comparePhotos[+pickAfter.value];
             compareDialog.querySelector('.compare-before').src = b.src;
             compareDialog.querySelector('.compare-after').src = a.src;
-            compareDialog.querySelector('.compare-tag-before').textContent = 'Avant · ' + b.date;
-            compareDialog.querySelector('.compare-tag-after').textContent = 'Après · ' + a.date;
+            compareDialog.querySelector('.compare-tag-before').textContent = __('Avant · %s', b.date);
+            compareDialog.querySelector('.compare-tag-after').textContent = __('Après · %s', a.date);
         };
         pickBefore.addEventListener('change', renderCompare);
         pickAfter.addEventListener('change', renderCompare);
@@ -4217,7 +4542,7 @@
     // d'un mur anti-robot) : plutôt que d'ouvrir un formulaire à remplir à la main avec des champs
     // vides, on renvoie directement vers le bookmarklet, seul moyen fiable de lire la vraie page.
     function suggererBookmarklet(raison) {
-        setStatus(raison + ' Utilisez plutôt le bookmarklet « + Ajouter à Signets » ci-dessous, depuis la page du produit.', true);
+        setStatus(__('%s Utilisez plutôt le bookmarklet « + Ajouter à Signets » ci-dessous, depuis la page du produit.', raison), true);
         if (bookmarkletBox) {
             bookmarkletBox.classList.add('is-suggested');
             setTimeout(function () { bookmarkletBox.classList.remove('is-suggested'); }, 2600);
@@ -4259,7 +4584,7 @@
         noneInput.value = '';
         noneInput.addEventListener('change', function () { afficherHero(null); });
         noneLabel.appendChild(noneInput);
-        noneLabel.appendChild(document.createTextNode('Aucune image'));
+        noneLabel.appendChild(document.createTextNode(__('Aucune image')));
         imagesWrap.appendChild(noneLabel);
 
         (images || []).forEach(function (src, index) {
@@ -4316,7 +4641,7 @@
         if (analyseEnCours === url) return;
         analyseEnCours = url;
         preview.hidden = true;
-        setStatus('Analyse de la page en cours…');
+        setStatus(__('Analyse de la page en cours…'));
         setLoading(true);
 
         var body = new URLSearchParams();
@@ -4327,22 +4652,22 @@
             .then(function (r) { return r.json().catch(function () { return null; }); })
             .then(function (data) {
                 if (!data || !data.ok) {
-                    suggererBookmarklet((data && data.erreur) || "Impossible d'analyser cette page.");
+                    suggererBookmarklet((data && data.erreur) || __("Impossible d'analyser cette page."));
                     return;
                 }
                 if (data.pauvre) {
-                    suggererBookmarklet('Ce site bloque la récupération automatique.');
+                    suggererBookmarklet(__('Ce site bloque la récupération automatique.'));
                     return;
                 }
                 remplirApercu(data);
             })
-            .catch(function () { suggererBookmarklet("Impossible d'analyser cette page."); })
+            .catch(function () { suggererBookmarklet(__("Impossible d'analyser cette page.")); })
             .then(function () { analyseEnCours = null; setLoading(false); });
     }
 
     analyseBtn.addEventListener('click', function () {
         var url = urlInput.value.trim();
-        if (!url) { setStatus("Collez ou glissez un lien à analyser.", true); urlInput.focus(); return; }
+        if (!url) { setStatus(__("Collez ou glissez un lien à analyser."), true); urlInput.focus(); return; }
         extraireUrl(url);
     });
     urlInput.addEventListener('keydown', function (event) {
@@ -4393,7 +4718,7 @@
         // ne garder que la première URL exploitable.
         var url = raw.split(/\r?\n/).map(function (l) { return l.trim(); })
             .filter(function (l) { return l && l[0] !== '#'; })[0];
-        if (!url) { setStatus('Déposez un lien (URL), pas un fichier.', true); return; }
+        if (!url) { setStatus(__('Déposez un lien (URL), pas un fichier.'), true); return; }
         urlInput.value = url;
         extraireUrl(url);
     });
@@ -4491,7 +4816,7 @@
         var titreOriginal = btn.title;
         copierTexte(btn.getAttribute('data-copy')).then(function () {
             btn.innerHTML = CHECK_SVG;
-            btn.title = 'Lien copié';
+            btn.title = __('Lien copié');
             btn.classList.add('signet-copied');
             setTimeout(function () {
                 btn.innerHTML = original;
@@ -4499,7 +4824,7 @@
                 btn.classList.remove('signet-copied');
             }, 1400);
         }).catch(function () {
-            window.prompt('Copiez ce lien :', btn.getAttribute('data-copy'));
+            window.prompt(__('Copiez ce lien :'),btn.getAttribute('data-copy'));
         });
     });
 
@@ -4650,7 +4975,7 @@
             }).catch(function () {
                 if (submitBtn) submitBtn.disabled = false;
                 if (hint) {
-                    hint.textContent = "Ce SVG n'a pas pu être converti, réessayez avec un autre fichier.";
+                    hint.textContent = __("Ce SVG n'a pas pu être converti, réessayez avec un autre fichier.");
                     hint.classList.add('text-danger');
                     setTimeout(function () {
                         hint.textContent = hintTexteInitial;
@@ -4696,7 +5021,8 @@
             categorieSelect.value = String(resultat.categorie_id);
         }
         if (poidsInput && !poidsInput.value.trim() && resultat.poids_unitaire_kg != null) {
-            poidsInput.value = resultat.poids_unitaire_kg;
+            // Le champ est saisi dans l'unité d'affichage (kg ou lb) : conversion depuis les kg extraits.
+            poidsInput.value = I18N.imperial() ? Math.round(I18N.unit.val('mass', resultat.poids_unitaire_kg) * 1000) / 1000 : resultat.poids_unitaire_kg;
         }
         if (prixInput && resultat.cout_unit_prevu != null) {
             var prixActuel = parseFloat(prixInput.value);
@@ -4735,8 +5061,8 @@
 
         function analyser() {
             var url = urlInput.value.trim();
-            if (!url) { setStatus('Collez une URL de fiche produit.', true); return; }
-            setStatus('Analyse en cours…');
+            if (!url) { setStatus(__('Collez une URL de fiche produit.'), true); return; }
+            setStatus(__('Analyse en cours…'));
 
             var body = new URLSearchParams();
             body.set('_csrf', csrfToken);
@@ -4746,17 +5072,17 @@
                 .then(function (r) { return r.json().catch(function () { return null; }); })
                 .then(function (data) {
                     if (!data || !data.ok) {
-                        suggererBookmarklet((data && data.erreur) || "Impossible d'analyser cette page.");
+                        suggererBookmarklet((data && data.erreur) || __("Impossible d'analyser cette page."));
                         return;
                     }
                     if (data.pauvre) {
-                        suggererBookmarklet('Ce site bloque la récupération automatique.');
+                        suggererBookmarklet(__('Ce site bloque la récupération automatique.'));
                         return;
                     }
                     remplirPieceDepuisExtraction(form, Object.assign({ url: data.url || url }, data));
-                    setStatus("Informations récupérées — vérifiez-les avant d'enregistrer.");
+                    setStatus(__("Informations récupérées — vérifiez-les avant d'enregistrer."));
                 })
-                .catch(function () { suggererBookmarklet("Impossible d'analyser cette page."); });
+                .catch(function () { suggererBookmarklet(__("Impossible d'analyser cette page.")); });
         }
 
         analyserBtn.addEventListener('click', analyser);
@@ -4808,6 +5134,8 @@
         function poidsKgDepuisTexte(raw) {
             var valeur = nombreDepuisTexte(raw);
             if (valeur === null) return null;
+            if (/\b(lb|lbs)\b/i.test(String(raw))) return valeur / 2.20462262185;
+            if (/\boz\b/i.test(String(raw))) return valeur / 35.2739619496;
             var estEnGrammes = /\bg\b/i.test(String(raw)) && !/\bkg\b/i.test(String(raw));
             return estEnGrammes ? valeur / 1000 : valeur;
         }
@@ -4823,7 +5151,7 @@
         details.open = true;
         form.scrollIntoView({ behavior: 'smooth', block: 'start' });
         var statusEl = box ? box.querySelector('.piece-fournisseur-status') : null;
-        if (statusEl) statusEl.textContent = "Informations récupérées depuis le bookmarklet — vérifiez-les avant d'enregistrer.";
+        if (statusEl) statusEl.textContent = __("Informations récupérées depuis le bookmarklet — vérifiez-les avant d'enregistrer.");
     })();
 })();
 
@@ -4833,7 +5161,7 @@
 // schéma grisé (visuellement non cliquable, mais ses zones déjà cochées restent soumises telles
 // quelles : pas l'attribut HTML disabled, pour ne jamais en perdre au changement de catégorie).
 // La catégorie ne fait que suggérer un état de départ au changement (consommable, outillage,
-// documentation... voir CATEGORIES_SANS_POIDS_PAR_DEFAUT dans helpers.php, qui marque chaque
+// documentation... voir categorie_sans_poids() dans helpers.php, qui marque chaque
 // <option> via data-sans-poids) : le toggle reste ensuite librement modifiable dans tous les cas.
 // Tous les formulaires pièce (page /pieces et popovers, y compris ceux de /repartition-masses)
 // sont déjà présents dans le DOM au chargement — même dans une <dialog> fermée — donc un seul
@@ -4873,7 +5201,7 @@
 })();
 
 // Pièces & coûts : le champ "Consommation (W)" (voir views/pieces/_form.php) n'a de sens que pour
-// certaines catégories (électriques/électroniques — voir CATEGORIES_AVEC_CONSO_W dans helpers.php,
+// certaines catégories (électriques/électroniques — voir categorie_conso_w() dans helpers.php,
 // qui marque chaque <option> via data-conso-w). Même principe que le toggle poids_actif ci-dessus,
 // en plus simple : pas de valeur "neutre" à restaurer au ré-affichage, donc on vide le champ à la
 // fermeture plutôt que de le désactiver — une valeur orpheline resterait sinon soumise telle
@@ -4990,6 +5318,11 @@
                 tip.className = 'chart-point-tooltip chart-tooltip-dark';
                 tip.style.pointerEvents = 'none';
                 document.body.appendChild(tip);
+            }
+            // La tranche survolée s'élargit (voir .donut-slice:hover) : on la passe au premier plan
+            // pour qu'elle ne soit pas rognée par la tranche suivante à la jonction.
+            if (slice.parentNode.lastElementChild !== slice && !slice.nextElementSibling.classList.contains('chart-text')) {
+                slice.parentNode.insertBefore(slice, slice.parentNode.querySelector('text'));
             }
             tip.textContent = slice.getAttribute('data-tooltip');
             tip.classList.add('open');

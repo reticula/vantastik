@@ -7,6 +7,6 @@
 function aide_index(array $params): void
 {
     View::render('aide/index', [
-        'pageTitle' => 'Aide',
+        'pageTitle' => __('Aide'),
     ]);
 }

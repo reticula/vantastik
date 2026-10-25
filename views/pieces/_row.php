@@ -9,21 +9,22 @@ $colonnesFixes = $colonnesFixes ?? !$showCategorie;
 $ecart = $p['total_reel'] !== null ? (float)$p['total_reel'] - (float)($p['total_prevu'] ?? 0) : null;
 // Même code couleur que les livraisons "Livré" (voir livraisons/index.php et .row-livree dans
 // style.css) : une pièce reçue ne doit plus attirer l'œil comme celles encore à suivre.
-$rowClass = $p['statut'] === 'Livré' ? 'row-livree' : '';
+$rowClass = Vocab::is($p['statut'], 'delivered') ? 'row-livree' : '';
 ?>
 <tr class="<?= $rowClass ?>">
     <td class="<?= $colonnesFixes ? 'nom-col' : '' ?>">
-        <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="Modifier « <?= h($p['nom']) ?> »">
+        <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="<?= h(__f('Modifier « %s »', $p['nom'])) ?>">
             <strong><?= h($p['nom']) ?></strong>
         </button>
     </td>
     <?php if ($showCategorie): ?>
-        <td class="<?= $colonnesFixes ? 'categorie-col' : '' ?>"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h($p['categorie_nom']) ?></td>
+        <td class="<?= $colonnesFixes ? 'categorie-col' : '' ?>"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h(__($p['categorie_nom'])) ?></td>
     <?php endif; ?>
-    <td class="num qte-col"><?= rtrim(rtrim(number_format((float)$p['quantite'], 2, ',', ' '), '0'), ',') ?></td>
+    <td class="num qte-col"><?= piece_nombre_fmt((float)$p['quantite']) ?></td>
     <td class="num poids-col">
         <?php if ((float)$p['poids_total'] > 0): ?>
-            <?= rtrim(rtrim(number_format((float)$p['poids_total'], 2, ',', ' '), '0'), ',') ?> kg
+            <?= piece_poids_fmt((float)$p['poids_total']) ?>
+
         <?php else: ?>
             <span class="text-muted">—</span>
         <?php endif; ?>
@@ -31,7 +32,7 @@ $rowClass = $p['statut'] === 'Livré' ? 'row-livree' : '';
     <td class="num cout-prevu-col"><?= euros($p['total_prevu']) ?></td>
     <td class="num cout-reel-col">
         <?php if ($p['total_reel'] === null): ?>
-            <span class="text-muted" title="Coût réel non renseigné (pièce pas encore achetée)">—</span>
+            <span class="text-muted" title="<?= __h('Coût réel non renseigné (pièce pas encore achetée)') ?>">—</span>
         <?php else: ?>
             <?= euros($p['total_reel']) ?>
         <?php endif; ?>
@@ -51,13 +52,13 @@ $rowClass = $p['statut'] === 'Livré' ? 'row-livree' : '';
     <td class="notes-cell" title="<?= h($p['notes']) ?>"><?= h($p['notes']) ?></td>
     <td class="row-actions <?= $colonnesFixes ? 'actions-col' : '' ?>">
         <div class="kebab">
-            <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="Actions"><?= icon('more-vertical') ?></button>
+            <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="<?= __h('Actions') ?>"><?= icon('more-vertical') ?></button>
             <div class="kebab-menu">
-                <button type="button" class="kebab-item" data-open-popover="edit-piece-<?= $p['id'] ?>"><?= icon('pencil') ?> Modifier</button>
-                <form method="post" action="/pieces/<?= $p['id'] ?>/delete" data-confirm="Supprimer « <?= h($p['nom']) ?> » ?">
+                <button type="button" class="kebab-item" data-open-popover="edit-piece-<?= $p['id'] ?>"><?= icon('pencil') ?> <?= __h('Modifier') ?></button>
+                <form method="post" action="/pieces/<?= $p['id'] ?>/delete" data-confirm="<?= h(__f('Supprimer « %s » ?', $p['nom'])) ?>">
                     <?= Csrf::field() ?>
                     <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-                    <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> Supprimer</button>
+                    <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
                 </form>
             </div>
         </div>

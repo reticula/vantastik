@@ -25,19 +25,19 @@ foreach ($groupes as $phaseNom => $parTache) {
 $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
 ?>
 <div class="toolbar">
-    <h1><?= icon('image') ?> Galerie photos</h1>
+    <h1><?= icon('image') ?> <?= __h('Galerie photos') ?></h1>
     <?php if ($nbPhotos > 0): ?>
         <div class="galerie-fun-actions">
-            <span class="galerie-stat"><strong><?= $nbPhotos ?></strong> photo<?= $nbPhotos > 1 ? 's' : '' ?> · <strong><?= $nbPhases ?></strong> phase<?= $nbPhases > 1 ? 's' : '' ?></span>
-            <button type="button" class="btn btn-sm" id="galerie-fav-filter" aria-pressed="false" title="Afficher uniquement les favoris"><?= icon('heart') ?> Favoris <span class="galerie-fav-count"><?= $nbFavoris ?></span></button>
-            <button type="button" class="btn btn-sm" id="galerie-random" title="Ouvrir une photo au hasard"><?= icon('shuffle') ?> Au hasard</button>
-            <button type="button" class="btn btn-sm" id="galerie-slideshow" title="Lancer le diaporama"><?= icon('play') ?> Diaporama</button>
+            <span class="galerie-stat"><?= _nf('<strong>%d</strong> photo', '<strong>%d</strong> photos', $nbPhotos) ?> · <?= _nf('<strong>%d</strong> phase', '<strong>%d</strong> phases', $nbPhases) ?></span>
+            <button type="button" class="btn btn-sm" id="galerie-fav-filter" aria-pressed="false" title="<?= __h('Afficher uniquement les favoris') ?>"><?= icon('heart') ?> <?= __h('Favoris') ?> <span class="galerie-fav-count"><?= $nbFavoris ?></span></button>
+            <button type="button" class="btn btn-sm" id="galerie-random" title="<?= __h('Ouvrir une photo au hasard') ?>"><?= icon('shuffle') ?> <?= __h('Au hasard') ?></button>
+            <button type="button" class="btn btn-sm" id="galerie-slideshow" title="<?= __h('Lancer le diaporama') ?>"><?= icon('play') ?> <?= __h('Diaporama') ?></button>
         </div>
     <?php endif; ?>
 </div>
 
 <details class="card ajout-carte">
-    <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> Ajouter des photos</summary>
+    <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> <?= __h('Ajouter des photos') ?></summary>
     <div class="ajout-carte-form">
         <?php View::partial('galerie/_upload', ['phases' => $phases, 'tasks' => $tasks]); ?>
     </div>
@@ -52,35 +52,35 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
             <circle cx="60" cy="52" r="6" fill="currentColor" opacity=".35"/>
             <circle cx="96" cy="34" r="3" fill="currentColor"/>
         </svg>
-        <p><strong>Votre album est encore vide</strong></p>
-        <p>Immortalisez le premier coup de cutter, la première vis… Ajoutez votre première photo ci-dessus.</p>
+        <p><strong><?= __h('Votre album est encore vide') ?></strong></p>
+        <p><?= __h('Immortalisez le premier coup de cutter, la première vis… Ajoutez votre première photo ci-dessus.') ?></p>
     </div>
 <?php else: ?>
     <div class="galerie-filters">
-        <div class="galerie-chips" role="group" aria-label="Filtrer par phase">
-            <button type="button" class="galerie-chip is-active" data-phase-filter="">Toutes <span><?= $nbPhotos ?></span></button>
+        <div class="galerie-chips" role="group" aria-label="<?= __h('Filtrer par phase') ?>">
+            <button type="button" class="galerie-chip is-active" data-phase-filter=""><?= __h('Toutes') ?> <span><?= $nbPhotos ?></span></button>
             <?php foreach ($groupes as $phaseNom => $parTache): ?>
                 <?php $nb = array_sum(array_map('count', $parTache)); ?>
-                <button type="button" class="galerie-chip" data-phase-filter="<?= h($phaseNom) ?>"><?= h($phaseNom) ?> <span><?= $nb ?></span></button>
+                <button type="button" class="galerie-chip" data-phase-filter="<?= h(__($phaseNom)) ?>"><?= h(__($phaseNom)) ?> <span><?= $nb ?></span></button>
             <?php endforeach; ?>
         </div>
         <div class="galerie-filter-tools">
-            <select id="galerie-sort" aria-label="Tri des photos">
-                <option value="asc">Plus anciennes d'abord</option>
-                <option value="desc">Plus récentes d'abord</option>
+            <select id="galerie-sort" aria-label="<?= __h('Tri des photos') ?>">
+                <option value="asc"><?= __h('Plus anciennes d\'abord') ?></option>
+                <option value="desc"><?= __h('Plus récentes d\'abord') ?></option>
             </select>
-            <div class="galerie-view-toggle" role="group" aria-label="Mode d'affichage">
-                <button type="button" class="btn btn-sm is-active" data-view="phase"><?= icon('layers') ?> Par phase</button>
-                <button type="button" class="btn btn-sm" data-view="date"><?= icon('calendar') ?> Par date</button>
+            <div class="galerie-view-toggle" role="group" aria-label="<?= __h('Mode d\'affichage') ?>">
+                <button type="button" class="btn btn-sm is-active" data-view="phase"><?= icon('layers') ?> <?= __h('Par phase') ?></button>
+                <button type="button" class="btn btn-sm" data-view="date"><?= icon('calendar') ?> <?= __h('Par date') ?></button>
             </div>
         </div>
     </div>
     <div class="galerie-bulk-bar" id="galerie-bulk-bar">
-        <span id="galerie-bulk-count">0 photo sélectionnée</span>
-        <button type="button" class="btn btn-sm" id="galerie-compare-open" hidden><?= icon('columns-2') ?> Comparer avant / après</button>
-        <button type="button" class="btn btn-sm" id="galerie-bulk-edit-open"><?= icon('pencil') ?> Modifier la sélection</button>
-        <button type="submit" form="galerie-bulk-form" class="btn btn-sm btn-danger"><?= icon('trash-2') ?> Supprimer la sélection</button>
-        <button type="button" class="btn btn-sm" id="galerie-bulk-clear">Annuler la sélection</button>
+        <span id="galerie-bulk-count"><?= _nf('%d photo sélectionnée', '%d photos sélectionnées', 0) ?></span>
+        <button type="button" class="btn btn-sm" id="galerie-compare-open" hidden><?= icon('columns-2') ?> <?= __h('Comparer avant / après') ?></button>
+        <button type="button" class="btn btn-sm" id="galerie-bulk-edit-open"><?= icon('pencil') ?> <?= __h('Modifier la sélection') ?></button>
+        <button type="submit" form="galerie-bulk-form" class="btn btn-sm btn-danger"><?= icon('trash-2') ?> <?= __h('Supprimer la sélection') ?></button>
+        <button type="button" class="btn btn-sm" id="galerie-bulk-clear"><?= __h('Annuler la sélection') ?></button>
     </div>
 
     <div id="galerie-cards">
@@ -96,13 +96,14 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
             }
         }
         sort($datesPhase);
-        $periode = french_date($datesPhase[0]) . (end($datesPhase) !== $datesPhase[0] ? ' → ' . french_date(end($datesPhase)) : '');
+        $periode = format_date($datesPhase[0]) . (end($datesPhase) !== $datesPhase[0] ? ' → ' . format_date(end($datesPhase)) : '');
+        $phaseLbl = __($phaseNom);
         ?>
-        <div class="card galerie-card" data-phase="<?= h($phaseNom) ?>">
+        <div class="card galerie-card" data-phase="<?= h($phaseLbl) ?>">
             <div class="galerie-card-head">
-                <h3 class="mt-0"><?= h($phaseNom) ?></h3>
-                <span class="galerie-card-meta"><strong><?= $nbPhase ?></strong> photo<?= $nbPhase > 1 ? 's' : '' ?> · <?= h($periode) ?></span>
-                <button type="button" class="galerie-card-toggle" aria-expanded="true" title="Replier / déplier la phase"><?= icon('chevron-left') ?></button>
+                <h3 class="mt-0"><?= h($phaseLbl) ?></h3>
+                <span class="galerie-card-meta"><?= _nf('<strong>%d</strong> photo', '<strong>%d</strong> photos', $nbPhase) ?> · <?= h($periode) ?></span>
+                <button type="button" class="galerie-card-toggle" aria-expanded="true" title="<?= __h('Replier / déplier la phase') ?>"><?= icon('chevron-left') ?></button>
             </div>
             <div class="galerie-card-strip" aria-hidden="true">
                 <?php foreach (array_slice($minis, 0, 10) as $mini): ?><img src="<?= h($mini) ?>" alt="" loading="lazy"><?php endforeach; ?>
@@ -110,38 +111,38 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
             </div>
             <?php foreach ($parTache as $tacheNom => $photos): ?>
                 <?php if (count($parTache) > 1): ?>
-                    <h4 class="galerie-tache-heading"><?= icon('list-checks') ?> <?= h($tacheNom) ?></h4>
+                    <h4 class="galerie-tache-heading"><?= icon('list-checks') ?> <?= h(__($tacheNom)) ?></h4>
                 <?php endif; ?>
                 <div class="galerie-grid">
                     <?php foreach ($photos as $photo): ?>
-                        <div class="galerie-item<?= !empty($photo['favori']) ? ' is-fav' : '' ?>" data-phase="<?= h($phaseNom) ?>">
+                        <div class="galerie-item<?= !empty($photo['favori']) ? ' is-fav' : '' ?>" data-phase="<?= h($phaseLbl) ?>">
                             <div class="galerie-thumb">
                                 <a href="<?= h($photo['chemin']) ?>" target="_blank" rel="noopener" data-lightbox
                                    data-id="<?= $photo['id'] ?>"
                                    data-iso="<?= h($photo['date_prise']) ?>"
-                                   data-phase="<?= h($phaseNom) ?>"
+                                   data-phase="<?= h($phaseLbl) ?>"
                                    data-tache="<?= h($photo['task_titre'] ?? '') ?>"
                                    data-legende="<?= h($photo['legende'] ?? '') ?>"
-                                   data-date="<?= h(french_date($photo['date_prise'])) ?>">
+                                   data-date="<?= h(format_date($photo['date_prise'])) ?>">
                                     <img src="<?= h($photo['chemin_miniature']) ?>" alt="<?= h($photo['legende'] ?? '') ?>" loading="lazy">
                                 </a>
                                 <div class="galerie-overlay">
-                                    <span class="galerie-date"><?= french_date($photo['date_prise']) ?></span>
-                                    <span class="galerie-phase-tag"><?= h($phaseNom) ?></span>
+                                    <span class="galerie-date"><?= format_date($photo['date_prise']) ?></span>
+                                    <span class="galerie-phase-tag"><?= h($phaseLbl) ?></span>
                                 </div>
                             </div>
                             <label class="galerie-item-select">
                                 <input type="checkbox" class="galerie-select-checkbox" name="photo_ids[]" value="<?= $photo['id'] ?>" form="galerie-bulk-form">
                             </label>
-                            <button type="button" class="galerie-fav" data-fav-url="/galerie/<?= $photo['id'] ?>/favori" title="Ajouter aux favoris" aria-label="Favori"><?= icon('heart') ?></button>
+                            <button type="button" class="galerie-fav" data-fav-url="/galerie/<?= $photo['id'] ?>/favori" title="<?= __h('Ajouter aux favoris') ?>" aria-label="<?= __h('Favori') ?>"><?= icon('heart') ?></button>
                             <div class="galerie-item-meta">
                                 <div class="kebab">
-                                    <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="Actions"><?= icon('more-vertical') ?></button>
+                                    <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="<?= __h('Actions') ?>"><?= icon('more-vertical') ?></button>
                                     <div class="kebab-menu">
-                                        <button type="button" class="kebab-item" data-open-popover="edit-photo-<?= $photo['id'] ?>"><?= icon('pencil') ?> Modifier</button>
-                                        <form method="post" action="/galerie/<?= $photo['id'] ?>/delete" data-confirm="Supprimer cette photo ?">
+                                        <button type="button" class="kebab-item" data-open-popover="edit-photo-<?= $photo['id'] ?>"><?= icon('pencil') ?> <?= __h('Modifier') ?></button>
+                                        <form method="post" action="/galerie/<?= $photo['id'] ?>/delete" data-confirm="<?= __h('Supprimer cette photo ?') ?>">
                                             <?= Csrf::field() ?>
-                                            <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> Supprimer</button>
+                                            <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
                                         </form>
                                     </div>
                                 </div>
@@ -159,8 +160,8 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
         <?php foreach ($photos as $photo): ?>
         <dialog id="edit-photo-<?= $photo['id'] ?>" class="popover">
             <div class="popover-header">
-                <h3>Modifier la photo</h3>
-                <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+                <h3><?= __h('Modifier la photo') ?></h3>
+                <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
             </div>
             <div class="popover-body">
                 <?php View::partial('galerie/_edit', [
@@ -173,45 +174,45 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
         <?php endforeach; ?>
     <?php endforeach; ?>
 
-    <form id="galerie-bulk-form" method="post" action="/galerie/supprimer-selection" data-confirm="Supprimer cette photo ?">
+    <form id="galerie-bulk-form" method="post" action="/galerie/supprimer-selection" data-confirm="<?= __h('Supprimer cette photo ?') ?>">
         <?= Csrf::field() ?>
     </form>
 
     <dialog id="galerie-bulk-edit" class="popover">
         <div class="popover-header">
-            <h3>Modifier la sélection</h3>
-            <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+            <h3><?= __h('Modifier la sélection') ?></h3>
+            <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
         </div>
         <div class="popover-body">
             <form id="galerie-bulk-edit-form" method="post" action="/galerie/modifier-selection" class="form-grid cols-2">
                 <?= Csrf::field() ?>
                 <div id="galerie-bulk-edit-ids"></div>
                 <div class="field span-2">
-                    <span class="field-hint">Seuls les champs modifiés ci-dessous seront appliqués à toutes les photos sélectionnées ; laissez « Ne pas modifier » pour conserver la valeur actuelle de chaque photo.</span>
+                    <span class="field-hint"><?= __h('Seuls les champs modifiés ci-dessous seront appliqués à toutes les photos sélectionnées ; laissez « Ne pas modifier » pour conserver la valeur actuelle de chaque photo.') ?></span>
                 </div>
                 <div class="field">
-                    <label for="galerie-bulk-phase">Phase</label>
+                    <label for="galerie-bulk-phase"><?= __h('Phase') ?></label>
                     <select id="galerie-bulk-phase" name="phase_id">
-                        <option value="" selected>Ne pas modifier</option>
-                        <option value="0">— Aucune —</option>
+                        <option value="" selected><?= __h('Ne pas modifier') ?></option>
+                        <option value="0"><?= __h('— Aucune —') ?></option>
                         <?php foreach ($phases as $p): ?>
                             <option value="<?= $p['id'] ?>"><?= h($p['nom']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="field" data-autocomplete-field>
-                    <label for="galerie-bulk-task">Tâche</label>
-                    <select id="galerie-bulk-task" name="task_id" data-placeholder="Rechercher une tâche…">
-                        <option value="" selected>Ne pas modifier</option>
-                        <option value="0">— Aucune —</option>
+                    <label for="galerie-bulk-task"><?= __h('Tâche') ?></label>
+                    <select id="galerie-bulk-task" name="task_id" data-placeholder="<?= __h('Rechercher une tâche…') ?>">
+                        <option value="" selected><?= __h('Ne pas modifier') ?></option>
+                        <option value="0"><?= __h('— Aucune —') ?></option>
                         <?php foreach ($tasks as $t): ?>
                             <option value="<?= $t['id'] ?>"><?= h(($t['phase_nom'] ? $t['phase_nom'] . ' · ' : '') . $t['titre']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="form-actions span-2">
-                    <button type="submit" class="btn btn-primary">Appliquer</button>
-                    <button type="button" class="btn" data-close-popover>Annuler</button>
+                    <button type="submit" class="btn btn-primary"><?= __h('Appliquer') ?></button>
+                    <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
                 </div>
             </form>
         </div>
@@ -219,54 +220,54 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
 
     <dialog id="galerie-compare" class="popover popover-lightbox lightbox-dark">
         <div class="popover-header">
-            <h3>Avant / après</h3>
-            <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+            <h3><?= __h('Avant / après') ?></h3>
+            <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
         </div>
         <div class="compare-body">
             <div class="compare-picks">
-                <label>Avant <select class="compare-pick compare-pick-before"></select></label>
-                <label>Après <select class="compare-pick compare-pick-after"></select></label>
+                <label><?= __h('Avant') ?> <select class="compare-pick compare-pick-before"></select></label>
+                <label><?= __h('Après') ?> <select class="compare-pick compare-pick-after"></select></label>
             </div>
             <div class="compare-stage">
-                <div class="compare-layer"><img class="compare-img compare-after" src="" alt="Après"></div>
-                <div class="compare-layer compare-layer-before"><img class="compare-img compare-before" src="" alt="Avant"></div>
+                <div class="compare-layer"><img class="compare-img compare-after" src="" alt="<?= __h('Après') ?>"></div>
+                <div class="compare-layer compare-layer-before"><img class="compare-img compare-before" src="" alt="<?= __h('Avant') ?>"></div>
                 <span class="compare-tag compare-tag-before"></span>
                 <span class="compare-tag compare-tag-after"></span>
-                <div class="compare-handle" role="slider" tabindex="0" aria-label="Séparation avant / après" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span><?= icon('chevron-left') ?><?= icon('chevron-right') ?></span></div>
+                <div class="compare-handle" role="slider" tabindex="0" aria-label="<?= __h('Séparation avant / après') ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span><?= icon('chevron-left') ?><?= icon('chevron-right') ?></span></div>
             </div>
         </div>
     </dialog>
 
     <dialog id="galerie-lightbox" class="popover popover-lightbox lightbox-dark">
         <div class="popover-header">
-            <h3>Photo <span class="lightbox-counter"></span></h3>
-            <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+            <h3><?= __h('Photo') ?> <span class="lightbox-counter"></span></h3>
+            <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
         </div>
         <div class="lightbox-body">
             <div class="lightbox-image-wrap">
-                <button type="button" class="lightbox-nav lightbox-prev" title="Photo précédente"><?= icon('chevron-left') ?></button>
+                <button type="button" class="lightbox-nav lightbox-prev" title="<?= __h('Photo précédente') ?>"><?= icon('chevron-left') ?></button>
                 <img class="lightbox-image" src="" alt="">
-                <button type="button" class="lightbox-nav lightbox-next" title="Photo suivante"><?= icon('chevron-right') ?></button>
+                <button type="button" class="lightbox-nav lightbox-next" title="<?= __h('Photo suivante') ?>"><?= icon('chevron-right') ?></button>
             </div>
             <div class="lightbox-info">
                 <div class="lightbox-field">
-                    <span class="field-hint">Phase</span>
+                    <span class="field-hint"><?= __h('Phase') ?></span>
                     <div class="lightbox-value lightbox-phase"></div>
                 </div>
                 <div class="lightbox-field">
-                    <span class="field-hint">Tâche</span>
+                    <span class="field-hint"><?= __h('Tâche') ?></span>
                     <div class="lightbox-value lightbox-tache"></div>
                 </div>
                 <div class="lightbox-field">
-                    <span class="field-hint">Légende</span>
+                    <span class="field-hint"><?= __h('Légende') ?></span>
                     <div class="lightbox-value lightbox-legende"></div>
                 </div>
                 <div class="lightbox-field">
-                    <span class="field-hint">Date de prise</span>
+                    <span class="field-hint"><?= __h('Date de prise') ?></span>
                     <div class="lightbox-value lightbox-date"></div>
                 </div>
             </div>
-            <div class="lightbox-strip" aria-label="Miniatures"></div>
+            <div class="lightbox-strip" aria-label="<?= __h('Miniatures') ?>"></div>
         </div>
     </dialog>
 <?php endif; ?>

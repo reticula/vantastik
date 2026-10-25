@@ -44,15 +44,16 @@
         return norm(materiau) + '|' + e;
     }
 
-    var DIM_RE = /(\d+(?:\.\d+)?)\s*(mm|cm|m)?\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(mm|cm|m)?(?:\s*[x×*]\s*(\d+(?:\.\d+)?))?\s*(mm|cm|m)?/i;
+    var DIM_RE = /(\d+(?:\.\d+)?)\s*(mm|cm|m|in(?:ch(?:es)?)?(?![a-z])|ft(?![a-z]))?\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(mm|cm|m|in(?:ch(?:es)?)?(?![a-z])|ft(?![a-z]))?(?:\s*[x×*]\s*(\d+(?:\.\d+)?))?\s*(mm|cm|m|in(?:ch(?:es)?)?(?![a-z])|ft(?![a-z]))?/i;
+    var UNIT_MM = { mm: 1, cm: 10, m: 1000, 'in': 25.4, inch: 25.4, inches: 25.4, ft: 304.8 };
 
     /**
      * Lit longueur, largeur et épaisseur dans un texte libre (nom de pièce, notes) :
      * « 2500x1250 », « 250 × 125 cm », « 2,5 x 1,25 m », « 2500 x 1250 x 18 », « 18 mm »…
-     * Sans unité : ≥ 1000 → mm, 100 à 999 → cm, 10 à 99 → cm, < 10 → m. Renvoie des null pour ce
-     * qui n'est pas trouvé, et `reste` : le texte privé des dimensions lues.
+     * Sans unité : ≥ 1000 → mm, 100 à 999 → cm, 10 à 99 → cm, < 10 → m (affichage en pouces, `imperial` : 10 à 999 → pouces,
+     * < 10 avec décimale → pieds). Renvoie des null pour ce qui n'est pas trouvé, et `reste` : le texte privé des dimensions lues.
      */
-    function parseDimensions(text) {
+    function parseDimensions(text, imperial) {
         var s = String(text == null ? '' : text).replace(/,/g, '.');
         var out = { longueur_mm: null, largeur_mm: null, epaisseur_mm: null, reste: s };
         var m = DIM_RE.exec(s);
@@ -60,10 +61,10 @@
             var a = parseFloat(m[1]), b = parseFloat(m[3]);
             var c = m[5] != null ? parseFloat(m[5]) : null;
             var unit = (m[6] || m[4] || m[2] || '').toLowerCase();
-            var mult = unit === 'mm' ? 1 : unit === 'cm' ? 10 : unit === 'm' ? 1000 : null;
+            var mult = unit ? UNIT_MM[unit] : null;
             if (mult === null) {
                 var mx = Math.max(a, b);
-                mult = mx >= 1000 ? 1 : (mx < 10 ? 1000 : 10);
+                mult = mx >= 1000 ? 1 : (mx < 10 ? (imperial ? 304.8 : 1000) : (imperial ? 25.4 : 10));
                 // « 2x4 » (sans unité, sans décimale) n'est pas une cote en mètres : seulement « 2,5 x 1,25 ».
                 if (mx < 10 && !/\./.test(m[1] + m[3])) mult = 0;
             }
@@ -72,18 +73,18 @@
                 out.longueur_mm = round1(longueur);
                 out.largeur_mm = round1(largeur);
                 if (c !== null) {
-                    var ep = unit === 'cm' ? c * 10 : (unit === 'm' ? c * 1000 : c);
+                    var ep = unit ? c * UNIT_MM[unit] : c;
                     if (ep > 0 && ep <= 100) out.epaisseur_mm = round1(ep);
                 }
                 out.reste = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
             }
         }
         if (out.epaisseur_mm === null) {
-            var e = /(?:[ée]p(?:aisseur|\.)?)\s*[:.]?\s*(\d+(?:\.\d+)?)\s*(mm|cm)?/i.exec(out.reste)
-                || /(\d+(?:\.\d+)?)\s*(mm)\b/i.exec(out.reste);
+            var e = /(?:[ée]p(?:aisseur|\.)?|thick(?:ness)?|thk)\s*[:.]?\s*(\d+(?:\.\d+)?)\s*(mm|cm|in(?:ch(?:es)?)?(?![a-z]))?/i.exec(out.reste)
+                || /(\d+(?:\.\d+)?)\s*(mm|in(?:ch(?:es)?)?(?![a-z]))\b/i.exec(out.reste);
             if (e) {
                 var v = parseFloat(e[1]);
-                if (e[2] && e[2].toLowerCase() === 'cm') v *= 10;
+                if (e[2]) v *= UNIT_MM[e[2].toLowerCase()];
                 if (v > 0 && v <= 100) {
                     out.epaisseur_mm = round1(v);
                     out.reste = (out.reste.slice(0, e.index) + ' ' + out.reste.slice(e.index + e[0].length)).replace(/\s+/g, ' ').trim();
@@ -93,19 +94,19 @@
         return out;
     }
 
-    var PANNEAU_RE = /panneau|contreplaqu|\bcp\b|multipli|\bosb\b|\bmdf\b|agglom|m[ée]lamin|stratifi|bouleau|peuplier|okoum|latt[ée]|m[ée]dium|plaque de bois|planche/i;
+    var PANNEAU_RE = /panneau|contreplaqu|\bcp\b|multipli|\bosb\b|\bmdf\b|agglom|m[ée]lamin|stratifi|bouleau|peuplier|okoum|latt[ée]|m[ée]dium|plaque de bois|planche|plywood|chipboard|particle ?board|blockboard|melamine|birch|poplar|okoume|hardboard|wood (?:panel|sheet)|sheet of wood/i;
 
     /** Vrai si une pièce de « Pièces & coûts » ressemble à un panneau de bois (pas un panneau solaire). */
     function ressemblePanneau(nom, categorie) {
         var t = String(nom || '');
-        if (/solaire|photovolta|isolant|isolation|laine/i.test(t)) return false;
+        if (/solaire|photovolta|isolant|isolation|laine|solar|insulat|wool/i.test(t)) return false;
         return PANNEAU_RE.test(t);
     }
 
     /** Matériau déduit d'un nom de pièce : « Panneaux contreplaqué bouleau 18 mm 2500x1250 » → « Contreplaqué bouleau ». */
     function materiauDepuisNom(nom) {
         var p = parseDimensions(nom);
-        var t = p.reste.replace(/^(?:\d+\s*)?(?:panneaux?\s+(?:de\s+|en\s+)?|plaques?\s+(?:de\s+)?)/i, '')
+        var t = p.reste.replace(/^(?:\d+\s*)?(?:panneaux?\s+(?:de\s+|en\s+)?|plaques?\s+(?:de\s+)?|(?:wood\s+)?(?:panels?|sheets?)\s+(?:of\s+)?)/i, '')
             .replace(/[()\[\],;:–-]+/g, ' ').replace(/\s+/g, ' ').trim();
         if (!t) t = String(nom || '').trim();
         t = t.slice(0, 60);
@@ -820,13 +821,13 @@
     /** Masse volumique indicative (kg/m³) d'un panneau de bois d'après son nom. */
     function densiteBois(materiau) {
         var t = norm(materiau);
-        if (/peuplier/.test(t)) return 450;
+        if (/peuplier|poplar/.test(t)) return 450;
         if (/osb/.test(t)) return 620;
         if (/mdf|medium/.test(t)) return 750;
-        if (/agglo/.test(t)) return 650;
-        if (/melamin|stratifi/.test(t)) return 680;
-        if (/contreplaqu|multipli|\bcp\b|bouleau|okoum/.test(t)) return 680;
-        if (/latte/.test(t)) return 520;
+        if (/agglo|chipboard|particle/.test(t)) return 650;
+        if (/melamin|stratifi|laminate/.test(t)) return 680;
+        if (/contreplaqu|multipli|\bcp\b|bouleau|okoum|plywood|birch/.test(t)) return 680;
+        if (/latte|blockboard/.test(t)) return 520;
         return 650;
     }
     /** Empreinte (non cryptographique) des entrées d'un calcul : sert à repérer un calepinage périmé. */

@@ -22,6 +22,20 @@ function menuiserie_json(array $data, int $status = 200): void
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
+/**
+ * Id de la catégorie « Mobilier » (clé cat_furniture : « Furniture » dans une base anglaise), 0 si elle
+ * n'existe pas ; les catégories se comparent par clé, jamais par leur libellé.
+ */
+function menuiserie_categorie_mobilier(): int
+{
+    foreach (db()->query('SELECT id, nom FROM categories ORDER BY ordre, id')->fetchAll() as $c) {
+        if (Vocab::is($c['nom'], 'cat_furniture')) {
+            return (int)$c['id'];
+        }
+    }
+    return 0;
+}
+
 /** Panneaux du véhicule, avec nom, quantité, prix et statut repris de la pièce liée le cas échéant. */
 function menuiserie_panneaux_rows(int $vehiculeId): array
 {
@@ -42,7 +56,7 @@ function menuiserie_panneaux_rows(int $vehiculeId): array
         $rows[] = [
             'id' => (int)$r['id'],
             'piece_id' => $lie ? (int)$r['piece_id'] : null,
-            'piece_statut' => $lie ? $r['piece_statut'] : null,
+            'piece_statut' => $lie ? __($r['piece_statut']) : null,
             'nom' => $lie ? $r['piece_nom'] : $r['nom'],
             'materiau' => $r['materiau'],
             'epaisseur_mm' => $r['epaisseur_mm'] !== null ? (float)$r['epaisseur_mm'] : null,
@@ -102,8 +116,8 @@ function menuiserie_index(array $params): void
         'nom' => $p['nom'],
         'notes' => (string)$p['notes'],
         'quantite' => (float)$p['quantite'],
-        'statut' => $p['statut'],
-        'categorie' => $p['categorie'],
+        'statut' => __($p['statut']),
+        'categorie' => __($p['categorie']),
     ], $stmt->fetchAll());
 
     $stmt = db()->prepare('SELECT id, nom, taux_chute, nb_panneaux, updated_at
@@ -114,7 +128,7 @@ function menuiserie_index(array $params): void
         'nom' => $c['nom'],
         'taux_chute' => $c['taux_chute'] !== null ? (float)$c['taux_chute'] : null,
         'nb_panneaux' => $c['nb_panneaux'] !== null ? (int)$c['nb_panneaux'] : null,
-        'maj' => french_date(substr((string)$c['updated_at'], 0, 10)),
+        'maj' => format_date(substr((string)$c['updated_at'], 0, 10)),
     ], $stmt->fetchAll());
 
     $vehicule = current_vehicule();
@@ -136,7 +150,7 @@ function menuiserie_index(array $params): void
     }
 
     View::render('menuiserie/index', [
-        'pageTitle' => 'Menuiserie',
+        'pageTitle' => __('Menuiserie'),
         'onglet' => $onglet,
         'etat' => [
             'panneaux' => menuiserie_panneaux_rows($vehiculeId),
@@ -145,7 +159,7 @@ function menuiserie_index(array $params): void
             'calepinages' => $calepinages,
             'phases' => $phases,
             'vehicule' => $vehiculeNom,
-            'zones' => array_map(fn($z) => ['id' => $z['id'], 'label' => $z['label']], ZONES_MASSE),
+            'zones' => array_map(fn($z) => ['id' => $z['id'], 'label' => __($z['label'])], ZONES_MASSE),
             'meublesEnvoyes' => (object)$meublesEnvoyes,
             'reglages' => menuiserie_reglages_get($vehiculeId),
         ],
@@ -357,7 +371,7 @@ function menuiserie_calepinage_save(array $params): void
         $id = (int)db()->lastInsertId();
     }
     menuiserie_json(['ok' => true, 'id' => $id, 'nom' => $nom, 'taux_chute' => $taux, 'nb_panneaux' => $nb,
-        'maj' => french_date(date('Y-m-d'))]);
+        'maj' => format_date(date('Y-m-d'))]);
 }
 
 function menuiserie_calepinage_get(array $params): void
@@ -406,7 +420,7 @@ function menuiserie_panneau_synchroniser(array $params): void
         $prix = $piece['cout_unit_reel'] !== null ? (float)$piece['cout_unit_reel'] : (float)$piece['cout_unit_prevu'];
         $cree = false;
     } else {
-        $categorieId = (int)db()->query("SELECT id FROM categories WHERE nom = 'Mobilier' LIMIT 1")->fetchColumn();
+        $categorieId = menuiserie_categorie_mobilier();
         if (!$categorieId) {
             $categorieId = (int)db()->query('SELECT id FROM categories ORDER BY ordre LIMIT 1')->fetchColumn();
         }
@@ -417,12 +431,12 @@ function menuiserie_panneau_synchroniser(array $params): void
         $dim = rtrim(rtrim(number_format((float)$panneau['longueur_mm'], 1, '.', ''), '0'), '.') . '×'
             . rtrim(rtrim(number_format((float)$panneau['largeur_mm'], 1, '.', ''), '0'), '.');
         $ep = $panneau['epaisseur_mm'] !== null ? ' ' . rtrim(rtrim(number_format((float)$panneau['epaisseur_mm'], 1, '.', ''), '0'), '.') . ' mm' : '';
-        $base = trim($panneau['nom'] !== '' ? $panneau['nom'] : ($panneau['materiau'] !== '' ? $panneau['materiau'] : 'Panneau'));
+        $base = trim($panneau['nom'] !== '' ? $panneau['nom'] : ($panneau['materiau'] !== '' ? $panneau['materiau'] : __('Panneau')));
         $nom = mb_substr($base . $ep . ' ' . $dim, 0, 255);
         $prix = $panneau['prix_unitaire'] !== null ? (float)$panneau['prix_unitaire'] : 0.0;
         db()->prepare('INSERT INTO pieces (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, poids_unitaire_kg, statut, notes)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$vehiculeId, $categorieId, $nom, $quantite, $prix, $poids, 'À prévoir', 'Créée depuis la page Menuiserie (calepinage).']);
+            ->execute([$vehiculeId, $categorieId, $nom, $quantite, $prix, $poids, Vocab::stored(db(), 'statut_piece', 'to_plan'), __('Créée depuis la page Menuiserie (calepinage).')]);
         $pieceId = (int)db()->lastInsertId();
         db()->prepare('UPDATE panneaux_stock SET piece_id = ?, nom = \'\' WHERE id = ?')->execute([$pieceId, (int)$panneau['id']]);
         $cree = true;
@@ -450,7 +464,7 @@ function menuiserie_tache_create(array $params): void
     $numero = next_task_numero($vehiculeId);
     db()->prepare('INSERT INTO tasks (vehicule_id, numero, titre, phase_id, priorite, statut, pct_termine, echeance, ordre, notes, alerte_active)
         VALUES (?, ?, ?, ?, ?, ?, 0, ?, 0, ?, 0)')
-        ->execute([$vehiculeId, $numero, $titre, $phaseId, 'Moyenne', 'Non commencé', $echeance, $notes !== '' ? $notes : null]);
+        ->execute([$vehiculeId, $numero, $titre, $phaseId, Vocab::stored(db(), 'priorite', 'medium'), Vocab::stored(db(), 'statut_tache', 'not_started'), $echeance, $notes !== '' ? $notes : null]);
     $id = (int)db()->lastInsertId();
     if ($phaseId !== null) {
         phase_recalculer_dates($phaseId);
@@ -481,7 +495,7 @@ function menuiserie_masse_envoyer(array $params): void
     }
     $zones = array_values(array_intersect(array_filter(explode(',', (string)($_POST['zones'] ?? ''))), zones_masse_ids()));
     $zonesSql = $zones ? implode(',', $zones) : null;
-    $nomPiece = mb_substr('Meuble : ' . ($meuble !== '' ? $meuble : 'sans nom') . ' (panneaux)', 0, 255);
+    $nomPiece = mb_substr(__f('Meuble : %s (panneaux)', $meuble !== '' ? $meuble : __('sans nom')), 0, 255);
     $marqueur = 'menuiserie-meuble:' . $meuble;
 
     $stmt = db()->prepare("SELECT id, notes FROM pieces WHERE vehicule_id = ? AND notes LIKE 'menuiserie-meuble:%'");
@@ -493,13 +507,13 @@ function menuiserie_masse_envoyer(array $params): void
             break;
         }
     }
-    $note = $marqueur . "\nCréée depuis la page Menuiserie : poids estimé des pièces à débiter (volume × densité).";
+    $note = $marqueur . "\n" . __('Créée depuis la page Menuiserie : poids estimé des pièces à débiter (volume × densité).');
     if ($id) {
         db()->prepare('UPDATE pieces SET nom = ?, poids_unitaire_kg = ?, zones_masse = ?, poids_exclu = 0 WHERE id = ?')
             ->execute([$nomPiece, $poids, $zonesSql, $id]);
         $cree = false;
     } else {
-        $categorieId = (int)db()->query("SELECT id FROM categories WHERE nom = 'Mobilier' LIMIT 1")->fetchColumn();
+        $categorieId = menuiserie_categorie_mobilier();
         if (!$categorieId) {
             $categorieId = (int)db()->query('SELECT id FROM categories ORDER BY ordre LIMIT 1')->fetchColumn();
         }
@@ -509,7 +523,7 @@ function menuiserie_masse_envoyer(array $params): void
         }
         db()->prepare('INSERT INTO pieces (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, poids_unitaire_kg, zones_masse, statut, notes)
             VALUES (?, ?, ?, 1, 0, ?, ?, ?, ?)')
-            ->execute([$vehiculeId, $categorieId, $nomPiece, $poids, $zonesSql, 'À prévoir', $note]);
+            ->execute([$vehiculeId, $categorieId, $nomPiece, $poids, $zonesSql, Vocab::stored(db(), 'statut_piece', 'to_plan'), $note]);
         $id = (int)db()->lastInsertId();
         $cree = true;
     }

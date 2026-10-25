@@ -17,6 +17,15 @@ $ExcludePatterns = @(
     'scripts/stop-db.ps1',
     'scripts/start-server.ps1',
     'scripts/build-release.ps1',
+    # Outils de traduction/test, utiles uniquement pour developper (jamais appeles par le site) :
+    # le site n'a besoin que de src/I18n.php, assets/i18n.js et locale/en.po, qui restent livres.
+    'scripts/i18n.php',
+    'scripts/render-page.php',
+    'scripts/snapshot-pages.sh',
+    'scripts/fr-regression.sh',
+    'scripts/make-test-db.php',
+    'locale/messages.pot',
+    'src/i18n-declare/*',
     'README.md',
     'vantastik-v*.zip'
 )

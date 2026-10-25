@@ -46,7 +46,7 @@ function galerie_index(array $params): void
     $tasksStmt->execute([$vehiculeId]);
 
     View::render('galerie/index', [
-        'pageTitle' => 'Galerie photos',
+        'pageTitle' => __('Galerie photos'),
         'groupes' => $groupes,
         'phases' => $phasesStmt->fetchAll(),
         'tasks' => $tasksStmt->fetchAll(),
@@ -69,7 +69,7 @@ function galerie_upload(array $params): void
 
     $fichiers = $_FILES['photos'] ?? null;
     if (!$fichiers || empty($fichiers['name'][0])) {
-        Flash::error('Choisissez au moins une photo à ajouter.');
+        Flash::error(__('Choisissez au moins une photo à ajouter.'));
         redirect('/galerie');
     }
 
@@ -92,14 +92,14 @@ function galerie_upload(array $params): void
             continue;
         }
         if ($fichiers['size'][$i] > 8 * 1024 * 1024) {
-            Flash::error('« ' . $fichiers['name'][$i] . ' » dépasse 8 Mo et a été ignorée.');
+            Flash::error(__f('« %s » dépasse 8 Mo et a été ignorée.', $fichiers['name'][$i]));
             continue;
         }
 
         $tmpName = $fichiers['tmp_name'][$i];
         $imageInfo = @getimagesize($tmpName);
         if ($imageInfo === false || !isset(GALERIE_EXTENSIONS[$imageInfo[2]])) {
-            Flash::error('« ' . $fichiers['name'][$i] . ' » n\'est pas une image JPEG, PNG ou WebP valide.');
+            Flash::error(__f('« %s » n\'est pas une image JPEG, PNG ou WebP valide.', $fichiers['name'][$i]));
             continue;
         }
 
@@ -123,7 +123,7 @@ function galerie_upload(array $params): void
             }
             imagedestroy($img);
             if (!$saved) {
-                Flash::error('« ' . $fichiers['name'][$i] . ' » n\'a pas pu être enregistrée.');
+                Flash::error(__f('« %s » n\'a pas pu être enregistrée.', $fichiers['name'][$i]));
                 continue;
             }
         } else {
@@ -144,7 +144,7 @@ function galerie_upload(array $params): void
     }
 
     if ($ajoutees > 0) {
-        Flash::success($ajoutees > 1 ? "$ajoutees photos ajoutées." : 'Photo ajoutée.');
+        Flash::success(_nf('Photo ajoutée.', '%d photos ajoutées.', $ajoutees));
     }
     redirect('/galerie');
 }
@@ -168,7 +168,7 @@ function galerie_update(array $params): void
     db()->prepare('UPDATE galerie_photos SET phase_id = :phase_id, task_id = :task_id,
             legende = :legende, date_prise = :date_prise
         WHERE id = :id')->execute($data);
-    Flash::success('Photo mise à jour.');
+    Flash::success(__('Photo mise à jour.'));
     redirect('/galerie');
 }
 
@@ -178,7 +178,7 @@ function galerie_delete_selection(array $params): void
     $vehiculeId = current_vehicule_id();
     $ids = array_values(array_unique(array_map('intval', (array)($_POST['photo_ids'] ?? []))));
     if (!$ids) {
-        Flash::error('Aucune photo sélectionnée.');
+        Flash::error(__('Aucune photo sélectionnée.'));
         redirect('/galerie');
     }
 
@@ -202,7 +202,7 @@ function galerie_delete_selection(array $params): void
     $deleteStmt->execute(array_merge([$vehiculeId], $ids));
 
     $count = count($rows);
-    Flash::success($count > 1 ? "$count photos supprimées." : 'Photo supprimée.');
+    Flash::success(_nf('Photo supprimée.', '%d photos supprimées.', $count));
     redirect('/galerie');
 }
 
@@ -216,7 +216,7 @@ function galerie_bulk_update(array $params): void
     $vehiculeId = current_vehicule_id();
     $ids = array_values(array_unique(array_map('intval', (array)($_POST['photo_ids'] ?? []))));
     if (!$ids) {
-        Flash::error('Aucune photo sélectionnée.');
+        Flash::error(__('Aucune photo sélectionnée.'));
         redirect('/galerie');
     }
 
@@ -233,7 +233,7 @@ function galerie_bulk_update(array $params): void
         $args[] = ((int)$taskRaw) ?: null;
     }
     if (!$sets) {
-        Flash::error('Choisissez au moins un champ à modifier (phase ou tâche).');
+        Flash::error(__('Choisissez au moins un champ à modifier (phase ou tâche).'));
         redirect('/galerie');
     }
 
@@ -242,7 +242,7 @@ function galerie_bulk_update(array $params): void
     db()->prepare($sql)->execute(array_merge($args, [$vehiculeId], $ids));
 
     $count = count($ids);
-    Flash::success($count > 1 ? "$count photos mises à jour." : 'Photo mise à jour.');
+    Flash::success(_nf('Photo mise à jour.', '%d photos mises à jour.', $count));
     redirect('/galerie');
 }
 
@@ -260,7 +260,7 @@ function galerie_delete(array $params): void
             unlink($thumb);
         }
         db()->prepare('DELETE FROM galerie_photos WHERE id = ?')->execute([$photo['id']]);
-        Flash::success('Photo supprimée.');
+        Flash::success(__('Photo supprimée.'));
     }
     redirect('/galerie');
 }

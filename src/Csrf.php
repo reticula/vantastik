@@ -26,7 +26,7 @@ final class Csrf
     {
         if (!self::check()) {
             http_response_code(419);
-            echo 'Session expirée, merci de recharger la page et réessayer.';
+            echo __('Session expirée, merci de recharger la page et réessayer.');
             exit;
         }
     }

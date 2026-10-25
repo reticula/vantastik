@@ -189,7 +189,7 @@ function masses_index(array $params): void
     $margeRestante = $chargeUtileDisponible !== null ? $chargeUtileDisponible - $poidsAjoute : null;
 
     View::render('masses/index', [
-        'pageTitle' => 'Répartition des masses',
+        'pageTitle' => __('Répartition des masses'),
         'vehicule' => $vehicule,
         'onglet' => $onglet,
         'tri' => $tri,

@@ -2,7 +2,7 @@
 /** @var string $content */
 /** @var string|null $pageTitle */
 ?><!doctype html>
-<html lang="fr">
+<html lang="<?= h(I18n::htmlLang()) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,6 +10,8 @@
 <title><?= h($pageTitle ?? APP_NAME) ?></title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/assets/style.css?v=<?= @filemtime(dirname(__DIR__) . '/assets/style.css') ?: time() ?>">
+<script src="/i18n-data.js?v=<?= I18n::version() ?>"></script>
+<script src="/assets/i18n.js?v=<?= @filemtime(dirname(__DIR__) . '/assets/i18n.js') ?: time() ?>"></script>
 <?php $theme = theme_colors(); ?>
 <style>
 :root {
@@ -50,7 +52,7 @@
     <?php foreach (Flash::pull() as $flash): ?>
         <div class="toast toast-<?= h($flash['type']) ?>">
             <span class="toast-message"><?= h($flash['message']) ?></span>
-            <button type="button" class="toast-close" aria-label="Fermer"><?= icon('x-circle') ?></button>
+            <button type="button" class="toast-close" aria-label="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
         </div>
     <?php endforeach; ?>
 </div>

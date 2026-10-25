@@ -34,7 +34,7 @@ function roi_index(array $params): void
     unset($s);
 
     View::render('roi/index', [
-        'pageTitle' => 'Prévision ROI',
+        'pageTitle' => __('Prévision ROI'),
         'hypotheses' => $hypotheses,
         'coutTotalReel' => $coutTotalReel,
         'coutTotalPrevu' => $coutTotalPrevu,
@@ -55,7 +55,7 @@ function roi_update_hypotheses(array $params): void
             post_int('mois_possession', 12),
             post_str('notes'),
         ]);
-    Flash::success('Hypothèses mises à jour.');
+    Flash::success(__('Hypothèses mises à jour.'));
     redirect('/roi');
 }
 
@@ -73,7 +73,7 @@ function roi_scenario_edit(array $params): void
         redirect('/roi');
     }
     View::render('roi/scenario_edit', [
-        'pageTitle' => 'Modifier un scénario',
+        'pageTitle' => __('Modifier un scénario'),
         'scenario' => $scenario,
     ]);
 }
@@ -94,7 +94,7 @@ function roi_scenario_delete(array $params): void
     Csrf::verifyOrFail();
     if (roi_scenario_find((int)$params['id'])) {
         db()->prepare('DELETE FROM roi_scenarios WHERE id = ?')->execute([(int)$params['id']]);
-        Flash::success('Scénario supprimé.');
+        Flash::success(__('Scénario supprimé.'));
     }
     redirect('/roi');
 }
@@ -111,7 +111,7 @@ function roi_scenario_save(?int $id): void
     $nom = post_str('nom');
     $vehiculeId = current_vehicule_id();
     if (!$nom || !$vehiculeId) {
-        Flash::error('Le nom du scénario est obligatoire.');
+        Flash::error(__('Le nom du scénario est obligatoire.'));
         redirect($id ? "/roi/scenarios/{$id}/edit" : '/roi');
     }
 
@@ -126,12 +126,12 @@ function roi_scenario_save(?int $id): void
         $data['vehicule_id'] = $vehiculeId;
         db()->prepare('INSERT INTO roi_scenarios (vehicule_id, nom, mult_valeur_revente, mult_cout_total, ordre)
             VALUES (:vehicule_id, :nom, :mult_valeur_revente, :mult_cout_total, :ordre)')->execute($data);
-        Flash::success('Scénario ajouté.');
+        Flash::success(__('Scénario ajouté.'));
     } else {
         $data['id'] = $id;
         db()->prepare('UPDATE roi_scenarios SET nom = :nom, mult_valeur_revente = :mult_valeur_revente,
                 mult_cout_total = :mult_cout_total, ordre = :ordre
             WHERE id = :id')->execute($data);
-        Flash::success('Scénario mis à jour.');
+        Flash::success(__('Scénario mis à jour.'));
     }
 }

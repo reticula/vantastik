@@ -104,7 +104,7 @@ function ensure_pieces_poids_exclu_column(PDO $pdo): void
 
 /**
  * Ajoute pieces.conso_w : consommation électrique (en watts) d'une pièce, affichée dans le
- * formulaire uniquement pour les catégories électriques (voir CATEGORIES_AVEC_CONSO_W dans
+ * formulaire uniquement pour les catégories électriques (voir categorie_conso_w() dans
  * helpers.php) — informatif, pas encore agrégé ailleurs dans l'appli. Absent des installations
  * antérieures à cette fonctionnalité.
  */
@@ -143,6 +143,107 @@ function ensure_categories_couleur_column(PDO $pdo): void
         $couleur = categorie_couleur_suivante($row['nom'], $utilisees);
         $utilisees[] = $couleur;
         $maj->execute([$couleur, $row['id']]);
+    }
+}
+
+/**
+ * Retire le statut de pièce « En cours » (doublon de « Commandé » côté pièces : le suivi du transport
+ * se fait dans les livraisons, qui ont « En transit »). Les pièces qui l'avaient passent à « Commandé »
+ * — avec, comme pour un passage manuel (voir piece_save()), une livraison créée si elles n'en ont
+ * aucune — puis la valeur disparaît de la liste et les positions restantes sont renumérotées. Sans
+ * effet une fois la valeur retirée ; installations neuves : elle n'est plus semée (voir Vocab::LISTS).
+ */
+function ensure_statut_piece_en_cours_retire(PDO $pdo): void
+{
+    $valeurs = $pdo->query("SELECT id, valeur FROM listes_valeurs WHERE type = 'statut_piece'")->fetchAll();
+    $aRetirer = array_values(array_filter($valeurs, fn($v) => Vocab::key((string)$v['valeur']) === 'in_progress'));
+    if (!$aRetirer) {
+        return;
+    }
+
+    $commande = Vocab::stored($pdo, 'statut_piece', 'ordered');
+    $statutLivraison = Vocab::stored($pdo, 'statut_livraison', 'ordered');
+    foreach ($aRetirer as $ancien) {
+        $pieces = $pdo->prepare('SELECT id, vehicule_id, nom, fournisseur FROM pieces WHERE statut = ?');
+        $pieces->execute([$ancien['valeur']]);
+        $majPiece = $pdo->prepare('UPDATE pieces SET statut = ? WHERE id = ?');
+        $aUneLivraison = $pdo->prepare('SELECT 1 FROM livraison_pieces WHERE piece_id = ? LIMIT 1');
+        $creeLivraison = $pdo->prepare('INSERT INTO livraisons (vehicule_id, article, fournisseur, date_commande, statut) VALUES (?, ?, ?, CURDATE(), ?)');
+        $lie = $pdo->prepare('INSERT INTO livraison_pieces (livraison_id, piece_id) VALUES (?, ?)');
+        $coutReel = $pdo->prepare('UPDATE pieces SET cout_unit_reel = cout_unit_prevu WHERE id = ? AND cout_unit_reel IS NULL');
+        foreach ($pieces->fetchAll() as $piece) {
+            $majPiece->execute([$commande, $piece['id']]);
+            $aUneLivraison->execute([$piece['id']]);
+            if (!$aUneLivraison->fetch()) {
+                $creeLivraison->execute([$piece['vehicule_id'], $piece['nom'], $piece['fournisseur'], $statutLivraison]);
+                $lie->execute([(int)$pdo->lastInsertId(), $piece['id']]);
+                $coutReel->execute([$piece['id']]);
+            }
+        }
+        $pdo->prepare('DELETE FROM listes_valeurs WHERE id = ?')->execute([$ancien['id']]);
+    }
+
+    $restantes = $pdo->query("SELECT id FROM listes_valeurs WHERE type = 'statut_piece' ORDER BY ordre, id")->fetchAll(PDO::FETCH_COLUMN);
+    $renumerote = $pdo->prepare('UPDATE listes_valeurs SET ordre = ? WHERE id = ?');
+    foreach ($restantes as $i => $id) {
+        $renumerote->execute([$i + 1, $id]);
+    }
+}
+
+/**
+ * Place « En attente » avant « En transit » dans les statuts de livraison (la commande attend d'être
+ * expédiée avant d'être en route) : l'ordre par défaut était l'inverse. N'échange que deux positions
+ * voisines encore dans l'ancien ordre — une liste que l'utilisateur a déjà réordonnée ou intercalée
+ * d'autres statuts n'est pas touchée, et l'appel est sans effet une fois l'échange fait (voir
+ * Vocab::LISTS pour les installations neuves).
+ */
+function ensure_statut_livraison_attente_avant_transit(PDO $pdo): void
+{
+    $lignes = $pdo->query("SELECT id, valeur, ordre FROM listes_valeurs WHERE type = 'statut_livraison' ORDER BY ordre, id")->fetchAll();
+    foreach ($lignes as $i => $transit) {
+        $attente = $lignes[$i + 1] ?? null;
+        if ($attente
+            && Vocab::key((string)$transit['valeur']) === 'in_transit'
+            && Vocab::key((string)$attente['valeur']) === 'on_hold'
+            && (int)$transit['ordre'] < (int)$attente['ordre']
+        ) {
+            $maj = $pdo->prepare('UPDATE listes_valeurs SET ordre = ? WHERE id = ?');
+            $maj->execute([(int)$attente['ordre'], $transit['id']]);
+            $maj->execute([(int)$transit['ordre'], $attente['id']]);
+            Vocab::resetCache();
+            return;
+        }
+    }
+}
+
+/**
+ * Place « En attente » juste après « Non commencé » dans les statuts de tâche (avant « Planifié » et
+ * « En cours »), comme pour les livraisons. Ne réordonne que les quatre statuts encore dans l'ancien
+ * ordre par défaut, consécutifs (Non commencé, Planifié, En cours, En attente) : une liste déjà
+ * réordonnée ou intercalée d'autres statuts n'est pas touchée, et l'appel est sans effet une fois fait
+ * (voir Vocab::LISTS pour les installations neuves).
+ */
+function ensure_statut_tache_attente_apres_non_commence(PDO $pdo): void
+{
+    $lignes = $pdo->query("SELECT id, valeur, ordre FROM listes_valeurs WHERE type = 'statut_tache' ORDER BY ordre, id")->fetchAll();
+    $ancien = ['not_started', 'scheduled', 'in_progress', 'on_hold'];
+    for ($i = 0; $i + 3 < count($lignes); $i++) {
+        $quatre = array_slice($lignes, $i, 4);
+        if (array_map(fn($l) => Vocab::key((string)$l['valeur']), $quatre) !== $ancien) {
+            continue;
+        }
+        $ordres = array_map(fn($l) => (int)$l['ordre'], $quatre);
+        if (count(array_unique($ordres)) !== 4) {
+            return;
+        }
+        // Nouvel ordre : Non commencé, En attente, Planifié, En cours — sur les mêmes valeurs d'ordre.
+        $nouveau = [$quatre[0], $quatre[3], $quatre[1], $quatre[2]];
+        $maj = $pdo->prepare('UPDATE listes_valeurs SET ordre = ? WHERE id = ?');
+        foreach ($nouveau as $pos => $ligne) {
+            $maj->execute([$ordres[$pos], $ligne['id']]);
+        }
+        Vocab::resetCache();
+        return;
     }
 }
 

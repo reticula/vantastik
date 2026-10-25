@@ -76,7 +76,8 @@ function vin_decode(string $vin): ?array
     }
 
     return [
-        'pays' => $pays,
-        'constructeur' => VIN_WMI_TABLE[$wmi] ?? null,
+        // Valeurs affichées : déclarées dans src/i18n-declare/vehicule.php.
+        'pays' => __($pays),
+        'constructeur' => isset(VIN_WMI_TABLE[$wmi]) ? __(VIN_WMI_TABLE[$wmi]) : null,
     ];
 }

@@ -190,17 +190,17 @@
             groupes[key].n++;
             if (sh.kind === 'forme') nbBbox++;
         });
-        var rows = [['Calque', 'Pièce', 'Longueur', 'Largeur', 'Quantité', 'Forme', 'Contour']];
+        var rows = [[__('Calque'), __('Pièce'), __('Longueur'), __('Largeur'), __('Quantité'), __('Forme'), __('Contour')]];
         ordre.forEach(function (k, idx) {
             var g = groupes[k];
-            rows.push([g.layer, 'Pièce ' + (idx + 1), g.L, g.W, g.n, g.kind === 'rect' ? 'rectangle' : 'contour importé', g.contour]);
+            rows.push([g.layer, __('Pièce %s', idx + 1), g.L, g.W, g.n, g.kind === 'rect' ? __('rectangle') : __('contour importé'), g.contour]);
         });
         var avert = [];
-        if (rows.length === 1) avert.push('Aucune pièce rectangulaire détectée (polylignes fermées à quatre côtés, ou quatre lignes formant un rectangle). Les blocs, arcs et cercles ne sont pas lus.');
-        if (nbBbox) avert.push(nbBbox + ' forme' + (nbBbox > 1 ? 's' : '') + ' non rectangulaire' + (nbBbox > 1 ? 's' : '') + ' : le contour est conservé et dessiné, mais la place réservée dans le panneau est son rectangle englobant (longueur × largeur indiquées).');
-        if (ouvertes) avert.push(ouvertes + ' polyligne' + (ouvertes > 1 ? 's' : '') + ' ouverte' + (ouvertes > 1 ? 's' : '') + ' ignorée' + (ouvertes > 1 ? 's' : '') + '.');
-        if (!unite) avert.push('Unité du dessin non indiquée dans le fichier : vérifiez l\'unité des cotes ci-dessous.');
-        return { nom: 'Dessin DXF', lignes: rows, unite: unite || 'mm', avertissement: avert.join(' ') };
+        if (rows.length === 1) avert.push(__('Aucune pièce rectangulaire détectée (polylignes fermées à quatre côtés, ou quatre lignes formant un rectangle). Les blocs, arcs et cercles ne sont pas lus.'));
+        if (nbBbox) avert.push(_n('%d forme non rectangulaire : le contour est conservé et dessiné, mais la place réservée dans le panneau est son rectangle englobant (longueur × largeur indiquées).', '%d formes non rectangulaires : le contour est conservé et dessiné, mais la place réservée dans le panneau est son rectangle englobant (longueur × largeur indiquées).', nbBbox));
+        if (ouvertes) avert.push(_n('%d polyligne ouverte ignorée.', '%d polylignes ouvertes ignorées.', ouvertes));
+        if (!unite) avert.push(__('Unité du dessin non indiquée dans le fichier : vérifiez l\'unité des cotes ci-dessous.'));
+        return { nom: __('Dessin DXF'), lignes: rows, unite: unite || 'mm', avertissement: avert.join(' ') };
     }
 
     /** @returns {Promise<{feuilles: Array<{nom: string, lignes: Array<Array>}>}>} */
@@ -236,15 +236,15 @@
     // -------------------------------------------------------------------------------------------
 
     var FIELDS = [
-        { key: 'meuble', label: 'Meuble' },
-        { key: 'nom', label: 'Pièce' },
-        { key: 'longueur_mm', label: 'Longueur' },
-        { key: 'largeur_mm', label: 'Largeur' },
-        { key: 'quantite', label: 'Quantité' },
-        { key: 'materiau', label: 'Matériau' },
-        { key: 'epaisseur_mm', label: 'Épaisseur' },
-        { key: 'rotation_autorisee', label: 'Pivotement (oui/non)' },
-        { key: 'forme', label: 'Contour (DXF)' }
+        { key: 'meuble', label: __('Meuble') },
+        { key: 'nom', label: __('Pièce') },
+        { key: 'longueur_mm', label: __('Longueur') },
+        { key: 'largeur_mm', label: __('Largeur') },
+        { key: 'quantite', label: __('Quantité') },
+        { key: 'materiau', label: __('Matériau') },
+        { key: 'epaisseur_mm', label: __('Épaisseur') },
+        { key: 'rotation_autorisee', label: __('Pivotement (oui/non)') },
+        { key: 'forme', label: __('Contour (DXF)') }
     ];
 
     var SYNONYMS = {
@@ -252,10 +252,10 @@
         largeur_mm: ['largeur', 'larg', 'width', 'largeur mm', 'width mm', 'largeur coupe'],
         quantite: ['quantite', 'qte', 'qty', 'quantity', 'nb', 'nombre', 'count', 'quant', 'nb pieces', 'nombre de pieces'],
         materiau: ['materiau', 'matiere', 'material', 'material name', 'mat', 'essence', 'panneau', 'type de panneau'],
-        epaisseur_mm: ['epaisseur', 'ep', 'epais', 'thickness', 'epaisseur mm', 'thickness mm'],
-        nom: ['nom', 'piece', 'name', 'part name', 'nom de la piece', 'nom de piece', 'designation', 'description', 'label', 'libelle', 'reference', 'ref', 'intitule'],
+        epaisseur_mm: ['epaisseur', 'ep', 'epais', 'thickness', 'epaisseur mm', 'thickness mm', 'thick', 'thk'],
+        nom: ['nom', 'piece', 'part', 'name', 'part name', 'nom de la piece', 'nom de piece', 'designation', 'description', 'label', 'libelle', 'reference', 'ref', 'intitule'],
         meuble: ['meuble', 'groupe', 'group', 'ensemble', 'caisson', 'module', 'projet', 'objet', 'assemblage', 'calque', 'calques', 'layer', 'layers', 'tags', 'tag', 'etiquettes', 'etiquette'],
-        forme: ['contour'],
+        forme: ['contour', 'outline'],
         rotation_autorisee: ['pivot', 'pivotable', 'pivotement', 'rotation', 'rotatable', 'tourner', 'rotation autorisee']
     };
     var GRAIN = ['fil', 'sens du fil', 'grain', 'sens', 'grain direction', 'fil du bois'];
@@ -291,6 +291,28 @@
         return { map: map, inverse: inverse };
     }
 
+    /**
+     * Unité annoncée par le titre d'une colonne de cotes (« Longueur (mm) », « Length [in] »…) : 'mm' | 'cm' | 'm' | 'in', ou null.
+     * Le fichier garde ainsi ses propres unités, quel que soit le système d'unités choisi dans les réglages.
+     */
+    function detectUnit(headerRow, mapping) {
+        var keys = ['longueur_mm', 'largeur_mm', 'epaisseur_mm'];
+        for (var i = 0; i < keys.length; i++) {
+            var idx = mapping.map[keys[i]];
+            if (idx === undefined) continue;
+            var t = String(headerRow[idx] == null ? '' : headerRow[idx]).toLowerCase();
+            var m = /(?:^|[\s(\[\/_-])(mm|cm|m|in|inch|inches|po|pouces?|millim[eè]tres?|millimeters?|centim[eè]tres?|centimeters?|m[eè]tres?|meters?)(?:$|[\s)\]\/_.,;-])/.exec(t);
+            if (m) {
+                var u = m[1];
+                if (u === 'mm' || /^millim/.test(u)) return 'mm';
+                if (u === 'cm' || /^centim/.test(u)) return 'cm';
+                if (u === 'm' || /^m[eè]tre|^meter/.test(u)) return 'm';
+                return 'in';
+            }
+        }
+        return null;
+    }
+
     function looksLikeHeader(row, mapping) {
         if (Object.keys(mapping.map).length >= 2) return true;
         return row.every(function (v) { return typeof v !== 'number' && isNaN(parseNumber(v)); });
@@ -310,18 +332,18 @@
         return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NaN;
     }
 
-    var UNITS = { mm: 1, cm: 10, m: 1000, in: 25.4 };
+    var UNITS = { mm: 1, cm: 10, m: 1000, 'in': 25.4, ft: 304.8 };
 
     /** Longueur d'une cellule : {val, factor} ; factor (mm par unité) est renseigné si la cellule porte son unité (mm, cm, m, in, "). */
     function parseLength(v) {
         if (typeof v === 'number') return { val: v, factor: null };
         var t = String(v == null ? '' : v).replace(/[\s\u00a0]+/g, ' ').trim();
         if (t === '') return { val: NaN, factor: null };
-        var factor = null, m = /^(.*?)\s*(mm|cm|m|in|po|"|\u201d)$/i.exec(t);
+        var factor = null, m = /^(.*?)\s*(mm|cm|m|in|po|ft|"|'|\u201d)$/i.exec(t);
         if (m && m[1] !== '') {
             t = m[1].trim();
             var u = m[2].toLowerCase();
-            factor = u === 'mm' ? 1 : u === 'cm' ? 10 : u === 'm' ? 1000 : 25.4;
+            factor = u === 'mm' ? 1 : u === 'cm' ? 10 : u === 'm' ? 1000 : (u === 'ft' || u === "'") ? 304.8 : 25.4;
         }
         var fr = /^(\d+)\s+(\d+)\/(\d+)$/.exec(t), n;
         if (fr) n = parseInt(fr[1], 10) + parseInt(fr[2], 10) / parseInt(fr[3], 10);
@@ -344,7 +366,7 @@
         for (var i = start; i < lignes.length; i++) {
             var r = lignes[i];
             var L = dim(cell(r, 'longueur_mm')), W = dim(cell(r, 'largeur_mm'));
-            if (!(L > 0) || !(W > 0)) { ignorees.push({ ligne: i + 1, raison: 'dimensions manquantes ou invalides' }); continue; }
+            if (!(L > 0) || !(W > 0)) { ignorees.push({ ligne: i + 1, raison: __('dimensions manquantes ou invalides') }); continue; }
             var q = parseNumber(cell(r, 'quantite'));
             var ep = m.epaisseur_mm !== undefined ? dim(cell(r, 'epaisseur_mm')) : NaN;
             var rot = 1;
@@ -374,6 +396,6 @@
 
     root.CalepinageImport = {
         FIELDS: FIELDS, loadFile: loadFile, parseDelimited: parseDelimited, guessMapping: guessMapping,
-        looksLikeHeader: looksLikeHeader, buildRows: buildRows, parseNumber: parseNumber, parseLength: parseLength, parseDxf: parseDxf
+        looksLikeHeader: looksLikeHeader, detectUnit: detectUnit, buildRows: buildRows, parseNumber: parseNumber, parseLength: parseLength, parseDxf: parseDxf
     };
 })(window);

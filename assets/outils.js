@@ -58,6 +58,8 @@
     'use strict';
 
     var CLE = 'outils:apercus';
+    // Langue + unités + formats dans lesquels l'aperçu (texte déjà mis en forme) a été écrit.
+    function cleLocale() { return [I18N.lang, I18N.units, I18N.dateFormat].join('/'); }
 
     function lire() {
         try {
@@ -76,7 +78,8 @@
         var apercus = lire();
         Array.prototype.forEach.call(tuiles, function (tuile) {
             var a = apercus[tuile.getAttribute('data-outil-tile')];
-            if (!a || !a.v) return;
+            // Aperçu mémorisé dans une autre langue ou un autre système d'unités : ignoré.
+            if (!a || !a.v || (a.k && a.k !== cleLocale())) return;
             var badge = tuile.querySelector('[data-outil-utilise]');
             if (badge) badge.hidden = false;
             var el = tuile.querySelector('[data-outil-apercu]');
@@ -86,8 +89,9 @@
             fort.textContent = a.v;
             el.appendChild(fort);
             var quand = a.t ? new Date(a.t) : null;
-            el.title = 'Dernier calcul sur cet appareil' +
-                (quand && !isNaN(quand) ? ', le ' + quand.toLocaleDateString('fr-FR') : '') +
+            el.title = (quand && !isNaN(quand)
+                ? __('Dernier calcul sur cet appareil, le %s', I18N.formatDate(quand))
+                : __('Dernier calcul sur cet appareil')) +
                 ' — ' + (a.l ? a.l + ' : ' : '') + a.v;
             el.hidden = false;
         });
@@ -122,8 +126,9 @@
         if (!r) return;
         var apercus = lire();
         var ancien = apercus[id];
-        if (ancien && ancien.l === r.l && ancien.v === r.v) return;
+        if (ancien && ancien.l === r.l && ancien.v === r.v && ancien.k === r.k) return;
         r.t = Date.now();
+        r.k = cleLocale();
         apercus[id] = r;
         ecrire(apercus);
     }
@@ -194,10 +199,10 @@
     // d'après la norme NF EN 721 — "haute" pour une aération en toit, doublée si elle est
     // installée sur une paroi latérale. Au-delà de 20 m², hors tableau.
     var AERATION_EXIGENCES = [
-        { max: 5, haute: 75, basse: 10, libelle: 'moins de 5 m²' },
-        { max: 10, haute: 100, basse: 15, libelle: 'entre 5 et 10 m²' },
-        { max: 15, haute: 125, basse: 20, libelle: 'entre 10 et 15 m²' },
-        { max: 20, haute: 150, basse: 25, libelle: 'entre 15 et 20 m²' }
+        { max: 5, haute: 75, basse: 10, libelle: function () { return __('moins de %s', ufmt('area', 5, 0)); } },
+        { max: 10, haute: 100, basse: 15, libelle: function () { return __('entre %s et %s', ufmtN('area', 5, 0), ufmt('area', 10, 0)); } },
+        { max: 15, haute: 125, basse: 20, libelle: function () { return __('entre %s et %s', ufmtN('area', 10, 0), ufmt('area', 15, 0)); } },
+        { max: 20, haute: 150, basse: 25, libelle: function () { return __('entre %s et %s', ufmtN('area', 15, 0), ufmt('area', 20, 0)); } }
     ];
 
     // Bilan : Wh/jour = qté × puissance × heures d'usage × cycle. Le cycle est la part du temps
@@ -265,15 +270,55 @@
     // voir layout.php) — le HTML rendu par PHP l'est déjà par rewrite_base_path(), pas le JS.
     function url(chemin) { return (window.APP_BASE || '') + chemin; }
 
+    // Unités de mesure : les calculs, les curseurs et l'état mémorisé restent toujours en métrique ;
+    // seuls l'affichage et la saisie (champs éditables, champs numériques, résultats) passent dans le
+    // système choisi dans les réglages. Grandeurs de I18N.unit, plus cm² ↔ in² propre à ces outils.
+    var IMP = I18N.imperial();
+    var EXTRA_UNITS = { area_cm2: ['cm²', 'in²', 0.15500031], vol_m3: ['m³', 'ft³', 35.3146667] };
+    // Décimales minimales en impérial (0,75 in, 6,56 ft...), pour ne pas arrondir à zéro.
+    var IMP_DEC = { length_mm: 2, length_m: 2, area: 1, volume: 1, mass: 1, area_cm2: 1, temp: 1, vol_m3: 1 };
+    function uLabel(kind) { return EXTRA_UNITS[kind] ? EXTRA_UNITS[kind][IMP ? 1 : 0] : I18N.unit.label(kind); }
+    function uVal(kind, metric) {
+        if (EXTRA_UNITS[kind]) return IMP ? metric * EXTRA_UNITS[kind][2] : Number(metric);
+        return I18N.unit.val(kind, metric);
+    }
+    function uParse(kind, shown) {
+        if (EXTRA_UNITS[kind]) return IMP ? shown / EXTRA_UNITS[kind][2] : Number(shown);
+        return I18N.unit.parse(kind, shown);
+    }
+    function uDec(kind, dec) { return IMP ? Math.max(dec, IMP_DEC[kind] || 0) : dec; }
+    // Écart de température (pas de décalage de 32 °) : « 12 °C » / « 21.6 °F ».
+    function dTxt(dT, dec) { return fmt(IMP ? dT * 1.8 : dT, dec) + ' ' + (IMP ? '°F' : '°C'); }
+
     function num(el) {
         if (!el) return NaN;
         var v = parseFloat(String(el.value).replace(',', '.'));
-        return isNaN(v) ? NaN : v;
+        if (isNaN(v)) return NaN;
+        // Champ numérique saisi dans le système choisi (data-unit) : ramené en métrique.
+        var kind = el.type === 'number' ? el.getAttribute('data-unit') : null;
+        return kind ? uParse(kind, v) : v;
     }
 
     function fmt(n, dec) {
         if (!isFinite(n)) return '—';
-        return n.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: dec === undefined ? 1 : dec });
+        return I18N.formatNumber(n, dec === undefined ? 1 : dec, { minimumFractionDigits: 0 });
+    }
+
+    // Nombre métrique -> « 12,5 m² » / « 134.5 ft² » (nombre seul avec ufmtN).
+    function ufmtN(kind, metric, dec) {
+        if (!isFinite(metric)) return '—';
+        return fmt(uVal(kind, metric), uDec(kind, dec === undefined ? 1 : dec));
+    }
+    function ufmt(kind, metric, dec) {
+        if (!isFinite(metric)) return '—';
+        return ufmtN(kind, metric, dec) + ' ' + uLabel(kind);
+    }
+
+    // Durée ou quantité décimale : la forme plurielle à utiliser (français : singulier jusqu'à 2 exclu ;
+    // autres langues : pluriel sauf pour exactement 1). Passer le résultat comme « n » de _n().
+    function plN(x) {
+        if (I18N.lang === 'fr') return x >= 2 ? 2 : 1;
+        return Math.abs(x - 1) < 1e-9 ? 1 : 2;
     }
 
     function out(name, text) {
@@ -342,23 +387,23 @@
 
     var ROW_TEMPLATES = {
         bilan: function (r) {
-            return '<td><input type="text" data-k="nom" value="' + esc(r.nom) + '" aria-label="Appareil"></td>' +
-                '<td class="num"><input type="number" data-k="qte" step="1" min="0" value="' + esc(r.qte) + '" aria-label="Quantité"></td>' +
-                '<td class="num"><input type="number" data-k="w" step="any" min="0" value="' + esc(r.w) + '" aria-label="Puissance (W)"></td>' +
-                '<td class="num"><input type="number" data-k="h" step="0.25" min="0" max="24" value="' + esc(r.h) + '" aria-label="Heures par jour"></td>' +
-                '<td class="num"><input type="number" data-k="cycle" step="5" min="0" max="100" value="' + esc(r.cycle === undefined ? 100 : r.cycle) + '" aria-label="Cycle de fonctionnement (%)"></td>' +
+            return '<td><input type="text" data-k="nom" value="' + esc(r.nom) + '" aria-label="' + esc(__('Appareil')) + '"></td>' +
+                '<td class="num"><input type="number" data-k="qte" step="1" min="0" value="' + esc(r.qte) + '" aria-label="' + esc(__('Quantité')) + '"></td>' +
+                '<td class="num"><input type="number" data-k="w" step="any" min="0" value="' + esc(r.w) + '" aria-label="' + esc(__('Puissance (W)')) + '"></td>' +
+                '<td class="num"><input type="number" data-k="h" step="0.25" min="0" max="24" value="' + esc(r.h) + '" aria-label="' + esc(__('Heures par jour')) + '"></td>' +
+                '<td class="num"><input type="number" data-k="cycle" step="5" min="0" max="100" value="' + esc(r.cycle === undefined ? 100 : r.cycle) + '" aria-label="' + esc(__('Cycle de fonctionnement (%)')) + '"></td>' +
                 '<td class="num" data-row-out>—</td>';
         },
         // Convertisseur 12 V → 230 V : appareils utilisés en même temps (voir DEMARRAGES).
         onduleur: function (r) {
             var dem = r.dem || 'r';
-            return '<td><input type="text" data-k="nom" value="' + esc(r.nom) + '" aria-label="Appareil"></td>' +
-                '<td class="num"><input type="number" data-k="qte" step="1" min="0" value="' + esc(r.qte) + '" aria-label="Quantité"></td>' +
-                '<td class="num"><input type="number" data-k="w" step="any" min="0" value="' + esc(r.w) + '" aria-label="Puissance (W)"></td>' +
-                '<td><select data-k="dem" aria-label="Démarrage">' +
-                    '<option value="r"' + (dem === 'r' ? ' selected' : '') + '>Résistif ×1</option>' +
-                    '<option value="e"' + (dem === 'e' ? ' selected' : '') + '>Électronique ×2</option>' +
-                    '<option value="m"' + (dem === 'm' ? ' selected' : '') + '>Moteur ×3</option>' +
+            return '<td><input type="text" data-k="nom" value="' + esc(r.nom) + '" aria-label="' + esc(__('Appareil')) + '"></td>' +
+                '<td class="num"><input type="number" data-k="qte" step="1" min="0" value="' + esc(r.qte) + '" aria-label="' + esc(__('Quantité')) + '"></td>' +
+                '<td class="num"><input type="number" data-k="w" step="any" min="0" value="' + esc(r.w) + '" aria-label="' + esc(__('Puissance (W)')) + '"></td>' +
+                '<td><select data-k="dem" aria-label="' + esc(__('Démarrage')) + '">' +
+                    '<option value="r"' + (dem === 'r' ? ' selected' : '') + '>' + esc(__('Résistif ×1')) + '</option>' +
+                    '<option value="e"' + (dem === 'e' ? ' selected' : '') + '>' + esc(__('Électronique ×2')) + '</option>' +
+                    '<option value="m"' + (dem === 'm' ? ' selected' : '') + '>' + esc(__('Moteur ×3')) + '</option>' +
                 '</select></td>' +
                 '<td class="num" data-row-out>—</td>';
         }
@@ -391,13 +436,13 @@
         // Bilan : intertitre "Ajoutés ici" seulement s'il y a aussi des lignes issues des pièces
         // au-dessus (voir renderPieceRows()), pour distinguer les deux origines.
         if (name === 'bilan' && CONSO_PIECES.length && rows.length) {
-            tbody.insertAdjacentHTML('beforeend', '<tr class="outil-table-group"><td colspan="7">Ajoutés ici</td></tr>');
+            tbody.insertAdjacentHTML('beforeend', '<tr class="outil-table-group"><td colspan="7">' + esc(__('Ajoutés ici')) + '</td></tr>');
         }
         rows.forEach(function (r, i) {
             var tr = document.createElement('tr');
             tr.setAttribute('data-row', '');
             tr.innerHTML = ROW_TEMPLATES[name](r) +
-                '<td class="num"><button type="button" class="btn btn-sm btn-icon" data-remove-row aria-label="Retirer la ligne" title="Retirer la ligne">' + ICON_TRASH + '</button></td>';
+                '<td class="num"><button type="button" class="btn btn-sm btn-icon" data-remove-row aria-label="' + esc(__('Retirer la ligne')) + '" title="' + esc(__('Retirer la ligne')) + '">' + ICON_TRASH + '</button></td>';
             tr.addEventListener('input', function (e) {
                 var k = e.target.getAttribute('data-k');
                 if (!k) return;
@@ -442,16 +487,16 @@
         if (!tbody) return;
         tbody.innerHTML = '';
         if (!CONSO_PIECES.length) return;
-        tbody.insertAdjacentHTML('beforeend', '<tr class="outil-table-group"><td colspan="7">Depuis vos pièces</td></tr>');
+        tbody.insertAdjacentHTML('beforeend', '<tr class="outil-table-group"><td colspan="7">' + esc(__('Depuis vos pièces')) + '</td></tr>');
         CONSO_PIECES.forEach(function (p) {
             var reglage = state.bilanPieces[p.id] || {};
             var tr = document.createElement('tr');
             tr.setAttribute('data-piece-row', p.id);
-            tr.innerHTML = '<td><button type="button" class="row-nom-btn outil-table-piece" data-edit-piece="' + esc(p.id) + '" title="Modifier « ' + esc(p.nom) + ' »">' + esc(p.nom) + '</button></td>' +
+            tr.innerHTML = '<td><button type="button" class="row-nom-btn outil-table-piece" data-edit-piece="' + esc(p.id) + '" title="' + esc(__('Modifier « %s »', p.nom)) + '">' + esc(p.nom) + '</button></td>' +
                 '<td class="num">' + fmt(p.qte, 2) + '</td>' +
                 '<td class="num">' + fmt(p.w, 1) + '</td>' +
-                '<td class="num"><input type="number" data-k="h" step="0.25" min="0" max="24" value="' + esc(reglage.h) + '" placeholder="h / j" aria-label="Heures par jour : ' + esc(p.nom) + '"></td>' +
-                '<td class="num"><input type="number" data-k="cycle" step="5" min="0" max="100" value="' + esc(reglage.cycle === undefined ? 100 : reglage.cycle) + '" aria-label="Cycle de fonctionnement (%) : ' + esc(p.nom) + '"></td>' +
+                '<td class="num"><input type="number" data-k="h" step="0.25" min="0" max="24" value="' + esc(reglage.h) + '" placeholder="' + esc(__('h / j')) + '" aria-label="' + esc(__('Heures par jour : %s', p.nom)) + '"></td>' +
+                '<td class="num"><input type="number" data-k="cycle" step="5" min="0" max="100" value="' + esc(reglage.cycle === undefined ? 100 : reglage.cycle) + '" aria-label="' + esc(__('Cycle de fonctionnement (%) : %s', p.nom)) + '"></td>' +
                 '<td class="num" data-row-out>—</td><td></td>';
             // Popover d'édition de la pièce (rendue côté serveur, voir views/outils/show.php) :
             // ouverte ici plutôt que via data-open-popover, qu'assets/app.js ne câble qu'au
@@ -585,14 +630,20 @@
         var display = $(displayId), slider = $(sliderId);
         if (!display || !slider) return;
         restrictNumericInput(display, parseFloat(slider.min) < 0);
+        // Grandeur physique : ce qui est tapé est dans le système choisi, le curseur reste en métrique.
+        var kind = display.getAttribute('data-unit');
+        function saisie() {
+            var v = parseFloat(display.value.replace(',', '.'));
+            return kind && isFinite(v) ? uParse(kind, v) : v;
+        }
         display.addEventListener('input', function () {
             if (display.value === '' || display.value === '-') return;
-            var v = parseFloat(display.value.replace(',', '.'));
+            var v = saisie();
             if (isFinite(v)) { setSliderValue(slider, v); compute(); }
         });
         display.addEventListener('change', function () {
             var min = parseFloat(slider.min), max = parseFloat(slider.max);
-            var v = parseFloat(display.value.replace(',', '.'));
+            var v = saisie();
             if (!isFinite(v)) v = parseFloat(slider.value);
             v = Math.min(Math.max(v, min), max);
             setSliderValue(slider, v);
@@ -603,7 +654,12 @@
 
     function syncDisplay(id, value) {
         var el = $(id);
-        if (el && document.activeElement !== el) el.value = value;
+        if (!el || document.activeElement === el) return;
+        // Champ éditable d'une grandeur physique (data-unit) : la valeur métrique est affichée dans
+        // le système choisi.
+        var kind = el.getAttribute('data-unit');
+        if (kind && IMP && value !== '' && isFinite(value)) value = round(uVal(kind, Number(value)), 2);
+        el.value = value;
     }
 
     // ---------------------------------------------------------------- Convertisseur W ↔ A
@@ -665,13 +721,13 @@
 
         if (wvaMode.get() === 'p') {
             i = p / u;
-            out('wva-out-label', 'Ampères');
+            out('wva-out-label', __('Ampères'));
             out('wva-out-value', valid(p) ? fmt(i, 2) + ' A' : '—');
             out('wva-out-sub', '@ ' + fmt(u, 0) + 'V');
             out('wva-formule', valid(p) ? 'I = P / U = ' + fmt(p, 0) + ' / ' + fmt(u, 0) + ' = ' + fmt(i, 2) + ' A' : '');
         } else {
             p = u * i;
-            out('wva-out-label', 'Watts');
+            out('wva-out-label', __('Watts'));
             out('wva-out-value', valid(i) ? fmt(p, 0) + ' W' : '—');
             out('wva-out-sub', '@ ' + fmt(u, 0) + 'V');
             out('wva-formule', valid(i) ? 'P = U × I = ' + fmt(u, 0) + ' × ' + fmt(i, 2) + ' = ' + fmt(p, 0) + ' W' : '');
@@ -680,22 +736,22 @@
         out('wva-va-value', valid(p) ? fmt(p, 0) + ' VA' : '—');
 
         if (!isFinite(p) || p <= 0) { out('wva-autres', ''); return; }
-        out('wva-autres', 'Même appareil à d\'autres tensions : ' + [12, 24, 230].map(function (t) {
-            return fmt(p / t, 2) + ' A en ' + t + ' V';
-        }).join(' · '));
+        out('wva-autres', __('Même appareil à d\'autres tensions : %s', [12, 24, 230].map(function (t) {
+            return __('%s A en %s V', fmt(p / t, 2), t);
+        }).join(' · ')));
     }
 
     // ---------------------------------------------------------------- Section de câble
 
     // Calibres courants classés par famille de fusible, pour l'indication "Type" du résultat.
     var FUSE_TYPES = [
-        { max: 30, label: 'Lame standard (ATO/ATC)' },
-        { max: 80, label: 'MIDI' },
-        { max: Infinity, label: 'ANL / MEGA' }
+        { max: 30, label: function () { return __('Lame standard (ATO/ATC)'); } },
+        { max: 80, label: function () { return 'MIDI'; } },
+        { max: Infinity, label: function () { return 'ANL / MEGA'; } }
     ];
     function fuseType(calibre) {
         var t = FUSE_TYPES.find(function (t) { return calibre <= t.max; });
-        return t ? t.label : '';
+        return t ? t.label() : '';
     }
 
     var cableMode;
@@ -791,14 +847,14 @@
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
                     if (window.showToast) {
-                        window.showToast('success', (data.nom || 'Pièce') + ' ajoutée à vos pièces.', {
-                            label: 'Modifier la pièce',
+                        window.showToast('success', __('%s ajoutée à vos pièces.', data.nom || __('Pièce')), {
+                            label: __('Modifier la pièce'),
                             url: url('/pieces/' + data.id + '/edit')
                         });
                     }
                 })
                 .catch(function () {
-                    if (window.showToast) window.showToast('error', "Impossible d'ajouter la pièce, réessayez.");
+                    if (window.showToast) window.showToast('error', __("Impossible d'ajouter la pièce, réessayez."));
                 })
                 .then(function () { if (btn) btn.disabled = false; });
         });
@@ -812,8 +868,9 @@
         var rougeNom = document.querySelector('[data-materiel="cable-rouge-nom"]');
         var noirNom = document.querySelector('[data-materiel="cable-noir-nom"]');
         var fusibleNom = document.querySelector('[data-materiel="fusible-nom"]');
-        if (rougeNom) rougeNom.value = cableNomTxt ? cableNomTxt.replace('%pole%', 'rouge (+)') : '';
-        if (noirNom) noirNom.value = cableNomTxt ? cableNomTxt.replace('%pole%', 'noir (−)') : '';
+        // cableNomTxt : { rouge, noir } (noms complets des deux câbles) ou '' s'il n'y a rien à ajouter.
+        if (rougeNom) rougeNom.value = cableNomTxt ? cableNomTxt.rouge : '';
+        if (noirNom) noirNom.value = cableNomTxt ? cableNomTxt.noir : '';
         if (fusibleNom) fusibleNom.value = fusibleNomTxt;
         // La longueur (m) va dans la quantité de la pièce, pas dans son nom (une pièce "6 mm²"
         // avec 3 en quantité, plutôt qu'un nom qui redirait "3 m").
@@ -823,8 +880,8 @@
         if (noirQte) noirQte.value = longueurNum || '';
         out('materiel-cable-detail', cableDetailTxt);
         out('materiel-fusible-detail', fusibleDetailTxt);
-        out('materiel-rouge-label', longueurTxt ? 'Rouge - ' + longueurTxt : 'Rouge');
-        out('materiel-noir-label', longueurTxt ? 'Noir - ' + longueurTxt : 'Noir');
+        out('materiel-rouge-label', longueurTxt ? __('Rouge - %s', longueurTxt) : __('Rouge'));
+        out('materiel-noir-label', longueurTxt ? __('Noir - %s', longueurTxt) : __('Noir'));
         var rougeBtn = document.querySelector('[data-materiel-submit="cable-rouge"]');
         var noirBtn = document.querySelector('[data-materiel-submit="cable-noir"]');
         var fusibleBtn = document.querySelector('[data-materiel-submit="fusible"]');
@@ -858,7 +915,7 @@
 
         if (!valid(i, l, u, chute) || !isFinite(temp)) {
             out('cable-banniere', '');
-            out('cable-section', '—'); out('cable-detail', 'Renseignez tous les champs.');
+            out('cable-section', '—'); out('cable-detail', __('Renseignez tous les champs.'));
             out('cable-chute-v', '—'); out('cable-chute-pct', '');
             out('cable-perte', '—'); out('cable-resistance', '—');
             updateMateriel('', '', false, '', '', false);
@@ -881,10 +938,10 @@
 
         if (!retenue) {
             out('cable-section', '> 120 mm²');
-            out('cable-detail', 'Minimum calculé ' + fmt(sMin, 2) + ' mm²');
+            out('cable-detail', __('Minimum calculé %s mm²', fmt(sMin, 2)));
             out('cable-chute-v', '—'); out('cable-chute-pct', '');
             out('cable-perte', '—'); out('cable-resistance', '—');
-            out('cable-banniere', 'Hors tableau : réduisez la longueur ou répartissez sur plusieurs circuits.');
+            out('cable-banniere', __('Hors tableau : réduisez la longueur ou répartissez sur plusieurs circuits.'));
             if (banniere) banniere.classList.add('is-danger');
             if (resultat) resultat.classList.add('is-danger');
             if (fusibleBlock) fusibleBlock.hidden = true;
@@ -897,25 +954,28 @@
         var perte = i * chuteReelle;
 
         out('cable-section', fmt(retenue[0], 2) + ' mm²');
-        out('cable-detail', 'Minimum calculé ' + fmt(sMin, 2) + ' mm² · admissible ≈ ' + retenue[1] + ' A');
+        out('cable-detail', __('Minimum calculé %s mm² · admissible ≈ %s A', fmt(sMin, 2), retenue[1]));
         out('cable-chute-v', fmt(chuteReelle, 2) + ' V');
-        out('cable-chute-pct', fmt(chuteReelle / u * 100, 1) + ' % de ' + fmt(u, 0) + ' V');
+        out('cable-chute-pct', __('%s %% de %s V', fmt(chuteReelle / u * 100, 1), fmt(u, 0)));
         out('cable-perte', fmt(perte, 1) + ' W');
         out('cable-resistance', fmt(resistanceOhm * 1000, 1) + ' mΩ');
-        out('cable-banniere', 'La section recommandée respecte la chute de tension admise.');
+        out('cable-banniere', __('La section recommandée respecte la chute de tension admise.'));
 
         if (fusibleBlock) fusibleBlock.hidden = !fusible;
         out('cable-fusible-calibre', fusible ? fmt(fusible, 1) + ' A' : '—');
         out('cable-fusible-type', fusible ? fuseType(fusible) : '');
 
         updateMateriel(
-            'Câble batterie %pole% ' + fmt(retenue[0], 2) + ' mm² (' + fmt(u, 0) + ' V, ' + fmt(i, 1) + ' A)',
-            fmt(retenue[0], 2) + ' mm² · ' + fmt(l, 1) + ' m',
+            {
+                rouge: __('Câble batterie rouge (+) %s mm² (%s V, %s A)', fmt(retenue[0], 2), fmt(u, 0), fmt(i, 1)),
+                noir: __('Câble batterie noir (−) %s mm² (%s V, %s A)', fmt(retenue[0], 2), fmt(u, 0), fmt(i, 1))
+            },
+            fmt(retenue[0], 2) + ' mm² · ' + ufmt('length_m', l, 1),
             true,
-            fusible ? 'Fusible ' + fmt(fusible, 1) + ' A – ' + fuseType(fusible) : '',
-            fusible ? fmt(fusible, 1) + ' A · ' + fuseType(fusible) : 'Pas de calibre standard pour cette intensité.',
+            fusible ? __('Fusible %s A – %s', fmt(fusible, 1), fuseType(fusible)) : '',
+            fusible ? __('%s A · %s', fmt(fusible, 1), fuseType(fusible)) : __('Pas de calibre standard pour cette intensité.'),
             !!fusible,
-            fmt(l, 1) + ' m',
+            ufmt('length_m', l, 1),
             l
         );
     }
@@ -957,8 +1017,8 @@
         var tableEl = document.querySelector('[data-bilan-table]');
         if (videEl) videEl.hidden = !vide;
         if (tableEl) tableEl.hidden = vide;
-        out('bilan-wh', fmt(bilanWh, 0) + ' Wh / jour');
-        out('bilan-ah', valid(u) ? '≈ ' + fmt(bilanWh / u, 1) + ' Ah / jour en ' + fmt(u) + ' V' : '');
+        out('bilan-wh', __('%s Wh / jour', fmt(bilanWh, 0)));
+        out('bilan-ah', valid(u) ? __('≈ %s Ah / jour en %s V', fmt(bilanWh / u, 1), fmt(u)) : '');
 
         // Champ lié au bilan tant que l'utilisateur ne l'a pas modifié à la main ; le lien
         // "Reprendre le bilan" n'apparaît qu'une fois ce lien rompu.
@@ -1020,8 +1080,9 @@
         }
         var ah = wh * jours / (u * dod);
         out('batt-ah', fmt(Math.ceil(ah), 0) + ' Ah');
-        out('batt-detail', fmt(wh * jours / 1000, 2) + ' kWh utiles sur ' + fmt(jours) + ' jour(s), soit ' +
-            fmt(wh * jours / dod / 1000, 2) + ' kWh de capacité nominale en ' + fmt(u) + ' V.');
+        out('batt-detail', __('%s kWh utiles sur %s, soit %s kWh de capacité nominale en %s V.',
+            fmt(wh * jours / 1000, 2), _n('%2$s jour', '%2$s jours', plN(jours), fmt(jours)),
+            fmt(wh * jours / dod / 1000, 2), fmt(u)));
         updateMaterielBatterie(Math.ceil(ah), u, dod >= 0.9);
     }
 
@@ -1052,11 +1113,10 @@
         }
         var config = configBatterie(ahMin, lithium);
         var nb = config.nb, taille = config.taille;
-        var techno = lithium ? 'lithium LiFePO4' : 'plomb / AGM';
-        nomEl.value = 'Batterie ' + techno + ' ' + fmt(u, 0) + ' V ' + taille + ' Ah';
+        nomEl.value = lithium ? __('Batterie lithium LiFePO4 %s V %s Ah', fmt(u, 0), taille) : __('Batterie plomb / AGM %s V %s Ah', fmt(u, 0), taille);
         qteEl.value = nb;
-        out('materiel-batterie-detail', (nb > 1 ? nb + ' × ' + taille + ' Ah en parallèle (' + (nb * taille) + ' Ah)' : '1 × ' + taille + ' Ah') +
-            ' — taille courante pour ' + fmt(ahMin, 0) + ' Ah minimum');
+        out('materiel-batterie-detail', __('%s — taille courante pour %s Ah minimum',
+            nb > 1 ? __('%s × %s Ah en parallèle (%s Ah)', nb, taille, nb * taille) : __('1 × %s Ah', taille), fmt(ahMin, 0)));
         if (btn) btn.disabled = false;
     }
 
@@ -1105,14 +1165,14 @@
             config = configPanneaux(besoinWc, taille);
             if (taille > 0) {
                 out('sol-besoin', fmt(config.installe, 0) + ' W');
-                out('sol-detail', config.nb + ' × ' + fmt(taille, 0) + ' W');
+                out('sol-detail', __('%s × %s W', config.nb, fmt(taille, 0)));
             } else {
                 out('sol-besoin', fmt(besoinWc, 0) + ' Wc');
-                out('sol-detail', 'soit ' + config.nb + ' × ' + config.puissance + ' Wc · ≈ ' + fmt(h, 1) + ' h équivalent plein soleil par jour, ' + fmt(prodParWc, 2) + ' Wh produits par Wc installé.');
+                out('sol-detail', __('soit %s × %s Wc · ≈ %s h équivalent plein soleil par jour, %s Wh produits par Wc installé.', config.nb, config.puissance, fmt(h, 1), fmt(prodParWc, 2)));
             }
         } else {
             out('sol-besoin', '—');
-            out('sol-detail', 'Indiquez un besoin journalier.');
+            out('sol-detail', __('Indiquez un besoin journalier.'));
         }
 
         var calibreRegul = null;
@@ -1120,7 +1180,7 @@
             var courantRegul = config.installe / u * 1.25;
             calibreRegul = REGULATEURS.find(function (r) { return r >= courantRegul; }) || null;
             out('sol-regulateur', calibreRegul ? fmt(calibreRegul, 0) + ' A' : '> ' + fmt(REGULATEURS[REGULATEURS.length - 1], 0) + ' A');
-            out('sol-regulateur-detail', '@ ' + fmt(u, 0) + ' V · pour ' + fmt(config.installe, 0) + ' Wc installés (≥ ' + fmt(courantRegul, 1) + ' A)');
+            out('sol-regulateur-detail', __('@ %s V · pour %s Wc installés (≥ %s A)', fmt(u, 0), fmt(config.installe, 0), fmt(courantRegul, 1)));
         } else {
             out('sol-regulateur', '—');
             out('sol-regulateur-detail', '');
@@ -1133,14 +1193,14 @@
         if (valid(wc)) {
             var prod = wc * prodParWc;
             out('sol-prod-wh', fmt(prod, 0) + ' Wh');
-            out('sol-prod-detail', 'Soleil effectif : ' + fmt(h, 1) + ' h/j');
+            out('sol-prod-detail', __('Soleil effectif : %s h/j', fmt(h, 1)));
             if (valid(wh)) {
                 var excedent = prod - wh;
                 out('sol-excedent', (excedent >= 0 ? '+' : '') + fmt(excedent, 0) + ' Wh');
                 setState(excedentBox, excedent >= 0 ? 'ok' : 'danger');
                 out('sol-banniere', excedent >= 0
-                    ? 'Votre installation actuelle couvre le besoin journalier.'
-                    : 'Production insuffisante : il manque ' + fmt(-excedent, 0) + ' Wh / jour.');
+                    ? __('Votre installation actuelle couvre le besoin journalier.')
+                    : __('Production insuffisante : il manque %s Wh / jour.', fmt(-excedent, 0)));
                 if (banniere) banniere.classList.toggle('is-danger', excedent < 0);
                 if (resultat) resultat.classList.toggle('is-danger', excedent < 0);
             } else {
@@ -1152,7 +1212,7 @@
             }
         } else {
             out('sol-prod-wh', '—');
-            out('sol-prod-detail', 'Indiquez la puissance déjà installée pour comparer.');
+            out('sol-prod-detail', __('Indiquez la puissance déjà installée pour comparer.'));
             out('sol-excedent', '—');
             setState(excedentBox, null);
             out('sol-banniere', '');
@@ -1191,10 +1251,10 @@
         var regBtn = document.querySelector('[data-materiel-submit="regulateur"]');
 
         if (config) {
-            panNom.value = 'Panneau solaire ' + config.puissance + ' Wc';
+            panNom.value = __('Panneau solaire %s Wc', config.puissance);
             panQte.value = config.nb;
-            out('materiel-panneaux-detail', config.nb + ' × ' + config.puissance + ' Wc (' + fmt(config.installe, 0) + ' Wc)' +
-                (taille > 0 ? '' : ' — puissance courante pour ' + fmt(besoinWc, 0) + ' Wc minimum'));
+            var panDetail = __('%s × %s Wc (%s Wc)', config.nb, config.puissance, fmt(config.installe, 0));
+            out('materiel-panneaux-detail', taille > 0 ? panDetail : __('%s — puissance courante pour %s Wc minimum', panDetail, fmt(besoinWc, 0)));
             if (panBtn) panBtn.disabled = false;
         } else {
             panNom.value = ''; panQte.value = '';
@@ -1203,12 +1263,12 @@
         }
 
         if (calibreRegul) {
-            regNom.value = 'Régulateur de charge MPPT ' + calibreRegul + ' A (' + fmt(u, 0) + ' V)';
-            out('materiel-regulateur-detail', 'MPPT ' + calibreRegul + ' A, batterie ' + fmt(u, 0) + ' V — pour ' + fmt(config.installe, 0) + ' Wc installés');
+            regNom.value = __('Régulateur de charge MPPT %s A (%s V)', calibreRegul, fmt(u, 0));
+            out('materiel-regulateur-detail', __('MPPT %s A, batterie %s V — pour %s Wc installés', calibreRegul, fmt(u, 0), fmt(config.installe, 0)));
             if (regBtn) regBtn.disabled = false;
         } else {
             regNom.value = '';
-            out('materiel-regulateur-detail', config ? 'Au-delà du plus gros calibre courant : plusieurs régulateurs à prévoir.' : '—');
+            out('materiel-regulateur-detail', config ? __('Au-delà du plus gros calibre courant : plusieurs régulateurs à prévoir.') : '—');
             if (regBtn) regBtn.disabled = true;
         }
     }
@@ -1238,7 +1298,7 @@
     // Durée lisible : "45 min", "3 h 10", ou en jours au-delà de 48 h.
     function fmtDuree(h) {
         if (!isFinite(h) || h < 0) return '—';
-        if (h >= 48) return fmt(h / 24, 1) + ' jours';
+        if (h >= 48) return __('%s jours', fmt(h / 24, 1));
         var totalMin = Math.round(h * 60);
         if (totalMin < 60) return totalMin + ' min';
         var hh = Math.floor(totalMin / 60), mm = totalMin % 60;
@@ -1359,13 +1419,13 @@
         });
 
         var iBooster = num($('rech-booster-a')), iChargeur = num($('rech-chargeur-a'));
-        setMateriel('booster', sources.booster && valid(iBooster, u) ? 'Chargeur booster DC-DC ' + fmt(iBooster, 0) + ' A (' + fmt(u, 0) + ' V)' : '', 1,
-            sources.booster ? fmt(iBooster, 0) + ' A, batterie ' + fmt(u, 0) + ' V' : 'Source désactivée');
-        setMateriel('chargeur', sources.chargeur && valid(iChargeur, u) ? 'Chargeur de batterie 230 V ' + fmt(iChargeur, 0) + ' A (' + fmt(u, 0) + ' V)' : '', 1,
-            sources.chargeur ? fmt(iChargeur, 0) + ' A, batterie ' + fmt(u, 0) + ' V' : 'Source désactivée');
+        setMateriel('booster', sources.booster && valid(iBooster, u) ? __('Chargeur booster DC-DC %s A (%s V)', fmt(iBooster, 0), fmt(u, 0)) : '', 1,
+            sources.booster ? __('%s A, batterie %s V', fmt(iBooster, 0), fmt(u, 0)) : __('Source désactivée'));
+        setMateriel('chargeur', sources.chargeur && valid(iChargeur, u) ? __('Chargeur de batterie 230 V %s A (%s V)', fmt(iChargeur, 0), fmt(u, 0)) : '', 1,
+            sources.chargeur ? __('%s A, batterie %s V', fmt(iChargeur, 0), fmt(u, 0)) : __('Source désactivée'));
 
         if (!valid(capacite, u) || !isFinite(soc)) {
-            out('rech-a-charger', '—'); out('rech-a-charger-detail', 'Indiquez la capacité de la batterie.');
+            out('rech-a-charger', '—'); out('rech-a-charger-detail', __('Indiquez la capacité de la batterie.'));
             ['booster', 'chargeur', 'sol'].forEach(function (k) { out('rech-t-' + k, '—'); out('rech-t-' + k + '-detail', ''); });
             out('rech-banniere', '');
             return;
@@ -1373,7 +1433,7 @@
 
         var aCharger = capacite * (100 - soc) / 100;
         out('rech-a-charger', fmt(aCharger, 0) + ' Ah');
-        out('rech-a-charger-detail', 'de ' + fmt(soc, 0) + ' % à 100 % · ' + fmt(aCharger * u / 1000, 2) + ' kWh');
+        out('rech-a-charger-detail', __('de %s %% à 100 %% · %s kWh', fmt(soc, 0), fmt(aCharger * u / 1000, 2)));
 
         var plafonds = [], plusRapide = null;
         function retenir(nom, h) { if (isFinite(h) && (!plusRapide || h < plusRapide.h)) plusRapide = { nom: nom, h: h }; }
@@ -1381,38 +1441,42 @@
         if (sources.booster && valid(iBooster)) {
             var b = dureeRecharge(aCharger, capacite, soc, iBooster, techno);
             out('rech-t-booster', fmtDuree(b.h));
-            out('rech-t-booster-detail', 'à ' + fmt(Math.min(iBooster, b.iMax), 0) + ' A' +
-                (valid(route) ? ' · ≈ ' + fmt(b.h / route, 1) + ' jour(s) à ' + fmt(route, 1) + ' h de route' : ''));
+            out('rech-t-booster-detail', __('à %s A', fmt(Math.min(iBooster, b.iMax), 0)) +
+                (valid(route) ? ' · ' + __('≈ %s à %s h de route', _n('%2$s jour', '%2$s jours', plN(b.h / route), fmt(b.h / route, 1)), fmt(route, 1)) : ''));
             if (b.limite) plafonds.push('booster');
-            retenir('le booster DC-DC', b.h);
+            retenir('booster', b.h);
         }
         if (sources.chargeur && valid(iChargeur)) {
             var c = dureeRecharge(aCharger, capacite, soc, iChargeur, techno);
             out('rech-t-chargeur', fmtDuree(c.h));
-            out('rech-t-chargeur-detail', 'à ' + fmt(Math.min(iChargeur, c.iMax), 0) + ' A');
+            out('rech-t-chargeur-detail', __('à %s A', fmt(Math.min(iChargeur, c.iMax), 0)));
             if (c.limite) plafonds.push('chargeur');
-            retenir('le chargeur 230 V', c.h);
+            retenir('chargeur', c.h);
         }
         if (sources.sol) {
             var ahJour = valid(wc, hSol) ? wc * hSol * RENDEMENT_SOLAIRE / u : NaN;
             if (valid(ahJour)) {
                 var jours = aCharger / RECHARGE[techno].rendement / ahJour;
-                out('rech-t-sol', fmt(jours, 1) + ' jour' + (jours >= 2 ? 's' : ''));
-                out('rech-t-sol-detail', '≈ ' + fmt(ahJour, 0) + ' Ah / jour (' + fmt(wc, 0) + ' Wc × ' + fmt(hSol, 1) + ' h)');
+                out('rech-t-sol', _n('%2$s jour', '%2$s jours', plN(jours), fmt(jours, 1)));
+                out('rech-t-sol-detail', __('≈ %s Ah / jour (%s Wc × %s h)', fmt(ahJour, 0), fmt(wc, 0), fmt(hSol, 1)));
                 // Comparé aux autres sources en heures de soleil effectives, pas en heures d'horloge.
             } else {
                 out('rech-t-sol', '—');
-                out('rech-t-sol-detail', 'Indiquez la puissance installée.');
+                out('rech-t-sol-detail', __('Indiquez la puissance installée.'));
             }
         }
 
         if (!sources.booster && !sources.chargeur && !sources.sol) {
-            out('rech-banniere', 'Activez au moins une source de recharge.');
+            out('rech-banniere', __('Activez au moins une source de recharge.'));
         } else if (plafonds.length) {
-            out('rech-banniere', 'Courant plafonné à ' + fmt(capacite * RECHARGE[techno].cMax, 0) + ' A : au-delà, la batterie ne l\'accepte pas (' +
-                (techno === 'lithium' ? '0,5 C en lithium' : '0,2 C en plomb') + ').');
+            var plafond = fmt(capacite * RECHARGE[techno].cMax, 0);
+            out('rech-banniere', techno === 'lithium'
+                ? __('Courant plafonné à %s A : au-delà, la batterie ne l\'accepte pas (0,5 C en lithium).', plafond)
+                : __('Courant plafonné à %s A : au-delà, la batterie ne l\'accepte pas (0,2 C en plomb).', plafond));
         } else if (plusRapide) {
-            out('rech-banniere', 'Recharge la plus rapide : ' + plusRapide.nom + ', en ' + fmtDuree(plusRapide.h) + '.');
+            out('rech-banniere', plusRapide.nom === 'booster'
+                ? __('Recharge la plus rapide : le booster DC-DC, en %s.', fmtDuree(plusRapide.h))
+                : __('Recharge la plus rapide : le chargeur 230 V, en %s.', fmtDuree(plusRapide.h)));
         } else {
             out('rech-banniere', '');
         }
@@ -1423,8 +1487,8 @@
     // Type de démarrage deviné d'après le nom d'un appareil ajouté depuis le catalogue (modifiable
     // ensuite dans le tableau).
     function devinerDemarrage(nom) {
-        if (/frigo|réfrig|refrig|congél|congel|compress|aspira|lave|pompe|ventil|perceuse|scie|meuleuse|moteur|clim/i.test(nom)) return 'm';
-        if (/ordinateur|portable|télé|tele|tv|micro-ondes|écran|ecran|console|internet|satellite|chargeur|usb/i.test(nom)) return 'e';
+        if (/frigo|réfrig|refrig|congél|congel|compress|aspira|lave|pompe|ventil|perceuse|scie|meuleuse|moteur|clim|fridge|freezer|vacuum|washing|pump|fan|drill|saw|grinder|motor|air.?con/i.test(nom)) return 'm';
+        if (/ordinateur|portable|télé|tele|tv|micro-ondes|écran|ecran|console|internet|satellite|chargeur|usb|computer|laptop|television|microwave|screen|charger/i.test(nom)) return 'e';
         return 'r';
     }
 
@@ -1459,7 +1523,7 @@
             // Un seul appareil démarre à la fois : la pointe est la puissance continue plus le
             // surplus de démarrage du plus exigeant.
             var surplus = total * ((DEMARRAGES[r.dem] || 1) - 1);
-            if (surplus > surplusDemarrage) { surplusDemarrage = surplus; plusGros = r.nom || 'un appareil'; }
+            if (surplus > surplusDemarrage) { surplusDemarrage = surplus; plusGros = r.nom || __('un appareil'); }
         });
 
         var vide = !rows.length;
@@ -1479,7 +1543,7 @@
             out('ond-banniere', '');
             setMateriel('onduleur', ''); setMateriel('ond-fusible', '');
             if (lien) lien.setAttribute('href', url('/outils/cable'));
-            out('ond-lien-cable-sub', 'Section de câble pour le courant calculé ici.');
+            out('ond-lien-cable-sub', __('Section de câble pour le courant calculé ici.'));
             return;
         }
 
@@ -1491,16 +1555,16 @@
         var iPointe = pointe / (u * rendement);
 
         out('ond-continu', fmt(continu, 0) + ' W');
-        out('ond-continu-detail', rows.length + ' appareil' + (rows.length > 1 ? 's' : '') + ' en même temps');
+        out('ond-continu-detail', _n('%d appareil en même temps', '%d appareils en même temps', rows.length));
         out('ond-pointe', fmt(pointe, 0) + ' W');
-        out('ond-pointe-detail', surplusDemarrage > 0 ? 'au démarrage de ' + plusGros : 'appareils résistifs : pas de pointe');
+        out('ond-pointe-detail', surplusDemarrage > 0 ? __('au démarrage de %s', plusGros) : __('appareils résistifs : pas de pointe'));
         out('ond-courant', fmt(iContinu, 0) + ' A');
-        out('ond-courant-detail', 'pointe ≈ ' + fmt(iPointe, 0) + ' A · rendement ' + fmt(rendement * 100, 0) + ' %');
+        out('ond-courant-detail', __('pointe ≈ %s A · rendement %s %%', fmt(iPointe, 0), fmt(rendement * 100, 0)));
 
         if (!taille) {
             out('ond-taille', '> ' + fmt(TAILLES_CONVERTISSEUR[TAILLES_CONVERTISSEUR.length - 1], 0) + ' W');
-            out('ond-taille-detail', 'Au-delà des tailles courantes');
-            out('ond-banniere', 'Puissance trop élevée pour un convertisseur courant : réduisez les appareils utilisés en même temps.');
+            out('ond-taille-detail', __('Au-delà des tailles courantes'));
+            out('ond-banniere', __('Puissance trop élevée pour un convertisseur courant : réduisez les appareils utilisés en même temps.'));
             if (banniere) banniere.classList.add('is-danger');
             if (resultat) resultat.classList.add('is-danger');
             setMateriel('onduleur', ''); setMateriel('ond-fusible', '');
@@ -1513,18 +1577,18 @@
         var iNominal = taille / (u * rendement);
         var fusible = FUSIBLES.find(function (f) { return f >= iNominal * 1.25; });
         out('ond-taille', fmt(taille, 0) + ' W');
-        out('ond-taille-detail', 'pur sinus · pointe admise ≈ ' + fmt(taille * POINTE_CONVERTISSEUR, 0) + ' W');
+        out('ond-taille-detail', __('pur sinus · pointe admise ≈ %s W', fmt(taille * POINTE_CONVERTISSEUR, 0)));
         out('ond-banniere', iNominal > 150 && u < 24
-            ? 'Plus de 150 A côté batterie à pleine puissance : câbles très gros et pertes importantes, un système 24 V serait plus adapté.'
-            : 'Convertisseur pur sinus de ' + fmt(taille, 0) + ' W conseillé.');
+            ? __('Plus de 150 A côté batterie à pleine puissance : câbles très gros et pertes importantes, un système 24 V serait plus adapté.')
+            : __('Convertisseur pur sinus de %s W conseillé.', fmt(taille, 0)));
 
-        setMateriel('onduleur', 'Convertisseur pur sinus ' + fmt(taille, 0) + ' W (' + fmt(u, 0) + ' V)', 1,
-            fmt(taille, 0) + ' W pur sinus, entrée ' + fmt(u, 0) + ' V');
-        setMateriel('ond-fusible', fusible ? 'Fusible ' + fmt(fusible, 1) + ' A – ' + fuseType(fusible) : '', 1,
-            fusible ? fmt(fusible, 1) + ' A · ' + fuseType(fusible) + ' (' + fmt(iNominal, 0) + ' A à pleine puissance)' : 'Au-delà des calibres courants');
+        setMateriel('onduleur', __('Convertisseur pur sinus %s W (%s V)', fmt(taille, 0), fmt(u, 0)), 1,
+            __('%s W pur sinus, entrée %s V', fmt(taille, 0), fmt(u, 0)));
+        setMateriel('ond-fusible', fusible ? __('Fusible %s A – %s', fmt(fusible, 1), fuseType(fusible)) : '', 1,
+            fusible ? __('%s A · %s (%s A à pleine puissance)', fmt(fusible, 1), fuseType(fusible), fmt(iNominal, 0)) : __('Au-delà des calibres courants'));
 
         if (lien) lien.setAttribute('href', url('/outils/cable?i=' + round(iNominal, 1) + '&u=' + u));
-        out('ond-lien-cable-sub', fmt(iNominal, 0) + ' A à pleine puissance du convertisseur (' + fmt(taille, 0) + ' W en ' + fmt(u, 0) + ' V).');
+        out('ond-lien-cable-sub', __('%s A à pleine puissance du convertisseur (%s W en %s V).', fmt(iNominal, 0), fmt(taille, 0), fmt(u, 0)));
     }
 
     // ---------------------------------------------------------------- Calibre de fusible
@@ -1551,7 +1615,7 @@
         if (!$('fus-u')) return;
         var u = num($('fus-u')), i = num($('fus-i')), section = parseFloat($('fus-section').value) || 0;
         syncDisplay('fus-i-display', round(i, 1));
-        out('fus-i-equiv', valid(i, u) ? '= ' + fmt(i * u, 0) + ' W à ' + fmt(u, 0) + ' V' : '');
+        out('fus-i-equiv', valid(i, u) ? __('= %s W à %s V', fmt(i * u, 0), fmt(u, 0)) : '');
 
         var resultat = document.querySelector('[data-outil="fusible"] [data-wva-resultat]');
         var banniere = document.querySelector('[data-outil="fusible"] [data-out="fus-banniere"]');
@@ -1564,7 +1628,7 @@
 
         if (!valid(i)) {
             ['fus-calibre', 'fus-type', 'fus-cable', 'fus-section-min'].forEach(function (k) { out(k, '—'); });
-            out('fus-calibre-detail', 'Indiquez l\'intensité du circuit.'); out('fus-cable-detail', '');
+            out('fus-calibre-detail', __('Indiquez l\'intensité du circuit.')); out('fus-cable-detail', '');
             out('fus-banniere', '');
             setMateriel('fus', '');
             return;
@@ -1573,10 +1637,10 @@
         var calibre = FUSIBLES.find(function (f) { return f >= i * 1.25; });
         if (!calibre) {
             out('fus-calibre', '> ' + FUSIBLES[FUSIBLES.length - 1] + ' A');
-            out('fus-calibre-detail', 'Au-delà des calibres courants');
+            out('fus-calibre-detail', __('Au-delà des calibres courants'));
             ['fus-type', 'fus-cable', 'fus-section-min'].forEach(function (k) { out(k, '—'); });
             out('fus-cable-detail', '');
-            out('fus-banniere', 'Intensité trop élevée : répartissez la charge sur plusieurs circuits protégés séparément.');
+            out('fus-banniere', __('Intensité trop élevée : répartissez la charge sur plusieurs circuits protégés séparément.'));
             if (banniere) banniere.classList.add('is-danger');
             if (resultat) resultat.classList.add('is-danger');
             setMateriel('fus', '');
@@ -1585,33 +1649,41 @@
 
         var sectionMin = SECTIONS.find(function (s) { return s[1] >= calibre; });
         out('fus-calibre', fmt(calibre, 1) + ' A');
-        out('fus-calibre-detail', fmt(i, 1) + ' A × 1,25 = ' + fmt(i * 1.25, 1) + ' A');
+        out('fus-calibre-detail', __('%s A × 1,25 = %s A', fmt(i, 1), fmt(i * 1.25, 1)));
         out('fus-type', fuseType(calibre));
         out('fus-section-min', sectionMin ? fmt(sectionMin[0], 2) + ' mm²' : '> 120 mm²');
-        setMateriel('fus', 'Fusible ' + fmt(calibre, 1) + ' A – ' + fuseType(calibre), 1, fmt(calibre, 1) + ' A · ' + fuseType(calibre));
+        setMateriel('fus', __('Fusible %s A – %s', fmt(calibre, 1), fuseType(calibre)), 1, __('%s A · %s', fmt(calibre, 1), fuseType(calibre)));
 
         var cable = section > 0 ? SECTIONS.find(function (s) { return s[0] === section; }) : null;
         if (!cable) {
             out('fus-cable', '—');
-            out('fus-cable-detail', 'Section non renseignée');
-            out('fus-banniere', 'Calibre ' + fmt(calibre, 1) + ' A : le câble doit faire au moins ' + (sectionMin ? fmt(sectionMin[0], 2) + ' mm²' : '120 mm²') + '.');
+            out('fus-cable-detail', __('Section non renseignée'));
+            out('fus-banniere', __('Calibre %s A : le câble doit faire au moins %s mm².', fmt(calibre, 1), sectionMin ? fmt(sectionMin[0], 2) : '120'));
             return;
         }
 
         var admissible = cable[1];
         var calibreMax = FUSIBLES.filter(function (f) { return f <= admissible; }).pop();
         if (admissible >= calibre) {
-            out('fus-cable', 'Protégé');
-            out('fus-cable-detail', fmt(section, 2) + ' mm² ≈ ' + admissible + ' A admissibles · calibre max ' + fmt(calibreMax, 1) + ' A');
+            out('fus-cable', __('Protégé'));
+            out('fus-cable-detail', __('%s mm² ≈ %s A admissibles · calibre max %s A', fmt(section, 2), admissible, fmt(calibreMax, 1)));
             setState(carteCable, 'ok');
-            out('fus-banniere', 'Le câble de ' + fmt(section, 2) + ' mm² est protégé par un fusible de ' + fmt(calibre, 1) + ' A.');
+            out('fus-banniere', __('Le câble de %s mm² est protégé par un fusible de %s A.', fmt(section, 2), fmt(calibre, 1)));
         } else {
-            out('fus-cable', 'Sous-dimensionné');
-            out('fus-cable-detail', fmt(section, 2) + ' mm² ≈ ' + admissible + ' A admissibles seulement');
+            out('fus-cable', __('Sous-dimensionné'));
+            out('fus-cable-detail', __('%s mm² ≈ %s A admissibles seulement', fmt(section, 2), admissible));
             setState(carteCable, 'danger');
-            out('fus-banniere', 'Un fusible de ' + fmt(calibre, 1) + ' A ne protège pas un câble de ' + fmt(section, 2) + ' mm² : passez à ' +
-                (sectionMin ? fmt(sectionMin[0], 2) + ' mm²' : 'une section supérieure') +
-                (calibreMax ? ', ou limitez ce circuit à ' + fmt(calibreMax / 1.25, 1) + ' A (fusible ' + fmt(calibreMax, 1) + ' A).' : '.'));
+            var fc = fmt(calibre, 1), fs = fmt(section, 2);
+            var fm = sectionMin ? fmt(sectionMin[0], 2) : '';
+            if (sectionMin && calibreMax) {
+                out('fus-banniere', __('Un fusible de %s A ne protège pas un câble de %s mm² : passez à %s mm², ou limitez ce circuit à %s A (fusible %s A).', fc, fs, fm, fmt(calibreMax / 1.25, 1), fmt(calibreMax, 1)));
+            } else if (sectionMin) {
+                out('fus-banniere', __('Un fusible de %s A ne protège pas un câble de %s mm² : passez à %s mm².', fc, fs, fm));
+            } else if (calibreMax) {
+                out('fus-banniere', __('Un fusible de %s A ne protège pas un câble de %s mm² : passez à une section supérieure, ou limitez ce circuit à %s A (fusible %s A).', fc, fs, fmt(calibreMax / 1.25, 1), fmt(calibreMax, 1)));
+            } else {
+                out('fus-banniere', __('Un fusible de %s A ne protège pas un câble de %s mm² : passez à une section supérieure.', fc, fs));
+            }
             if (banniere) banniere.classList.add('is-danger');
             if (resultat) resultat.classList.add('is-danger');
         }
@@ -1641,7 +1713,7 @@
         var result = document.querySelector('[data-outil="charge"] [data-state-target]');
         if (!valid(ptac, vide)) {
             out('cu-marge', '—');
-            out('cu-detail', 'Renseignez le PTAC et le poids à vide (ou complétez la fiche véhicule).');
+            out('cu-detail', __('Renseignez le PTAC et le poids à vide (ou complétez la fiche véhicule).'));
             setState(result, null);
             return;
         }
@@ -1649,9 +1721,10 @@
         var charges = zero(amenag) + zero(passagers) * CU_KG_PAR_PERSONNE + zero(eau) + zero(gaz) + zero(bagages);
         var chargeUtile = ptac - vide;
         var marge = chargeUtile - charges;
-        out('cu-marge', (marge > 0 ? '+' : '') + fmt(marge, 0) + ' kg');
-        out('cu-detail', 'Charge utile ' + fmt(chargeUtile, 0) + ' kg, dont ' + fmt(charges, 0) + ' kg utilisés (' +
-            fmt(chargeUtile > 0 ? charges / chargeUtile * 100 : NaN, 0) + ' %). Masse estimée en charge : ' + fmt(vide + charges, 0) + ' kg.');
+        out('cu-marge', (marge > 0 ? '+' : '') + ufmt('mass', marge, 0));
+        out('cu-detail', __('Charge utile %s, dont %s utilisés (%s %%). Masse estimée en charge : %s.',
+            ufmt('mass', chargeUtile, 0), ufmt('mass', charges, 0),
+            fmt(chargeUtile > 0 ? charges / chargeUtile * 100 : NaN, 0), ufmt('mass', vide + charges, 0)));
         setState(result, marge < 0 ? 'danger' : (marge < chargeUtile * 0.1 ? 'warn' : 'ok'));
     }
 
@@ -1747,12 +1820,18 @@
     }
 
     // Un bloc "titre + valeur éditable + curseur" pour la carte d'une ouverture.
-    function blocCurseurOuverture(id, titre, unite, max, valeur, classes, blocAttr, titreAttr) {
+    // kind (facultatif) : grandeur physique du curseur (affichée dans le système d'unités choisi, le
+    // curseur lui-même restant en métrique).
+    function blocCurseurOuverture(id, titre, unite, max, valeur, classes, blocAttr, titreAttr, kind) {
+        var u = kind ? uLabel(kind) : unite;
+        var affiche = kind && IMP ? round(uVal(kind, valeur), 2) : valeur;
+        var dataUnit = kind && IMP ? ' data-unit="' + kind + '"' : '';
+        var zero = kind ? ufmtN(kind, 0, 1) : '0', haut = kind ? ufmtN(kind, max, 1) : max;
         return '<div class="wva-block' + classes + '"' + blocAttr + '>' +
             '<div class="wva-block-header"><span class="wva-block-title"' + titreAttr + '>' + titre + '</span>' +
-            '<span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="' + id + '-display" value="' + esc(valeur) + '"> ' + unite + '</span></div>' +
+            '<span class="wva-block-value"><input type="text" inputmode="decimal" class="wva-value-input" id="' + id + '-display" value="' + esc(affiche) + '"' + dataUnit + '> ' + u + '</span></div>' +
             '<input type="range" id="' + id + '" min="0" max="' + max + '" step="1" value="' + esc(valeur) + '" class="wva-slider">' +
-            '<div class="wva-slider-scale"><span>0 ' + unite + '</span><span>' + max + ' ' + unite + '</span></div></div>';
+            '<div class="wva-slider-scale"><span>' + zero + ' ' + u + '</span><span>' + haut + ' ' + u + '</span></div></div>';
     }
 
     // Une carte-formulaire par ouverture, modifiable sur place : position, rond/rectangulaire,
@@ -1772,18 +1851,18 @@
             carte.innerHTML =
                 '<div class="aer-card-head">' +
                     '<div class="wva-segmented wva-segmented-compact" data-aer-pos>' +
-                        '<button type="button" class="wva-segment' + (r.pos === 'basse' ? ' active' : '') + '" data-value="basse">Basse</button>' +
-                        '<button type="button" class="wva-segment' + (r.pos === 'haute' ? ' active' : '') + '" data-value="haute">Haute</button>' +
+                        '<button type="button" class="wva-segment' + (r.pos === 'basse' ? ' active' : '') + '" data-value="basse">' + esc(__('Basse')) + '</button>' +
+                        '<button type="button" class="wva-segment' + (r.pos === 'haute' ? ' active' : '') + '" data-value="haute">' + esc(__('Haute')) + '</button>' +
                     '</div>' +
-                    '<label class="aer-rond">Rond <span class="toggle-switch"><input type="checkbox" data-aer-rond' + (r.rond ? ' checked' : '') + ' aria-label="Ouverture ronde">' +
+                    '<label class="aer-rond">' + esc(__('Rond')) + ' <span class="toggle-switch"><input type="checkbox" data-aer-rond' + (r.rond ? ' checked' : '') + ' aria-label="' + esc(__('Ouverture ronde')) + '">' +
                         '<span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span></label>' +
-                    '<div class="aer-card-surface"><span class="wva-stat-label">Surface</span><span class="aer-card-surface-value" data-aer-surface>—</span></div>' +
-                    '<button type="button" class="btn btn-sm btn-icon" data-aer-remove aria-label="Retirer l\'ouverture" title="Retirer l\'ouverture">' + ICON_TRASH + '</button>' +
+                    '<div class="aer-card-surface"><span class="wva-stat-label">' + esc(__('Surface')) + '</span><span class="aer-card-surface-value" data-aer-surface>—</span></div>' +
+                    '<button type="button" class="btn btn-sm btn-icon" data-aer-remove aria-label="' + esc(__('Retirer l\'ouverture')) + '" title="' + esc(__('Retirer l\'ouverture')) + '">' + ICON_TRASH + '</button>' +
                 '</div>' +
                 '<div class="wva-block-row">' +
-                    blocCurseurOuverture(p + 'd', r.rond ? 'Diamètre' : 'Longueur', 'mm', 800, r.d, '', '', ' data-aer-d-label') +
-                    blocCurseurOuverture(p + 'l', 'Largeur', 'mm', 800, r.l, '', ' data-aer-l-block', '') +
-                    blocCurseurOuverture(p + 'pct', 'Passage libre', '%', 100, r.pct, '', '', '') +
+                    blocCurseurOuverture(p + 'd', r.rond ? __('Diamètre') : __('Longueur'), 'mm', 800, r.d, '', '', ' data-aer-d-label', 'length_mm') +
+                    blocCurseurOuverture(p + 'l', __('Largeur'), 'mm', 800, r.l, '', ' data-aer-l-block', '', 'length_mm') +
+                    blocCurseurOuverture(p + 'pct', __('Passage libre'), '%', 100, r.pct, '', '', '') +
                 '</div>';
             box.appendChild(carte);
 
@@ -1835,21 +1914,22 @@
         var l = num($('aer-longueur')), w = num($('aer-largeur'));
         if (!valid(l, w)) {
             out('aer-exigence', '—');
-            out('aer-exigence-detail', 'Indiquez la longueur et la largeur hors tout.');
+            out('aer-exigence-detail', __('Indiquez la longueur et la largeur hors tout.'));
             return null;
         }
         var surface = l * w;
         var palier = AERATION_EXIGENCES.find(function (p) { return surface < p.max || (p.max === 20 && surface <= 20); });
         if (!palier) {
-            out('aer-exigence', 'Hors tableau');
-            out('aer-exigence-detail', 'Surface projetée de ' + fmt(surface, 2) + ' m² : au-delà de 20 m², consultez directement la norme.');
+            out('aer-exigence', __('Hors tableau'));
+            out('aer-exigence-detail', __('Surface projetée de %s : au-delà de %s, consultez directement la norme.', ufmt('area', surface, 2), ufmt('area', 20, 0)));
             return null;
         }
         var laterale = $('aer-haute-pos').value === 'laterale';
         var haute = palier.haute * (laterale ? 2 : 1);
-        out('aer-exigence', 'Haute ' + fmt(haute, 0) + ' cm² · Basse ' + fmt(palier.basse, 0) + ' cm²');
-        out('aer-exigence-detail', 'Surface projetée ' + fmt(surface, 2) + ' m² (' + palier.libelle + ')' +
-            (laterale ? ', aération haute latérale : minimum doublé.' : ', aération haute en toit.'));
+        out('aer-exigence', __('Haute %s · Basse %s', ufmt('area_cm2', haute, 0), ufmt('area_cm2', palier.basse, 0)));
+        out('aer-exigence-detail', laterale
+            ? __('Surface projetée %s (%s), aération haute latérale : minimum doublé.', ufmt('area', surface, 2), palier.libelle())
+            : __('Surface projetée %s (%s), aération haute en toit.', ufmt('area', surface, 2), palier.libelle()));
         return { haute: haute, basse: palier.basse };
     }
 
@@ -1870,8 +1950,8 @@
             var blocL = carte.querySelector('[data-aer-l-block]');
             if (blocL) blocL.hidden = !!r.rond;
             var titreD = carte.querySelector('[data-aer-d-label]');
-            if (titreD) titreD.textContent = r.rond ? 'Diamètre' : 'Longueur';
-            carte.querySelector('[data-aer-surface]').textContent = isFinite(s) ? fmt(s, 1) + ' cm²' : '—';
+            if (titreD) titreD.textContent = r.rond ? __('Diamètre') : __('Longueur');
+            carte.querySelector('[data-aer-surface]').textContent = isFinite(s) ? ufmt('area_cm2', s, 1) : '—';
         });
 
         var exigences = exigencesAeration();
@@ -1881,16 +1961,16 @@
         ['basse', 'haute'].forEach(function (pos) {
             var req = exigences ? exigences[pos] : NaN;
             var box = document.querySelector('[data-outil="aeration"] [data-state-target="' + pos + '"]');
-            out('aer-' + pos, fmt(totals[pos], 1) + ' cm²');
+            out('aer-' + pos, ufmt('area_cm2', totals[pos], 1));
             if (!valid(req)) {
-                out('aer-' + pos + '-detail', 'Exigence non calculée (voir surfaces minimales ci-dessus).');
+                out('aer-' + pos + '-detail', __('Exigence non calculée (voir surfaces minimales ci-dessus).'));
                 setState(box, null);
                 return;
             }
             var ecart = totals[pos] - req;
             out('aer-' + pos + '-detail', ecart >= 0
-                ? 'Conforme (minimum ' + fmt(req, 1) + ' cm², marge ' + fmt(ecart, 1) + ' cm²).'
-                : 'Il manque ' + fmt(-ecart, 1) + ' cm² pour atteindre ' + fmt(req, 1) + ' cm².');
+                ? __('Conforme (minimum %s, marge %s).', ufmt('area_cm2', req, 1), ufmt('area_cm2', ecart, 1))
+                : __('Il manque %s pour atteindre %s.', ufmt('area_cm2', -ecart, 1), ufmt('area_cm2', req, 1)));
             var etat = ecart >= 0 ? 'ok' : 'danger';
             setState(box, etat);
             if (etat === 'danger') pire = 'danger';
@@ -1942,9 +2022,9 @@
         if (!valid(s, trou)) { out('dia-nb', '—'); out('dia-detail', ''); return; }
         var sTrou = Math.PI * trou * trou / 4 / 100;
         var nb = Math.ceil(s / sTrou - 1e-9);
-        out('dia-nb', nb + ' trou' + (nb > 1 ? 's' : '') + ' de Ø ' + fmt(trou, 1) + ' mm');
-        out('dia-detail', 'Surface cible ' + fmt(s, 2) + ' cm² (≈ Ø ' + fmt(d, 1) + ' mm). Un trou de Ø ' + fmt(trou, 1) + ' mm = ' + fmt(sTrou, 2) + ' cm² · total obtenu ' + fmt(nb * sTrou, 1) +
-            ' cm² (surface nue, avant grille).');
+        out('dia-nb', _n('%d trou de Ø %s', '%d trous de Ø %s', nb, ufmt('length_mm', trou, 1)));
+        out('dia-detail', __('Surface cible %s (≈ Ø %s). Un trou de Ø %s = %s · total obtenu %s (surface nue, avant grille).',
+            ufmt('area_cm2', s, 2), ufmt('length_mm', d, 1), ufmt('length_mm', trou, 1), ufmt('area_cm2', sTrou, 2), ufmt('area_cm2', nb * sTrou, 1)));
     }
 
     // ---------------------------------------------------------------- Feutrine & colle
@@ -1971,16 +2051,16 @@
         var rouleau = num($('fe-rouleau')), pas = num($('fe-pas')), rendement = num($('fe-rendement')), boite = num($('fe-boite'));
 
         var zones = [
-            { id: 'fe-z-parois', nom: 'parois', m2: 2 * l * h },
-            { id: 'fe-z-plafond', nom: 'plafond', m2: l * w },
-            { id: 'fe-z-portes', nom: 'portes', m2: 0.5 * h * w },
-            { id: 'fe-z-cloison', nom: 'cloison cabine', m2: h * w }
+            { id: 'fe-z-parois', nom: __('parois'), m2: 2 * l * h },
+            { id: 'fe-z-plafond', nom: __('plafond'), m2: l * w },
+            { id: 'fe-z-portes', nom: __('portes'), m2: 0.5 * h * w },
+            { id: 'fe-z-cloison', nom: __('cloison cabine'), m2: h * w }
         ].filter(function (z) { return $(z.id).checked && isFinite(z.m2) && z.m2 > 0; });
         var base = zones.reduce(function (s, z) { return s + z.m2; }, 0);
         var net = Math.max(base - (isFinite(deduit) ? deduit : 0), 0);
 
         if (!(net > 0)) {
-            out('fe-surface', '—'); out('fe-surface-detail', 'Renseignez les dimensions et au moins une zone.');
+            out('fe-surface', '—'); out('fe-surface-detail', __('Renseignez les dimensions et au moins une zone.'));
             out('fe-felt', '—'); out('fe-felt-detail', '');
             out('fe-glue', '—'); out('fe-glue-detail', '');
             ['base', 'nerv', 'marge', 'total', 'arrondi'].forEach(function (k) { out('fe-d-' + k, '—'); });
@@ -1993,34 +2073,33 @@
         var multiple = pas > 0 ? pas : 1;
         var feutre = Math.ceil(total / multiple - 1e-9) * multiple;
 
-        out('fe-surface', fmt(net, 1) + ' m²');
-        out('fe-surface-detail', zones.map(function (z) { return z.nom + ' ' + fmt(z.m2, 1); }).join(' · ') +
-            (deduit > 0 ? ' · − ' + fmt(deduit, 1) + ' déduits' : ''));
-        out('fe-felt', fmt(feutre, 0) + ' m²');
-        out('fe-felt-detail', valid(rouleau) ? '≈ ' + fmt(feutre / rouleau, 1) + ' m linéaires en rouleau de ' + fmt(rouleau, 2) + ' m' : '');
+        out('fe-surface', ufmt('area', net, 1));
+        out('fe-surface-detail', zones.map(function (z) { return z.nom + ' ' + ufmtN('area', z.m2, 1); }).join(' · ') +
+            (deduit > 0 ? ' · ' + __('− %s déduits', ufmtN('area', deduit, 1)) : ''));
+        out('fe-felt', ufmt('area', feutre, 0));
+        out('fe-felt-detail', valid(rouleau) ? __('≈ %s linéaires en rouleau de %s', ufmt('length_m', feutre / rouleau, 1), ufmt('length_m', rouleau, 2)) : '');
         if (valid(rendement, boite)) {
             var nb = Math.ceil(total / rendement - 1e-9);
-            var contenant = boite <= 0.75 ? 'bombe' : 'boîte';
-            out('fe-glue', nb + ' ' + contenant + (nb > 1 ? 's' : ''));
-            out('fe-glue-detail', 'de ' + fmt(boite, 2) + ' L (' + fmt(nb * boite, 2) + ' L au total) · ' + fmt(rendement, 1) + ' m² chacune en double encollage');
+            out('fe-glue', boite <= 0.75 ? _n('%d bombe', '%d bombes', nb) : _n('%d boîte', '%d boîtes', nb));
+            out('fe-glue-detail', __('de %s L (%s L au total) · %s chacune en double encollage', fmt(boite, 2), fmt(nb * boite, 2), ufmt('area', rendement, 1)));
         } else {
-            out('fe-glue', '—'); out('fe-glue-detail', 'Indiquez un rendement de colle.');
+            out('fe-glue', '—'); out('fe-glue-detail', __('Indiquez un rendement de colle.'));
         }
-        out('fe-d-base', fmt(net, 1) + ' m²');
+        out('fe-d-base', ufmt('area', net, 1));
         out('fe-d-nerv-pct', fmt(isFinite(pctNerv) ? pctNerv : 0, 0));
-        out('fe-d-nerv', '+ ' + fmt(nervures, 1) + ' m²');
+        out('fe-d-nerv', '+ ' + ufmt('area', nervures, 1));
         out('fe-d-marge-pct', fmt(isFinite(pctMarge) ? pctMarge : 0, 0));
-        out('fe-d-marge', '+ ' + fmt(marge, 1) + ' m²');
-        out('fe-d-total', fmt(total, 1) + ' m²');
-        out('fe-d-pas', fmt(multiple, 0));
-        out('fe-d-arrondi', fmt(feutre, 0) + ' m²');
+        out('fe-d-marge', '+ ' + ufmt('area', marge, 1));
+        out('fe-d-total', ufmt('area', total, 1));
+        out('fe-d-pas', ufmtN('area', multiple, 0));
+        out('fe-d-arrondi', ufmt('area', feutre, 0));
 
         // Ajouter aux pièces : feutrine au m², colle en nombre de bombes ou boîtes.
-        setMateriel('fe-feutrine', 'Feutrine ultra-extensible (au m²)', feutre, fmt(feutre, 0) + ' m²' + (valid(rouleau) ? ' · rouleau de ' + fmt(rouleau, 2) + ' m de large' : ''));
+        setMateriel('fe-feutrine', __('Feutrine ultra-extensible (au m²)'), feutre, ufmt('area', feutre, 0) + (valid(rouleau) ? ' · ' + __('rouleau de %s de large', ufmt('length_m', rouleau, 2)) : ''));
         if (valid(rendement, boite)) {
             var nbColle = Math.ceil(total / rendement - 1e-9);
-            setMateriel('fe-colle', 'Colle néoprène ' + (boite <= 0.75 ? 'en bombe' : 'en boîte') + ' de ' + fmt(boite, 2) + ' L', nbColle,
-                nbColle + ' × ' + fmt(boite, 2) + ' L · ' + fmt(rendement, 1) + ' m² chacune en double encollage');
+            setMateriel('fe-colle', boite <= 0.75 ? __('Colle néoprène en bombe de %s L', fmt(boite, 2)) : __('Colle néoprène en boîte de %s L', fmt(boite, 2)), nbColle,
+                __('%s × %s L · %s chacune en double encollage', nbColle, fmt(boite, 2), ufmt('area', rendement, 1)));
         } else {
             setMateriel('fe-colle', '');
         }
@@ -2043,11 +2122,11 @@
     // (liège en panneaux 1 × 0,5 m, laine de mouton en rouleau, XPS en panneau 1,25 × 0,6 m).
     var ARMAFLEX_ROULEAUX = { 6: 15, 10: 10, 13: 8, 16: 7, 19: 6, 25: 4, 32: 3 };
     var ISOLANTS = {
-        projete: { nom: 'Liège projeté', lambda: 0.05, unite: 'pot', unites: 'pots', hint: 'Liège projeté au pistolet en 2 à 3 couches fines (environ 1 mm chacune) : épouse toutes les formes, supprime les ponts thermiques, mais isole peu (λ ≈ 0,047 à 0,058) et demande compresseur et pistolet.' },
-        armaflex: { nom: 'Armaflex', lambda: 0.033, unite: 'rouleau', unites: 'rouleaux', hint: 'Mousse élastomère auto-adhésive (λ 0,033 W/(m·K)) : se colle directement sur la tôle nettoyée, jointoyée au ruban adhésif.' },
-        liege: { nom: 'Liège expansé', lambda: 0.040, unite: 'colis', unites: 'colis', ep: 30, cond: 3, colle: true, hint: 'Liège expansé en panneaux (λ ≈ 0,040) : bon déphasage l\'été, plus lourd (environ 120 kg/m³) ; à coller à la colle néoprène.' },
-        mouton: { nom: 'Laine de mouton', lambda: 0.040, unite: 'rouleau', unites: 'rouleaux', ep: 40, cond: 6, colle: false, hint: 'Laine de mouton (λ ≈ 0,038 à 0,042) : légère, régule l\'humidité ; se cale dans les cavités, sans collage.' },
-        xps: { nom: 'Polystyrène extrudé (XPS)', lambda: 0.032, unite: 'panneau', unites: 'panneaux', ep: 20, cond: 0.75, colle: true, hint: 'Polystyrène extrudé (λ ≈ 0,032) : le plus performant à épaisseur égale, mais sans régulation d\'humidité ; panneaux rigides à coller.' }
+        projete: { nom: __('Liège projeté'), lambda: 0.05, unite: _x('pot', 'conditionnement'), unites: _x('pots', 'conditionnement'), hint: __('Liège projeté au pistolet en 2 à 3 couches fines (environ 1 mm chacune) : épouse toutes les formes, supprime les ponts thermiques, mais isole peu (λ ≈ 0,047 à 0,058) et demande compresseur et pistolet.') },
+        armaflex: { nom: 'Armaflex', lambda: 0.033, unite: _x('rouleau', 'conditionnement'), unites: _x('rouleaux', 'conditionnement'), hint: __('Mousse élastomère auto-adhésive (λ 0,033 W/(m·K)) : se colle directement sur la tôle nettoyée, jointoyée au ruban adhésif.') },
+        liege: { nom: __('Liège expansé'), lambda: 0.040, unite: _x('colis', 'conditionnement'), unites: _x('colis', 'conditionnement pluriel'), ep: 30, cond: 3, colle: true, hint: __('Liège expansé en panneaux (λ ≈ 0,040) : bon déphasage l\'été, plus lourd (environ 120 kg/m³) ; à coller à la colle néoprène.') },
+        mouton: { nom: __('Laine de mouton'), lambda: 0.040, unite: _x('rouleau', 'conditionnement'), unites: _x('rouleaux', 'conditionnement'), ep: 40, cond: 6, colle: false, hint: __('Laine de mouton (λ ≈ 0,038 à 0,042) : légère, régule l\'humidité ; se cale dans les cavités, sans collage.') },
+        xps: { nom: __('Polystyrène extrudé (XPS)'), lambda: 0.032, unite: _x('panneau', 'conditionnement'), unites: _x('panneaux', 'conditionnement'), ep: 20, cond: 0.75, colle: true, hint: __('Polystyrène extrudé (λ ≈ 0,032) : le plus performant à épaisseur égale, mais sans régulation d\'humidité ; panneaux rigides à coller.') }
     };
     var isoMatPrec = null;
 
@@ -2056,9 +2135,9 @@
     function majMaterielIsolant(m) {
         setMaterielMasque('iso-isolant', m ? m.isolant : '', m ? m.qte : 1, m ? m.detail : '');
         setMaterielMasque('iso-isolant2', m && m.isolant2 ? m.isolant2 : '', m ? m.qte2 : 1, m && m.isolant2 ? m.detail2 : '');
-        setMaterielMasque('iso-ruban', m && m.ruban ? 'Ruban adhésif Armaflex 15 m' : '', m ? m.ruban : 1, m && m.ruban ? m.ruban + ' × 15 m' : '');
-        setMaterielMasque('iso-nettoyant', m && m.nettoyant ? 'Nettoyant Armaflex Cleaner 1 L' : '', m ? m.nettoyant : 1, m && m.nettoyant ? m.nettoyant + ' × 1 L' : '');
-        setMaterielMasque('iso-colle', m && m.colle ? 'Colle néoprène en bombe de 0,5 L' : '', m ? m.colle : 1, m && m.colle ? m.colle + ' × 0,5 L · 2 m² chacune en double encollage' : '');
+        setMaterielMasque('iso-ruban', m && m.ruban ? __('Ruban adhésif Armaflex 15 m') : '', m ? m.ruban : 1, m && m.ruban ? __('%s × 15 m', m.ruban) : '');
+        setMaterielMasque('iso-nettoyant', m && m.nettoyant ? __('Nettoyant Armaflex Cleaner 1 L') : '', m ? m.nettoyant : 1, m && m.nettoyant ? __('%s × 1 L', m.nettoyant) : '');
+        setMaterielMasque('iso-colle', m && m.colle ? __('Colle néoprène en bombe de 0,5 L') : '', m ? m.colle : 1, m && m.colle ? __('%s × 0,5 L · 2 m² chacune en double encollage', m.colle) : '');
     }
 
     function computeIsolant() {
@@ -2080,7 +2159,7 @@
         document.querySelectorAll('[data-iso-autre]').forEach(function (el) { el.hidden = arma || projete; });
         document.querySelectorAll('[data-iso-projete]').forEach(function (el) { el.hidden = !projete; });
         out('iso-mat-hint', iso.hint);
-        out('iso-cond-hint', 'Surface unitaire : celle d\'un rouleau, colis ou panneau, valeur indicative à reprendre de la fiche de votre produit.');
+        out('iso-cond-hint', __('Surface unitaire : celle d\'un rouleau, colis ou panneau, valeur indicative à reprendre de la fiche de votre produit.'));
 
         [['iso-l', 2], ['iso-w', 2], ['iso-h', 2], ['iso-deduit', 1], ['iso-chutes', 0], ['iso-ep', 0], ['iso-cond', 2], ['iso-conso', 1], ['iso-pot', 0], ['iso-renf', 0]].forEach(function (c) {
             syncDisplay(c[0] + '-display', round(num($(c[0])), c[1]));
@@ -2099,11 +2178,11 @@
         document.querySelectorAll('[data-iso-d2]').forEach(function (el) { el.hidden = true; });
 
         var zones = [
-            { id: 'iso-z-parois', nom: 'parois', m2: 2 * l * h },
-            { id: 'iso-z-plafond', nom: 'plafond', m2: l * w },
-            { id: 'iso-z-portes', nom: 'portes', m2: 0.5 * h * w },
-            { id: 'iso-z-cloison', nom: 'cloison cabine', m2: h * w },
-            { id: 'iso-z-plancher', nom: 'plancher', m2: l * w }
+            { id: 'iso-z-parois', nom: __('parois'), m2: 2 * l * h },
+            { id: 'iso-z-plafond', nom: __('plafond'), m2: l * w },
+            { id: 'iso-z-portes', nom: __('portes'), m2: 0.5 * h * w },
+            { id: 'iso-z-cloison', nom: __('cloison cabine'), m2: h * w },
+            { id: 'iso-z-plancher', nom: __('plancher'), m2: l * w }
         ].filter(function (z) { return $(z.id).checked && isFinite(z.m2) && z.m2 > 0; });
         var base = zones.reduce(function (s, z) { return s + z.m2; }, 0);
         var net = Math.max(base - (isFinite(deduit) ? deduit : 0), 0);
@@ -2111,14 +2190,14 @@
         // Résistance thermique R = e / λ : indépendante des quantités, affichée dès que l'épaisseur est connue.
         if (valid(ep)) {
             out('iso-r', fmt(ep / 1000 / iso.lambda, 2) + ' m²·K/W');
-            out('iso-r-detail', 'λ ' + fmt(iso.lambda, 3) + ' W/(m·K) · ' + fmt(ep, 0) + ' mm' +
-                (arma && pctRenf > 0 ? ' · renforts ' + fmt(epR, 0) + ' mm : R ' + fmt(epR / 1000 / iso.lambda, 2) : ''));
+            out('iso-r-detail', __('λ %s W/(m·K) · %s', fmt(iso.lambda, 3), ufmt('length_mm', ep, 0)) +
+                (arma && pctRenf > 0 ? ' · ' + __('renforts %s : R %s', ufmt('length_mm', epR, 0), fmt(epR / 1000 / iso.lambda, 2)) : ''));
         } else {
             out('iso-r', '—'); out('iso-r-detail', '');
         }
 
         if (!(net > 0)) {
-            out('iso-surface', '—'); out('iso-surface-detail', 'Renseignez les dimensions et au moins une zone.');
+            out('iso-surface', '—'); out('iso-surface-detail', __('Renseignez les dimensions et au moins une zone.'));
             out('iso-prod', '—'); out('iso-prod-detail', '');
             out('iso-acc', '—'); out('iso-acc-detail', '');
             ['base', 'chutes', 'total', 'unites'].forEach(function (k) { out('iso-d-' + k, '—'); });
@@ -2128,37 +2207,37 @@
         var chutes = net * pctChutes / 100;
         var total = net + chutes;
 
-        out('iso-surface', fmt(net, 1) + ' m²');
-        out('iso-surface-detail', zones.map(function (z) { return z.nom + ' ' + fmt(z.m2, 1); }).join(' · ') +
-            (deduit > 0 ? ' · − ' + fmt(deduit, 1) + ' déduits' : ''));
-        out('iso-d-base', fmt(net, 1) + ' m²');
+        out('iso-surface', ufmt('area', net, 1));
+        out('iso-surface-detail', zones.map(function (z) { return z.nom + ' ' + ufmtN('area', z.m2, 1); }).join(' · ') +
+            (deduit > 0 ? ' · ' + __('− %s déduits', ufmtN('area', deduit, 1)) : ''));
+        out('iso-d-base', ufmt('area', net, 1));
         out('iso-d-chutes-pct', fmt(pctChutes, 0));
-        out('iso-d-chutes', '+ ' + fmt(chutes, 1) + ' m²');
-        out('iso-d-total', fmt(total, 1) + ' m²');
+        out('iso-d-chutes', '+ ' + ufmt('area', chutes, 1));
+        out('iso-d-total', ufmt('area', total, 1));
 
         if (projete) {
             // Heode / Vancore : environ 1 kg par m² et par couche, pot de 12 kg, +10 % pour les
             // surfaces irrégulières (déjà couvert par les chutes et découpes).
             if (!valid(couches, conso, pot)) {
-                out('iso-prod', '—'); out('iso-prod-detail', 'Indiquez les couches, la consommation et le pot.');
+                out('iso-prod', '—'); out('iso-prod-detail', __('Indiquez les couches, la consommation et le pot.'));
                 out('iso-acc', '—'); out('iso-acc-detail', ''); out('iso-d-unites', '—');
                 majMaterielIsolant(null);
                 return;
             }
             var kg = total * couches * conso;
             var pots = Math.ceil(kg / pot - 1e-9);
-            out('iso-prod-label', 'Liège projeté à commander');
-            out('iso-prod', pots + ' pot' + (pots > 1 ? 's' : '') + ' de ' + fmt(pot, 0) + ' kg');
-            out('iso-prod-detail', fmt(kg, 1) + ' kg nécessaires (' + fmt(couches, 0) + ' couches × ' + fmt(conso, 1) + ' kg/m²) · ' + fmt(pots * pot, 0) + ' kg commandés');
-            out('iso-d-unites-label', 'Liège nécessaire (' + fmt(couches, 0) + ' couches × ' + fmt(conso, 1) + ' kg/m²)');
-            out('iso-d-unites', fmt(kg, 1) + ' kg → ' + pots + ' × ' + fmt(pot, 0) + ' = ' + fmt(pots * pot, 0) + ' kg');
-            out('iso-acc', 'Outillage');
-            out('iso-acc-detail', 'Pistolet à liège (buse 6 mm), compresseur de 50 à 100 L (3,5 à 4 bar) et malaxeur ; séchage à prévoir entre les couches');
-            majMaterielIsolant({ isolant: 'Liège projeté, pot de ' + fmt(pot, 0) + ' kg', qte: pots, detail: pots + ' × ' + fmt(pot, 0) + ' kg (' + fmt(kg, 1) + ' kg nécessaires)' });
+            out('iso-prod-label', __('Liège projeté à commander'));
+            out('iso-prod', _n('%d pot de %s', '%d pots de %s', pots, ufmt('mass', pot, 0)));
+            out('iso-prod-detail', __('%s nécessaires (%s couches × %s kg/m²) · %s commandés', ufmt('mass', kg, 1), fmt(couches, 0), fmt(conso, 1), ufmt('mass', pots * pot, 0)));
+            out('iso-d-unites-label', __('Liège nécessaire (%s couches × %s kg/m²)', fmt(couches, 0), fmt(conso, 1)));
+            out('iso-d-unites', __('%s → %s × %s = %s', ufmt('mass', kg, 1), pots, ufmtN('mass', pot, 0), ufmt('mass', pots * pot, 0)));
+            out('iso-acc', __('Outillage'));
+            out('iso-acc-detail', __('Pistolet à liège (buse 6 mm), compresseur de 50 à 100 L (3,5 à 4 bar) et malaxeur ; séchage à prévoir entre les couches'));
+            majMaterielIsolant({ isolant: __('Liège projeté, pot de %s', ufmt('mass', pot, 0)), qte: pots, detail: __('%s × %s (%s nécessaires)', pots, ufmt('mass', pot, 0), ufmt('mass', kg, 1)) });
             return;
         }
         if (!valid(cond)) {
-            out('iso-prod', '—'); out('iso-prod-detail', 'Indiquez la surface d\'un conditionnement.');
+            out('iso-prod', '—'); out('iso-prod-detail', __('Indiquez la surface d\'un conditionnement.'));
             out('iso-acc', '—'); out('iso-acc-detail', ''); out('iso-d-unites', '—');
             majMaterielIsolant(null);
             return;
@@ -2169,45 +2248,45 @@
         var nbR = totalR > 0 ? Math.ceil(totalR / condR - 1e-9) : 0;
         var nbTot = nb + nbR;
         var libelle = nbTot > 1 ? iso.unites : iso.unite;
-        out('iso-prod-label', (arma ? 'Armaflex ' : '') + 'à commander');
+        out('iso-prod-label', arma ? __('Armaflex à commander') : __('à commander'));
         if (nbR > 0) {
-            out('iso-prod', nb + ' + ' + nbR + ' ' + libelle);
-            out('iso-prod-detail', 'parois ' + fmt(ep, 0) + ' mm : ' + nb + ' × ' + fmt(cond, 0) + ' m² · renforts ' + fmt(epR, 0) + ' mm : ' + nbR + ' × ' + fmt(condR, 0) + ' m²');
-            out('iso-d-parois-label', 'dont parois (' + fmt(ep, 0) + ' mm)');
-            out('iso-d-parois', fmt(totalP, 1) + ' m²');
-            out('iso-d-renf-label', 'dont renforts (' + fmt(epR, 0) + ' mm, ' + fmt(pctRenf, 0) + ' %)');
-            out('iso-d-renf', fmt(totalR, 1) + ' m²');
-            out('iso-d-unites-label', 'Parois ' + fmt(ep, 0) + ' mm (' + fmt(totalP, 1) + ' m²) : ' + (nb > 1 ? iso.unites : iso.unite) + ' de ' + fmt(cond, 0) + ' m²');
-            out('iso-d-unites', nb + ' × ' + fmt(cond, 0) + ' = ' + fmt(nb * cond, 0) + ' m²');
-            out('iso-d-unites2-label', 'Renforts ' + fmt(epR, 0) + ' mm (' + fmt(totalR, 1) + ' m²) : ' + (nbR > 1 ? iso.unites : iso.unite) + ' de ' + fmt(condR, 0) + ' m²');
-            out('iso-d-unites2', nbR + ' × ' + fmt(condR, 0) + ' = ' + fmt(nbR * condR, 0) + ' m²');
+            out('iso-prod', __('%s + %s %s', nb, nbR, libelle));
+            out('iso-prod-detail', __('parois %s : %s × %s · renforts %s : %s × %s', ufmt('length_mm', ep, 0), nb, ufmt('area', cond, 0), ufmt('length_mm', epR, 0), nbR, ufmt('area', condR, 0)));
+            out('iso-d-parois-label', __('dont parois (%s)', ufmt('length_mm', ep, 0)));
+            out('iso-d-parois', ufmt('area', totalP, 1));
+            out('iso-d-renf-label', __('dont renforts (%s, %s %%)', ufmt('length_mm', epR, 0), fmt(pctRenf, 0)));
+            out('iso-d-renf', ufmt('area', totalR, 1));
+            out('iso-d-unites-label', __('Parois %s (%s) : %s de %s', ufmt('length_mm', ep, 0), ufmt('area', totalP, 1), nb > 1 ? iso.unites : iso.unite, ufmt('area', cond, 0)));
+            out('iso-d-unites', __('%s × %s = %s', nb, ufmtN('area', cond, 0), ufmt('area', nb * cond, 0)));
+            out('iso-d-unites2-label', __('Renforts %s (%s) : %s de %s', ufmt('length_mm', epR, 0), ufmt('area', totalR, 1), nbR > 1 ? iso.unites : iso.unite, ufmt('area', condR, 0)));
+            out('iso-d-unites2', __('%s × %s = %s', nbR, ufmtN('area', condR, 0), ufmt('area', nbR * condR, 0)));
             document.querySelectorAll('[data-iso-d2]').forEach(function (el) { el.hidden = false; });
         } else {
             out('iso-prod', nb + ' ' + libelle);
-            out('iso-prod-detail', 'de ' + fmt(cond, 2) + ' m² · ' + fmt(ep, 0) + ' mm · ' + fmt(nb * cond, 1) + ' m² au total');
-            out('iso-d-unites-label', 'Arrondi : ' + libelle + ' de ' + fmt(cond, 2) + ' m²');
-            out('iso-d-unites', nb + ' × ' + fmt(cond, 2) + ' = ' + fmt(nb * cond, 1) + ' m²');
+            out('iso-prod-detail', __('de %s · %s · %s au total', ufmt('area', cond, 2), ufmt('length_mm', ep, 0), ufmt('area', nb * cond, 1)));
+            out('iso-d-unites-label', __('Arrondi : %s de %s', libelle, ufmt('area', cond, 2)));
+            out('iso-d-unites', __('%s × %s = %s', nb, ufmtN('area', cond, 2), ufmt('area', nb * cond, 1)));
         }
 
         if (arma) {
             // Heode : 1 rouleau de ruban adhésif (15 m) par rouleau d'Armaflex ; nettoyant
             // Armaflex Cleaner indispensable avant collage, 1 L pour un L1H1 à un L3H2 (≈ 30 m²).
             var bidons = Math.max(1, Math.ceil(total / 30 - 1e-9));
-            out('iso-acc', nbTot + ' ruban' + (nbTot > 1 ? 's' : '') + ' · ' + bidons + ' L cleaner');
-            out('iso-acc-detail', 'Ruban adhésif de 15 m (1 par rouleau) et nettoyant Armaflex Cleaner de 1 L pour dégraisser la tôle');
-            majMaterielIsolant({ isolant: 'Armaflex ' + fmt(ep, 0) + ' mm, rouleau de ' + fmt(cond, 0) + ' m² (1 m de large)', qte: nb, detail: nb + ' × ' + fmt(cond, 0) + ' m² · ' + fmt(ep, 0) + ' mm',
+            out('iso-acc', __('%s · %s L cleaner', _n('%d ruban', '%d rubans', nbTot), bidons));
+            out('iso-acc-detail', __('Ruban adhésif de 15 m (1 par rouleau) et nettoyant Armaflex Cleaner de 1 L pour dégraisser la tôle'));
+            majMaterielIsolant({ isolant: __('Armaflex %s, rouleau de %s (1 m de large)', ufmt('length_mm', ep, 0), ufmt('area', cond, 0)), qte: nb, detail: __('%s × %s · %s', nb, ufmt('area', cond, 0), ufmt('length_mm', ep, 0)),
                 ruban: nbTot, nettoyant: bidons,
-                isolant2: nbR > 0 ? 'Armaflex ' + fmt(epR, 0) + ' mm (renforts), rouleau de ' + fmt(condR, 0) + ' m² (1 m de large)' : '', qte2: nbR, detail2: nbR + ' × ' + fmt(condR, 0) + ' m² · ' + fmt(epR, 0) + ' mm' });
+                isolant2: nbR > 0 ? __('Armaflex %s (renforts), rouleau de %s (1 m de large)', ufmt('length_mm', epR, 0), ufmt('area', condR, 0)) : '', qte2: nbR, detail2: __('%s × %s · %s', nbR, ufmt('area', condR, 0), ufmt('length_mm', epR, 0)) });
         } else if (iso.colle) {
             // Même hypothèse que Feutrine & colle : bombe de 0,5 L pour 2 m² en double encollage.
             var bombes = Math.ceil(total / 2 - 1e-9);
-            out('iso-acc', bombes + ' bombe' + (bombes > 1 ? 's' : '') + ' de colle');
-            out('iso-acc-detail', 'Colle néoprène de 0,5 L, 2 m² chacune en double encollage');
-            majMaterielIsolant({ isolant: iso.nom + ' ' + fmt(ep, 0) + ' mm, ' + iso.unite + ' de ' + fmt(cond, 2) + ' m²', qte: nb, detail: nb + ' × ' + fmt(cond, 2) + ' m² · ' + fmt(ep, 0) + ' mm', colle: bombes });
+            out('iso-acc', _n('%d bombe de colle', '%d bombes de colle', bombes));
+            out('iso-acc-detail', __('Colle néoprène de 0,5 L, 2 m² chacune en double encollage'));
+            majMaterielIsolant({ isolant: __('%s %s, %s de %s', iso.nom, ufmt('length_mm', ep, 0), iso.unite, ufmt('area', cond, 2)), qte: nb, detail: __('%s × %s · %s', nb, ufmt('area', cond, 2), ufmt('length_mm', ep, 0)), colle: bombes });
         } else {
-            out('iso-acc', 'Aucun');
-            out('iso-acc-detail', 'Isolant à caler dans les cavités ; prévoyez un maintien (filet, panneau de finition)');
-            majMaterielIsolant({ isolant: iso.nom + ' ' + fmt(ep, 0) + ' mm, ' + iso.unite + ' de ' + fmt(cond, 2) + ' m²', qte: nb, detail: nb + ' × ' + fmt(cond, 2) + ' m² · ' + fmt(ep, 0) + ' mm' });
+            out('iso-acc', __('Aucun'));
+            out('iso-acc-detail', __('Isolant à caler dans les cavités ; prévoyez un maintien (filet, panneau de finition)'));
+            majMaterielIsolant({ isolant: __('%s %s, %s de %s', iso.nom, ufmt('length_mm', ep, 0), iso.unite, ufmt('area', cond, 2)), qte: nb, detail: __('%s × %s · %s', nb, ufmt('area', cond, 2), ufmt('length_mm', ep, 0)) });
         }
     }
 
@@ -2250,19 +2329,19 @@
 
         var dispo = (isFinite(kg) ? kg : 0) * (isFinite(nb) ? nb : 0) * (isFinite(reste) ? reste : 100) / 100;
         if (!(total > 0) || !(dispo > 0)) {
-            out('gz-jours', '—'); out('gz-jours-detail', total > 0 ? 'Indiquez la contenance et le nombre de bouteilles.' : 'Renseignez au moins un usage.');
-            out('gz-conso', total > 0 ? g(total) + ' / jour' : '—'); out('gz-conso-detail', '');
+            out('gz-jours', '—'); out('gz-jours-detail', total > 0 ? __('Indiquez la contenance et le nombre de bouteilles.') : __('Renseignez au moins un usage.'));
+            out('gz-conso', total > 0 ? __('%s / jour', g(total)) : '—'); out('gz-conso-detail', '');
             out('gz-mois', '—'); out('gz-mois-detail', '');
             return;
         }
         var jours = dispo * 1000 / total;
-        out('gz-jours', fmt(jours, 1) + ' jour' + (jours >= 2 ? 's' : ''));
-        out('gz-jours-detail', fmt(dispo, 2) + ' kg de gaz' + (jours >= 60 ? ' · environ ' + fmt(jours / 30, 1) + ' mois' : (jours >= 14 ? ' · environ ' + fmt(jours / 7, 1) + ' semaines' : '')));
-        out('gz-conso', g(total) + ' / jour');
-        out('gz-conso-detail', '≈ ' + fmt(total * 30 / 1000, 1) + ' kg par mois');
+        out('gz-jours', _n('%2$s jour', '%2$s jours', plN(jours), fmt(jours, 1)));
+        out('gz-jours-detail', __('%s de gaz', ufmt('mass', dispo, 2)) + (jours >= 60 ? ' · ' + __('environ %s mois', fmt(jours / 30, 1)) : (jours >= 14 ? ' · ' + __('environ %s semaines', fmt(jours / 7, 1)) : '')));
+        out('gz-conso', __('%s / jour', g(total)));
+        out('gz-conso-detail', __('≈ %s par mois', ufmt('mass', total * 30 / 1000, 1)));
         var parMois = total * 30 / 1000 / kg;
         out('gz-mois', isFinite(parMois) && kg > 0 ? fmt(parMois, 1) : '—');
-        out('gz-mois-detail', kg > 0 ? 'de ' + fmt(kg, 2) + ' kg (30 jours)' : '');
+        out('gz-mois-detail', kg > 0 ? __('de %s (30 jours)', ufmt('mass', kg, 2)) : '');
     }
 
     // ---------------------------------------------------------------- Éclairage, chauffage, ventilation
@@ -2323,10 +2402,10 @@
         syncCurseurs([['ecl-l', 2], ['ecl-w', 2], ['ecl-lux', 0], ['ecl-spot', 0], ['ecl-spotw', 1], ['ecl-bflux', 0], ['ecl-bpuis', 1], ['ecl-broul', 1], ['ecl-heures', 1], ['ecl-cu', 0]]);
         var bandeau = $('ecl-type').value === 'bandeau';
         document.querySelectorAll('[data-ecl-pour]').forEach(function (el) { el.hidden = (el.getAttribute('data-ecl-pour') === 'bandeau') !== bandeau; });
-        out('ecl-lum-label', bandeau ? 'Bandeau LED' : 'Spots');
+        out('ecl-lum-label', bandeau ? __('Bandeau LED') : __('Spots'));
         out('ecl-type-hint', bandeau
-            ? 'Un bandeau LED 12 V courant donne de 600 à 1 200 lm/m pour 5 à 14 W/m : reprenez les valeurs de sa fiche.'
-            : 'Un spot LED 12 V courant donne de 150 à 400 lm pour 2 à 5 W : reprenez les valeurs de sa fiche.');
+            ? __('Un bandeau LED 12 V courant donne de 600 à 1 200 lm/m pour 5 à 14 W/m : reprenez les valeurs de sa fiche.')
+            : __('Un spot LED 12 V courant donne de 150 à 400 lm pour 2 à 5 W : reprenez les valeurs de sa fiche.'));
         var surface = val('ecl-l') * val('ecl-w'), lux = val('ecl-lux'), cu = val('ecl-cu') / 100;
         var heures = val('ecl-heures'), u = val('ecl-u') || 12;
         var vide = function (detail) {
@@ -2334,40 +2413,40 @@
             setMateriel('ecl-spots', '');
         };
         if (!(surface > 0) || !(lux > 0) || !(cu > 0)) {
-            out('ecl-flux', '—'); out('ecl-flux-detail', 'Renseignez la zone et l\'éclairement visé.');
+            out('ecl-flux', '—'); out('ecl-flux-detail', __('Renseignez la zone et l\'éclairement visé.'));
             vide();
             return;
         }
         var flux = lux * surface / cu;
         out('ecl-flux', fmt(flux, 0) + ' lm');
-        out('ecl-flux-detail', fmt(lux, 0) + ' lux sur ' + fmt(surface, 1) + ' m² · facteur d\'utilisation ' + fmt(cu * 100, 0) + ' %');
+        out('ecl-flux-detail', __('%s lux sur %s · facteur d\'utilisation %s %%', fmt(lux, 0), ufmt('area', surface, 1), fmt(cu * 100, 0)));
 
         var watts, nomPiece, qtePiece, detailPiece;
         if (bandeau) {
             var fluxM = val('ecl-bflux'), wM = val('ecl-bpuis'), roul = val('ecl-broul');
-            if (!(fluxM > 0) || !(wM > 0)) { vide('Indiquez le flux et la puissance du bandeau.'); return; }
+            if (!(fluxM > 0) || !(wM > 0)) { vide(__('Indiquez le flux et la puissance du bandeau.')); return; }
             var longueur = flux / fluxM;
             watts = longueur * wM;
-            out('ecl-spots', fmt(longueur, 1) + ' m');
+            out('ecl-spots', ufmt('length_m', longueur, 1));
             var rouleaux = roul > 0 ? Math.ceil(longueur / roul - 1e-9) : 0;
             var troncons = Math.ceil(longueur / 5 - 1e-9);
-            out('ecl-spots-detail', (rouleaux ? '≈ ' + rouleaux + ' rouleau' + (rouleaux > 1 ? 'x' : '') + ' de ' + fmt(roul, 1) + ' m' : '') +
-                (u === 12 && longueur > 5 ? ' · à alimenter en ' + troncons + ' tronçons de 5 m max (chute de tension)' : ''));
-            nomPiece = 'Bandeau LED ' + fmt(u, 0) + ' V ' + fmt(fluxM, 0) + ' lm/m (rouleau de ' + fmt(roul, 1) + ' m)';
-            qtePiece = rouleaux; detailPiece = fmt(longueur, 1) + ' m nécessaires · ≈ ' + fmt(watts, 0) + ' W';
+            out('ecl-spots-detail', (rouleaux ? _n('≈ %d rouleau de %s', '≈ %d rouleaux de %s', rouleaux, ufmt('length_m', roul, 1)) : '') +
+                (u === 12 && longueur > 5 ? ' · ' + __('à alimenter en %s tronçons de %s max (chute de tension)', troncons, ufmt('length_m', 5, 1)) : ''));
+            nomPiece = __('Bandeau LED %s V %s lm/m (rouleau de %s)', fmt(u, 0), fmt(fluxM, 0), ufmt('length_m', roul, 1));
+            qtePiece = rouleaux; detailPiece = __('%s nécessaires · ≈ %s W', ufmt('length_m', longueur, 1), fmt(watts, 0));
         } else {
             var spot = val('ecl-spot'), spotW = val('ecl-spotw');
-            if (!(spot > 0) || !(spotW > 0)) { vide('Indiquez le flux et la puissance d\'un spot.'); return; }
+            if (!(spot > 0) || !(spotW > 0)) { vide(__('Indiquez le flux et la puissance d\'un spot.')); return; }
             var nb = Math.ceil(flux / spot - 1e-9);
             watts = nb * spotW;
-            out('ecl-spots', nb + ' spot' + (nb > 1 ? 's' : ''));
-            out('ecl-spots-detail', 'de ' + fmt(spot, 0) + ' lm (' + fmt(spotW, 1) + ' W chacun) · ' + fmt(nb * spot, 0) + ' lm au total');
-            nomPiece = 'Spot LED ' + fmt(spot, 0) + ' lm (' + fmt(u, 0) + ' V)';
-            qtePiece = nb; detailPiece = nb + ' × ' + fmt(spot, 0) + ' lm · ≈ ' + fmt(watts, 0) + ' W';
+            out('ecl-spots', _n('%d spot', '%d spots', nb));
+            out('ecl-spots-detail', __('de %s lm (%s W chacun) · %s lm au total', fmt(spot, 0), fmt(spotW, 1), fmt(nb * spot, 0)));
+            nomPiece = __('Spot LED %s lm (%s V)', fmt(spot, 0), fmt(u, 0));
+            qtePiece = nb; detailPiece = __('%s × %s lm · ≈ %s W', nb, fmt(spot, 0), fmt(watts, 0));
         }
         out('ecl-w', fmt(watts, 0) + ' W');
         var wh = watts * heures;
-        out('ecl-w-detail', heures > 0 ? fmt(wh, 0) + ' Wh/jour (' + fmt(heures, 1) + ' h) · ' + fmt(wh / u, 1) + ' Ah/jour sous ' + fmt(u, 0) + ' V' : 'Indiquez les heures d\'allumage pour obtenir l\'énergie par jour.');
+        out('ecl-w-detail', heures > 0 ? __('%s Wh/jour (%s h) · %s Ah/jour sous %s V', fmt(wh, 0), fmt(heures, 1), fmt(wh / u, 1), fmt(u, 0)) : __('Indiquez les heures d\'allumage pour obtenir l\'énergie par jour.'));
         setMateriel('ecl-spots', nomPiece, qtePiece, detailPiece);
     }
 
@@ -2387,13 +2466,13 @@
         var panneau = document.querySelector('[data-outil="chauffage"] [data-wva-resultat]');
         if (panneau) panneau.classList.remove('is-danger');
         if (!(l > 0 && w > 0 && h > 0)) {
-            out('cha-pertes', '—'); out('cha-pertes-detail', 'Renseignez les dimensions.');
+            out('cha-pertes', '—'); out('cha-pertes-detail', __('Renseignez les dimensions.'));
             out('cha-conseil', '—'); out('cha-conseil-detail', ''); out('cha-conso', '—'); out('cha-conso-detail', '');
             ['env', 'fen', 'air', 'total', 'marge', 'puissance'].forEach(function (k) { out('cha-d-' + k, '—'); });
             return;
         }
         if (!(dT > 0)) {
-            out('cha-pertes', '0 W'); out('cha-pertes-detail', 'La température extérieure est supérieure à celle visée : pas de chauffage nécessaire.');
+            out('cha-pertes', '0 W'); out('cha-pertes-detail', __('La température extérieure est supérieure à celle visée : pas de chauffage nécessaire.'));
             out('cha-conseil', '—'); out('cha-conseil-detail', ''); out('cha-conso', '—'); out('cha-conso-detail', '');
             ['env', 'fen', 'air', 'total', 'marge', 'puissance'].forEach(function (k) { out('cha-d-' + k, '—'); });
             return;
@@ -2416,23 +2495,23 @@
         out('cha-d-puissance', watts(puissance));
 
         out('cha-pertes', watts(pertes));
-        out('cha-pertes-detail', fmt(hEnv + hFen + hAir, 1) + ' W/K · écart de ' + fmt(dT, 0) + ' °C · enveloppe de ' + fmt(surfaceTotale, 1) + ' m²');
+        out('cha-pertes-detail', __('%s W/K · écart de %s · enveloppe de %s', fmt(hEnv + hFen + hAir, 1), dTxt(dT, 0), ufmt('area', surfaceTotale, 1)));
         var kw = puissance / 1000;
         var palier = CHAUFFAGES.filter(function (p) { return p >= kw; })[0];
         if (palier) {
             out('cha-conseil', fmt(palier, 0) + ' kW');
-            out('cha-conseil-detail', 'Besoin de ' + fmt(kw, 2) + ' kW avec la marge : prenez le palier courant au-dessus.');
+            out('cha-conseil-detail', __('Besoin de %s kW avec la marge : prenez le palier courant au-dessus.', fmt(kw, 2)));
         } else {
             out('cha-conseil', '> ' + fmt(CHAUFFAGES[CHAUFFAGES.length - 1], 0) + ' kW');
-            out('cha-conseil-detail', 'Besoin de ' + fmt(kw, 2) + ' kW : isolez davantage ou prévoyez deux appareils.');
+            out('cha-conseil-detail', __('Besoin de %s kW : isolez davantage ou prévoyez deux appareils.', fmt(kw, 2)));
             if (panneau) panneau.classList.add('is-danger');
         }
         var kwh = pertes * val('cha-charge') / 100 * val('cha-heures') / 1000;
         if (kwh > 0) {
-            out('cha-conso', '≈ ' + fmt(kwh / (9.96 * 0.85), 1) + ' L/jour');
-            out('cha-conso-detail', 'de diesel, ou ≈ ' + fmt(kwh / (12.8 * 0.85), 2) + ' kg de gaz · ' + fmt(kwh, 1) + ' kWh de chaleur par jour');
+            out('cha-conso', __('≈ %s/jour', ufmt('volume', kwh / (9.96 * 0.85), 1)));
+            out('cha-conso-detail', __('de diesel, ou ≈ %s de gaz · %s kWh de chaleur par jour', ufmt('mass', kwh / (12.8 * 0.85), 2), fmt(kwh, 1)));
         } else {
-            out('cha-conso', '—'); out('cha-conso-detail', 'Indiquez les heures de chauffage et la charge moyenne.');
+            out('cha-conso', '—'); out('cha-conso-detail', __('Indiquez les heures de chauffage et la charge moyenne.'));
         }
     }
 
@@ -2452,7 +2531,7 @@
         var quotidien = pers * parPers;
         if (!(quotidien > 0) || !(jours > 0)) {
             ['conso', 'propre', 'grises', 'poids'].forEach(function (k) { out('eau-' + k, '—'); out('eau-' + k + '-detail', ''); });
-            out('eau-conso-detail', 'Renseignez les personnes, l\'autonomie et la consommation.');
+            out('eau-conso-detail', __('Renseignez les personnes, l\'autonomie et la consommation.'));
             setMateriel('eau-propre', ''); setMateriel('eau-grises', '');
             return;
         }
@@ -2460,24 +2539,28 @@
         var propre = quotidien * jours * (1 + val('eau-marge') / 100);
         var grisesJour = pers * (val('eau-hyg') + val('eau-douches') * val('eau-ldouche')) * val('eau-grises') / 100;
         var grises = grisesJour * jours;
-        out('eau-conso', fmt(quotidien, 0) + ' L/jour');
-        out('eau-conso-detail', '≈ ' + fmt(parPers, 1) + ' L par personne');
+        out('eau-conso', __('%s/jour', ufmt('volume', quotidien, 0)));
+        out('eau-conso-detail', __('≈ %s par personne', ufmt('volume', parPers, 1)));
 
+        var conseil = function (r) {
+            return r ? __('réservoir de %s conseillé', ufmt('volume', r, 0))
+                : __('au-delà de %s : plusieurs réservoirs', ufmt('volume', RESERVOIRS[RESERVOIRS.length - 1], 0));
+        };
         var rp = palier(propre);
-        out('eau-propre', fmt(propre, 0) + ' L');
-        var detailPropre = rp ? 'réservoir de ' + rp + ' L conseillé' : 'au-delà de ' + RESERVOIRS[RESERVOIRS.length - 1] + ' L : plusieurs réservoirs';
+        out('eau-propre', ufmt('volume', propre, 0));
+        var detailPropre = conseil(rp);
         var cap = val('eau-cap');
-        if (cap > 0) detailPropre += ' · votre réservoir de ' + fmt(cap, 0) + ' L tient ' + fmt(cap / quotidien, 1) + ' jour' + (cap / quotidien >= 2 ? 's' : '');
+        if (cap > 0) detailPropre += ' · ' + __('votre réservoir de %s tient %s', ufmt('volume', cap, 0), _n('%2$s jour', '%2$s jours', plN(cap / quotidien), fmt(cap / quotidien, 1)));
         out('eau-propre-detail', detailPropre);
 
         var rg = palier(grises);
-        out('eau-grises', fmt(grises, 0) + ' L');
-        out('eau-grises-detail', grises > 0 ? (rg ? 'réservoir de ' + rg + ' L conseillé' : 'au-delà de ' + RESERVOIRS[RESERVOIRS.length - 1] + ' L : plusieurs réservoirs') + ' · ' + fmt(grisesJour, 0) + ' L par jour' : 'Aucun rejet d\'eau grise.');
-        out('eau-poids', fmt(propre, 0) + ' kg');
-        out('eau-poids-detail', 'réservoir plein (1 L = 1 kg)');
+        out('eau-grises', ufmt('volume', grises, 0));
+        out('eau-grises-detail', grises > 0 ? conseil(rg) + ' · ' + __('%s par jour', ufmt('volume', grisesJour, 0)) : __('Aucun rejet d\'eau grise.'));
+        out('eau-poids', ufmt('mass', propre, 0));
+        out('eau-poids-detail', __('réservoir plein (1 L = 1 kg)'));
 
-        setMateriel('eau-propre', rp ? 'Réservoir d\'eau propre ' + rp + ' L' : '', 1, fmt(propre, 0) + ' L à emporter pour ' + fmt(jours, 0) + ' jour' + (jours > 1 ? 's' : ''));
-        setMateriel('eau-grises', grises > 0 && rg ? 'Réservoir d\'eaux grises ' + rg + ' L' : '', 1, fmt(grises, 0) + ' L à stocker');
+        setMateriel('eau-propre', rp ? __('Réservoir d\'eau propre %s', ufmt('volume', rp, 0)) : '', 1, __('%s à emporter pour %s', ufmt('volume', propre, 0), _n('%2$s jour', '%2$s jours', plN(jours), fmt(jours, 0))));
+        setMateriel('eau-grises', grises > 0 && rg ? __('Réservoir d\'eaux grises %s', ufmt('volume', rg, 0)) : '', 1, __('%s à stocker', ufmt('volume', grises, 0)));
     }
 
     // --- Disjoncteur différentiel
@@ -2501,42 +2584,42 @@
         document.querySelectorAll('[data-dif-w]').forEach(function (cb) { if (cb.checked) watts += Number(cb.getAttribute('data-dif-w')); });
         watts = watts * val('dif-simult') / 100;
         if (!(watts > 0)) {
-            out('dif-courant', '—'); out('dif-courant-detail', 'Cochez au moins un appareil.');
+            out('dif-courant', '—'); out('dif-courant-detail', __('Cochez au moins un appareil.'));
             ['mcb', 'diff', 'cable'].forEach(function (k) { out('dif-' + k, '—'); out('dif-' + k + '-detail', ''); });
             setMateriel('dif-disj', '');
             return;
         }
         var i = watts / 230, quai = val('dif-quai');
         out('dif-courant', fmt(i, 1) + ' A');
-        out('dif-courant-detail', fmt(watts, 0) + ' W à 230 V' + (quai > 0 ? ' · prise de quai de ' + fmt(quai, 0) + ' A' : ''));
+        out('dif-courant-detail', __('%s W à 230 V', fmt(watts, 0)) + (quai > 0 ? ' · ' + __('prise de quai de %s A', fmt(quai, 0)) : ''));
         var calibre = CALIBRES.filter(function (c) { return c >= i; })[0];
         if (!calibre) {
-            out('dif-mcb', '> 32 A'); out('dif-mcb-detail', 'Courant trop élevé pour un circuit unique : répartissez les appareils sur plusieurs circuits.');
+            out('dif-mcb', '> 32 A'); out('dif-mcb-detail', __('Courant trop élevé pour un circuit unique : répartissez les appareils sur plusieurs circuits.'));
             out('dif-diff', '—'); out('dif-diff-detail', ''); out('dif-cable', '—'); out('dif-cable-detail', '');
             if (banniere) banniere.classList.add('is-danger');
             if (panneau) panneau.classList.add('is-danger');
-            out('dif-banniere', 'Au-delà de 32 A, ce n\'est plus un circuit de van : divisez en plusieurs circuits protégés.');
+            out('dif-banniere', __('Au-delà de 32 A, ce n\'est plus un circuit de van : divisez en plusieurs circuits protégés.'));
             setMateriel('dif-disj', '');
             return;
         }
         var courbe = $('dif-ond').checked ? 'B' : 'C';
-        out('dif-mcb', calibre + ' A, courbe ' + courbe);
-        out('dif-mcb-detail', courbe === 'B' ? 'Courbe B : un convertisseur fournit un faible courant de court-circuit, la courbe C pourrait ne pas déclencher.' : 'Courbe C : usage général (moteurs, chargeurs, compresseur de frigo).');
+        out('dif-mcb', __('%s A, courbe %s', calibre, courbe));
+        out('dif-mcb-detail', courbe === 'B' ? __('Courbe B : un convertisseur fournit un faible courant de court-circuit, la courbe C pourrait ne pas déclencher.') : __('Courbe C : usage général (moteurs, chargeurs, compresseur de frigo).'));
         var calDiff = calibre <= 25 ? 25 : 40;
-        out('dif-diff', '30 mA · type A');
-        out('dif-diff-detail', 'calibre ' + calDiff + ' A au moins · type A recommandé avec chargeur ou convertisseur électroniques');
+        out('dif-diff', '30 mA · ' + __('type A'));
+        out('dif-diff-detail', __('calibre %s A au moins · type A recommandé avec chargeur ou convertisseur électroniques', calDiff));
         var section = SECTIONS_230V[calibre];
         out('dif-cable', fmt(section, 1) + ' mm²');
-        out('dif-cable-detail', 'section minimale pour un disjoncteur de ' + calibre + ' A (cuivre, hors chute de tension)');
+        out('dif-cable-detail', __('section minimale pour un disjoncteur de %s A (cuivre, hors chute de tension)', calibre));
 
         if (quai > 0 && i > quai) {
             if (banniere) banniere.classList.add('is-danger');
             if (panneau) panneau.classList.add('is-danger');
-            out('dif-banniere', 'Ces appareils (' + fmt(i, 1) + ' A) dépassent la prise de quai (' + fmt(quai, 0) + ' A) : la borne coupera. Réduisez les appareils simultanés ou choisissez une borne plus puissante.');
+            out('dif-banniere', __('Ces appareils (%s A) dépassent la prise de quai (%s A) : la borne coupera. Réduisez les appareils simultanés ou choisissez une borne plus puissante.', fmt(i, 1), fmt(quai, 0)));
         } else if (quai > 0 && i > quai * 0.8) {
-            out('dif-banniere', 'Vous approchez la limite de la prise de quai (' + fmt(quai, 0) + ' A).');
+            out('dif-banniere', __('Vous approchez la limite de la prise de quai (%s A).', fmt(quai, 0)));
         }
-        setMateriel('dif-disj', 'Disjoncteur différentiel ' + calibre + ' A courbe ' + courbe + ' 30 mA type A', 1, calibre + ' A · courbe ' + courbe + ' · 30 mA · type A · pouvoir de coupure 3 kA');
+        setMateriel('dif-disj', __('Disjoncteur différentiel %s A courbe %s 30 mA type A', calibre, courbe), 1, __('%s A · courbe %s · 30 mA · type A · pouvoir de coupure 3 kA', calibre, courbe));
     }
 
     // --- Ventilation et condensation
@@ -2560,28 +2643,28 @@
         var volume = val('ven-l') * val('ven-w') * val('ven-h');
         var vapeur = val('ven-pers') * ($('ven-sit').value === 'jour' ? 55 : 40) + ($('ven-cuis').checked ? 180 : 0) + ($('ven-linge').checked ? 250 : 0);
         out('ven-vapeur', fmt(vapeur, 0) + ' g/h');
-        out('ven-vapeur-detail', fmt(val('ven-pers'), 0) + ' personne' + (val('ven-pers') > 1 ? 's' : '') + ($('ven-cuis').checked ? ' + cuisine' : '') + ($('ven-linge').checked ? ' + linge' : ''));
+        out('ven-vapeur-detail', _n('%d personne', '%d personnes', Math.round(val('ven-pers'))) + ($('ven-cuis').checked ? ' ' + __('+ cuisine') : '') + ($('ven-linge').checked ? ' ' + __('+ linge') : ''));
 
         // Point de rosée de l'air intérieur et température de la face intérieure des parois :
         // il y a condensation dès que la paroi est plus froide que le point de rosée.
         var rosee = pointDeRosee(tint, hr);
-        out('ven-rosee', fmt(rosee, 1) + ' °C');
-        out('ven-rosee-detail', 'air à ' + fmt(tint, 1) + ' °C et ' + fmt(hr, 0) + ' % d\'humidité');
+        out('ven-rosee', ufmt('temp', rosee, 1));
+        out('ven-rosee-detail', __('air à %s et %s %% d\'humidité', ufmt('temp', tint, 1), fmt(hr, 0)));
         var tParoi = tint - coeffU(val('ven-r')) * (tint - text) * 0.13;
         var marge = tParoi - rosee;
-        out('ven-paroi', fmt(tParoi, 1) + ' °C');
+        out('ven-paroi', ufmt('temp', tParoi, 1));
         var messages = [];
         var danger = false;
         if (marge < 0) {
             setState(carteParoi, 'danger'); danger = true;
-            out('ven-paroi-detail', 'Condensation : ' + fmt(-marge, 1) + ' °C sous le point de rosée');
-            messages.push('Risque de condensation sur les parois : isolez davantage ou réduisez l\'humidité de l\'air.');
+            out('ven-paroi-detail', __('Condensation : %s sous le point de rosée', dTxt(-marge, 1)));
+            messages.push(__('Risque de condensation sur les parois : isolez davantage ou réduisez l\'humidité de l\'air.'));
         } else if (marge < 2) {
             setState(carteParoi, 'warn');
-            out('ven-paroi-detail', 'Marge faible : ' + fmt(marge, 1) + ' °C au-dessus du point de rosée');
+            out('ven-paroi-detail', __('Marge faible : %s au-dessus du point de rosée', dTxt(marge, 1)));
         } else {
             setState(carteParoi, 'ok');
-            out('ven-paroi-detail', 'Marge de ' + fmt(marge, 1) + ' °C au-dessus du point de rosée');
+            out('ven-paroi-detail', __('Marge de %s au-dessus du point de rosée', dTxt(marge, 1)));
         }
 
         // Débit d'air extérieur à renouveler pour évacuer la vapeur produite : vapeur ÷ (humidité absolue
@@ -2590,20 +2673,20 @@
         var dispo = val('ven-dispo');
         if (!(ecart > 0.3)) {
             out('ven-debit', '—');
-            out('ven-debit-detail', 'L\'air extérieur est aussi chargé en humidité que l\'intérieur visé : aérer n\'évacue plus rien.');
+            out('ven-debit-detail', __('L\'air extérieur est aussi chargé en humidité que l\'intérieur visé : aérer n\'évacue plus rien.'));
             setState(carteDebit, 'danger'); danger = true;
-            messages.push('L\'air extérieur est trop humide pour assécher l\'intérieur par aération : chauffez ou utilisez un déshumidificateur.');
+            messages.push(__('L\'air extérieur est trop humide pour assécher l\'intérieur par aération : chauffez ou utilisez un déshumidificateur.'));
         } else {
             var debit = vapeur / ecart;
             out('ven-debit', fmt(debit, 0) + ' m³/h');
-            out('ven-debit-detail', (volume > 0 ? '≈ ' + fmt(debit / volume, 1) + ' renouvellement' + (debit / volume >= 2 ? 's' : '') + ' par heure (volume de ' + fmt(volume, 1) + ' m³)' : 'Indiquez les dimensions pour obtenir les renouvellements par heure.'));
+            out('ven-debit-detail', (volume > 0 ? _n('≈ %2$s renouvellement par heure (volume de %3$s)', '≈ %2$s renouvellements par heure (volume de %3$s)', plN(debit / volume), fmt(debit / volume, 1), ufmt('vol_m3', volume, 1)) : __('Indiquez les dimensions pour obtenir les renouvellements par heure.')));
             if (dispo > 0) {
                 if (dispo >= debit) {
                     setState(carteDebit, 'ok');
-                    messages.push('Votre ventilation (' + fmt(dispo, 0) + ' m³/h) suffit pour ce besoin.');
+                    messages.push(__('Votre ventilation (%s m³/h) suffit pour ce besoin.', fmt(dispo, 0)));
                 } else {
                     setState(carteDebit, 'danger'); danger = true;
-                    messages.push('Votre ventilation (' + fmt(dispo, 0) + ' m³/h) est insuffisante : il manque ' + fmt(debit - dispo, 0) + ' m³/h.');
+                    messages.push(__('Votre ventilation (%s m³/h) est insuffisante : il manque %s m³/h.', fmt(dispo, 0), fmt(debit - dispo, 0)));
                 }
             }
         }
@@ -2688,7 +2771,7 @@
 
         function formatDate(iso) {
             var d = new Date(iso);
-            return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            return isNaN(d) ? '' : I18N.formatDate(d);
         }
 
         function renderSaved() {
@@ -2712,7 +2795,7 @@
                 var loadBtn = document.createElement('button');
                 loadBtn.type = 'button';
                 loadBtn.className = 'btn btn-sm';
-                loadBtn.textContent = 'Charger';
+                loadBtn.textContent = __('Charger');
                 loadBtn.addEventListener('click', function () {
                     applyFields(entry.fields);
                     resyncToolUi();
@@ -2730,22 +2813,22 @@
                 var delBtn = document.createElement('button');
                 delBtn.type = 'button';
                 delBtn.className = 'btn btn-sm btn-icon';
-                delBtn.title = 'Supprimer';
-                delBtn.setAttribute('aria-label', 'Supprimer « ' + entry.nom + ' »');
+                delBtn.title = __('Supprimer');
+                delBtn.setAttribute('aria-label', __('Supprimer « %s »', entry.nom));
                 delBtn.innerHTML = ICON_TRASH;
                 delBtn.addEventListener('click', function () {
                     postSauvegarde('/outils/sauvegardes/' + entry.id + '/supprimer').then(function () {
                         savedList = savedList.filter(function (e) { return e.id !== entry.id; });
                         renderSaved();
-                    }).catch(function () { alert('Suppression impossible : vérifiez votre connexion et réessayez.'); });
+                    }).catch(function () { alert(__('Suppression impossible : vérifiez votre connexion et réessayez.')); });
                 });
                 // Renommer : le libellé laisse place à un champ, validé par Entrée ou en quittant le
                 // champ, annulé par Échap (ou si le nom est vide ou inchangé).
                 var renBtn = document.createElement('button');
                 renBtn.type = 'button';
                 renBtn.className = 'btn btn-sm btn-icon';
-                renBtn.title = 'Renommer';
-                renBtn.setAttribute('aria-label', 'Renommer « ' + entry.nom + ' »');
+                renBtn.title = __('Renommer');
+                renBtn.setAttribute('aria-label', __('Renommer « %s »', entry.nom));
                 renBtn.innerHTML = ICON_PENCIL;
                 renBtn.addEventListener('click', function () {
                     var champ = document.createElement('input');
@@ -2753,7 +2836,7 @@
                     champ.maxLength = 60;
                     champ.value = entry.nom;
                     champ.className = 'outil-save-item-input';
-                    champ.setAttribute('aria-label', 'Nouveau nom');
+                    champ.setAttribute('aria-label', __('Nouveau nom'));
                     row.replaceChild(champ, label);
                     renBtn.disabled = true;
                     champ.focus();
@@ -2769,7 +2852,7 @@
                             entry.nom = j.nom || nom;
                             renderSaved();
                         }).catch(function () {
-                            alert('Renommage impossible : vérifiez votre connexion et réessayez.');
+                            alert(__('Renommage impossible : vérifiez votre connexion et réessayez.'));
                             renderSaved();
                         });
                     }
@@ -2806,7 +2889,7 @@
                     saveNom.value = '';
                     renderSaved();
                 }).catch(function () {
-                    alert('Enregistrement impossible : vérifiez votre connexion et réessayez.');
+                    alert(__('Enregistrement impossible : vérifiez votre connexion et réessayez.'));
                 }).then(function () { saveBtn.disabled = false; });
             });
             saveNom.addEventListener('keydown', function (e) { if (e.key === 'Enter') saveBtn.click(); });

@@ -16,34 +16,34 @@
 function outils_catalogue(): array
 {
     return [
-        'electricite' => ['Électricité', 'zap', [
-            ['id' => 'wva', 'icon' => 'zap', 'nom' => 'Convertisseur W ↔ A', 'sous_titre' => 'Passer de la puissance à l\'intensité, en 12, 24 ou 230 V.'],
-            ['id' => 'cable', 'icon' => 'cable', 'nom' => 'Section de câble', 'sous_titre' => 'Section conseillée selon l\'intensité et la longueur, avec le fusible adapté.'],
-            ['id' => 'bilan', 'icon' => 'plug-zap', 'nom' => 'Bilan énergétique', 'sous_titre' => 'Consommation journalière de vos appareils, en Wh et en Ah.'],
-            ['id' => 'batterie', 'icon' => 'battery-charging', 'nom' => 'Capacité de batterie', 'sous_titre' => 'Capacité minimale selon votre besoin et l\'autonomie visée.'],
-            ['id' => 'solaire', 'icon' => 'sun', 'nom' => 'Panneaux solaires', 'sous_titre' => 'Puissance crête nécessaire selon la région et la saison.'],
-            ['id' => 'recharge', 'ajout' => '2026-10-05', 'icon' => 'timer', 'nom' => 'Temps de recharge', 'sous_titre' => 'Durée de recharge par booster, chargeur 230 V ou solaire.'],
-            ['id' => 'onduleur', 'ajout' => '2026-10-05', 'icon' => 'unplug', 'nom' => 'Convertisseur 12 V → 230 V', 'sous_titre' => 'Puissance du convertisseur et courant côté batterie selon vos appareils 230 V.'],
-            ['id' => 'eclairage', 'ajout' => '2026-10-08', 'icon' => 'lightbulb', 'nom' => 'Éclairage', 'sous_titre' => 'Nombre de spots LED, puissance et consommation selon la zone et l\'éclairement visé.'],
-            ['id' => 'fusible', 'ajout' => '2026-10-05', 'icon' => 'shield-check', 'nom' => 'Calibre de fusible', 'sous_titre' => 'Calibre adapté à un circuit, et vérification du câble déjà posé.'],
-            ['id' => 'differentiel', 'ajout' => '2026-10-08', 'icon' => 'zap-off', 'nom' => 'Disjoncteur différentiel', 'sous_titre' => 'Calibre du disjoncteur, différentiel 30 mA et section de câble pour le circuit 230 V.'],
+        'electricite' => [_x('Électricité', 'thématique d\'outils'), 'zap', [
+            ['id' => 'wva', 'icon' => 'zap', 'nom' => __('Convertisseur W ↔ A'), 'sous_titre' => __('Passer de la puissance à l\'intensité, en 12, 24 ou 230 V.')],
+            ['id' => 'cable', 'icon' => 'cable', 'nom' => __('Section de câble'), 'sous_titre' => __('Section conseillée selon l\'intensité et la longueur, avec le fusible adapté.')],
+            ['id' => 'bilan', 'icon' => 'plug-zap', 'nom' => __('Bilan énergétique'), 'sous_titre' => __('Consommation journalière de vos appareils, en Wh et en Ah.')],
+            ['id' => 'batterie', 'icon' => 'battery-charging', 'nom' => __('Capacité de batterie'), 'sous_titre' => __('Capacité minimale selon votre besoin et l\'autonomie visée.')],
+            ['id' => 'solaire', 'icon' => 'sun', 'nom' => __('Panneaux solaires'), 'sous_titre' => __('Puissance crête nécessaire selon la région et la saison.')],
+            ['id' => 'recharge', 'ajout' => '2026-10-05', 'icon' => 'timer', 'nom' => __('Temps de recharge'), 'sous_titre' => __('Durée de recharge par booster, chargeur 230 V ou solaire.')],
+            ['id' => 'onduleur', 'ajout' => '2026-10-05', 'icon' => 'unplug', 'nom' => __('Convertisseur 12 V → 230 V'), 'sous_titre' => __('Puissance du convertisseur et courant côté batterie selon vos appareils 230 V.')],
+            ['id' => 'eclairage', 'ajout' => '2026-10-08', 'icon' => 'lightbulb', 'nom' => __('Éclairage'), 'sous_titre' => __('Nombre de spots LED, puissance et consommation selon la zone et l\'éclairement visé.')],
+            ['id' => 'fusible', 'ajout' => '2026-10-05', 'icon' => 'shield-check', 'nom' => __('Calibre de fusible'), 'sous_titre' => __('Calibre adapté à un circuit, et vérification du câble déjà posé.')],
+            ['id' => 'differentiel', 'ajout' => '2026-10-08', 'icon' => 'zap-off', 'nom' => __('Disjoncteur différentiel'), 'sous_titre' => __('Calibre du disjoncteur, différentiel 30 mA et section de câble pour le circuit 230 V.')],
         ]],
-        'aeration' => ['Gaz & aération', 'wind', [
-            ['id' => 'aeration', 'icon' => 'wind', 'nom' => 'Aérations (VASP)', 'sous_titre' => 'Surfaces minimales NF EN 721 et vérification de vos ouvertures.'],
-            ['id' => 'diametre', 'icon' => 'diameter', 'nom' => 'Surface ↔ diamètre', 'sous_titre' => 'Taille de trou ou nombre de trous pour une surface donnée.'],
-            ['id' => 'ventilation', 'ajout' => '2026-10-08', 'icon' => 'fan', 'nom' => 'Ventilation et condensation', 'sous_titre' => 'Débit d\'air à renouveler, point de rosée et risque de condensation sur les parois.'],
-            ['id' => 'chauffage', 'ajout' => '2026-10-08', 'icon' => 'heater', 'nom' => 'Chauffage', 'sous_titre' => 'Pertes thermiques, puissance du chauffage et consommation de diesel ou de gaz.'],
-            ['id' => 'gaz', 'ajout' => '2026-10-05', 'icon' => 'flame', 'nom' => 'Autonomie gaz', 'sous_titre' => 'Durée d\'une bouteille de gaz selon la cuisine, l\'eau chaude, le chauffage et le frigo.'],
+        'aeration' => [__('Gaz & aération'), 'wind', [
+            ['id' => 'aeration', 'icon' => 'wind', 'nom' => __('Aérations (VASP)'), 'sous_titre' => __('Surfaces minimales NF EN 721 et vérification de vos ouvertures.')],
+            ['id' => 'diametre', 'icon' => 'diameter', 'nom' => __('Surface ↔ diamètre'), 'sous_titre' => __('Taille de trou ou nombre de trous pour une surface donnée.')],
+            ['id' => 'ventilation', 'ajout' => '2026-10-08', 'icon' => 'fan', 'nom' => __('Ventilation et condensation'), 'sous_titre' => __('Débit d\'air à renouveler, point de rosée et risque de condensation sur les parois.')],
+            ['id' => 'chauffage', 'ajout' => '2026-10-08', 'icon' => 'heater', 'nom' => __('Chauffage'), 'sous_titre' => __('Pertes thermiques, puissance du chauffage et consommation de diesel ou de gaz.')],
+            ['id' => 'gaz', 'ajout' => '2026-10-05', 'icon' => 'flame', 'nom' => __('Autonomie gaz'), 'sous_titre' => __('Durée d\'une bouteille de gaz selon la cuisine, l\'eau chaude, le chauffage et le frigo.')],
         ]],
-        'eau' => ['Eau', 'droplet', [
-            ['id' => 'eau', 'ajout' => '2026-10-08', 'icon' => 'droplet', 'nom' => 'Réserve d\'eau', 'sous_titre' => 'Volume d\'eau propre à emporter, eaux grises à stocker et poids selon l\'équipage et l\'autonomie.'],
+        'eau' => [__('Eau'), 'droplet', [
+            ['id' => 'eau', 'ajout' => '2026-10-08', 'icon' => 'droplet', 'nom' => __('Réserve d\'eau'), 'sous_titre' => __('Volume d\'eau propre à emporter, eaux grises à stocker et poids selon l\'équipage et l\'autonomie.')],
         ]],
-        'isolation' => ['Isolation & finitions', 'paint-roller', [
-            ['id' => 'isolant', 'ajout' => '2026-10-05', 'icon' => 'thermometer', 'nom' => 'Revêtement isolant', 'sous_titre' => 'Quantité d\'Armaflex, de liège (en panneaux ou projeté), de laine de mouton ou de XPS pour isoler le van, avec accessoires.'],
-            ['id' => 'feutrine', 'ajout' => '2026-10-05', 'icon' => 'scroll', 'nom' => 'Feutrine & colle', 'sous_titre' => 'Feutrine à commander pour recouvrir l\'intérieur du van, et colle néoprène nécessaire.'],
+        'isolation' => [__('Isolation & finitions'), 'paint-roller', [
+            ['id' => 'isolant', 'ajout' => '2026-10-05', 'icon' => 'thermometer', 'nom' => __('Revêtement isolant'), 'sous_titre' => __('Quantité d\'Armaflex, de liège (en panneaux ou projeté), de laine de mouton ou de XPS pour isoler le van, avec accessoires.')],
+            ['id' => 'feutrine', 'ajout' => '2026-10-05', 'icon' => 'scroll', 'nom' => __('Feutrine & colle'), 'sous_titre' => __('Feutrine à commander pour recouvrir l\'intérieur du van, et colle néoprène nécessaire.')],
         ]],
-        'masses' => ['Masses', 'weight', [
-            ['id' => 'charge', 'icon' => 'weight', 'nom' => 'Charge utile restante', 'sous_titre' => 'Marge disponible une fois chargé : passagers, eau, gaz, bagages.'],
+        'masses' => [__('Masses'), 'weight', [
+            ['id' => 'charge', 'icon' => 'weight', 'nom' => __('Charge utile restante'), 'sous_titre' => __('Marge disponible une fois chargé : passagers, eau, gaz, bagages.')],
         ]],
     ];
 }
@@ -88,21 +88,21 @@ function outils_index(array $params): void
     // Indicateurs par outil : [texte, ton (ok / warn / danger / null)].
     $indicateurs = [];
     if ($nbConso > 0) {
-        $texte = $nbConso . ' consommateur' . ($nbConso > 1 ? 's' : '') . ' dans vos pièces';
+        $texte = _nf('%d consommateur dans vos pièces', '%d consommateurs dans vos pièces', $nbConso);
         $indicateurs['bilan'][] = [$texte, null];
     }
     if (!empty($vehicule['ptac_kg']) && !empty($vehicule['poids_vide_kg'])) {
         $chargeUtile = (float)$vehicule['ptac_kg'] - (float)$vehicule['poids_vide_kg'];
         $dispo = $chargeUtile - poids_ajoute_total($vehiculeId);
         $ton = $dispo < 0 ? 'danger' : ($dispo < $chargeUtile * 0.1 ? 'warn' : 'ok');
-        $indicateurs['charge'][] = [($dispo > 0 ? '+' : '') . number_format($dispo, 0, ',', "\u{202F}") . ' kg avant chargement', $ton];
+        $indicateurs['charge'][] = [__f('%s avant chargement', ($dispo > 0 ? '+' : '') . str_replace(' ', "\u{202F}", format_number(unit_val('mass', $dispo), 0)) . ' ' . unit_label('mass')), $ton];
     }
     foreach ($sauvegardes as $outil => $n) {
-        $indicateurs[$outil][] = [$n . ' calcul' . ($n > 1 ? 's' : '') . ' enregistré' . ($n > 1 ? 's' : ''), null];
+        $indicateurs[$outil][] = [_nf('%d calcul enregistré', '%d calculs enregistrés', $n), null];
     }
 
     View::render('outils/index', [
-        'pageTitle' => 'Outils',
+        'pageTitle' => __('Outils'),
         'thematiques' => $thematiques,
         'seuilNouveau' => $seuilNouveau,
         'indicateurs' => $indicateurs,
@@ -135,7 +135,7 @@ function outils_show(array $params): void
     }
     if (!$outil) {
         http_response_code(404);
-        View::render('errors/404', ['pageTitle' => 'Page introuvable']);
+        View::render('errors/404', ['pageTitle' => __('Page introuvable')]);
         return;
     }
 
@@ -143,7 +143,7 @@ function outils_show(array $params): void
     $stmt = db()->prepare('SELECT ptac_kg, poids_vide_kg, longueur_hors_tout_m, largeur_hors_tout_m, nom_van, marque, modele, gabarit FROM vehicules WHERE id = ?');
     $stmt->execute([$vehiculeId]);
     $vehicule = $stmt->fetch() ?: [];
-    $vehiculeNom = $vehicule ? vehicule_label($vehicule) : 'votre véhicule';
+    $vehiculeNom = $vehicule ? vehicule_label($vehicule) : __('votre véhicule');
 
     // Dimensions intérieures (zone de chargement) du gabarit, quand le constructeur les publie —
     // reprises par "Feutrine & colle". Sans entrée dans VEHICULE_DIMENSIONS, null : l'utilisateur
@@ -161,28 +161,43 @@ function outils_show(array $params): void
     // "Convertisseur 12 V → 230 V" (convertisseur, fusible) et "Calibre de fusible".
     // "Feutrine & colle" (feutrine, colle néoprène) et "Revêtement isolant" (isolant, accessoires)
     // proposent la même chose, rangée dans Finitions et Isolation (catégories créées par défaut).
+    // Les catégories par défaut se reconnaissent par leur clé (Vocab::is : « Électricité » comme
+    // « Electrical »), la base étant dans la langue choisie à l'installation ; la recherche par mot
+    // reste le repli pour une catégorie renommée par l'utilisateur.
     $categorieDefautId = null;
-    $categorieAttendue = 'Électricité';
+    $clesCategorie = ['cat_electrical'];
     $motsCategorie = null;
     if (in_array($outil['id'], ['cable', 'batterie', 'solaire', 'recharge', 'onduleur', 'fusible', 'eclairage', 'differentiel'], true)) {
         $motsCategorie = ['lectri'];
     } elseif ($outil['id'] === 'eau') {
         $motsCategorie = ['plomb'];
-        $categorieAttendue = 'Plomberie';
+        $clesCategorie = ['cat_plumbing'];
     } elseif ($outil['id'] === 'feutrine') {
         $motsCategorie = ['finition', 'isol'];
-        $categorieAttendue = 'Finitions';
+        $clesCategorie = ['cat_finishes', 'cat_insulation'];
     } elseif ($outil['id'] === 'isolant') {
         $motsCategorie = ['isol'];
-        $categorieAttendue = 'Isolation';
+        $clesCategorie = ['cat_insulation'];
     }
+    // Nom proposé dans l'invite « Créez une catégorie … » : celui de la langue des données.
+    $categorieAttendue = Vocab::term($clesCategorie[0], Vocab::dataLang());
     if ($motsCategorie) {
         $categories = db()->query('SELECT id, nom FROM categories ORDER BY ordre')->fetchAll();
-        foreach ($motsCategorie as $mot) {
+        foreach ($clesCategorie as $cle) {
             foreach ($categories as $c) {
-                if (mb_stripos($c['nom'], $mot) !== false) {
+                if (Vocab::is($c['nom'], $cle)) {
                     $categorieDefautId = (int)$c['id'];
                     break 2;
+                }
+            }
+        }
+        if ($categorieDefautId === null) {
+            foreach ($motsCategorie as $mot) {
+                foreach ($categories as $c) {
+                    if (mb_stripos($c['nom'], $mot) !== false) {
+                        $categorieDefautId = (int)$c['id'];
+                        break 2;
+                    }
                 }
             }
         }

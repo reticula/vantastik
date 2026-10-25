@@ -75,25 +75,25 @@ function update_available(): ?array
 function apply_update(string $zipPath): void
 {
     if (!class_exists('ZipArchive')) {
-        throw new RuntimeException("L'extension PHP « zip » n'est pas disponible sur ce serveur : impossible d'appliquer la mise à jour automatiquement.");
+        throw new RuntimeException(__('L\'extension PHP « zip » n\'est pas disponible sur ce serveur : impossible d\'appliquer la mise à jour automatiquement.'));
     }
     if (!is_file($zipPath)) {
-        throw new RuntimeException('Archive introuvable.');
+        throw new RuntimeException(__('Archive introuvable.'));
     }
 
     $zip = new ZipArchive();
     if ($zip->open($zipPath) !== true) {
-        throw new RuntimeException('Archive zip invalide ou corrompue.');
+        throw new RuntimeException(__('Archive zip invalide ou corrompue.'));
     }
 
     $newVersion = zip_peek_version($zipPath);
     if (!$newVersion) {
         $zip->close();
-        throw new RuntimeException("Cette archive ne ressemble pas à une mise à jour valide (version introuvable dans src/helpers.php).");
+        throw new RuntimeException(__('Cette archive ne ressemble pas à une mise à jour valide (version introuvable dans src/helpers.php).'));
     }
     if (version_compare($newVersion, APP_VERSION, '<=')) {
         $zip->close();
-        throw new RuntimeException("Cette archive (v{$newVersion}) n'est pas plus récente que la version installée (v" . APP_VERSION . ").");
+        throw new RuntimeException(__f('Cette archive (v%1$s) n\'est pas plus récente que la version installée (v%2$s).', $newVersion, APP_VERSION));
     }
 
     $root = project_root();
@@ -135,7 +135,7 @@ function apply_update(string $zipPath): void
     $zip->close();
 
     if ($written === 0) {
-        throw new RuntimeException("L'archive ne contenait aucun fichier à installer.");
+        throw new RuntimeException(__('L\'archive ne contenait aucun fichier à installer.'));
     }
 
     // Sans ça, un serveur avec opcache activé (fréquent en hébergement mutualisé) peut continuer

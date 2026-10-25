@@ -28,27 +28,27 @@ if (Auth::check()) {
 $vehiculeEditPath = $vehiculeActifId ? "/vehicule/{$vehiculeActifId}/edit" : '/vehicule/nouveau';
 
 $navItems = [
-    '/' => ['Tableau de bord', 'layout-dashboard'],
-    $vehiculeEditPath => ['Véhicule', 'van'],
-    '/phases' => ['Phases', 'layers'],
-    '/taches' => ['Tâches', 'list-checks'],
-    '/pieces' => ['Pièces & coûts', 'shopping-cart'],
-    '/livraisons' => ['Livraisons', 'package'],
-    '/couts-par-poste' => ['Coûts par poste', 'euro'],
-    '/repartition-masses' => ['Répartition des masses', 'weight'],
-    '/homologation' => ['Homologation', 'clipboard-check'],
-    '/menuiserie' => ['Menuiserie', 'pencil-ruler'],
-    '/outils' => ['Outils', 'wrench'],
-    '/galerie' => ['Galerie photos', 'image'],
-    '/signets' => ['Signets', 'bookmark'],
+    '/' => [__('Tableau de bord'), 'layout-dashboard'],
+    $vehiculeEditPath => [__('Véhicule'), 'van'],
+    '/phases' => [__('Phases'), 'layers'],
+    '/taches' => [__('Tâches'), 'list-checks'],
+    '/pieces' => [__('Pièces & coûts'), 'shopping-cart'],
+    '/livraisons' => [__('Livraisons'), 'package'],
+    '/couts-par-poste' => [__('Coûts par poste'), 'euro'],
+    '/repartition-masses' => [__('Répartition des masses'), 'weight'],
+    '/homologation' => [__('Homologation'), 'clipboard-check'],
+    '/menuiserie' => [__('Menuiserie'), 'pencil-ruler'],
+    '/outils' => [__('Outils'), 'wrench'],
+    '/galerie' => [__('Galerie photos'), 'image'],
+    '/signets' => [__('Signets'), 'bookmark'],
     // Prévision ROI masquée du menu (pas d'usage pour le moment) : la page reste accessible sur /roi,
-    // réajouter ici '/roi' => ['Prévision ROI', 'trending-up'] pour la réafficher.
+    // réajouter ici '/roi' => [__('Prévision ROI'), 'trending-up'] pour la réafficher.
 ];
 if (!homologation_active()) {
     unset($navItems['/homologation']);
 }
 ?><!doctype html>
-<html lang="fr">
+<html lang="<?= h(I18n::htmlLang()) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -56,6 +56,8 @@ if (!homologation_active()) {
 <title><?= h($pageTitle ?? APP_NAME) ?></title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/assets/style.css?v=<?= @filemtime(dirname(__DIR__) . '/assets/style.css') ?: time() ?>">
+<script src="/i18n-data.js?v=<?= I18n::version() ?>"></script>
+<script src="/assets/i18n.js?v=<?= @filemtime(dirname(__DIR__) . '/assets/i18n.js') ?: time() ?>"></script>
 <?php $theme = theme_colors(); ?>
 <style>
 :root {
@@ -157,31 +159,31 @@ if (!homologation_active()) {
         <div class="topbar-actions">
             <div class="vehicule-switcher">
                 <?php if (!empty($vehicules)): ?>
-                <select class="vehicule-switcher-select" aria-label="Véhicule actif">
+                <select class="vehicule-switcher-select" aria-label="<?= __h('Véhicule actif') ?>">
                     <?php foreach ($vehicules as $v): ?>
                         <option value="<?= $v['id'] ?>" <?= (int)$v['id'] === $vehiculeActifId ? 'selected' : '' ?>><?= h(vehicule_label($v)) ?></option>
                     <?php endforeach; ?>
-                    <option value="nouveau">+ Ajouter un véhicule</option>
+                    <option value="nouveau"><?= __h('+ Ajouter un véhicule') ?></option>
                 </select>
                 <?php endif; ?>
             </div>
-            <a href="/aide" class="link-button <?= $currentPath === '/aide' ? 'active' : '' ?>" title="Aide">
-                <?= icon('help-circle') ?> Aide
+            <a href="/aide" class="link-button <?= $currentPath === '/aide' ? 'active' : '' ?>" title="<?= __h('Aide') ?>">
+                <?= icon('help-circle') ?> <?= __h('Aide') ?>
             </a>
-            <a href="/parametres" class="link-button <?= $currentPath === '/parametres' ? 'active' : '' ?>" title="Paramètres">
-                <?= icon('settings') ?> Paramètres
+            <a href="/parametres" class="link-button <?= $currentPath === '/parametres' ? 'active' : '' ?>" title="<?= __h('Paramètres') ?>">
+                <?= icon('settings') ?> <?= __h('Paramètres') ?>
             </a>
             <?php if ($updateAvailable): ?>
-                <a href="/parametres#maj" class="update-badge" title="Mise à jour v<?= h($updateAvailable['version']) ?> disponible">
-                    <?= icon('arrow-up-circle') ?> MAJ disponible
+                <a href="/parametres#maj" class="update-badge" title="<?= h(__f('Mise à jour v%s disponible', $updateAvailable['version'])) ?>">
+                    <?= icon('arrow-up-circle') ?> <?= __h('MAJ disponible') ?>
                 </a>
             <?php endif; ?>
-            <form method="post" action="/logout" class="logout-form" data-confirm="Se déconnecter ?">
+            <form method="post" action="/logout" class="logout-form" data-confirm="<?= __h('Se déconnecter ?') ?>">
                 <?= Csrf::field() ?>
-                <button type="submit" class="link-button"><?= icon('log-out') ?> Déconnexion</button>
+                <button type="submit" class="link-button"><?= icon('log-out') ?> <?= __h('Déconnexion') ?></button>
             </form>
         </div>
-        <button type="button" class="burger-toggle" id="burger-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Menu">
+        <button type="button" class="burger-toggle" id="burger-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="<?= __h('Menu') ?>">
             <?= icon('menu') ?>
         </button>
         <?php endif; ?>
@@ -191,16 +193,16 @@ if (!homologation_active()) {
     <?php if (Auth::check()): ?>
     <div class="sidenav-backdrop" id="sidenav-backdrop"></div>
     <nav class="sidenav" id="main-nav">
-        <button type="button" class="sidenav-close sidenav-mobile-only" id="sidenav-close" aria-label="Fermer le menu">
+        <button type="button" class="sidenav-close sidenav-mobile-only" id="sidenav-close" aria-label="<?= __h('Fermer le menu') ?>">
             <?= icon('x') ?>
         </button>
         <?php if (!empty($vehicules)): ?>
         <div class="sidenav-mobile-only sidenav-vehicule">
-            <select class="vehicule-switcher-select" aria-label="Véhicule actif">
+            <select class="vehicule-switcher-select" aria-label="<?= __h('Véhicule actif') ?>">
                 <?php foreach ($vehicules as $v): ?>
                     <option value="<?= $v['id'] ?>" <?= (int)$v['id'] === $vehiculeActifId ? 'selected' : '' ?>><?= h(vehicule_label($v)) ?></option>
                 <?php endforeach; ?>
-                <option value="nouveau">+ Ajouter un véhicule</option>
+                <option value="nouveau"><?= __h('+ Ajouter un véhicule') ?></option>
             </select>
         </div>
         <?php endif; ?>
@@ -213,48 +215,48 @@ if (!homologation_active()) {
         </div>
         <div class="sidenav-mobile-only sidenav-account">
             <a href="/aide" class="sidenav-account-link <?= $currentPath === '/aide' ? 'active' : '' ?>">
-                <span class="nav-icon"><?= icon('help-circle') ?></span> Aide
+                <span class="nav-icon"><?= icon('help-circle') ?></span> <?= __h('Aide') ?>
             </a>
             <a href="/parametres" class="sidenav-account-link <?= $currentPath === '/parametres' ? 'active' : '' ?>">
-                <span class="nav-icon"><?= icon('settings') ?></span> Paramètres
+                <span class="nav-icon"><?= icon('settings') ?></span> <?= __h('Paramètres') ?>
             </a>
             <?php if ($updateAvailable): ?>
                 <a href="/parametres#maj" class="sidenav-account-link update-badge">
-                    <span class="nav-icon"><?= icon('arrow-up-circle') ?></span> MAJ disponible
+                    <span class="nav-icon"><?= icon('arrow-up-circle') ?></span> <?= __h('MAJ disponible') ?>
                 </a>
             <?php endif; ?>
-            <form method="post" action="/logout" data-confirm="Se déconnecter ?">
+            <form method="post" action="/logout" data-confirm="<?= __h('Se déconnecter ?') ?>">
                 <?= Csrf::field() ?>
                 <button type="submit" class="sidenav-account-link sidenav-account-button">
-                    <span class="nav-icon"><?= icon('log-out') ?></span> Déconnexion
+                    <span class="nav-icon"><?= icon('log-out') ?></span> <?= __h('Déconnexion') ?>
                 </button>
             </form>
         </div>
         <div class="sidenav-footer">
-            <label class="toggle-switch theme-toggle-switch" title="Basculer le thème clair/sombre">
-                <input type="checkbox" data-theme-toggle aria-label="Thème sombre">
+            <label class="toggle-switch theme-toggle-switch" title="<?= __h('Basculer le thème clair/sombre') ?>">
+                <input type="checkbox" data-theme-toggle aria-label="<?= __h('Thème sombre') ?>">
                 <span class="toggle-switch-track">
                     <span class="toggle-switch-thumb">
                         <?= icon('sun', 'icon-sun') ?><?= icon('moon', 'icon-moon') ?>
                     </span>
                 </span>
             </label>
-            <button type="button" class="sidenav-version" data-open-popover="changelog-popover" title="Voir le journal des modifications">v<?= h(APP_VERSION) ?></button>
+            <button type="button" class="sidenav-version" data-open-popover="changelog-popover" title="<?= __h('Voir le journal des modifications') ?>">v<?= h(APP_VERSION) ?></button>
         </div>
     </nav>
 
     <dialog id="changelog-popover" class="popover">
         <div class="popover-header">
-            <h3>Journal des modifications</h3>
-            <button type="button" class="popover-close" data-close-popover title="Fermer"><?= icon('x-circle') ?></button>
+            <h3><?= __h('Journal des modifications') ?></h3>
+            <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
         </div>
         <div class="popover-body">
             <?= changelog_html(parse_changelog()) ?>
         </div>
     </dialog>
     <button type="button" class="sidenav-toggle" id="sidenav-toggle" aria-expanded="true" aria-controls="main-nav"
-            data-tooltip-expanded="Réduire le panneau latéral" data-tooltip-collapsed="Afficher le panneau latéral"
-            data-tooltip="Réduire le panneau latéral">
+            data-tooltip-expanded="<?= __h('Réduire le panneau latéral') ?>" data-tooltip-collapsed="<?= __h('Afficher le panneau latéral') ?>"
+            data-tooltip="<?= __h('Réduire le panneau latéral') ?>">
         <?= icon('chevron-left', 'icon-expanded') ?>
         <?= icon('chevron-right', 'icon-collapsed') ?>
     </button>
@@ -268,18 +270,18 @@ if (!homologation_active()) {
                     <span class="alerte-echeance-icon"><?= icon('alert-triangle') ?></span>
                     <div class="alerte-echeance-text">
                         <a href="/taches#tache-<?= $a['id'] ?>"><strong><?= h($a['titre']) ?></strong></a>
-                        <span><?= $echue ? 'Échéance dépassée : ' : 'Échéance ' ?><?= french_date($a['echeance']) ?></span>
+                        <span><?= h($echue ? __f('Échéance dépassée : %s', french_date($a['echeance'])) : __f('Échéance %s', french_date($a['echeance']))) ?></span>
                     </div>
                     <div class="alerte-echeance-actions">
                         <form method="post" action="/taches/<?= $a['id'] ?>/alerte/reporter">
                             <?= Csrf::field() ?>
                             <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-                            <button type="submit" class="btn btn-sm">Me rappeler plus tard</button>
+                            <button type="submit" class="btn btn-sm"><?= __h('Me rappeler plus tard') ?></button>
                         </form>
                         <form method="post" action="/taches/<?= $a['id'] ?>/alerte/desactiver">
                             <?= Csrf::field() ?>
                             <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-                            <button type="submit" class="btn btn-sm">Désactiver l'alerte</button>
+                            <button type="submit" class="btn btn-sm"><?= __h('Désactiver l\'alerte') ?></button>
                         </form>
                     </div>
                 </div>
@@ -297,7 +299,7 @@ if (!homologation_active()) {
             <?php if (!empty($flash['action'])): ?>
                 <a href="<?= h($flash['action']['url']) ?>" class="toast-action"><?= h($flash['action']['label']) ?></a>
             <?php endif; ?>
-            <button type="button" class="toast-close" aria-label="Fermer"><?= icon('x-circle') ?></button>
+            <button type="button" class="toast-close" aria-label="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
         </div>
     <?php endforeach; ?>
 </div>

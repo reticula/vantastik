@@ -9,6 +9,43 @@
  */
 final class Mailer
 {
+    /**
+     * Un transport d'email est-il utilisable ? MAIL_ENABLED=0/1 dans .env (écrit par l'installeur)
+     * a le dernier mot ; sans cette variable (installations existantes) on détecte à la volée.
+     * Ne prouve pas que les emails arrivent, seulement que mail() a un transport vers lequel écrire.
+     */
+    public static function isAvailable(): bool
+    {
+        $flag = getenv('MAIL_ENABLED');
+        if ($flag === '0' || $flag === '1') {
+            return $flag === '1';
+        }
+        return self::detect();
+    }
+
+    public static function detect(): bool
+    {
+        if (!function_exists('mail')) {
+            return false;
+        }
+        if (PHP_OS_FAMILY === 'Windows') {
+            $host = (string)ini_get('SMTP');
+            $port = (int)ini_get('smtp_port') ?: 25;
+            if ($host === '') {
+                return false;
+            }
+            $sock = @fsockopen($host, $port, $errno, $errstr, 2);
+            if (!$sock) {
+                return false;
+            }
+            fclose($sock);
+            return true;
+        }
+        // Premier mot de sendmail_path (ex. "/usr/sbin/sendmail -t -i") : binaire présent et exécutable.
+        $bin = strtok(trim((string)ini_get('sendmail_path')), ' ');
+        return $bin !== false && $bin !== '' && is_executable($bin);
+    }
+
     public static function send(string $to, string $subject, string $body): bool
     {
         $from = (string)getenv('ADMIN_EMAIL');

@@ -5,12 +5,15 @@
  * Usage : php scripts/set-admin-password.php [email]
  */
 
+require_once __DIR__ . '/../config/env.php';
+require_once __DIR__ . '/../src/I18n.php';
+
 $envPath = dirname(__DIR__) . '/.env';
 
-fwrite(STDOUT, "Email admin" . (isset($argv[1]) ? '' : ' (par défaut : conservé si déjà défini)') . " : ");
+fwrite(STDOUT, isset($argv[1]) ? __('Email admin : ') : __('Email admin (par défaut : conservé si déjà défini) : '));
 $email = trim((string)fgets(STDIN));
 
-fwrite(STDOUT, "Nouveau mot de passe : ");
+fwrite(STDOUT, __('Nouveau mot de passe : '));
 if (stripos(PHP_OS, 'WIN') === 0) {
     $password = trim((string)fgets(STDIN));
 } else {
@@ -21,7 +24,7 @@ if (stripos(PHP_OS, 'WIN') === 0) {
 }
 
 if ($password === '') {
-    fwrite(STDERR, "Mot de passe vide, opération annulée.\n");
+    fwrite(STDERR, __('Mot de passe vide, opération annulée.') . "\n");
     exit(1);
 }
 
@@ -48,4 +51,4 @@ if (!$found['ADMIN_PASSWORD_HASH']) {
 }
 
 file_put_contents($envPath, implode("\n", $lines) . "\n");
-echo "Mot de passe mis à jour dans .env.\n";
+echo __('Mot de passe mis à jour dans .env.') . "\n";

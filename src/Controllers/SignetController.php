@@ -91,7 +91,7 @@ function signet_index(array $params): void
     $tasksStmt->execute([$vehiculeId]);
 
     View::render('signets/index', [
-        'pageTitle' => 'Signets',
+        'pageTitle' => __('Signets'),
         'epingles' => $epingles,
         'groupes' => $groupes,
         'categories' => $categoriesStmt->fetchAll(),
@@ -157,6 +157,9 @@ function signet_prix_display(?float $prix): string
         return '';
     }
     $decimales = abs($prix - round($prix)) < 0.005 ? 0 : 2;
+    if (I18n::lang() === 'en') {
+        return '€' . number_format($prix, $decimales, '.', ',');
+    }
     return number_format($prix, $decimales, ',', "\u{202F}") . "\u{00A0}€";
 }
 
@@ -197,14 +200,14 @@ function signet_extraire(array $params): void
     }
     if (!filter_var($url, FILTER_VALIDATE_URL) || !signet_is_safe_url($url)) {
         http_response_code(422);
-        echo json_encode(['ok' => false, 'erreur' => "Cette adresse n'est pas valide ou n'est pas accessible."]);
+        echo json_encode(['ok' => false, 'erreur' => __('Cette adresse n\'est pas valide ou n\'est pas accessible.')]);
         return;
     }
 
     $html = signet_http_get($url, 3 * 1024 * 1024);
     if ($html === null) {
         http_response_code(422);
-        echo json_encode(['ok' => false, 'erreur' => 'Impossible de récupérer cette page.']);
+        echo json_encode(['ok' => false, 'erreur' => __('Impossible de récupérer cette page.')]);
         return;
     }
 
@@ -219,7 +222,7 @@ function signet_create(array $params): void
     $titre = post_str('titre');
     $url = post_str('url');
     if (!$titre || !$url || !$vehiculeId || !filter_var($url, FILTER_VALIDATE_URL)) {
-        Flash::error('Le titre et une adresse valide sont obligatoires.');
+        Flash::error(__('Le titre et une adresse valide sont obligatoires.'));
         redirect(safe_retour('/signets', '/signets'));
     }
 
@@ -245,7 +248,7 @@ function signet_create(array $params): void
             'notes' => post_str('notes'),
         ]);
 
-    Flash::success('Signet ajouté.');
+    Flash::success(__('Signet ajouté.'));
     redirect(safe_retour('/signets', '/signets'));
 }
 
@@ -261,7 +264,7 @@ function signet_update(array $params): void
     $titre = post_str('titre');
     $url = post_str('url');
     if (!$titre || !$url || !filter_var($url, FILTER_VALIDATE_URL)) {
-        Flash::error('Le titre et une adresse valide sont obligatoires.');
+        Flash::error(__('Le titre et une adresse valide sont obligatoires.'));
         redirect(safe_retour('/signets', '/signets'));
     }
 
@@ -300,7 +303,7 @@ function signet_update(array $params): void
             'notes' => post_str('notes'),
         ]);
 
-    Flash::success('Signet mis à jour.');
+    Flash::success(__('Signet mis à jour.'));
     redirect(safe_retour('/signets', '/signets'));
 }
 
@@ -356,7 +359,7 @@ function signet_delete(array $params): void
             signet_delete_image_files($signet['image']);
         }
         db()->prepare('DELETE FROM signets WHERE id = ?')->execute([$signet['id']]);
-        Flash::success('Signet supprimé.');
+        Flash::success(__('Signet supprimé.'));
     }
     redirect(safe_retour('/signets', '/signets'));
 }
@@ -710,17 +713,17 @@ function signet_uploaded_image(int $vehiculeId): ?string
         return null;
     }
     if ($file['error'] !== UPLOAD_ERR_OK) {
-        Flash::error("L'illustration n'a pas pu être envoyée, réessayez.");
+        Flash::error(__('L\'illustration n\'a pas pu être envoyée, réessayez.'));
         return null;
     }
     if ($file['size'] > 8 * 1024 * 1024) {
-        Flash::error("« {$file['name']} » dépasse 8 Mo et n'a pas été utilisée comme illustration.");
+        Flash::error(__f('« %s » dépasse 8 Mo et n\'a pas été utilisée comme illustration.', $file['name']));
         return null;
     }
 
     $saved = signet_store_image_file($file['tmp_name'], $vehiculeId);
     if ($saved === null) {
-        Flash::error("« {$file['name']} » n'est pas une image JPEG, PNG ou WebP valide.");
+        Flash::error(__f('« %s » n\'est pas une image JPEG, PNG ou WebP valide.', $file['name']));
     }
     return $saved;
 }

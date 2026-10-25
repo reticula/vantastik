@@ -1,7 +1,7 @@
 <div class="toolbar">
-    <h1><?= icon('euro') ?> Coûts par poste</h1>
+    <h1><?= icon('euro') ?> <?= __h('Coûts par poste') ?></h1>
 </div>
-<p class="text-muted">Vue calculée à partir des pièces & coûts, par catégorie. Pour ajuster un montant, modifiez la <a href="/pieces">pièce correspondante</a>.</p>
+<p class="text-muted"><?= __('Vue calculée à partir des pièces & coûts, par catégorie. Pour ajuster un montant, modifiez la <a href="/pieces">pièce correspondante</a>.') ?></p>
 
 <?php if (!empty($rows)):
     $totalEcart = $totalReel - $totalPrevu;
@@ -18,13 +18,13 @@
         $partR = $totalPrevu > 0 ? (float)$r['prevu'] / $totalPrevu * 100 : 0;
         if ($partR >= 2) {
             $couleurs[$i] = couleur_hex_valide($r['couleur'] ?? null) ?? $neutre;
-            $segments[] = ['label' => $r['label'], 'value' => (float)$r['prevu'], 'color' => $couleurs[$i], 'tooltip' => $r['label'] . ' : ' . euros($r['prevu']) . ' (' . pct($partR, 1) . ')'];
+            $segments[] = ['label' => __($r['label']), 'value' => (float)$r['prevu'], 'color' => $couleurs[$i], 'tooltip' => __f('%s : %s (%s)', __($r['label']), euros($r['prevu']), pct($partR, 1))];
         } else {
             $autres += (float)$r['prevu'];
         }
     }
     if ($autres > 0) {
-        $segments[] = ['label' => 'Autres', 'value' => $autres, 'color' => $neutre, 'tooltip' => 'Autres : ' . euros($autres) . ' (' . pct($totalPrevu > 0 ? $autres / $totalPrevu * 100 : 0, 1) . ')'];
+        $segments[] = ['label' => __('Autres'), 'value' => $autres, 'color' => $neutre, 'tooltip' => __f('%s : %s (%s)', __('Autres'), euros($autres), pct($totalPrevu > 0 ? $autres / $totalPrevu * 100 : 0, 1))];
     }
 ?>
 <div class="couts-layout couts-layout-rev">
@@ -32,7 +32,7 @@
     <div class="table-scroll">
     <table class="couts-table">
         <thead>
-        <tr><th>Poste</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Écart</th></tr>
+        <tr><th><?= __h('Poste') ?></th><th class="num"><?= __h('Prévu') ?></th><th class="num"><?= __h('Réel') ?></th><th class="num"><?= __h('Écart') ?></th></tr>
         </thead>
         <tbody>
         <?php foreach ($rows as $i => $r):
@@ -48,8 +48,8 @@
             <tr class="cout-row cout-row-<?= $tonC ?>">
                 <td class="couts-poste">
                     <div class="cout-row-top">
-                        <span class="cout-name"><?= categorie_pastille($couleurC) ?><?= h($r['label']) ?> <small class="text-muted"><?= pct($part, 1) ?> du budget</small></span>
-                        <span class="cout-badge"><?= $depasseC ? '+' . round($ratioC - 100) . ' %' : ($reelC <= 0 ? 'À venir' : round($ratioC) . ' %') ?></span>
+                        <span class="cout-name"><?= categorie_pastille($couleurC) ?><?= h(__($r['label'])) ?> <small class="text-muted"><?= __f('%s du budget', pct($part, 1)) ?></small></span>
+                        <span class="cout-badge"><?= $depasseC ? '+' . pct(round($ratioC - 100)) : ($reelC <= 0 ? __h('À venir') : pct(round($ratioC))) ?></span>
                     </div>
                     <div class="cout-track"><span style="width:<?= round(min(100, $ratioC)) ?>%"></span></div>
                 </td>
@@ -63,7 +63,7 @@
         </tbody>
         <tfoot>
         <tr>
-            <th>Total</th>
+            <th><?= __h('Total') ?></th>
             <th class="num"><?= euros($totalPrevu) ?></th>
             <th class="num"><?= $totalReelCount > 0 ? euros($totalReel) : '—' ?></th>
             <th class="num"><?= $totalReelCount > 0 ? ($totalEcart > 0 ? '+' : '') . euros($totalEcart) : '—' ?></th>
@@ -76,24 +76,24 @@
     <div class="kpi-grid kpi-grid-stack">
     <div class="kpi kpi-fun">
         <span class="kpi-icon"><?= icon('euro') ?></span>
-        <div class="kpi-label">Budget prévu</div>
+        <div class="kpi-label"><?= __h('Budget prévu') ?></div>
         <div class="kpi-value"><?= euros($totalPrevu) ?></div>
     </div>
     <div class="kpi kpi-fun <?= $tonConso ?>">
         <span class="kpi-icon"><?= icon('euro') ?></span>
-        <div class="kpi-label">Dépense réelle</div>
+        <div class="kpi-label"><?= __h('Dépense réelle') ?></div>
         <div class="kpi-value"><?= $totalReelCount > 0 ? euros($totalReel) : '—' ?></div>
         <div class="kpi-bar"><span style="width:<?= round(min(100, $pctConso)) ?>%"></span></div>
     </div>
     <div class="kpi kpi-fun <?= $tonEcart ?>">
         <span class="kpi-icon"><?= icon('euro') ?></span>
-        <div class="kpi-label">Écart</div>
+        <div class="kpi-label"><?= __h('Écart') ?></div>
         <div class="kpi-value"><?= $totalReelCount > 0 ? ($totalEcart > 0 ? '+' : '') . euros($totalEcart) : '—' ?></div>
     </div>
     </div>
     <div class="card">
-        <h3 class="mt-0">Répartition du budget prévu</h3>
-        <?= Charts::donut($segments, 200, euros($totalPrevu), 'prévu') ?>
+        <h3 class="mt-0"><?= __h('Répartition du budget prévu') ?></h3>
+        <?= Charts::donut($segments, 200, euros($totalPrevu), __('prévu')) ?>
         <ul class="couts-legend">
         <?php foreach ($segments as $seg): ?>
             <li><span class="color-dot" style="background:<?= h($seg['color']) ?>"></span><span class="couts-legend-label"><?= h($seg['label']) ?></span><span class="couts-legend-pct"><?= pct($totalPrevu > 0 ? $seg['value'] / $totalPrevu * 100 : 0, 1) ?></span></li>
@@ -104,6 +104,6 @@
 </div>
 <?php else: ?>
 <div class="card">
-    <p class="text-muted">Aucune pièce enregistrée pour l'instant.</p>
+    <p class="text-muted"><?= __("Aucune pièce enregistrée pour l'instant.") ?></p>
 </div>
 <?php endif; ?>

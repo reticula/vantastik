@@ -1,6 +1,5 @@
 <?php
 
-const CARBURANTS = ['Diesel', 'Essence', 'Électrique', 'Hybride', 'GPL'];
 const MARQUES = [
     'Volkswagen', 'Mercedes-Benz', 'Renault', 'Fiat', 'Citroën', 'Peugeot',
     'Ford', 'Opel', 'Iveco', 'Toyota', 'Nissan', 'MAN', 'Volvo',
@@ -150,6 +149,29 @@ const VEHICULE_CATALOG = [
     ],
 ];
 
+/**
+ * Carburants proposés dans le <select> : ceux du vocabulaire, dans la langue des données (Vocab::fuels), en y
+ * ajoutant la valeur actuelle du véhicule si elle n'est reconnue sous aucun carburant (saisie libre d'avant).
+ */
+function vehicule_carburants_options(?string $carburantActuel): array
+{
+    $options = Vocab::fuels();
+    if ($carburantActuel !== null && $carburantActuel !== '' && !str_starts_with((string)Vocab::key($carburantActuel), 'fuel_')) {
+        $options[] = $carburantActuel;
+    }
+    return $options;
+}
+
+/**
+ * Carburant à enregistrer : toute orthographe connue (« Essence », « Gasoline »…) est ramenée à celle de la
+ * langue des données ; une valeur inconnue est conservée telle quelle.
+ */
+function vehicule_carburant_normaliser(?string $carburant): ?string
+{
+    $cle = Vocab::key($carburant);
+    return $cle !== null && str_starts_with($cle, 'fuel_') ? Vocab::term($cle, Vocab::dataLang()) : $carburant;
+}
+
 /** Liste de marques pour le <select>, en y ajoutant la valeur actuelle si elle n'y figure pas déjà. */
 function vehicule_marques_options(?string $marqueActuelle): array
 {
@@ -168,12 +190,12 @@ function vehicule_new_show(array $params): void
 
     if ($aucunVehicule) {
         View::render('vehicule/onboarding', [
-            'pageTitle' => 'Bienvenue — ' . APP_NAME,
+            'pageTitle' => __f('Bienvenue — %s', APP_NAME),
             'layout' => 'layout-onboarding',
             'action' => '/vehicule/nouveau',
             'demoDataExists' => demo_vehicule_exists($pdo),
             'demoDataCounts' => demo_vehicule_counts($pdo),
-            'carburants' => CARBURANTS,
+            'carburants' => vehicule_carburants_options(null),
             'marques' => vehicule_marques_options(null),
             'vehiculeCatalog' => VEHICULE_CATALOG,
             'vehiculeDimensions' => VEHICULE_DIMENSIONS,
@@ -182,11 +204,11 @@ function vehicule_new_show(array $params): void
     }
 
     View::render('vehicule/index', [
-        'pageTitle' => 'Ajouter un véhicule',
+        'pageTitle' => __('Ajouter un véhicule'),
         'vehicule' => [],
         'action' => '/vehicule/nouveau',
         'peutSupprimer' => false,
-        'carburants' => CARBURANTS,
+        'carburants' => vehicule_carburants_options(null),
         'marques' => vehicule_marques_options(null),
         'vehiculeCatalog' => VEHICULE_CATALOG,
         'vehiculeDimensions' => VEHICULE_DIMENSIONS,
@@ -198,7 +220,7 @@ function vehicule_new_create(array $params): void
     Csrf::verifyOrFail();
     $id = vehicule_save_from_post(null);
     $_SESSION['vehicule_id'] = $id;
-    Flash::success('Véhicule ajouté.');
+    Flash::success(__('Véhicule ajouté.'));
     redirect('/');
 }
 
@@ -212,12 +234,12 @@ function vehicule_edit(array $params): void
     $totalVehicules = (int)db()->query('SELECT COUNT(*) AS c FROM vehicules')->fetch()['c'];
 
     View::render('vehicule/index', [
-        'pageTitle' => 'Le profil de ' . ($vehicule['nom_van'] ?: $vehicule['marque'] ?: 'ce véhicule'),
+        'pageTitle' => __f('Le profil de %s', $vehicule['nom_van'] ?: $vehicule['marque'] ?: __('ce véhicule')),
         'vehicule' => $vehicule,
         'action' => '/vehicule/' . $vehicule['id'],
         'peutSupprimer' => true,
         'estDernierVehicule' => $totalVehicules <= 1,
-        'carburants' => CARBURANTS,
+        'carburants' => vehicule_carburants_options($vehicule['carburant'] ?? null),
         'marques' => vehicule_marques_options($vehicule['marque'] ?? null),
         'vehiculeCatalog' => VEHICULE_CATALOG,
         'vehiculeDimensions' => VEHICULE_DIMENSIONS,
@@ -233,7 +255,7 @@ function vehicule_update(array $params): void
         redirect('/');
     }
     vehicule_save_from_post($id);
-    Flash::success('Informations du véhicule enregistrées.');
+    Flash::success(__('Informations du véhicule enregistrées.'));
     redirect('/vehicule/' . $id . '/edit');
 }
 
@@ -247,7 +269,7 @@ function vehicule_delete(array $params): void
     if (($_SESSION['vehicule_id'] ?? null) == $id) {
         unset($_SESSION['vehicule_id']);
     }
-    Flash::success('Véhicule supprimé.');
+    Flash::success(__('Véhicule supprimé.'));
     redirect('/');
 }
 
@@ -261,7 +283,7 @@ function vehicule_photo_remove(array $params): void
     }
     vehicule_photo_delete($vehicule['photo'] ?? null);
     db()->prepare('UPDATE vehicules SET photo = NULL WHERE id = ?')->execute([$id]);
-    Flash::success('Photo supprimée.');
+    Flash::success(__('Photo supprimée.'));
     redirect('/vehicule/' . $id . '/edit');
 }
 
@@ -291,41 +313,59 @@ function vehicule_valider_champs(array $data, ?int $id): void
     $retour = $id ? "/vehicule/{$id}/edit" : '/vehicule/nouveau';
 
     if ($data['numero_chassis'] !== null && !preg_match('/^[A-HJ-NPR-Z0-9]{17}$/', $data['numero_chassis'])) {
-        Flash::error('Le numéro de châssis (VIN) doit contenir exactement 17 caractères (lettres et chiffres, sans I, O ni Q).');
+        Flash::error(__('Le numéro de châssis (VIN) doit contenir exactement 17 caractères (lettres et chiffres, sans I, O ni Q).'));
         redirect($retour);
     }
 
     if ($data['plaque_immatriculation'] !== null && !preg_match('/^[A-Z]{2}-[0-9]{3}-[A-Z]{2}$/', $data['plaque_immatriculation'])) {
-        Flash::error('La plaque d\'immatriculation doit être au format SIV (ex. AB-123-CD).');
+        Flash::error(__('La plaque d\'immatriculation doit être au format SIV (ex. AB-123-CD).'));
         redirect($retour);
     }
 
     $today = date('Y-m-d');
     $labels = [
-        'date_premiere_immatriculation' => 'de première mise en circulation',
-        'date_achat' => "d'achat",
+        'date_premiere_immatriculation' => [
+            __('La date de première mise en circulation n\'est pas une date valide.'),
+            __('La date de première mise en circulation ne peut pas être dans le futur.'),
+        ],
+        'date_achat' => [
+            __('La date d\'achat n\'est pas une date valide.'),
+            __('La date d\'achat ne peut pas être dans le futur.'),
+        ],
     ];
-    foreach ($labels as $champ => $label) {
+    foreach ($labels as $champ => [$messageInvalide, $messageFutur]) {
         $valeur = $data[$champ];
         if ($valeur === null) {
             continue;
         }
         $dt = DateTime::createFromFormat('Y-m-d', $valeur);
         if (!$dt || $dt->format('Y-m-d') !== $valeur) {
-            Flash::error("La date $label n'est pas une date valide.");
+            Flash::error($messageInvalide);
             redirect($retour);
         }
         if ($valeur > $today) {
-            Flash::error("La date $label ne peut pas être dans le futur.");
+            Flash::error($messageFutur);
             redirect($retour);
         }
     }
 
     if ($data['date_premiere_immatriculation'] !== null && $data['date_achat'] !== null
         && $data['date_achat'] < $data['date_premiere_immatriculation']) {
-        Flash::error("La date d'achat ne peut pas être antérieure à la première mise en circulation.");
+        Flash::error(__('La date d\'achat ne peut pas être antérieure à la première mise en circulation.'));
         redirect($retour);
     }
+}
+
+/**
+ * Entier métrique (kg, km) à stocker à partir d'un champ saisi dans l'unité d'affichage (lb, mi en
+ * impérial) : converti avec unit_parse() puis arrondi ; null si vide ou nul.
+ */
+function vehicule_post_metric_int(string $key, string $kind): ?int
+{
+    if (!Units::imperial()) {
+        return post_int($key, 0) ?: null;
+    }
+    return (int)round(unit_parse($kind, post_float($key, 0.0))) ?: null;
 }
 
 function vehicule_save_from_post(?int $id): int
@@ -335,16 +375,16 @@ function vehicule_save_from_post(?int $id): int
         'marque' => post_str('marque'),
         'modele' => post_str('modele'),
         'motorisation' => post_str('motorisation'),
-        'carburant' => post_str('carburant'),
+        'carburant' => vehicule_carburant_normaliser(post_str('carburant')),
         'gabarit' => post_str('gabarit'),
         'numero_chassis' => post_str('numero_chassis'),
         'plaque_immatriculation' => post_str('plaque_immatriculation'),
         'date_premiere_immatriculation' => post_str('date_premiere_immatriculation'),
         'date_achat' => post_str('date_achat'),
         'prix_achat' => post_float('prix_achat', 0) ?: null,
-        'kilometrage_achat' => post_int('kilometrage_achat', 0) ?: null,
-        'ptac_kg' => post_int('ptac_kg', 0) ?: null,
-        'poids_vide_kg' => post_int('poids_vide_kg', 0) ?: null,
+        'kilometrage_achat' => vehicule_post_metric_int('kilometrage_achat', 'distance'),
+        'ptac_kg' => vehicule_post_metric_int('ptac_kg', 'mass'),
+        'poids_vide_kg' => vehicule_post_metric_int('poids_vide_kg', 'mass'),
         'notes' => post_str('notes'),
         'homologation_active' => post_str('homologation_active') === '1' ? 1 : 0,
     ];
@@ -437,12 +477,12 @@ function vehicule_photo_handle(int $vehiculeId, ?string $currentPhoto): ?string
     }
 
     if ($_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
-        Flash::error('Le téléversement de la photo a échoué.');
+        Flash::error(__('Le téléversement de la photo a échoué.'));
         return $currentPhoto;
     }
 
     if ($_FILES['photo']['size'] > 5 * 1024 * 1024) {
-        Flash::error('L\'image dépasse la taille maximale de 5 Mo.');
+        Flash::error(__('L\'image dépasse la taille maximale de 5 Mo.'));
         return $currentPhoto;
     }
 
@@ -451,7 +491,7 @@ function vehicule_photo_handle(int $vehiculeId, ?string $currentPhoto): ?string
     $extensions = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
     $imageInfo = @getimagesize($_FILES['photo']['tmp_name']);
     if ($imageInfo === false || !isset($extensions[$imageInfo[2]])) {
-        Flash::error('Format d\'image non supporté (JPEG, PNG ou WebP uniquement).');
+        Flash::error(__('Format d\'image non supporté (JPEG, PNG ou WebP uniquement).'));
         return $currentPhoto;
     }
 
@@ -470,13 +510,13 @@ function vehicule_photo_handle(int $vehiculeId, ?string $currentPhoto): ?string
         $saved = image_save_webp($img, $dir . '/' . $filename, IMAGE_WEBP_QUALITY);
         imagedestroy($img);
         if (!$saved) {
-            Flash::error('Impossible d\'enregistrer la photo.');
+            Flash::error(__('Impossible d\'enregistrer la photo.'));
             return $currentPhoto;
         }
     } else {
         $filename = 'vehicule-' . $vehiculeId . '-' . bin2hex(random_bytes(4)) . '.' . $extensions[$imageInfo[2]];
         if (!move_uploaded_file($_FILES['photo']['tmp_name'], $dir . '/' . $filename)) {
-            Flash::error('Impossible d\'enregistrer la photo.');
+            Flash::error(__('Impossible d\'enregistrer la photo.'));
             return $currentPhoto;
         }
     }
@@ -544,7 +584,7 @@ function kilometrage_avec_achat(array $kilometrages, array $vehicule): array
         'id' => null,
         'date_releve' => $vehicule['date_achat'],
         'kilometrage' => (int)$vehicule['kilometrage_achat'],
-        'notes' => 'achat',
+        'notes' => _x('achat', 'note du relevé de kilométrage'),
     ];
     usort($kilometrages, fn($a, $b) => $a['date_releve'] <=> $b['date_releve']);
     return $kilometrages;
@@ -560,19 +600,20 @@ function kilometrage_create(array $params): void
 
     $retour = '/vehicule/' . $vehiculeId . '/edit';
     $dateReleve = post_str('date_releve');
-    $kilometrage = post_int('kilometrage', -1);
+    // Saisi dans l'unité d'affichage (mi en impérial) ; stocké en km.
+    $kilometrage = Units::imperial() ? (int)round(unit_parse('distance', post_float('kilometrage', -1.0))) : post_int('kilometrage', -1);
 
     $dt = $dateReleve ? DateTime::createFromFormat('Y-m-d', $dateReleve) : false;
     if (!$dateReleve || !$dt || $dt->format('Y-m-d') !== $dateReleve) {
-        Flash::error("La date du relevé n'est pas une date valide.");
+        Flash::error(__('La date du relevé n\'est pas une date valide.'));
         redirect($retour);
     }
     if ($dateReleve > date('Y-m-d')) {
-        Flash::error('La date du relevé ne peut pas être dans le futur.');
+        Flash::error(__('La date du relevé ne peut pas être dans le futur.'));
         redirect($retour);
     }
     if ($kilometrage < 0) {
-        Flash::error('Le kilométrage doit être un nombre positif.');
+        Flash::error(__('Le kilométrage doit être un nombre positif.'));
         redirect($retour);
     }
 
@@ -584,7 +625,7 @@ function kilometrage_create(array $params): void
             'kilometrage' => $kilometrage,
             'notes' => post_str('notes'),
         ]);
-    Flash::success('Relevé ajouté.');
+    Flash::success(__('Relevé ajouté.'));
     redirect($retour);
 }
 
@@ -594,7 +635,7 @@ function kilometrage_delete(array $params): void
     $releve = kilometrage_find((int)$params['id']);
     if ($releve) {
         db()->prepare('DELETE FROM kilometrages WHERE id = ?')->execute([$releve['id']]);
-        Flash::success('Relevé supprimé.');
+        Flash::success(__('Relevé supprimé.'));
     }
     redirect($releve ? '/vehicule/' . $releve['vehicule_id'] . '/edit' : '/');
 }

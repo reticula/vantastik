@@ -48,22 +48,22 @@
             return fd;
         }
         function envoyer(op) {
-            out('vasp-etat', 'Enregistrement…');
+            out('vasp-etat', __('Enregistrement…'));
             fileEnvoi = fileEnvoi.then(function () {
                 return fetch(ENDPOINT, { method: 'POST', body: corps(op), credentials: 'same-origin' })
                     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
                     .then(function () {
-                        out('vasp-etat', 'Enregistré à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
+                        out('vasp-etat', __('Enregistré à %s', I18N.formatTime(new Date())));
                     })
                     .catch(function () {
-                        out('vasp-etat', 'Échec de l\'enregistrement : rechargez la page et réessayez.');
-                        if (window.showToast) window.showToast('error', 'La check-list n\'a pas pu être enregistrée.');
+                        out('vasp-etat', __('Échec de l\'enregistrement : rechargez la page et réessayez.'));
+                        if (window.showToast) window.showToast('error', __('La check-list n\'a pas pu être enregistrée.'));
                     });
             });
         }
         function envoyerNote(cle) {
             if (notesEnAttente[cle]) clearTimeout(notesEnAttente[cle]);
-            out('vasp-etat', 'Modifications en attente…');
+            out('vasp-etat', __('Modifications en attente…'));
             notesEnAttente[cle] = setTimeout(function () {
                 delete notesEnAttente[cle];
                 envoyer({ op: 'note', cle: cle, valeur: d.notes[cle] || '' });
@@ -100,7 +100,7 @@
         }
 
         function iconeCat(cat) { return (icones.cats && icones.cats[cat]) || icones.defaut || ''; }
-        var STATUTS =[['', 'À faire'], ['fait', 'Fait'], ['nc', 'Non concerné']];
+        var STATUTS =[['', __('À faire')], ['fait', __('Fait')], ['nc', __('Non concerné')]];
 
         function renderPoint(p) {
             var statut = d.statuts[p.cle] || '';
@@ -116,21 +116,21 @@
                 var a = el('a', 'vasp-item-action');
                 a.href = url(p.lien);
                 a.innerHTML = (icones.lien || '') + ' ';
-                a.appendChild(document.createTextNode(p.lien.indexOf('/outils/') === 0 ? 'Ouvrir l\'outil' : 'Voir la page'));
+                a.appendChild(document.createTextNode(p.lien.indexOf('/outils/') === 0 ? __('Ouvrir l\'outil') : __('Voir la page')));
                 actions.appendChild(a);
             }
             var noteBtn = el('button', 'vasp-item-action' + (d.notes[p.cle] ? ' has-note' : ''));
             noteBtn.type = 'button';
             noteBtn.innerHTML = (icones.note || '') + ' ';
-            noteBtn.appendChild(document.createTextNode(d.notes[p.cle] ? 'Note' : 'Ajouter une note'));
+            noteBtn.appendChild(document.createTextNode(d.notes[p.cle] ? __('Note') : __('Ajouter une note')));
             actions.appendChild(noteBtn);
             if (p.perso) {
                 var suppr = el('button', 'vasp-item-action vasp-item-suppr');
                 suppr.type = 'button';
                 suppr.innerHTML = (icones.supprimer || '') + ' ';
-                suppr.appendChild(document.createTextNode('Supprimer'));
+                suppr.appendChild(document.createTextNode(__('Supprimer')));
                 suppr.addEventListener('click', function () {
-                    if (!confirm('Supprimer le point « ' + p.libelle + ' » ?')) return;
+                    if (!confirm(__('Supprimer le point « %s » ?', p.libelle))) return;
                     d.perso = d.perso.filter(function (x) { return x.id !== p.cle; });
                     delete d.statuts[p.cle];
                     delete d.notes[p.cle];
@@ -144,8 +144,8 @@
             var note = el('textarea', 'vasp-note');
             note.rows = 2;
             note.maxLength = 1000;
-            note.placeholder = 'Note (justificatif, contact, date de rendez-vous…)';
-            note.setAttribute('aria-label', 'Note : ' + p.libelle);
+            note.placeholder = __('Note (justificatif, contact, date de rendez-vous…)');
+            note.setAttribute('aria-label', __('Note : %s', p.libelle));
             note.value = d.notes[p.cle] || '';
             note.hidden = !d.notes[p.cle];
             note.addEventListener('input', function () {
@@ -163,7 +163,7 @@
 
             var choix = el('div', 'vasp-statut');
             choix.setAttribute('role', 'group');
-            choix.setAttribute('aria-label', 'Statut : ' + p.libelle);
+            choix.setAttribute('aria-label', __('Statut : %s', p.libelle));
             STATUTS.forEach(function (s) {
                 var b = el('button', 'vasp-statut-btn vasp-statut-' + (s[0] || 'afaire') + (s[0] === statut ? ' active' : ''));
                 b.innerHTML = ((icones.statuts && icones.statuts[s[0]]) || '') + ' ';
@@ -212,13 +212,13 @@
 
         // ---- Avancement : faits / points concernés (les "non concernés" sont exclus du total)
         var HUMEURS = [
-            [0, 'Le van attend sa carte grise… on y va ?'],
-            [1, 'C\'est parti, premiers points cochés !'],
-            [25, 'Ça avance, la clé à molette chauffe.'],
-            [50, 'À mi-chemin du col de la paperasse !'],
-            [75, 'Plus que la dernière ligne droite !'],
-            [90, 'La DREAL se frotte déjà les mains… presque !'],
-            [100, 'Tout est coché : cap sur la réception !']
+            [0, __('Le van attend sa carte grise… on y va ?')],
+            [1, __('C\'est parti, premiers points cochés !')],
+            [25, __('Ça avance, la clé à molette chauffe.')],
+            [50, __('À mi-chemin du col de la paperasse !')],
+            [75, __('Plus que la dernière ligne droite !')],
+            [90, __('La DREAL se frotte déjà les mains… presque !')],
+            [100, __('Tout est coché : cap sur la réception !')]
         ];
         function humeur(pct) {
             var m = HUMEURS[0][1];
@@ -253,8 +253,8 @@
             var nc = tous.filter(function (p) { return d.statuts[p.cle] === 'nc'; }).length;
             var concernes = tous.length - nc;
             var pct = concernes ? Math.round(faits / concernes * 100) : 100;
-            out('vasp-pct', pct + ' %');
-            out('vasp-compte', faits + ' fait' + (faits > 1 ? 's' : '') + ' sur ' + concernes + (nc ? ' · ' + nc + ' non concerné' + (nc > 1 ? 's' : '') : ''));
+            out('vasp-pct', __('%d %%', pct));
+            out('vasp-compte', __('%1$s sur %2$d', _n('%d fait', '%d faits', faits), concernes) + (nc ? ' · ' + _n('%d non concerné', '%d non concernés', nc) : ''));
             var anneau = document.querySelector('[data-vasp-anneau]');
             if (anneau) anneau.style.strokeDashoffset = String(326.73 * (1 - pct / 100));
             out('vasp-humeur', humeur(faits || pct < 100 ? pct : 0));
@@ -312,9 +312,9 @@
                     a.appendChild(fleche);
                     li.appendChild(a);
                     resteListe.appendChild(li);
-                    if (reste.length > 1) resteListe.appendChild(el('li', 'vasp-reste-suite', '+ ' + (reste.length - 1) + ' autre' + (reste.length > 2 ? 's' : '') + ' à traiter'));
+                    if (reste.length > 1) resteListe.appendChild(el('li', 'vasp-reste-suite', _n('+ %d autre à traiter', '+ %d autres à traiter', reste.length - 1)));
                 } else {
-                    resteListe.appendChild(el('li', 'vasp-reste-vide', 'Tous les points sont traités.'));
+                    resteListe.appendChild(el('li', 'vasp-reste-vide', __('Tous les points sont traités.')));
                 }
             }
             out('vasp-reste-nb', String(reste.length));
@@ -375,13 +375,13 @@
             zoneImpression.innerHTML = '';
 
             var entete = el('header', 'vi-entete');
-            entete.appendChild(el('h1', '', 'Check-list d\'homologation VASP'));
+            entete.appendChild(el('h1', '', __('Check-list d\'homologation VASP')));
             var region = dreal[d.dreal];
-            var meta = [payload.vehicule || '', 'Édité le ' + new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })];
-            if (region) meta.push('DREAL : ' + region[0]);
+            var meta = [payload.vehicule || '', __('Édité le %s', I18N.formatDateLong(new Date()))];
+            if (region) meta.push(__('DREAL : %s', region[0]));
             entete.appendChild(el('p', 'vi-meta', meta.filter(Boolean).join('  ·  ')));
-            entete.appendChild(el('p', 'vi-bilan', faits + ' point' + (faits > 1 ? 's' : '') + ' fait' + (faits > 1 ? 's' : '') + ' sur ' + concernes
-                + (concernes ? ' (' + Math.round(faits / concernes * 100) + ' %)' : '') + (nc ? ' · ' + nc + ' non concerné' + (nc > 1 ? 's' : '') : '')));
+            entete.appendChild(el('p', 'vi-bilan', __('%1$s sur %2$d', _n('%d point fait', '%d points faits', faits), concernes)
+                + (concernes ? ' (' + __('%d %%', Math.round(faits / concernes * 100)) + ')' : '') + (nc ? ' · ' + _n('%d non concerné', '%d non concernés', nc) : '')));
             zoneImpression.appendChild(entete);
 
             Object.keys(liste).forEach(function (cat) {
@@ -398,8 +398,8 @@
                     ligne.appendChild(el('span', 'vi-case', SYMBOLES[statut] || ''));
                     var corps = el('div', 'vi-corps');
                     corps.appendChild(el('strong', '', p.libelle));
-                    if (statut === 'nc') corps.appendChild(el('em', '', ' (non concerné)'));
-                    if (d.notes[p.cle]) corps.appendChild(el('p', 'vi-note', 'Note : ' + d.notes[p.cle]));
+                    if (statut === 'nc') corps.appendChild(el('em', '', ' (' + __('non concerné') + ')'));
+                    if (d.notes[p.cle]) corps.appendChild(el('p', 'vi-note', __('Note : %s', d.notes[p.cle])));
                     ligne.appendChild(corps);
                     sec.appendChild(ligne);
                 });

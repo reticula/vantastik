@@ -5,7 +5,15 @@
  * sous un unique véhicule marqué `est_exemple = 1`, indépendant des autres
  * véhicules de l'utilisateur : le charger ou le supprimer ne touche jamais
  * aux véhicules réels.
+ *
+ * Les textes descriptifs (noms, notes, légendes…) passent par __() : le van d'exemple chargé dans une
+ * autre langue crée des données dans cette langue. Les statuts, priorités, carburants et catégories sont
+ * écrits ci-dessous sous leur forme française canonique, puis convertis à l'insertion vers l'orthographe
+ * déjà présente en base (Vocab::stored) : une base anglaise reçoit des données 100 % anglaises, et le
+ * code reconnaît chaque valeur par sa clé (voir Vocab), jamais par son libellé.
  */
+
+require_once __DIR__ . '/I18n.php';
 
 /**
  * Date du chantier d'exemple exprimée en jours relatifs à aujourd'hui (négatif = passé,
@@ -52,36 +60,13 @@ function ensure_listes_valeurs_seeded(PDO $pdo): void
         return;
     }
 
-    $listes = [
-        ['priorite', 'Basse', '#d8b4fe', 1],
-        ['priorite', 'Moyenne', '#9333ea', 2],
-        ['priorite', 'Haute', '#701a75', 3],
-        ['priorite', 'Urgente', '#2e1065', 4],
-
-        ['statut_tache', 'Non commencé', '#64748b', 1],
-        ['statut_tache', 'Planifié', '#0ea5e9', 2],
-        ['statut_tache', 'En cours', '#2563eb', 3],
-        ['statut_tache', 'En attente', '#d97706', 4],
-        ['statut_tache', 'Bloqué', '#dc2626', 5],
-        ['statut_tache', 'Terminé', '#16a34a', 6],
-
-        ['statut_piece', 'À prévoir', '#94a3b8', 1],
-        ['statut_piece', 'Commandé', '#0ea5e9', 2],
-        ['statut_piece', 'En cours', '#2563eb', 3],
-        ['statut_piece', 'Livré', '#16a34a', 4],
-
-        ['statut_livraison', 'Commandé', '#0ea5e9', 1],
-        ['statut_livraison', 'En transit', '#2563eb', 2],
-        ['statut_livraison', 'En attente', '#d97706', 3],
-        ['statut_livraison', 'En retard', '#dc2626', 4],
-        ['statut_livraison', 'Livré', '#16a34a', 5],
-        ['statut_livraison', 'Remb. en cours', '#f472b6', 6],
-        ['statut_livraison', 'Remboursé', '#db2777', 7],
-    ];
+    // Langue du vocabulaire : celle de l'application au moment du semis (l'installation écrit APP_LANG avant).
+    $listes = Vocab::listeRows(I18n::lang());
     $stmt = $pdo->prepare('INSERT INTO listes_valeurs (type, valeur, couleur, ordre) VALUES (?, ?, ?, ?)');
     foreach ($listes as $l) {
         $stmt->execute($l);
     }
+    Vocab::resetCache();
 }
 
 /**
@@ -91,17 +76,22 @@ function ensure_listes_valeurs_seeded(PDO $pdo): void
  */
 function ensure_categories_seeded(PDO $pdo): void
 {
-    // Ordre alphabétique : "ordre" (donc l'affichage) part triée par défaut, jusqu'à ce que
-    // l'utilisateur réordonne lui-même par glisser-déposer (categorie_reorder), qui prévaut alors.
-    $categories = [
-        'Confort', 'Consommable', 'Documentation', 'Électricité', 'Électroménager',
-        'Electronique', 'Entretien', 'Extérieur', 'Finitions', 'Fixations', 'Isolation',
-        'Mécanique', 'Mobilier', 'Outillage', 'Panneaux solaires', 'Planification',
-        'Plomberie', 'Sécurité', 'Sol', 'Tests', 'Ventilation', 'Vitrage',
-    ];
+    // Ordre alphabétique (dans la langue du vocabulaire) : "ordre" (donc l'affichage) part trié par défaut,
+    // jusqu'à ce que l'utilisateur réordonne par glisser-déposer (categorie_reorder), qui prévaut alors.
+    // Une catégorie déjà présente sous une autre orthographe (« Electrical » pour « Électricité ») est reconnue
+    // par sa clé et n'est pas recréée.
+    $existantes = [];
+    foreach ($pdo->query('SELECT nom FROM categories')->fetchAll(PDO::FETCH_COLUMN) as $nom) {
+        $existantes[(string)Vocab::key((string)$nom)] = true;
+    }
     $stmt = $pdo->prepare('INSERT IGNORE INTO categories (nom, ordre, couleur) VALUES (?, ?, ?)');
-    foreach ($categories as $i => $nom) {
-        $stmt->execute([$nom, $i + 1, CATEGORIES_COULEURS_PAR_DEFAUT[$nom] ?? null]);
+    $i = 0;
+    foreach (Vocab::categories(Vocab::dataLang($pdo)) as $cle => $nom) {
+        $i++;
+        if (isset($existantes[$cle])) {
+            continue;
+        }
+        $stmt->execute([$nom, $i, Vocab::categoryColor($nom)]);
     }
 }
 
@@ -170,7 +160,7 @@ function load_demo_data(PDO $pdo): array
 {
     if (demo_vehicule_exists($pdo)) {
         throw new RuntimeException(
-            "Un véhicule d'exemple existe déjà. Supprimez-le d'abord si vous voulez le recharger."
+            __("Un véhicule d'exemple existe déjà. Supprimez-le d'abord si vous voulez le recharger.")
         );
     }
 
@@ -185,11 +175,11 @@ function load_demo_data(PDO $pdo): array
              longueur_hors_tout_m, largeur_hors_tout_m, photo, notes, ordre, est_exemple)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)')
             ->execute([
-                'Bertha (exemple)',
+                __('Bertha (exemple)'),
                 'Volkswagen',
                 'Transporter T6 (2015-2019)',
                 '2.0 TDI 150',
-                'Diesel',
+                Vocab::term('fuel_diesel', Vocab::dataLang($pdo)),
                 'L2H1',
                 'WV1ZZZ7HZBH000001',
                 'AB-123-CD',
@@ -202,7 +192,7 @@ function load_demo_data(PDO $pdo): array
                 5.30,
                 1.90,
                 '/uploads/vehicules/demo-t6.webp',
-                'Véhicule de démonstration.',
+                __('Véhicule de démonstration.'),
                 0,
             ]);
         $vehiculeId = (int)$pdo->lastInsertId();
@@ -210,71 +200,77 @@ function load_demo_data(PDO $pdo): array
 
         // --- Catégories / postes budgétaires (partagées entre tous les véhicules) ---
         ensure_categories_seeded($pdo);
+        // Index par nom français canonique (clé des tableaux ci-dessous), quelle que soit la langue stockée.
         $categorieId = [];
         foreach ($pdo->query('SELECT id, nom FROM categories')->fetchAll() as $row) {
-            $categorieId[$row['nom']] = (int)$row['id'];
+            $cle = Vocab::key($row['nom']);
+            $categorieId[$cle !== null ? Vocab::term($cle, 'fr') : $row['nom']] = (int)$row['id'];
         }
+
+        // Statut / priorité canoniques (français) → valeur stockée dans les listes de la base.
+        $stocke = fn(string $liste, string $canonique): string => Vocab::stored($pdo, $liste, Vocab::key($canonique) ?? $canonique);
 
         // --- Phases ---
         $phases = [
-            ['Planification', 'Terminé', -14, -12, 'Tout est validé'],
-            ['Carrosserie & isolation', 'En cours', -11, 4, 'Isolation et vitrages'],
-            ['Électricité', 'Planifié', 5, 18, 'Tirage des lignes principales'],
-            ['Aménagement intérieur', 'Planifié', 19, 40, 'Meubles et lit peigne'],
-            ['Finitions', 'Planifié', 41, 51, 'Murs, sol, plafond'],
-            ['Contrôles finaux', 'Non commencé', 52, 54, 'Test avant premier voyage'],
+            // Noms de phases : clés canoniques (références ci-dessous), traduites à l'insertion (voir src/i18n-declare/demo.php).
+            ['Planification', 'Terminé', -14, -12, __('Tout est validé')],
+            ['Carrosserie & isolation', 'En cours', -11, 4, __('Isolation et vitrages')],
+            ['Électricité', 'Planifié', 5, 18, __('Tirage des lignes principales')],
+            ['Aménagement intérieur', 'Planifié', 19, 40, __('Meubles et lit peigne')],
+            ['Finitions', 'Planifié', 41, 51, __('Murs, sol, plafond')],
+            ['Contrôles finaux', 'Non commencé', 52, 54, __('Test avant premier voyage')],
         ];
         $stmt = $pdo->prepare('INSERT INTO phases (vehicule_id, nom, ordre, statut, date_debut, date_fin, notes) VALUES (?, ?, ?, ?, ?, ?, ?)');
         $phaseId = [];
         foreach ($phases as $i => $p) {
             [$nom, $statut, $debut, $fin, $notes] = $p;
-            $stmt->execute([$vehiculeId, $nom, $i + 1, $statut, demo_date($debut), demo_date($fin), $notes]);
+            $stmt->execute([$vehiculeId, __($nom), $i + 1, $stocke('statut_tache', $statut), demo_date($debut), demo_date($fin), $notes]);
             $phaseId[$nom] = (int)$pdo->lastInsertId();
         }
 
         // --- Tâches : vue planning (liées à une phase) ---
         $planning = [
-            ['Plan d\'aménagement', 'Planification', 0, 8, 'En attente', 0, 'Haute', 'Mesures verrouillées'],
-            ['Plan électrique', 'Planification', 0, 8, 'En attente', 0, 'Haute', 'Voir avec l\'électricien'],
-            ['Vérifier l\'état du véhicule (rouille, étanchéité)', 'Planification', -23, -16, 'Terminé', 100, 'Haute', 'Avant isolation'],
-            ['Traitement anti-rouille et nettoyage', 'Carrosserie & isolation', -16, -1, 'Terminé', 100, 'Haute', 'Avant pose isolation'],
-            ['Pose vitres latérales', 'Carrosserie & isolation', 8, 22, 'En attente', 0, 'Haute', 'Basculante G et fixe D - Tester l\'étanchéité !'],
-            ['Aération haute et basse', 'Carrosserie & isolation', 8, 22, 'En attente', 0, 'Haute', 'Type et emplacement à déterminer'],
-            ['Pose isolation sol + plancher', 'Carrosserie & isolation', null, null, 'En attente', 0, 'Haute', 'Biofib'],
-            ['Pose isolation parois et plafond', 'Carrosserie & isolation', null, null, 'En attente', 0, 'Haute', 'Armaflex AF 19mm et 10mm'],
-            ['Tirer les gaines électriques', 'Électricité', null, null, 'Non commencé', 0, 'Haute', 'Laisser des accès'],
-            ['Installer les panneaux solaires', 'Électricité', null, null, 'Non commencé', 0, 'Moyenne', 'Dépend de la météo'],
-            ['Câbler le tableau électrique', 'Électricité', null, null, 'Non commencé', 0, 'Haute', 'Après les panneaux'],
-            ['Pose embase pivotante banquette', 'Aménagement intérieur', null, null, 'En attente', 0, 'Moyenne', 'Et dossier rabattable ?'],
-            ['Construire le meuble cuisine', 'Aménagement intérieur', null, null, 'Non commencé', 0, 'Moyenne', 'Contreplaqué bouleau'],
-            ['Installer le lit peigne', 'Aménagement intérieur', null, null, 'Non commencé', 0, 'Haute', 'Mesurer deux fois'],
-            ['Poser le revêtement de sol', 'Aménagement intérieur', null, null, 'Non commencé', 0, 'Moyenne', 'Après les meubles'],
-            ['Installer le point d\'eau', 'Aménagement intérieur', null, null, 'Non commencé', 0, 'Moyenne', 'Attente livraison pompe'],
-            ['Habillage murs et plafond', 'Finitions', null, null, 'Non commencé', 0, 'Basse', 'Après l\'électricité'],
-            ['Joints et finitions', 'Finitions', null, null, 'Non commencé', 0, 'Basse', 'Étanchéité générale'],
-            ['Test étanchéité et premier voyage', 'Contrôles finaux', null, null, 'Non commencé', 0, 'Urgente', 'Avant le grand départ'],
+            [__('Plan d\'aménagement'), 'Planification', 0, 8, 'En attente', 0, 'Haute', __('Mesures verrouillées')],
+            [__('Plan électrique'), 'Planification', 0, 8, 'En attente', 0, 'Haute', __('Voir avec l\'électricien')],
+            [__('Vérifier l\'état du véhicule (rouille, étanchéité)'), 'Planification', -23, -16, 'Terminé', 100, 'Haute', __('Avant isolation')],
+            [__('Traitement anti-rouille et nettoyage'), 'Carrosserie & isolation', -16, -1, 'Terminé', 100, 'Haute', __('Avant pose isolation')],
+            [__('Pose vitres latérales'), 'Carrosserie & isolation', 8, 22, 'En attente', 0, 'Haute', __('Basculante G et fixe D - Tester l\'étanchéité !')],
+            [__('Aération haute et basse'), 'Carrosserie & isolation', 8, 22, 'En attente', 0, 'Haute', __('Type et emplacement à déterminer')],
+            [__('Pose isolation sol + plancher'), 'Carrosserie & isolation', null, null, 'En attente', 0, 'Haute', 'Biofib'],
+            [__('Pose isolation parois et plafond'), 'Carrosserie & isolation', null, null, 'En attente', 0, 'Haute', __('Armaflex AF 19mm et 10mm')],
+            [__('Tirer les gaines électriques'), 'Électricité', null, null, 'Non commencé', 0, 'Haute', __('Laisser des accès')],
+            [__('Installer les panneaux solaires'), 'Électricité', null, null, 'Non commencé', 0, 'Moyenne', __('Dépend de la météo')],
+            [__('Câbler le tableau électrique'), 'Électricité', null, null, 'Non commencé', 0, 'Haute', __('Après les panneaux')],
+            [__('Pose embase pivotante banquette'), 'Aménagement intérieur', null, null, 'En attente', 0, 'Moyenne', __('Et dossier rabattable ?')],
+            [__('Construire le meuble cuisine'), 'Aménagement intérieur', null, null, 'Non commencé', 0, 'Moyenne', __('Contreplaqué bouleau')],
+            [__('Installer le lit peigne'), 'Aménagement intérieur', null, null, 'Non commencé', 0, 'Haute', __('Mesurer deux fois')],
+            [__('Poser le revêtement de sol'), 'Aménagement intérieur', null, null, 'Non commencé', 0, 'Moyenne', __('Après les meubles')],
+            [__('Installer le point d\'eau'), 'Aménagement intérieur', null, null, 'Non commencé', 0, 'Moyenne', __('Attente livraison pompe')],
+            [__('Habillage murs et plafond'), 'Finitions', null, null, 'Non commencé', 0, 'Basse', __('Après l\'électricité')],
+            [__('Joints et finitions'), 'Finitions', null, null, 'Non commencé', 0, 'Basse', __('Étanchéité générale')],
+            [__('Test étanchéité et premier voyage'), 'Contrôles finaux', null, null, 'Non commencé', 0, 'Urgente', __('Avant le grand départ')],
         ];
 
         // --- Tâches : vue liste (liées à un poste/catégorie) ---
         $todo = [
-            ['Confirmer le plan définitif du van', 'Planification', 'Haute', -14, 'Terminé', 100, 'Ready for matériaux'],
-            ['Tester l\'étanchéité', 'Isolation', 'Haute', null, 'Non commencé', 0, ''],
-            ['Commander joints de porte', 'Isolation', 'Basse', null, 'Non commencé', 0, ''],
-            ['Commander les vitres', 'Vitrage', 'Haute', null, 'Non commencé', 0, ''],
-            ['Commander embase pivotante', 'Mobilier', 'Moyenne', null, 'Non commencé', 0, ''],
-            ['Commander les rouleaux d\'isolation', 'Isolation', 'Haute', -12, 'Terminé', 100, 'Fournisseur confirmé'],
-            ['Choisir le motif du sol', 'Sol', 'Basse', -9, 'Terminé', 100, 'Vinyle sélectionné'],
-            ['Rassembler les factures dans un dossier', 'Documentation', 'Urgente', -4, 'En cours', 55, 'Pour le suivi budget'],
-            ['Étiqueter les zones électriques', 'Électricité', 'Haute', 6, 'En cours', 55, 'Utiliser des étiquettes'],
-            ['Acheter le mastic pour le ventilateur de toit', 'Ventilation', 'Moyenne', 9, 'Non commencé', 0, 'Butyle + adhésif'],
-            ['Vérifier les points de fixation solaire', 'Panneaux solaires', 'Moyenne', 11, 'En attente', 25, 'Dépend de la météo'],
-            ['Photographier l\'avancement du chantier', 'Documentation', 'Basse', 12, 'En cours', 55, 'Un dossier par étape'],
-            ['Faire le gabarit de découpe fenêtre', 'Vitrage', 'Haute', 13, 'Non commencé', 0, 'Mesurer deux fois'],
-            ['Pré-découper les panneaux du lit', 'Mobilier', 'Moyenne', 25, 'Non commencé', 0, 'Contreplaqué léger'],
-            ['Lister les pièces de plomberie', 'Plomberie', 'Moyenne', 27, 'Non commencé', 0, 'Vérifier diamètre tuyaux'],
-            ['Confirmer les dimensions du frigo', 'Électroménager', 'Moyenne', 32, 'Bloqué', 5, 'En attente de livraison'],
-            ['Créer la liste des dernières finitions', 'Finitions', 'Basse', 47, 'Non commencé', 0, 'Après le gros œuvre'],
-            ['Planifier le premier week-end test', 'Tests', 'Haute', 55, 'Non commencé', 0, 'Vérifier avant le grand départ'],
+            [__('Confirmer le plan définitif du van'), 'Planification', 'Haute', -14, 'Terminé', 100, __('Ready for matériaux')],
+            [__('Tester l\'étanchéité'), 'Isolation', 'Haute', null, 'Non commencé', 0, ''],
+            [__('Commander joints de porte'), 'Isolation', 'Basse', null, 'Non commencé', 0, ''],
+            [__('Commander les vitres'), 'Vitrage', 'Haute', null, 'Non commencé', 0, ''],
+            [__('Commander embase pivotante'), 'Mobilier', 'Moyenne', null, 'Non commencé', 0, ''],
+            [__('Commander les rouleaux d\'isolation'), 'Isolation', 'Haute', -12, 'Terminé', 100, __('Fournisseur confirmé')],
+            [__('Choisir le motif du sol'), 'Sol', 'Basse', -9, 'Terminé', 100, __('Vinyle sélectionné')],
+            [__('Rassembler les factures dans un dossier'), 'Documentation', 'Urgente', -4, 'En cours', 55, __('Pour le suivi budget')],
+            [__('Étiqueter les zones électriques'), 'Électricité', 'Haute', 6, 'En cours', 55, __('Utiliser des étiquettes')],
+            [__('Acheter le mastic pour le ventilateur de toit'), 'Ventilation', 'Moyenne', 9, 'Non commencé', 0, __('Butyle + adhésif')],
+            [__('Vérifier les points de fixation solaire'), 'Panneaux solaires', 'Moyenne', 11, 'En attente', 25, __('Dépend de la météo')],
+            [__('Photographier l\'avancement du chantier'), 'Documentation', 'Basse', 12, 'En cours', 55, __('Un dossier par étape')],
+            [__('Faire le gabarit de découpe fenêtre'), 'Vitrage', 'Haute', 13, 'Non commencé', 0, __('Mesurer deux fois')],
+            [__('Pré-découper les panneaux du lit'), 'Mobilier', 'Moyenne', 25, 'Non commencé', 0, __('Contreplaqué léger')],
+            [__('Lister les pièces de plomberie'), 'Plomberie', 'Moyenne', 27, 'Non commencé', 0, __('Vérifier diamètre tuyaux')],
+            [__('Confirmer les dimensions du frigo'), 'Électroménager', 'Moyenne', 32, 'Bloqué', 5, __('En attente de livraison')],
+            [__('Créer la liste des dernières finitions'), 'Finitions', 'Basse', 47, 'Non commencé', 0, __('Après le gros œuvre')],
+            [__('Planifier le premier week-end test'), 'Tests', 'Haute', 55, 'Non commencé', 0, __('Vérifier avant le grand départ')],
         ];
 
         $stmt = $pdo->prepare('INSERT INTO tasks
@@ -291,8 +287,8 @@ function load_demo_data(PDO $pdo): array
                 $titre,
                 $phaseId[$phaseNom],
                 null,
-                $priorite,
-                $statut,
+                $stocke('priorite', $priorite),
+                $stocke('statut_tache', $statut),
                 $pct,
                 demo_date($debut),
                 demo_date($fin),
@@ -309,8 +305,8 @@ function load_demo_data(PDO $pdo): array
                 $titre,
                 null,
                 $categorieId[$catNom] ?? null,
-                $priorite,
-                $statut,
+                $stocke('priorite', $priorite),
+                $stocke('statut_tache', $statut),
                 $pct,
                 null,
                 demo_date($echeance),
@@ -322,27 +318,27 @@ function load_demo_data(PDO $pdo): array
 
         // --- Pièces & coûts ---
         $pieces = [
-            ['Isolation', 'Rouleaux laine de bois', 6.0, 45.0, 47.0, 'Isodev', 'Livré', 1, 'Murs et plafond', 4.5, 'C2,C3', 0, null],
-            ['Électricité', 'Coffret + disjoncteurs', 1.0, 140.0, 145.0, 'Solar Store', 'Livré', 1, 'Distribution principale', 6.0, 'G1', 0, null],
-            ['Panneaux solaires', 'Kit panneau 200W', 2.0, 210.0, 205.0, 'SolarPro', 'Commandé', 1, 'Montage toit', 12.0, 'C1', 0, null],
-            ['Ventilation', 'Ventilateur de toit', 1.0, 250.0, null, 'VentCo', 'À prévoir', 0, 'Découpe à prévoir', 3.5, 'C4', 0, null],
-            ['Mobilier', 'Panneaux contreplaqué bouleau', 8.0, 38.0, 40.0, 'Menuiserie Store', 'En cours', 1, 'Meuble + plateforme lit', 9.0, 'D3,D4', 0, null],
-            ['Plomberie', 'Kit pompe + réservoir eau', 1.0, 175.0, 180.0, 'VanWater', 'Commandé', 0, 'Circuit eau fraîche', 18.0, 'G2', 0, null],
-            ['Sol', 'Revêtement vinyle', 1.0, 220.0, 200.0, 'FloorDirect', 'Livré', 1, 'Résistant aux rayures', 15.0, 'C1,C2,C3,C4', 0, null],
-            ['Vitrage', 'Fenêtre latérale', 2.0, 300.0, 310.0, 'WindowPro', 'En cours', 0, 'Vérifier les cotes', 8.0, 'D2', 0, null],
-            ['Sécurité', 'Extincteur + détecteur gaz', 1.0, 80.0, 78.0, 'SafeRoad', 'Livré', 1, 'Kit sécurité', 2.5, 'G1', 0, null],
-            ['Outillage', 'Kit sertissage rivnuts', 1.0, 75.0, 72.0, 'FixIt', 'Livré', 1, 'Réutilisable', 3.0, 'D1', 0, null],
-            ['Fixations', 'Assortiment vis inox', 1.0, 60.0, 63.0, 'FixIt', 'Livré', 1, 'Pour panneaux', 1.5, 'D1', 0, null],
-            ['Finitions', 'Kit habillage et joints', 1.0, 130.0, null, 'InteriorPro', 'À prévoir', 0, 'Phase finale', 5.0, 'C3', 0, null],
-            ['Électroménager', 'Réfrigérateur portable', 1.0, 550.0, null, 'CoolVan', 'Commandé', 0, 'Basse consommation', 25.0, 'G4', 0, 45.0],
-            ['Extérieur', 'Galerie de toit', 1.0, 160.0, null, 'RackWorks', 'À prévoir', 0, 'Support solaire', 14.0, 'C1', 0, null],
-            ['Documentation', 'Pochette dossier technique', 1.0, 40.0, 38.0, 'OfficeSupply', 'Livré', 1, 'Factures + photos', 0.5, 'D1', 0, null],
-            ['Tests', 'Multimètre de test', 1.0, 25.0, null, 'ElecTools', 'À prévoir', 0, 'Reçu endommagé, renvoyé pour remboursement', 0.3, null, 0, null],
-            ['Confort', 'Coussins et housses banquette', 1.0, 95.0, 89.0, 'CoziVan', 'Livré', 1, 'Tissu déperlant, mousse HR', 4.0, 'C3', 0, null],
-            ['Consommable', 'Visserie et consommables d\'atelier', 1.0, 35.0, 32.0, 'FixIt', 'Livré', 1, 'Vis, colle, silicone... réapprovisionné au fil du chantier', 2.0, null, 1, null],
-            ['Electronique', 'Multiprise 12V + chargeurs USB', 1.0, 45.0, null, 'Solar Store', 'Commandé', 0, 'Pour le poste de charge', 0.6, 'C2', 0, 36.0],
-            ['Entretien', 'Nécessaire d\'entretien courant', 1.0, 25.0, null, 'AutoPieces', 'À prévoir', 0, 'Filtres, liquides, chiffons', null, null, 0, null],
-            ['Mécanique', 'Kit de réparation courroie', 1.0, 55.0, null, 'AutoPieces', 'À prévoir', 0, 'Pour un dépannage sur la route', null, null, 0, null],
+            ['Isolation', __('Rouleaux laine de bois'), 6.0, 45.0, 47.0, 'Isodev', 'Livré', 1, __('Murs et plafond'), 4.5, 'C2,C3', 0, null],
+            ['Électricité', __('Coffret + disjoncteurs'), 1.0, 140.0, 145.0, 'Solar Store', 'Livré', 1, __('Distribution principale'), 6.0, 'G1', 0, null],
+            ['Panneaux solaires', __('Kit panneau 200W'), 2.0, 210.0, 205.0, 'SolarPro', 'Commandé', 1, __('Montage toit'), 12.0, 'C1', 0, null],
+            ['Ventilation', __('Ventilateur de toit'), 1.0, 250.0, null, 'VentCo', 'À prévoir', 0, __('Découpe à prévoir'), 3.5, 'C4', 0, null],
+            ['Mobilier', __('Panneaux contreplaqué bouleau'), 8.0, 38.0, 40.0, __('Menuiserie Store'), 'Livré', 1, __('Meuble + plateforme lit'), 9.0, 'D3,D4', 0, null],
+            ['Plomberie', __('Kit pompe + réservoir eau'), 1.0, 175.0, 180.0, 'VanWater', 'Commandé', 0, __('Circuit eau fraîche'), 18.0, 'G2', 0, null],
+            ['Sol', __('Revêtement vinyle'), 1.0, 220.0, 200.0, 'FloorDirect', 'Livré', 1, __('Résistant aux rayures'), 15.0, 'C1,C2,C3,C4', 0, null],
+            ['Vitrage', __('Fenêtre latérale'), 2.0, 300.0, 310.0, 'WindowPro', 'Commandé', 0, __('Vérifier les cotes'), 8.0, 'D2', 0, null],
+            ['Sécurité', __('Extincteur + détecteur gaz'), 1.0, 80.0, 78.0, 'SafeRoad', 'Livré', 1, __('Kit sécurité'), 2.5, 'G1', 0, null],
+            ['Outillage', __('Kit sertissage rivnuts'), 1.0, 75.0, 72.0, 'FixIt', 'Livré', 1, __('Réutilisable'), 3.0, 'D1', 0, null],
+            ['Fixations', __('Assortiment vis inox'), 1.0, 60.0, 63.0, 'FixIt', 'Livré', 1, __('Pour panneaux'), 1.5, 'D1', 0, null],
+            ['Finitions', __('Kit habillage et joints'), 1.0, 130.0, null, 'InteriorPro', 'À prévoir', 0, __('Phase finale'), 5.0, 'C3', 0, null],
+            ['Électroménager', __('Réfrigérateur portable'), 1.0, 550.0, null, 'CoolVan', 'Commandé', 0, __('Basse consommation'), 25.0, 'G4', 0, 45.0],
+            ['Extérieur', __('Galerie de toit'), 1.0, 160.0, null, 'RackWorks', 'À prévoir', 0, __('Support solaire'), 14.0, 'C1', 0, null],
+            ['Documentation', __('Pochette dossier technique'), 1.0, 40.0, 38.0, 'OfficeSupply', 'Livré', 1, __('Factures + photos'), 0.5, 'D1', 0, null],
+            ['Tests', __('Multimètre de test'), 1.0, 25.0, null, 'ElecTools', 'À prévoir', 0, __('Reçu endommagé, renvoyé pour remboursement'), 0.3, null, 0, null],
+            ['Confort', __('Coussins et housses banquette'), 1.0, 95.0, 89.0, 'CoziVan', 'Livré', 1, __('Tissu déperlant, mousse HR'), 4.0, 'C3', 0, null],
+            ['Consommable', __('Visserie et consommables d\'atelier'), 1.0, 35.0, 32.0, 'FixIt', 'Livré', 1, __('Vis, colle, silicone... réapprovisionné au fil du chantier'), 2.0, null, 1, null],
+            ['Electronique', __('Multiprise 12V + chargeurs USB'), 1.0, 45.0, null, 'Solar Store', 'Commandé', 0, __('Pour le poste de charge'), 0.6, 'C2', 0, 36.0],
+            ['Entretien', __('Nécessaire d\'entretien courant'), 1.0, 25.0, null, __('AutoPieces'), 'À prévoir', 0, __('Filtres, liquides, chiffons'), null, null, 0, null],
+            ['Mécanique', __('Kit de réparation courroie'), 1.0, 55.0, null, __('AutoPieces'), 'À prévoir', 0, __('Pour un dépannage sur la route'), null, null, 0, null],
         ];
         $stmt = $pdo->prepare('INSERT INTO pieces
             (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, cout_unit_reel, fournisseur, statut, paye, notes, poids_unitaire_kg, zones_masse, poids_exclu, conso_w)
@@ -350,43 +346,44 @@ function load_demo_data(PDO $pdo): array
         $pieceIdByCategorie = [];
         foreach ($pieces as $p) {
             [$catNom, $nom, $qte, $prevu, $reel, $fourn, $statut, $paye, $notes, $poids, $zones, $poidsExclu, $consoW] = $p;
-            $stmt->execute([$vehiculeId, $categorieId[$catNom], $nom, $qte, $prevu, $reel, $fourn, $statut, $paye, $notes, $poids, $zones, $poidsExclu, $consoW]);
+            $stmt->execute([$vehiculeId, $categorieId[$catNom], $nom, $qte, $prevu, $reel, $fourn, $stocke('statut_piece', $statut), $paye, $notes, $poids, $zones, $poidsExclu, $consoW]);
             $pieceIdByCategorie[$catNom] = (int)$pdo->lastInsertId();
         }
 
         // --- Menuiserie : panneaux (le contreplaqué est lié à sa ligne de Pièces) et découpes ---
         $pdo->prepare('INSERT INTO panneaux_stock
             (vehicule_id, piece_id, materiau, epaisseur_mm, longueur_mm, largeur_mm, ordre) VALUES (?, ?, ?, ?, ?, ?, 0)')
-            ->execute([$vehiculeId, $pieceIdByCategorie['Mobilier'], 'Contreplaqué bouleau', 18, 2500, 1250]);
+            ->execute([$vehiculeId, $pieceIdByCategorie['Mobilier'], __('Contreplaqué bouleau'), 18, 2500, 1250]);
         $decoupes = [
-            ['Meuble cuisine', 'Côté', 720, 560, 2], ['Meuble cuisine', 'Dessus', 1200, 560, 1],
-            ['Meuble cuisine', 'Étagère', 1160, 520, 2], ['Meuble cuisine', 'Façade', 700, 590, 2],
-            ['Lit', 'Plateau', 1900, 700, 2], ['Lit', 'Traverse', 1900, 300, 2], ['Lit', 'Pied', 400, 380, 4],
+            [__('Meuble cuisine'), __('Côté'), 720, 560, 2], [__('Meuble cuisine'), __('Dessus'), 1200, 560, 1],
+            [__('Meuble cuisine'), __('Étagère'), 1160, 520, 2], [__('Meuble cuisine'), __('Façade'), 700, 590, 2],
+            [__('Lit'), __('Plateau'), 1900, 700, 2], [__('Lit'), __('Traverse'), 1900, 300, 2], [__('Lit'), __('Pied'), 400, 380, 4],
         ];
         $stmt = $pdo->prepare('INSERT INTO decoupes
             (vehicule_id, meuble, nom, longueur_mm, largeur_mm, quantite, materiau, epaisseur_mm, ordre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach ($decoupes as $i => [$meuble, $nom, $longueur, $largeur, $quantite]) {
-            $stmt->execute([$vehiculeId, $meuble, $nom, $longueur, $largeur, $quantite, 'Contreplaqué bouleau', 18, $i]);
+            $stmt->execute([$vehiculeId, $meuble, $nom, $longueur, $largeur, $quantite, __('Contreplaqué bouleau'), 18, $i]);
         }
 
         // --- Suivi des livraisons ---
         $livraisons = [
-            ['Rouleaux isolation', 'Isolation', 'Isodev', -23, -16, -16, 'Livré', 'Arrivé complet'],
-            ['Coffret + disjoncteurs', 'Électricité', 'Solar Store', -22, -14, -15, 'Livré', 'Arrivée anticipée'],
-            ['Kit panneau solaire 200W', 'Panneaux solaires', 'SolarPro', -19, -4, null, 'En retard', 'Suivi SP-2026 — déjà en retard'],
-            ['Ventilateur de toit', 'Ventilation', 'VentCo', -18, -12, null, 'En retard', 'Relancer le fournisseur'],
-            ['Panneaux contreplaqué bouleau', 'Mobilier', 'Menuiserie Store', -17, -13, -13, 'Livré', 'Retrait en magasin'],
-            ['Kit pompe + réservoir eau', 'Plomberie', 'VanWater', -16, 1, null, 'En attente', 'Attente d\'expédition'],
-            ['Revêtement vinyle', 'Sol', 'FloorDirect', -15, -8, -8, 'Livré', 'Aucun dommage'],
-            ['Fenêtre latérale', 'Vitrage', 'WindowPro', -14, 4, null, 'Commandé', 'Fabrication en cours'],
-            ['Extincteur + détecteur gaz', 'Sécurité', 'SafeRoad', -13, -9, -9, 'Livré', 'Prêt pour installation'],
-            ['Kit sertissage rivnuts', 'Outillage', 'FixIt', -12, -8, -7, 'Livré', 'Retard mineur à la réception'],
-            ['Assortiment vis inox', 'Fixations', 'FixIt', -4, 5, null, 'En transit', 'Avec les outils'],
-            ['Réfrigérateur portable', 'Électroménager', 'CoolVan', -3, 12, null, 'Commandé', 'Vérifier les dimensions'],
-            ['Galerie de toit', 'Extérieur', 'RackWorks', -2, 9, null, 'En attente', 'Nécessaire pour le solaire'],
-            ['Dossier d\'inspection', 'Documentation', 'OfficeSupply', -11, -9, -9, 'Livré', 'Papiers rangés'],
-            ['Multimètre de test', 'Tests', 'ElecTools', -25, -19, -19, 'Remboursé', 'Endommagé à la réception, retourné puis remboursé'],
-            ['Rondelles inox M5 (retour)', null, 'FixIt', -9, -4, -4, 'Remb. en cours', 'Mauvaise référence reçue, retour en cours de traitement'],
+            [__('Rouleaux isolation'), 'Isolation', 'Isodev', -23, -16, -16, 'Livré', __('Arrivé complet')],
+            [__('Coffret + disjoncteurs'), 'Électricité', 'Solar Store', -22, -14, -15, 'Livré', __('Arrivée anticipée')],
+            [__('Kit panneau solaire 200W'), 'Panneaux solaires', 'SolarPro', -19, -4, null, 'En retard', __('Suivi SP-2026 — déjà en retard')],
+            [__('Ventilateur de toit'), 'Ventilation', 'VentCo', -18, -12, null, 'En retard', __('Relancer le fournisseur')],
+            [__('Panneaux contreplaqué bouleau'), 'Mobilier', __('Menuiserie Store'), -17, -13, -13, 'Livré', __('Retrait en magasin')],
+            [__('Kit pompe + réservoir eau'), 'Plomberie', 'VanWater', -16, 1, null, 'En attente', __('Attente d\'expédition')],
+            [__('Revêtement vinyle'), 'Sol', 'FloorDirect', -15, -8, -8, 'Livré', __('Aucun dommage')],
+            [__('Fenêtre latérale'), 'Vitrage', 'WindowPro', -14, 4, null, 'Commandé', __('Fabrication en cours')],
+            [__('Extincteur + détecteur gaz'), 'Sécurité', 'SafeRoad', -13, -9, -9, 'Livré', __('Prêt pour installation')],
+            [__('Kit sertissage rivnuts'), 'Outillage', 'FixIt', -12, -8, -7, 'Livré', __('Retard mineur à la réception')],
+            [__('Assortiment vis inox'), 'Fixations', 'FixIt', -4, 5, null, 'En transit', __('Avec les outils')],
+            [__('Réfrigérateur portable'), 'Électroménager', 'CoolVan', -3, 12, null, 'Commandé', __('Vérifier les dimensions')],
+            [__('Galerie de toit'), 'Extérieur', 'RackWorks', -2, 9, null, 'En attente', __('Nécessaire pour le solaire')],
+            [__('Multiprise 12V + chargeurs USB'), 'Electronique', 'Solar Store', -1, 7, null, 'Commandé', __('Pour le poste de charge')],
+            [__('Dossier d\'inspection'), 'Documentation', 'OfficeSupply', -11, -9, -9, 'Livré', __('Papiers rangés')],
+            [__('Multimètre de test'), 'Tests', 'ElecTools', -25, -19, -19, 'Remboursé', __('Endommagé à la réception, retourné puis remboursé')],
+            [__('Rondelles inox M5 (retour)'), null, 'FixIt', -9, -4, -4, 'Remb. en cours', __('Mauvaise référence reçue, retour en cours de traitement')],
         ];
         $stmt = $pdo->prepare('INSERT INTO livraisons
             (vehicule_id, article, fournisseur, date_commande, date_livraison_prevue, date_livraison_reelle, statut, notes)
@@ -401,7 +398,7 @@ function load_demo_data(PDO $pdo): array
                 demo_date($cmd),
                 demo_date($prevue),
                 demo_date($reelle),
-                $statut,
+                $stocke('statut_livraison', $statut),
                 $notes,
             ]);
             $pieceId = $pieceIdByCategorie[$catNom] ?? null;
@@ -414,18 +411,18 @@ function load_demo_data(PDO $pdo): array
         // Classement par phase : soit renseignée directement sur la photo, soit reprise de la
         // tâche liée (ex. la photo anti-rouille n'a pas de phase propre, seulement une tâche).
         $photos = [
-            ['demo-plan.webp', $phaseId['Planification'], null, "Plan d'aménagement — v1", -22, 1],
-            ['demo-anti-rouille.webp', null, $taskId['Traitement anti-rouille et nettoyage'], 'Traitement anti-rouille avant isolation', -11],
-            ['demo-isolation-mur.webp', $phaseId['Carrosserie & isolation'], null, 'Isolation des parois — laine de bois', -6],
-            ['demo-electricite.webp', $phaseId['Électricité'], null, 'Préparation du tableau électrique (avant pose)', -1],
-            ['demo-chantier.webp', null, null, 'Vue générale du chantier', -19],
-            ['demo-atelier.webp', $phaseId['Planification'], null, "Visite d'un atelier d'aménagement pour s'inspirer", -24],
-            ['demo-sprinter-diy.webp', $phaseId['Planification'], null, 'Un aménagement maison qui nous a donné des idées', -21, 1],
-            ['demo-amenagement-t6.webp', $phaseId['Aménagement intérieur'], null, 'Inspiration : agencement compact type Transporter', -9],
-            ['demo-finitions-bois.webp', $phaseId['Finitions'], null, 'Inspiration : finitions bois clair', -4, 1],
-            ['demo-couchage.webp', $phaseId['Aménagement intérieur'], null, 'Le coin couchage idéal, version rêvée', -3],
-            ['demo-sprinter-4x4.webp', null, null, 'Cap sur le premier départ !', -2, 1],
-            ['demo-etape-route.webp', null, null, 'Première étape imaginée', -1],
+            ['demo-plan.webp', $phaseId['Planification'], null, __("Plan d'aménagement — v1"), -22, 1],
+            ['demo-anti-rouille.webp', null, $taskId[__('Traitement anti-rouille et nettoyage')], __('Traitement anti-rouille avant isolation'), -11],
+            ['demo-isolation-mur.webp', $phaseId['Carrosserie & isolation'], null, __('Isolation des parois — laine de bois'), -6],
+            ['demo-electricite.webp', $phaseId['Électricité'], null, __('Préparation du tableau électrique (avant pose)'), -1],
+            ['demo-chantier.webp', null, null, __('Vue générale du chantier'), -19],
+            ['demo-atelier.webp', $phaseId['Planification'], null, __("Visite d'un atelier d'aménagement pour s'inspirer"), -24],
+            ['demo-sprinter-diy.webp', $phaseId['Planification'], null, __('Un aménagement maison qui nous a donné des idées'), -21, 1],
+            ['demo-amenagement-t6.webp', $phaseId['Aménagement intérieur'], null, __('Inspiration : agencement compact type Transporter'), -9],
+            ['demo-finitions-bois.webp', $phaseId['Finitions'], null, __('Inspiration : finitions bois clair'), -4, 1],
+            ['demo-couchage.webp', $phaseId['Aménagement intérieur'], null, __('Le coin couchage idéal, version rêvée'), -3],
+            ['demo-sprinter-4x4.webp', null, null, __('Cap sur le premier départ !'), -2, 1],
+            ['demo-etape-route.webp', null, null, __('Première étape imaginée'), -1],
         ];
         $stmt = $pdo->prepare('INSERT INTO galerie_photos (vehicule_id, phase_id, task_id, chemin, legende, favori, date_prise) VALUES (?, ?, ?, ?, ?, ?, ?)');
         foreach ($photos as $photo) {
@@ -441,29 +438,29 @@ function load_demo_data(PDO $pdo): array
         // et illustrations dessinées pour l'occasion (demo-assets/signets/demo-signet-*.webp), sous
         // un nom stable plutôt que le nom aléatoire habituel de signet_download_image().
         $signets = [
-            ['Isolation', 'Isoler un van avec de la laine de bois : épaisseurs, pose et pare-vapeur',
+            ['Isolation', __('Isoler un van avec de la laine de bois : épaisseurs, pose et pare-vapeur'),
                 'https://isolation-nomade.example/guides/laine-de-bois-panneaux', 'isolation-nomade.example',
-                'Le guide pas à pas pour isoler parois et plafond d\'un fourgon : choix des panneaux, découpe, collage et traitement des ponts thermiques.',
+                __('Le guide pas à pas pour isoler parois et plafond d\'un fourgon : choix des panneaux, découpe, collage et traitement des ponts thermiques.'),
                 'demo-signet-isolation.webp'],
-            ['Électricité', 'Dimensionner son installation 12 V : câbles, fusibles et batterie',
+            ['Électricité', __('Dimensionner son installation 12 V : câbles, fusibles et batterie'),
                 'https://courant-continu.example/dimensionner-installation-12v', 'courant-continu.example',
-                'Section de câble selon l\'intensité et la longueur, calibre des fusibles, capacité de batterie : toutes les formules avec des exemples chiffrés.',
+                __('Section de câble selon l\'intensité et la longueur, calibre des fusibles, capacité de batterie : toutes les formules avec des exemples chiffrés.'),
                 'demo-signet-electricite.webp'],
-            ['Mobilier', 'Plans d\'un lit transversal avec grand coffre de rangement',
+            ['Mobilier', __('Plans d\'un lit transversal avec grand coffre de rangement'),
                 'https://atelier-du-fourgon.example/plans/lit-transversal-coffre', 'atelier-du-fourgon.example',
-                'Plans cotés, liste de découpe du contreplaqué et astuces de montage pour un couchage fixe de 140 cm avec soute accessible par le dessus.',
+                __('Plans cotés, liste de découpe du contreplaqué et astuces de montage pour un couchage fixe de 140 cm avec soute accessible par le dessus.'),
                 'demo-signet-mobilier.webp'],
-            ['Panneaux solaires', 'Combien de panneaux solaires pour un van ? Le calculateur',
+            ['Panneaux solaires', __('Combien de panneaux solaires pour un van ? Le calculateur'),
                 'https://soleil-en-route.example/calculateur-panneaux', 'soleil-en-route.example',
-                'Estimez la puissance crête nécessaire selon votre consommation, votre région et la saison, et comparez panneaux rigides et souples.',
+                __('Estimez la puissance crête nécessaire selon votre consommation, votre région et la saison, et comparez panneaux rigides et souples.'),
                 'demo-signet-solaire.webp'],
-            ['Ventilation', 'Poser un aérateur de toit sans fuite : tutoriel en 8 étapes',
+            ['Ventilation', __('Poser un aérateur de toit sans fuite : tutoriel en 8 étapes'),
                 'https://air-de-voyage.example/tutoriels/aerateur-de-toit', 'air-de-voyage.example',
-                'Découpe de la tôle, traitement anti-rouille des bords, mastic d\'étanchéité et câblage du ventilateur, avec la liste du matériel.',
+                __('Découpe de la tôle, traitement anti-rouille des bords, mastic d\'étanchéité et câblage du ventilateur, avec la liste du matériel.'),
                 'demo-signet-ventilation.webp'],
-            ['Documentation', 'Homologation VASP : les étapes et les pièces à fournir',
+            ['Documentation', __('Homologation VASP : les étapes et les pièces à fournir'),
                 'https://reglement-fourgon.example/homologation/vasp-etapes', 'reglement-fourgon.example',
-                'Du dossier technique à la réception en DREAL : ce qu\'il faut préparer avant de faire reconnaître un fourgon aménagé en camping-car.',
+                __('Du dossier technique à la réception en DREAL : ce qu\'il faut préparer avant de faire reconnaître un fourgon aménagé en camping-car.'),
                 'demo-signet-documentation.webp'],
         ];
         // Statut, prix repéré et épinglage de chaque signet (même ordre que $signets ci-dessus), pour que la
@@ -517,18 +514,18 @@ function load_demo_data(PDO $pdo): array
                 $vehiculeId,
                 16500.0,
                 24,
-                'Valeur de revente de base saisie manuellement (estimation à ajuster selon le marché de l\'occasion au moment de la revente). Non vérifié — à confirmer avant toute décision.',
+                __('Valeur de revente de base saisie manuellement (estimation à ajuster selon le marché de l\'occasion au moment de la revente). Non vérifié — à confirmer avant toute décision.'),
             ]);
 
         $scenarios = [
-            ['Base', 1.0, 1.0],
-            ['Revente optimiste (+10%)', 1.1, 1.0],
-            ['Coûts maîtrisés (-5%)', 1.0, 0.95],
-            ['Coûts serrés (-15%)', 1.0, 0.85],
-            ['Finition premium (+coût/+valeur)', 1.15, 1.1],
-            ['Budget économe (-10% coût)', 1.0, 0.9],
-            ['Revente rapide (-5%)', 0.95, 1.0],
-            ['Conservateur (-10% valeur)', 0.9, 1.05],
+            [__('Base'), 1.0, 1.0],
+            [__('Revente optimiste (+10%)'), 1.1, 1.0],
+            [__('Coûts maîtrisés (-5%)'), 1.0, 0.95],
+            [__('Coûts serrés (-15%)'), 1.0, 0.85],
+            [__('Finition premium (+coût/+valeur)'), 1.15, 1.1],
+            [__('Budget économe (-10% coût)'), 1.0, 0.9],
+            [__('Revente rapide (-5%)'), 0.95, 1.0],
+            [__('Conservateur (-10% valeur)'), 0.9, 1.05],
         ];
         $stmt = $pdo->prepare('INSERT INTO roi_scenarios (vehicule_id, nom, mult_valeur_revente, mult_cout_total, ordre) VALUES (?, ?, ?, ?, ?)');
         foreach ($scenarios as $i => $s) {

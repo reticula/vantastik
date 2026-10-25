@@ -13,13 +13,13 @@ foreach (['save-as', 'help-circle', 'tag', 'pencil-ruler', 'scissors', 'shuffle'
 }
 $etat['icones'] = $icones;
 $onglets = [
-    'panneaux' => ['Panneaux', 'layers'],
-    'decoupes' => ['Découpes', 'list'],
-    'calepinage' => ['Calepinage', 'layout-grid'],
+    'panneaux' => [__('Panneaux'), 'layers'],
+    'decoupes' => [__('Découpes'), 'list'],
+    'calepinage' => [__('Calepinage'), 'layout-grid'],
 ];
 ?>
 <div class="toolbar">
-    <h1><?= icon('pencil-ruler') ?> Menuiserie</h1>
+    <h1><?= icon('pencil-ruler') ?> <?= __h('Menuiserie') ?></h1>
 </div>
 
 <div class="tabs" id="cal-tabs">

@@ -1,12 +1,13 @@
 <?php
 
 /**
- * Statuts de livraison représentant une pièce en cours d'acquisition mais pas encore reçue (voir
- * livraison_save()) : une pièce liée à une livraison dans l'un de ces statuts est marquée
- * "Commandé" (piece_marquer_commandee() dans PieceController.php), qu'elle vienne d'être créée
- * commandée ou simplement ajoutée après coup à une livraison déjà dans cet état.
+ * Clés de vocabulaire (voir Vocab) des statuts de livraison représentant une pièce en cours
+ * d'acquisition mais pas encore reçue (voir livraison_save()) : une pièce liée à une livraison dans
+ * l'un de ces statuts est marquée "Commandé" (piece_marquer_commandee() dans PieceController.php),
+ * qu'elle vienne d'être créée commandée ou simplement ajoutée après coup à une livraison déjà dans
+ * cet état. Indépendant de la langue de la base : comparer avec Vocab::isAny(), jamais à un libellé.
  */
-const LIVRAISON_STATUTS_EN_COURS = ['Commandé', 'En transit', 'En attente', 'En retard'];
+const LIVRAISON_STATUTS_EN_COURS = ['ordered', 'in_transit', 'on_hold', 'late'];
 
 /** Colonnes triables du suivi des livraisons (clé GET « tri » => expression SQL ORDER BY). */
 const LIVRAISON_SORT_COLUMNS = [
@@ -65,19 +66,61 @@ function livraison_index(array $params): void
     $pieces = $piecesStmt->fetchAll();
 
     $livraisons = $stmt->fetchAll();
+    $statuts = listes_valeurs('statut_livraison');
+
+    $vue = ($_GET['vue'] ?? 'statuts') === 'liste' ? 'liste' : 'statuts';
 
     View::render('livraisons/index', [
-        'pageTitle' => 'Suivi des livraisons',
+        'pageTitle' => __('Suivi des livraisons'),
+        'vue' => $vue,
+        'colonnes' => $vue === 'statuts' ? livraisons_par_statut($livraisons, $statuts, $filtreStatuts) : [],
         'livraisons' => $livraisons,
         'pieces' => $pieces,
         'pieceLieesParLivraison' => livraisons_pieces_map(array_column($livraisons, 'id')),
-        'statuts' => listes_valeurs('statut_livraison'),
+        'statuts' => $statuts,
         'filtreStatuts' => $filtreStatuts,
         'recherche' => $recherche,
         'tri' => $tri,
         'direction' => $direction,
         'fieldError' => pull_field_error(),
     ]);
+}
+
+/**
+ * Répartit les livraisons en colonnes par statut pour la vue « statuts » : une colonne par statut de
+ * la liste administrable, dans son ordre (vides comprises, pour voir d'un coup d'œil où rien n'en est),
+ * sauf si un filtre de statut est actif — seules les colonnes filtrées restent. Un statut absent de la
+ * liste (renommé depuis) ouvre sa propre colonne en fin de tableau plutôt que de faire disparaître la
+ * livraison. Dans une colonne : les livraisons closes (livrées, remboursées) de la plus récente à la
+ * plus ancienne, les autres de la date prévue la plus proche à la plus lointaine (sans date en dernier).
+ * @param list<array> $livraisons
+ * @param array<string,string> $statuts valeur => couleur
+ * @param list<string> $filtreStatuts
+ * @return array<string,array{couleur:?string,livraisons:list<array>}>
+ */
+function livraisons_par_statut(array $livraisons, array $statuts, array $filtreStatuts): array
+{
+    $colonnes = [];
+    foreach ($statuts as $statut => $couleur) {
+        if (!$filtreStatuts || in_array($statut, $filtreStatuts, true)) {
+            $colonnes[$statut] = ['couleur' => $couleur, 'livraisons' => []];
+        }
+    }
+    foreach ($livraisons as $l) {
+        $colonnes[$l['statut']] ??= ['couleur' => null, 'livraisons' => []];
+        $colonnes[$l['statut']]['livraisons'][] = $l;
+    }
+    foreach ($colonnes as $statut => &$colonne) {
+        $close = Vocab::isAny($statut, ['delivered', 'refunded']);
+        usort($colonne['livraisons'], function (array $a, array $b) use ($close): int {
+            if ($close) {
+                return [$b['date_livraison_reelle'] ?? $b['date_livraison_prevue'] ?? '', $b['id']]
+                    <=> [$a['date_livraison_reelle'] ?? $a['date_livraison_prevue'] ?? '', $a['id']];
+            }
+            return [$a['date_livraison_prevue'] ?? '9999-12-31', $a['id']] <=> [$b['date_livraison_prevue'] ?? '9999-12-31', $b['id']];
+        });
+    }
+    return $colonnes;
 }
 
 function livraison_create(array $params): void
@@ -97,7 +140,7 @@ function livraison_edit(array $params): void
     $piecesStmt->execute([current_vehicule_id()]);
 
     View::render('livraisons/edit', [
-        'pageTitle' => 'Modifier une livraison',
+        'pageTitle' => __('Modifier une livraison'),
         'livraison' => $livraison,
         'pieces' => $piecesStmt->fetchAll(),
         'pieceLiees' => livraison_pieces($livraison['id']),
@@ -133,10 +176,18 @@ function livraison_update_statut(array $params): void
 
     $nouveauStatut = post_str('statut', $existing['statut']);
     $dateReelle = $existing['date_livraison_reelle'];
-    if ($nouveauStatut === 'Livré' && !$dateReelle) {
+    if (Vocab::is($nouveauStatut, 'delivered') && !$dateReelle) {
         // Même convention que la déduction statut/dates du formulaire complet (voir
-        // assets/app.js) : passer directement à "Livré" fixe la date de réception si absente.
-        $dateReelle = date('Y-m-d');
+        // assets/app.js) : passer directement à "Livré" fixe la date de réception si absente — sauf
+        // si l'appelant en fournit une (annulation d'un retour en arrière, voir la vue statuts :
+        // elle redonne la date d'origine plutôt que celle du jour).
+        $dateDemandee = post_str('date_livraison_reelle');
+        $dateReelle = $dateDemandee && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateDemandee) ? $dateDemandee : date('Y-m-d');
+    } elseif (Vocab::isAny($nouveauStatut, LIVRAISON_STATUTS_EN_COURS) && Vocab::is($existing['statut'], 'delivered')) {
+        // Une livraison repassée de "Livré" à un statut « pas encore reçue » (glissé dans la vue
+        // statuts, sélecteur…) n'a plus de date de réception. Pas pour un remboursement : elle a bien
+        // été reçue avant d'être renvoyée.
+        $dateReelle = null;
     }
     // Lu avant d'écraser $_POST ci-dessous (safe_retour() lirait sinon la reconstitution de
     // l'enregistrement plutôt que la vraie page d'origine).
@@ -179,7 +230,7 @@ function livraison_update_dates(array $params): void
     // Même déduction que le formulaire complet (voir assets/app.js, qui ne s'applique pas ici :
     // cette mini-form n'a pas de <select name="statut">) : une date de réception saisie marque la
     // livraison reçue, sans attendre un changement de statut manuel séparé.
-    $statut = $dateReelle ? 'Livré' : $existing['statut'];
+    $statut = $dateReelle ? Vocab::stored(db(), 'statut_livraison', 'delivered') : $existing['statut'];
 
     $_POST = [
         'article' => $existing['article'],
@@ -206,7 +257,7 @@ function livraison_delete(array $params): void
     // Lu avant la suppression : la ligne de jonction livraison_pieces disparaît avec elle (ON
     // DELETE CASCADE), donc les pièces concernées ne seraient plus retrouvables après coup.
     $pieceIds = array_column(livraison_pieces($id), 'id');
-    delete_owned('livraisons', $id, 'Livraison supprimée.');
+    delete_owned('livraisons', $id, __('Livraison supprimée.'));
     foreach ($pieceIds as $pieceId) {
         piece_resynchroniser_statut_depuis_livraisons($pieceId);
     }
@@ -265,9 +316,10 @@ function piece_resynchroniser_statut_depuis_livraisons(int $pieceId): void
     $stmt->execute([$pieceId]);
     $statuts = $stmt->fetchAll(PDO::FETCH_COLUMN);
 
-    if (in_array('Livré', $statuts, true)) {
+    $cles = array_map(fn($st) => Vocab::key((string)$st), $statuts);
+    if (in_array('delivered', $cles, true)) {
         piece_marquer_livree($pieceId);
-    } elseif (array_intersect($statuts, LIVRAISON_STATUTS_EN_COURS)) {
+    } elseif (array_intersect($cles, LIVRAISON_STATUTS_EN_COURS)) {
         piece_marquer_commandee($pieceId);
     } else {
         piece_marquer_a_prevoir($pieceId);
@@ -321,7 +373,7 @@ function livraison_save(?int $id): void
     }
 
     if ((!$article && !$pieceIds) || !$vehiculeId) {
-        Flash::error('Renseignez un article, ou choisissez au moins une pièce liée.');
+        Flash::error(__('Renseignez un article, ou choisissez au moins une pièce liée.'));
         redirect($id ? "/livraisons/{$id}/edit" : '/livraisons');
     }
     if (!$article && $pieceIds) {
@@ -342,7 +394,7 @@ function livraison_save(?int $id): void
         'date_commande' => post_str('date_commande'),
         'date_livraison_prevue' => post_str('date_livraison_prevue'),
         'date_livraison_reelle' => post_str('date_livraison_reelle'),
-        'statut' => post_str('statut', 'Commandé'),
+        'statut' => post_str('statut', Vocab::stored(db(), 'statut_livraison', 'ordered')),
         'notes' => post_str('notes'),
     ];
 
@@ -355,14 +407,14 @@ function livraison_save(?int $id): void
     // cause via set_field_error(), pour le surligner sur place plutôt que de forcer l'ouverture
     // d'un formulaire pour corriger une simple date (retour utilisateur).
     if ($data['date_commande'] && $data['date_livraison_prevue'] && $data['date_livraison_prevue'] < $data['date_commande']) {
-        Flash::error('La date de livraison prévue ne peut pas être antérieure à la date de commande.');
+        Flash::error(__('La date de livraison prévue ne peut pas être antérieure à la date de commande.'));
         if ($id !== null) {
             set_field_error('livraison', $id, 'date_livraison_prevue');
         }
         redirect(safe_retour('/livraisons', '/livraisons'));
     }
     if ($data['date_commande'] && $data['date_livraison_reelle'] && $data['date_livraison_reelle'] < $data['date_commande']) {
-        Flash::error('La date de livraison reçue ne peut pas être antérieure à la date de commande.');
+        Flash::error(__('La date de livraison reçue ne peut pas être antérieure à la date de commande.'));
         if ($id !== null) {
             set_field_error('livraison', $id, 'date_livraison_reelle');
         }
@@ -376,14 +428,14 @@ function livraison_save(?int $id): void
             VALUES (:vehicule_id, :article, :fournisseur, :date_commande, :date_livraison_prevue, :date_livraison_reelle, :statut, :notes)')
             ->execute($data);
         $id = (int)db()->lastInsertId();
-        Flash::success('Livraison ajoutée.');
+        Flash::success(__('Livraison ajoutée.'));
     } else {
         $data['id'] = $id;
         db()->prepare('UPDATE livraisons SET article = :article, fournisseur = :fournisseur,
                 date_commande = :date_commande, date_livraison_prevue = :date_livraison_prevue,
                 date_livraison_reelle = :date_livraison_reelle, statut = :statut, notes = :notes
             WHERE id = :id')->execute($data);
-        Flash::success('Livraison mise à jour.');
+        Flash::success(__('Livraison mise à jour.'));
     }
 
     livraison_sync_pieces($id, $pieceIds);
@@ -420,15 +472,15 @@ function livraison_save(?int $id): void
     // Appliqué à chaque enregistrement (pas seulement lors de la transition de statut) pour couvrir
     // aussi une pièce ajoutée après coup à une livraison déjà dans cet état ; les fonctions
     // appelées sont sans effet (donc bon marché) sur une pièce déjà dans le bon statut.
-    if ($data['statut'] === 'Livré') {
+    if (Vocab::is($data['statut'], 'delivered')) {
         foreach ($pieceIds as $pieceId) {
             piece_marquer_livree($pieceId);
         }
-    } elseif (in_array($data['statut'], LIVRAISON_STATUTS_EN_COURS, true)) {
+    } elseif (Vocab::isAny($data['statut'], LIVRAISON_STATUTS_EN_COURS)) {
         foreach ($pieceIds as $pieceId) {
             piece_marquer_commandee($pieceId);
         }
-    } elseif ($pieceIds && in_array($data['statut'], ['Remb. en cours', 'Remboursé'], true)) {
+    } elseif ($pieceIds && Vocab::isAny($data['statut'], ['refund_pending', 'refunded'])) {
         // Toast séparé (les deux s'empilent, voir Flash::set()) pour que ce changement ne passe
         // pas inaperçu derrière le message de sauvegarde de la livraison elle-même — affiché
         // seulement si une pièce a réellement changé de statut, pas à chaque simple modification
@@ -440,7 +492,7 @@ function livraison_save(?int $id): void
             }
         }
         if ($changed) {
-            Flash::success('La ou les pièces liées ont été repassées en « À prévoir » suite au remboursement (en cours ou effectué).');
+            Flash::success(__('La ou les pièces liées ont été repassées en « À prévoir » suite au remboursement (en cours ou effectué).'));
         }
     }
 }
@@ -453,13 +505,13 @@ function livraison_save(?int $id): void
  */
 function livraisons_marquer_en_retard(int $vehiculeId): void
 {
-    db()->prepare("UPDATE livraisons SET statut = 'En retard'
+    db()->prepare('UPDATE livraisons SET statut = ?
             WHERE vehicule_id = ?
               AND date_livraison_prevue IS NOT NULL
               AND date_livraison_prevue < CURDATE()
               AND date_livraison_reelle IS NULL
-              AND statut NOT IN ('Livré', 'En retard', 'Remb. en cours', 'Remboursé')")
-        ->execute([$vehiculeId]);
+              AND ' . Vocab::sqlIn('statut', ['delivered', 'late', 'refund_pending', 'refunded'], true))
+        ->execute([Vocab::stored(db(), 'statut_livraison', 'late'), $vehiculeId]);
 }
 
 /**
@@ -470,8 +522,9 @@ function livraisons_marquer_en_retard(int $vehiculeId): void
  * message de succès affiché à l'utilisateur. Avec $statut = 'Livré' (pièce ajoutée directement
  * comme déjà reçue), la livraison est créée reçue le jour même.
  */
-function livraison_creer_depuis_piece(int $pieceId, string $nom, ?string $fournisseur, string $statut = 'Commandé'): int
+function livraison_creer_depuis_piece(int $pieceId, string $nom, ?string $fournisseur, ?string $statut = null): int
 {
+    $statut ??= Vocab::stored(db(), 'statut_livraison', 'ordered');
     db()->prepare('INSERT INTO livraisons (vehicule_id, article, fournisseur, date_commande, date_livraison_reelle, statut)
         VALUES (:vehicule_id, :article, :fournisseur, :date_commande, :date_livraison_reelle, :statut)')
         ->execute([
@@ -479,7 +532,7 @@ function livraison_creer_depuis_piece(int $pieceId, string $nom, ?string $fourni
             'article' => $nom,
             'fournisseur' => $fournisseur,
             'date_commande' => date('Y-m-d'),
-            'date_livraison_reelle' => $statut === 'Livré' ? date('Y-m-d') : null,
+            'date_livraison_reelle' => Vocab::is($statut, 'delivered') ? date('Y-m-d') : null,
             'statut' => $statut,
         ]);
     $livraisonId = (int)db()->lastInsertId();
@@ -497,9 +550,9 @@ function livraison_creer_depuis_piece(int $pieceId, string $nom, ?string $fourni
  */
 function livraisons_marquer_livrees(int $pieceId): void
 {
-    db()->prepare("UPDATE livraisons l
+    db()->prepare('UPDATE livraisons l
             JOIN livraison_pieces lp ON lp.livraison_id = l.id
-            SET l.statut = 'Livré', l.date_livraison_reelle = COALESCE(l.date_livraison_reelle, CURDATE())
-        WHERE lp.piece_id = ? AND l.statut <> 'Livré'")
-        ->execute([$pieceId]);
+            SET l.statut = ?, l.date_livraison_reelle = COALESCE(l.date_livraison_reelle, CURDATE())
+        WHERE lp.piece_id = ? AND ' . Vocab::sqlIn('l.statut', ['delivered'], true))
+        ->execute([Vocab::stored(db(), 'statut_livraison', 'delivered'), $pieceId]);
 }

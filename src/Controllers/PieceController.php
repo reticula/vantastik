@@ -97,7 +97,7 @@ function piece_index(array $params): void
     $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
 
     View::render('pieces/index', [
-        'pageTitle' => 'Pièces & coûts',
+        'pageTitle' => __('Pièces & coûts'),
         'vue' => $vue,
         'pieces' => $pieces,
         'groupes' => $groupes,
@@ -140,7 +140,7 @@ function piece_edit(array $params): void
     $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
 
     View::render('pieces/edit', [
-        'pageTitle' => 'Modifier une pièce',
+        'pageTitle' => __('Modifier une pièce'),
         'piece' => $piece,
         'categories' => $categoriesStmt->fetchAll(),
         'statuts' => listes_valeurs('statut_piece'),
@@ -178,6 +178,9 @@ function piece_post_from_existing(array $existing): array
         'cout_unit_prevu' => (string)$existing['cout_unit_prevu'],
         'cout_unit_reel' => $existing['cout_unit_reel'] !== null ? (string)$existing['cout_unit_reel'] : '',
         'poids_unitaire_kg' => $existing['poids_unitaire_kg'] !== null ? (string)$existing['poids_unitaire_kg'] : '',
+        // Valeur déjà en kg (base de données) : piece_save() ne doit pas la reconvertir depuis les
+        // unités affichées (livres en mode impérial), contrairement à un envoi de formulaire.
+        '_poids_metrique' => '1',
         'conso_w' => $existing['conso_w'] !== null ? (string)$existing['conso_w'] : '',
         'zones_masse' => $existing['zones_masse'] !== null && $existing['zones_masse'] !== ''
             ? explode(',', $existing['zones_masse']) : [],
@@ -233,6 +236,9 @@ function piece_update_poids(array $params): void
     $retour = safe_retour(['/pieces', '/repartition-masses'], '/pieces');
     $nouveauPoids = post_str('poids_unitaire_kg') ?? '';
     $_POST = piece_post_from_existing($existing);
+    // Le champ en ligne (poids_inline_input()) poste le poids dans l'unité affichée : piece_save()
+    // le convertit en kg avant de l'enregistrer.
+    unset($_POST['_poids_metrique']);
     $_POST['poids_unitaire_kg'] = $nouveauPoids;
     piece_save($id, $existing);
     redirect($retour);
@@ -264,8 +270,33 @@ function piece_update_poids_exclu(array $params): void
 function piece_delete(array $params): void
 {
     Csrf::verifyOrFail();
-    delete_owned('pieces', (int)$params['id'], 'Pièce supprimée.');
+    delete_owned('pieces', (int)$params['id'], __('Pièce supprimée.'));
     redirect(safe_retour('/pieces', '/pieces'));
+}
+
+/**
+ * Poids unitaire posté, en kg : le formulaire pièce et le champ en ligne l'envoient dans l'unité
+ * affichée (kg ou lb, voir unit_parse()) ; piece_post_from_existing() le fournit déjà en kg.
+ */
+function piece_poids_post_kg(): float
+{
+    $v = post_float('poids_unitaire_kg', 0);
+    if (post_bool('_poids_metrique') || !Units::imperial()) {
+        return $v;
+    }
+    return round(unit_parse('mass', $v), 4);
+}
+
+/** Quantité ou poids : nombre à 2 décimales au plus, sans zéros inutiles (« 1,5 » / « 1.5 »). */
+function piece_nombre_fmt(float $v): string
+{
+    return rtrim(rtrim(format_number($v, 2), '0'), I18n::lang() === 'en' ? '.' : ',');
+}
+
+/** Poids affiché dans l'unité choisie (« 12,5 kg » / « 27.56 lb »), 2 décimales au plus. */
+function piece_poids_fmt(float $kg): string
+{
+    return piece_nombre_fmt(unit_val('mass', $kg)) . ' ' . unit_label('mass');
 }
 
 function piece_find(int $id): array|false
@@ -280,7 +311,7 @@ function piece_save(?int $id, ?array $existing = null): int
     $categorieId = post_int('categorie_id');
     $vehiculeId = current_vehicule_id();
     if (!$nom || !$categorieId || !$vehiculeId) {
-        Flash::error('Le nom et la catégorie sont obligatoires.');
+        Flash::error(__('Le nom et la catégorie sont obligatoires.'));
         redirect($id ? "/pieces/{$id}/edit" : '/pieces');
     }
 
@@ -301,7 +332,9 @@ function piece_save(?int $id, ?array $existing = null): int
         // un "dépassement" artificiel quand seule une dépense a été enregistrée après coup.
         'cout_unit_prevu' => post_float('cout_unit_prevu', 0) ?: ($coutUnitReel ?? 0),
         'cout_unit_reel' => $coutUnitReel,
-        'poids_unitaire_kg' => post_str('poids_unitaire_kg') !== null ? post_float('poids_unitaire_kg', 0) : null,
+        // Posté dans l'unité affichée (kg ou lb) par le formulaire et le champ en ligne ; déjà en kg
+        // quand il vient de piece_post_from_existing() ('_poids_metrique').
+        'poids_unitaire_kg' => post_str('poids_unitaire_kg') !== null ? piece_poids_post_kg() : null,
         // Comme poids_unitaire_kg : NULL (pas 0) quand non renseigné — une consommation inconnue
         // ne doit pas être confondue avec un appareil qui ne consomme réellement rien.
         'conso_w' => post_str('conso_w') !== null ? post_float('conso_w', 0) : null,
@@ -310,7 +343,7 @@ function piece_save(?int $id, ?array $existing = null): int
         // formulaire pièce (voir views/pieces/_form.php) — coché veut dire "suivi actif".
         'poids_exclu' => post_bool('poids_actif') ? 0 : 1,
         'fournisseur' => post_str('fournisseur'),
-        'statut' => post_str('statut', 'À prévoir'),
+        'statut' => post_str('statut', Vocab::stored(db(), 'statut_piece', 'to_plan')),
         'paye' => post_bool('paye') ? 1 : 0,
         'notes' => post_str('notes'),
     ];
@@ -322,7 +355,7 @@ function piece_save(?int $id, ?array $existing = null): int
             VALUES (:vehicule_id, :categorie_id, :nom, :quantite, :cout_unit_prevu, :cout_unit_reel, :poids_unitaire_kg, :conso_w, :zones_masse, :poids_exclu, :fournisseur, :statut, :paye, :notes)')
             ->execute($data);
         $savedId = (int)db()->lastInsertId();
-        $message = 'Pièce ajoutée.';
+        $message = __('Pièce ajoutée.');
     } else {
         $data['id'] = $id;
         db()->prepare('UPDATE pieces SET categorie_id = :categorie_id, nom = :nom, quantite = :quantite,
@@ -331,7 +364,7 @@ function piece_save(?int $id, ?array $existing = null): int
                 fournisseur = :fournisseur, statut = :statut, paye = :paye, notes = :notes
             WHERE id = :id')->execute($data);
         $savedId = $id;
-        $message = 'Pièce mise à jour.';
+        $message = __('Pièce mise à jour.');
     }
 
     // La pièce vient de passer à "Commandé" : crée directement le suivi de livraison (article,
@@ -339,13 +372,13 @@ function piece_save(?int $id, ?array $existing = null): int
     // simplement le suggérer — la date de livraison prévue et le lien de suivi restent à
     // compléter à la main, proposés via le lien du message de succès. Voir livraison_save() pour
     // le sens inverse (livraison marquée "Livré" → pièce marquée "Livré").
-    if ($data['statut'] === 'Commandé' && $ancienStatut !== 'Commandé') {
+    if (Vocab::is($data['statut'], 'ordered') && !Vocab::is($ancienStatut, 'ordered')) {
         $livraisonId = livraison_creer_depuis_piece($savedId, $nom, $data['fournisseur']);
-        Flash::success($message . ' Livraison créée automatiquement pour son suivi.', [
-            'label' => 'Compléter la livraison',
+        Flash::success(__f('%s Livraison créée automatiquement pour son suivi.', $message), [
+            'label' => __('Compléter la livraison'),
             'url' => '/livraisons/' . $livraisonId . '/edit',
         ]);
-    } elseif ($data['statut'] === 'Livré' && $ancienStatut !== 'Livré') {
+    } elseif (Vocab::is($data['statut'], 'delivered') && !Vocab::is($ancienStatut, 'delivered')) {
         // Pièce déjà liée à une livraison (suivie depuis "Commandé") : on la marque reçue. Sinon
         // (pièce ajoutée directement comme livrée, ou passée à "Livré" sans suivi préalable), on
         // crée la livraison, déjà reçue, pour qu'elle figure quand même dans le suivi.
@@ -355,9 +388,9 @@ function piece_save(?int $id, ?array $existing = null): int
             livraisons_marquer_livrees($savedId);
             Flash::success($message);
         } else {
-            $livraisonId = livraison_creer_depuis_piece($savedId, $nom, $data['fournisseur'], 'Livré');
-            Flash::success($message . ' Livraison ajoutée automatiquement (reçue).', [
-                'label' => 'Voir la livraison',
+            $livraisonId = livraison_creer_depuis_piece($savedId, $nom, $data['fournisseur'], Vocab::stored(db(), 'statut_livraison', 'delivered'));
+            Flash::success(__f('%s Livraison ajoutée automatiquement (reçue).', $message), [
+                'label' => __('Voir la livraison'),
                 'url' => '/livraisons/' . $livraisonId . '/edit',
             ]);
         }
@@ -379,8 +412,8 @@ function piece_save(?int $id, ?array $existing = null): int
  */
 function piece_marquer_livree(int $pieceId): bool
 {
-    $stmt = db()->prepare("UPDATE pieces SET statut = 'Livré' WHERE id = ? AND statut <> 'Livré'");
-    $stmt->execute([$pieceId]);
+    $stmt = db()->prepare('UPDATE pieces SET statut = ? WHERE id = ? AND ' . Vocab::sqlIn('statut', ['delivered'], true));
+    $stmt->execute([Vocab::stored(db(), 'statut_piece', 'delivered'), $pieceId]);
     return $stmt->rowCount() > 0;
 }
 
@@ -392,8 +425,8 @@ function piece_marquer_livree(int $pieceId): bool
  */
 function piece_marquer_a_prevoir(int $pieceId): bool
 {
-    $stmt = db()->prepare("UPDATE pieces SET statut = 'À prévoir' WHERE id = ? AND statut <> 'À prévoir'");
-    $stmt->execute([$pieceId]);
+    $stmt = db()->prepare('UPDATE pieces SET statut = ? WHERE id = ? AND ' . Vocab::sqlIn('statut', ['to_plan'], true));
+    $stmt->execute([Vocab::stored(db(), 'statut_piece', 'to_plan'), $pieceId]);
     return $stmt->rowCount() > 0;
 }
 
@@ -406,8 +439,8 @@ function piece_marquer_a_prevoir(int $pieceId): bool
  */
 function piece_marquer_commandee(int $pieceId): bool
 {
-    $stmt = db()->prepare("UPDATE pieces SET statut = 'Commandé' WHERE id = ? AND statut <> 'Commandé'");
-    $stmt->execute([$pieceId]);
+    $stmt = db()->prepare('UPDATE pieces SET statut = ? WHERE id = ? AND ' . Vocab::sqlIn('statut', ['ordered'], true));
+    $stmt->execute([Vocab::stored(db(), 'statut_piece', 'ordered'), $pieceId]);
     return $stmt->rowCount() > 0;
 }
 
@@ -430,14 +463,14 @@ function piece_extraire(array $params): void
     }
     if (!filter_var($url, FILTER_VALIDATE_URL) || !signet_is_safe_url($url)) {
         http_response_code(422);
-        echo json_encode(['ok' => false, 'erreur' => "Cette adresse n'est pas valide ou n'est pas accessible."]);
+        echo json_encode(['ok' => false, 'erreur' => __("Cette adresse n'est pas valide ou n'est pas accessible.")]);
         return;
     }
 
     $html = signet_http_get($url, 3 * 1024 * 1024);
     if ($html === null) {
         http_response_code(422);
-        echo json_encode(['ok' => false, 'erreur' => 'Impossible de récupérer cette page.']);
+        echo json_encode(['ok' => false, 'erreur' => __('Impossible de récupérer cette page.')]);
         return;
     }
 

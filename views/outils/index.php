@@ -10,11 +10,11 @@
 // calculé sur cet appareil est ajouté par assets/outils.js dans [data-outil-apercu].
 ?>
 <div class="toolbar">
-    <h1><?= icon('wrench') ?> Outils</h1>
+    <h1><?= icon('wrench') ?> <?= __h('Outils') ?></h1>
 </div>
-<p class="text-muted outils-intro">Calculateurs d'aide à l'aménagement. Les résultats se mettent à jour à la saisie et vos valeurs sont mémorisées sur cet appareil. Les résultats sont indicatifs : vérifiez-les avec les notices des fabricants et la réglementation en vigueur.</p>
+<p class="text-muted outils-intro"><?= __('Calculateurs d\'aide à l\'aménagement. Les résultats se mettent à jour à la saisie et vos valeurs sont mémorisées sur cet appareil. Les résultats sont indicatifs : vérifiez-les avec les notices des fabricants et la réglementation en vigueur.') ?></p>
 
-<nav class="tabs outils-tabs" aria-label="Thématiques">
+<nav class="tabs outils-tabs" aria-label="<?= __h('Thématiques') ?>">
     <?php $premier = true; foreach ($thematiques as $ancre => [$libelle, $icone]): ?>
         <a href="#<?= h($ancre) ?>" class="outils-theme-<?= h($ancre) ?><?= $premier ? ' active' : '' ?>" data-outils-tab><?= icon($icone) ?> <?= h($libelle) ?></a>
     <?php $premier = false; endforeach; ?>
@@ -30,8 +30,8 @@
             <span class="outil-tile-head">
                 <span class="outil-tile-icon"><?= icon($o['icon']) ?></span>
                 <span class="outil-tile-badges">
-                    <?php if ($nouveau): ?><span class="outil-badge outil-badge-new">Nouveau</span><?php endif; ?>
-                    <span class="outil-badge outil-badge-used" data-outil-utilise hidden><?= icon('check') ?> Utilisé</span>
+                    <?php if ($nouveau): ?><span class="outil-badge outil-badge-new"><?= __h('Nouveau') ?></span><?php endif; ?>
+                    <span class="outil-badge outil-badge-used" data-outil-utilise hidden><?= icon('check') ?> <?= __h('Utilisé') ?></span>
                 </span>
             </span>
             <h3 class="outil-tile-title"><?= h($o['nom']) ?></h3>
@@ -42,7 +42,7 @@
                     <span class="outil-tile-info<?= $ton ? ' is-' . h($ton) : '' ?>"><?= h($texte) ?></span>
                 <?php endforeach; ?>
             </span>
-            <span class="outil-tile-go">Ouvrir <span class="outil-tile-arrow" aria-hidden="true">→</span></span>
+            <span class="outil-tile-go"><?= __h('Ouvrir') ?> <span class="outil-tile-arrow" aria-hidden="true">→</span></span>
         </a>
         <?php endforeach; ?>
     </div>

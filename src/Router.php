@@ -45,6 +45,6 @@ final class Router
         }
 
         http_response_code(404);
-        View::render('errors/404', ['pageTitle' => 'Page introuvable']);
+        View::render('errors/404', ['pageTitle' => __('Page introuvable')]);
     }
 }

@@ -19,7 +19,7 @@ function couts_index(array $params): void
     $totalReelCount = array_sum(array_column($rows, 'reel_count'));
 
     View::render('couts/index', [
-        'pageTitle' => 'Coûts par poste',
+        'pageTitle' => __('Coûts par poste'),
         'rows' => $rows,
         'totalPrevu' => $totalPrevu,
         'totalReel' => $totalReel,

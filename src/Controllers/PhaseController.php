@@ -19,15 +19,15 @@ function phase_index(array $params): void
     // ce cas les dates de la phase sont calculées automatiquement à partir des siennes (voir
     // phase_recalculer_dates()) et ne doivent plus être modifiables à la main (voir
     // views/phases/index.php, phases/_form.php et Charts::ganttPhases()).
-    $stmt = db()->prepare("SELECT p.*,
+    $stmt = db()->prepare('SELECT p.*,
             COUNT(t.id) AS nb_taches,
-            SUM(t.statut = 'Terminé') AS nb_terminees,
+            SUM(' . Vocab::sqlIn('t.statut', ['done']) . ') AS nb_terminees,
             SUM(t.date_debut IS NOT NULL OR t.echeance IS NOT NULL) > 0 AS dates_calculees
         FROM phases p
         LEFT JOIN tasks t ON t.phase_id = p.id
         WHERE p.vehicule_id = ?
         GROUP BY p.id
-        ORDER BY p.ordre, p.id");
+        ORDER BY p.ordre, p.id');
     $stmt->execute([$vehiculeId]);
     $phases = $stmt->fetchAll();
 
@@ -42,7 +42,7 @@ function phase_index(array $params): void
     }
 
     View::render('phases/index', [
-        'pageTitle' => 'Phases de construction',
+        'pageTitle' => __('Phases de construction'),
         'vue' => $vue,
         'phases' => $phases,
         'tachesParPhase' => $tachesParPhase,
@@ -65,7 +65,7 @@ function phase_edit(array $params): void
         redirect('/phases');
     }
     View::render('phases/edit', [
-        'pageTitle' => 'Modifier une phase',
+        'pageTitle' => __('Modifier une phase'),
         'phase' => $phase,
         'statuts' => listes_valeurs('statut_tache'),
         'datesCalculees' => phase_a_taches_datees((int)$phase['id']),
@@ -174,7 +174,7 @@ function phase_delete(array $params): void
     $id = (int)$params['id'];
     if (phase_find($id)) {
         db()->prepare('DELETE FROM phases WHERE id = ?')->execute([$id]);
-        Flash::success('Phase supprimée.');
+        Flash::success(__('Phase supprimée.'));
     }
     redirect(safe_retour('/phases', '/phases'));
 }
@@ -230,7 +230,7 @@ function phase_save(?int $id): void
     $nom = post_str('nom');
     $vehiculeId = current_vehicule_id();
     if (!$nom || !$vehiculeId) {
-        Flash::error('Le nom de la phase est obligatoire.');
+        Flash::error(__('Le nom de la phase est obligatoire.'));
         redirect($id ? "/phases/{$id}/edit" : '/phases');
     }
 
@@ -248,7 +248,7 @@ function phase_save(?int $id): void
     $data = [
         'nom' => $nom,
         'ordre' => $ordre,
-        'statut' => post_str('statut', 'Non commencé'),
+        'statut' => post_str('statut', Vocab::stored(db(), 'statut_tache', 'not_started')),
         'date_debut' => post_str('date_debut'),
         'date_fin' => post_str('date_fin'),
         'notes' => post_str('notes'),
@@ -259,7 +259,7 @@ function phase_save(?int $id): void
     // d'un formulaire pour corriger une simple date — même principe que livraison_save() dans
     // LivraisonController.php et task_save() dans TaskController.php.
     if ($data['date_debut'] && $data['date_fin'] && $data['date_fin'] < $data['date_debut']) {
-        Flash::error('La date de fin ne peut pas être antérieure à la date de début.');
+        Flash::error(__('La date de fin ne peut pas être antérieure à la date de début.'));
         if ($id !== null) {
             set_field_error('phase', $id, 'date_fin');
         }
@@ -270,7 +270,7 @@ function phase_save(?int $id): void
         $data['vehicule_id'] = $vehiculeId;
         db()->prepare('INSERT INTO phases (vehicule_id, nom, ordre, statut, date_debut, date_fin, notes)
             VALUES (:vehicule_id, :nom, :ordre, :statut, :date_debut, :date_fin, :notes)')->execute($data);
-        Flash::success('Phase ajoutée.');
+        Flash::success(__('Phase ajoutée.'));
     } else {
         $data['id'] = $id;
         db()->prepare('UPDATE phases SET nom = :nom, ordre = :ordre, statut = :statut,
@@ -280,15 +280,16 @@ function phase_save(?int $id): void
         // le sens inverse) : une phase marquée "Terminé" entraîne toutes ses tâches, avancement
         // compris — cohérent avec le même couplage déjà appliqué au niveau d'une tâche seule
         // (voir task_update_statut() dans TaskController.php).
-        if ($data['statut'] === 'Terminé') {
-            db()->prepare("UPDATE tasks SET statut = 'Terminé', pct_termine = 100 WHERE phase_id = ?")->execute([$id]);
+        if (Vocab::is($data['statut'], 'done')) {
+            db()->prepare('UPDATE tasks SET statut = ?, pct_termine = 100 WHERE phase_id = ?')
+                ->execute([Vocab::stored(db(), 'statut_tache', 'done'), $id]);
         }
         // Les dates saisies ci-dessus (formulaire complet, éditeur inline ou glissé Gantt) ne
         // valent que tant qu'aucune tâche liée n'a de date propre : dès que c'est le cas, elles
         // sont immédiatement recalculées et écrasées (voir phase_recalculer_dates()) — source
         // unique de vérité, quelle que soit l'origine de l'appel.
         phase_recalculer_dates($id);
-        Flash::success('Phase mise à jour.');
+        Flash::success(__('Phase mise à jour.'));
     }
 }
 
@@ -348,10 +349,11 @@ function phase_a_taches_datees(int $phaseId): bool
  */
 function phase_completer_si_taches_terminees(int $phaseId): void
 {
-    $stmt = db()->prepare("SELECT COUNT(*) AS total, SUM(statut = 'Terminé') AS terminees FROM tasks WHERE phase_id = ?");
+    $stmt = db()->prepare("SELECT COUNT(*) AS total, SUM(" . Vocab::sqlIn('statut', ['done']) . ') AS terminees FROM tasks WHERE phase_id = ?');
     $stmt->execute([$phaseId]);
     $row = $stmt->fetch();
     if ((int)$row['total'] > 0 && (int)$row['total'] === (int)$row['terminees']) {
-        db()->prepare("UPDATE phases SET statut = 'Terminé' WHERE id = ? AND statut <> 'Terminé'")->execute([$phaseId]);
+        db()->prepare('UPDATE phases SET statut = ? WHERE id = ? AND ' . Vocab::sqlIn('statut', ['done'], true))
+            ->execute([Vocab::stored(db(), 'statut_tache', 'done'), $phaseId]);
     }
 }

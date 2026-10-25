@@ -12,9 +12,8 @@ try {
     ensure_listes_valeurs_seeded(db());
     ensure_categories_seeded(db());
     $stats = load_demo_data(db());
-    echo "Seed terminé : {$stats['tasks']} tâches, {$stats['pieces']} pièces, "
-        . "{$stats['livraisons']} livraisons, {$stats['phases']} phases.\n";
+    echo __f('Seed terminé : %d tâches, %d pièces, %d livraisons, %d phases.', $stats['tasks'], $stats['pieces'], $stats['livraisons'], $stats['phases']) . "\n";
 } catch (Throwable $e) {
-    fwrite(STDERR, 'Erreur seed : ' . $e->getMessage() . "\n");
+    fwrite(STDERR, __('Erreur seed : ') . $e->getMessage() . "\n");
     exit(1);
 }

@@ -5,7 +5,7 @@ function auth_login_show(array $params): void
     if (Auth::check()) {
         redirect('/');
     }
-    View::render('auth/login', ['pageTitle' => 'Connexion']);
+    View::render('auth/login', ['pageTitle' => __('Connexion')]);
 }
 
 function auth_login_submit(array $params): void
@@ -14,8 +14,8 @@ function auth_login_submit(array $params): void
 
     if (LoginThrottle::isLocked()) {
         $minutes = (int)ceil(LoginThrottle::remainingSeconds() / 60);
-        Flash::error("Trop de tentatives échouées. Réessayez dans environ $minutes minute(s).");
-        View::render('auth/login', ['pageTitle' => 'Connexion']);
+        Flash::error(_nf('Trop de tentatives échouées. Réessayez dans environ %d minute.', 'Trop de tentatives échouées. Réessayez dans environ %d minutes.', $minutes));
+        View::render('auth/login', ['pageTitle' => __('Connexion')]);
         return;
     }
 
@@ -31,8 +31,8 @@ function auth_login_submit(array $params): void
     }
 
     LoginThrottle::recordFailure();
-    Flash::error('Identifiants incorrects.');
-    View::render('auth/login', ['pageTitle' => 'Connexion', 'old' => ['email' => $email]]);
+    Flash::error(__('Identifiants incorrects.'));
+    View::render('auth/login', ['pageTitle' => __('Connexion'), 'old' => ['email' => $email]]);
 }
 
 function auth_logout(array $params): void
@@ -47,7 +47,7 @@ function auth_forgot_password_show(array $params): void
     if (Auth::check()) {
         redirect('/');
     }
-    View::render('auth/forgot_password', ['pageTitle' => 'Mot de passe oublié']);
+    View::render('auth/forgot_password', ['pageTitle' => __('Mot de passe oublié')]);
 }
 
 /**
@@ -61,7 +61,7 @@ function auth_forgot_password_submit(array $params): void
 
     if (LoginThrottle::isLocked()) {
         $minutes = (int)ceil(LoginThrottle::remainingSeconds() / 60);
-        Flash::error("Trop de tentatives. Réessayez dans environ $minutes minute(s).");
+        Flash::error(_nf('Trop de tentatives. Réessayez dans environ %d minute.', 'Trop de tentatives. Réessayez dans environ %d minutes.', $minutes));
         redirect('/mot-de-passe-oublie');
     }
 
@@ -75,31 +75,25 @@ function auth_forgot_password_submit(array $params): void
         $link = $scheme . '://' . $host . base_path() . '/reinitialiser-mot-de-passe?token=' . urlencode($token);
 
         $appName = APP_NAME;
-        Mailer::send($adminEmail, "Réinitialisation de votre mot de passe — $appName", <<<TXT
-Une demande de réinitialisation de mot de passe a été effectuée pour votre compte
-$appName.
-
-Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :
-$link
-
-Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email : votre
-mot de passe actuel reste inchangé.
-TXT
-        );
+        $body = __f('Une demande de réinitialisation de mot de passe a été effectuée pour votre compte %s.', $appName)
+            . "\n\n" . __('Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :')
+            . "\n" . $link
+            . "\n\n" . __('Si vous n\'êtes pas à l\'origine de cette demande, ignorez simplement cet email : votre mot de passe actuel reste inchangé.');
+        Mailer::send($adminEmail, __f('Réinitialisation de votre mot de passe — %s', $appName), $body);
     }
 
     LoginThrottle::recordFailure();
-    View::render('auth/forgot_password', ['pageTitle' => 'Mot de passe oublié', 'sent' => true]);
+    View::render('auth/forgot_password', ['pageTitle' => __('Mot de passe oublié'), 'sent' => true]);
 }
 
 function auth_reset_password_show(array $params): void
 {
     $token = (string)($_GET['token'] ?? '');
     if ($token === '' || !PasswordReset::isValid($token)) {
-        Flash::error('Ce lien de réinitialisation est invalide ou a expiré.');
+        Flash::error(__('Ce lien de réinitialisation est invalide ou a expiré.'));
         redirect('/mot-de-passe-oublie');
     }
-    View::render('auth/reset_password', ['pageTitle' => 'Nouveau mot de passe', 'token' => $token]);
+    View::render('auth/reset_password', ['pageTitle' => __('Nouveau mot de passe'), 'token' => $token]);
 }
 
 function auth_reset_password_submit(array $params): void
@@ -108,7 +102,7 @@ function auth_reset_password_submit(array $params): void
 
     $token = (string)($_POST['token'] ?? '');
     if ($token === '' || !PasswordReset::isValid($token)) {
-        Flash::error('Ce lien de réinitialisation est invalide ou a expiré.');
+        Flash::error(__('Ce lien de réinitialisation est invalide ou a expiré.'));
         redirect('/mot-de-passe-oublie');
     }
 
@@ -116,18 +110,19 @@ function auth_reset_password_submit(array $params): void
     $confirm = (string)($_POST['confirmation_mot_de_passe'] ?? '');
 
     if (strlen($new) < 8) {
-        Flash::error('Le nouveau mot de passe doit contenir au moins 8 caractères.');
+        Flash::error(__('Le nouveau mot de passe doit contenir au moins 8 caractères.'));
         redirect('/reinitialiser-mot-de-passe?token=' . urlencode($token));
     }
     if ($new !== $confirm) {
-        Flash::error('La confirmation ne correspond pas au nouveau mot de passe.');
+        Flash::error(__('La confirmation ne correspond pas au nouveau mot de passe.'));
         redirect('/reinitialiser-mot-de-passe?token=' . urlencode($token));
     }
 
     PasswordReset::consume($token);
     write_env_value('ADMIN_PASSWORD_HASH', password_hash($new, PASSWORD_DEFAULT));
     RememberMe::forgetAll();
+    security_alert(__('Mot de passe modifié'), __f('Le mot de passe du compte %s vient d\'être modifié.', APP_NAME));
 
-    Flash::success('Mot de passe mis à jour, vous pouvez vous connecter.');
+    Flash::success(__('Mot de passe mis à jour, vous pouvez vous connecter.'));
     redirect('/login');
 }

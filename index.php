@@ -147,6 +147,8 @@ $router->get('/aide', 'aide_index');
 $router->get('/parametres', 'settings_index');
 $router->post('/parametres/mot-de-passe', 'admin_password_update');
 $router->post('/parametres/email', 'admin_email_update');
+$router->post('/parametres/email/confirmer', 'admin_email_confirm');
+$router->post('/parametres/email/annuler', 'admin_email_cancel');
 $router->post('/parametres/categories', 'categorie_create');
 $router->post('/parametres/categories/reordonner', 'categorie_reorder');
 $router->post('/parametres/categories/{id}', 'categorie_update');
@@ -157,6 +159,7 @@ $router->post('/parametres/listes/{id}', 'liste_valeur_update');
 $router->post('/parametres/listes/{id}/delete', 'liste_valeur_delete');
 $router->post('/parametres/demo/charger', 'demo_data_load_action');
 $router->post('/parametres/demo/supprimer', 'demo_data_clear_action');
+$router->post('/parametres/regional', 'regional_update');
 $router->post('/parametres/personnalisation', 'personnalisation_update');
 $router->post('/parametres/personnalisation/reinitialiser', 'personnalisation_reset');
 $router->post('/parametres/maj/uploader', 'maj_uploader');
@@ -189,6 +192,15 @@ $method = $_SERVER['REQUEST_METHOD'];
 if ($path === '/favicon.svg') {
     header('Content-Type: image/svg+xml');
     echo render_favicon_svg();
+    exit;
+}
+
+// Catalogue de traduction + réglages de format pour le navigateur (voir assets/i18n.js) : servi
+// avant l'authentification, car la page de connexion en a aussi besoin.
+if ($path === '/i18n-data.js') {
+    header('Content-Type: application/javascript; charset=utf-8');
+    header('Cache-Control: public, max-age=31536000, immutable');
+    echo 'window.I18N_DATA=' . json_encode(I18n::jsConfig(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ';';
     exit;
 }
 

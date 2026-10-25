@@ -17,7 +17,7 @@ $prix = signet_prix_display($s['prix']);
                 <span class="signet-card-fallback" style="--teinte: <?= (int)$s['teinte'] ?>"><span class="signet-card-initial"><?= h($initiale) ?></span></span>
             <?php endif; ?>
         </a>
-        <?php if ($s['epingle']): ?><span class="signet-card-pinned" title="Épinglé"><?= icon('pin') ?></span><?php endif; ?>
+        <?php if ($s['epingle']): ?><span class="signet-card-pinned" title="<?= __h('Épinglé') ?>"><?= icon('pin') ?></span><?php endif; ?>
         <?php if ($s['site_nom']): ?><span class="signet-card-site"><?= icon('external-link') ?> <?= h($s['site_nom']) ?></span><?php endif; ?>
         <?php if ($prix !== ''): ?><span class="signet-card-prix"><?= h($prix) ?></span><?php endif; ?>
 
@@ -25,19 +25,19 @@ $prix = signet_prix_display($s['prix']);
             <form method="post" action="/signets/<?= $id ?>/epingle" class="signet-act-form">
                 <?= Csrf::field() ?>
                 <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-                <button type="submit" class="signet-act<?= $s['epingle'] ? ' is-on' : '' ?>" title="<?= $s['epingle'] ? 'Désépingler' : 'Épingler en tête' ?>"><?= icon('pin') ?></button>
+                <button type="submit" class="signet-act<?= $s['epingle'] ? ' is-on' : '' ?>" title="<?= $s['epingle'] ? __h('Désépingler') : __h('Épingler en tête') ?>"><?= icon('pin') ?></button>
             </form>
-            <button type="button" class="signet-act" data-copy="<?= h($s['url']) ?>" title="Copier le lien"><?= icon('copy') ?></button>
+            <button type="button" class="signet-act" data-copy="<?= h($s['url']) ?>" title="<?= __h('Copier le lien') ?>"><?= icon('copy') ?></button>
             <div class="kebab signet-card-kebab">
-                <button type="button" class="kebab-btn signet-act" aria-haspopup="true" aria-expanded="false" title="Plus d'actions"><?= icon('more-vertical') ?></button>
+                <button type="button" class="kebab-btn signet-act" aria-haspopup="true" aria-expanded="false" title="<?= __h('Plus d\'actions') ?>"><?= icon('more-vertical') ?></button>
                 <div class="kebab-menu">
-                    <a href="<?= h($s['url']) ?>" target="_blank" rel="noopener noreferrer" class="kebab-item"><?= icon('external-link') ?> Ouvrir le lien</a>
-                    <a href="<?= h($s['piece_href']) ?>" class="kebab-item"><?= icon('shopping-cart') ?> Créer une pièce</a>
-                    <button type="button" class="kebab-item" data-signet-edit="<?= $id ?>"><?= icon('pencil') ?> Modifier</button>
-                    <form method="post" action="/signets/<?= $id ?>/delete" data-confirm="Supprimer « <?= h($s['titre']) ?> » ?">
+                    <a href="<?= h($s['url']) ?>" target="_blank" rel="noopener noreferrer" class="kebab-item"><?= icon('external-link') ?> <?= __h('Ouvrir le lien') ?></a>
+                    <a href="<?= h($s['piece_href']) ?>" class="kebab-item"><?= icon('shopping-cart') ?> <?= __h('Créer une pièce') ?></a>
+                    <button type="button" class="kebab-item" data-signet-edit="<?= $id ?>"><?= icon('pencil') ?> <?= __h('Modifier') ?></button>
+                    <form method="post" action="/signets/<?= $id ?>/delete" data-confirm="<?= h(__f('Supprimer « %s » ?', $s['titre'])) ?>">
                         <?= Csrf::field() ?>
                         <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-                        <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> Supprimer</button>
+                        <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
                     </form>
                 </div>
             </div>
@@ -55,18 +55,18 @@ $prix = signet_prix_display($s['prix']);
                 <?= Csrf::field() ?>
                 <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
                 <span class="badge-select-wrap" style="--badge-color: <?= h($statutCouleur) ?>">
-                <select name="statut" class="badge-select" style="--badge-color: <?= h($statutCouleur) ?>" title="Statut" aria-label="Statut" onchange="this.form.submit()">
+                <select name="statut" class="badge-select" style="--badge-color: <?= h($statutCouleur) ?>" title="<?= __h('Statut') ?>" aria-label="<?= __h('Statut') ?>" onchange="this.form.submit()">
                     <?php foreach (SIGNET_STATUTS as $cle => [$libelle]): ?>
-                        <option value="<?= h($cle) ?>" <?= $s['statut'] === $cle ? 'selected' : '' ?>><?= h($libelle) ?></option>
+                        <option value="<?= h($cle) ?>" <?= $s['statut'] === $cle ? 'selected' : '' ?>><?= h(__($libelle)) ?></option>
                     <?php endforeach; ?>
                 </select>
                 </span>
             </form>
             <?php if ($s['task_id']): ?>
-                <a href="/taches#tache-<?= (int)$s['task_id'] ?>" class="signet-card-task" title="Tâche liée : <?= h($s['task_titre']) ?>"><?= icon('list-checks') ?> <?= h(($s['task_numero'] ? $s['task_numero'] . ' · ' : '') . $s['task_titre']) ?></a>
+                <a href="/taches#tache-<?= (int)$s['task_id'] ?>" class="signet-card-task" title="<?= h(__f('Tâche liée : %s', $s['task_titre'])) ?>"><?= icon('list-checks') ?> <?= h(($s['task_numero'] ? $s['task_numero'] . ' · ' : '') . $s['task_titre']) ?></a>
             <?php endif; ?>
             <?php if ($s['statut'] !== 'ecarte'): ?>
-                <a href="<?= h($s['piece_href']) ?>" class="signet-card-piece" title="Préremplir une pièce avec ce signet"><?= icon('shopping-cart') ?> Créer une pièce</a>
+                <a href="<?= h($s['piece_href']) ?>" class="signet-card-piece" title="<?= __h('Préremplir une pièce avec ce signet') ?>"><?= icon('shopping-cart') ?> <?= __h('Créer une pièce') ?></a>
             <?php endif; ?>
         </div>
     </div>

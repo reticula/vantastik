@@ -1,7 +1,9 @@
 <?php
 
+require_once __DIR__ . '/I18n.php';
+
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.18.3';
+const APP_VERSION = '0.19.0';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -320,7 +322,7 @@ function fournisseur_groupe(?string $value): array
 {
     $value = trim((string)$value);
     if ($value === '') {
-        return ['', 'Sans fournisseur'];
+        return ['', __('Sans fournisseur')];
     }
     if (filter_var($value, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $value)) {
         $host = parse_url($value, PHP_URL_HOST);
@@ -496,9 +498,15 @@ const APP_LOGO_THEME_COLORS = [
 function app_logo(string $variant = 'horizontal', string $class = ''): string
 {
     static $sources = [];
-    if (!isset($sources[$variant])) {
+    // Variante anglaise du logo (signature traduite) : fichiers assets/logo-*-en.svg, mêmes couleurs.
+    $suffixe = I18n::lang() === 'en' ? '-en' : '';
+    $cle = $variant . $suffixe;
+    if (!isset($sources[$cle])) {
         $file = in_array($variant, ['horizontal', 'vertical'], true) ? $variant : 'horizontal';
-        $svg = file_get_contents(project_root() . "/assets/logo-$file.svg");
+        $svg = @file_get_contents(project_root() . "/assets/logo-$file$suffixe.svg");
+        if ($svg === false && $suffixe !== '') {
+            $svg = file_get_contents(project_root() . "/assets/logo-$file.svg");
+        }
         if ($svg !== false) {
             $svg = preg_replace('/\sid="[^"]*"/', '', $svg);
             foreach (APP_LOGO_THEME_COLORS as $hex => $var) {
@@ -509,11 +517,11 @@ function app_logo(string $variant = 'horizontal', string $class = ''): string
                 );
             }
         }
-        $sources[$variant] = $svg !== false ? $svg : '';
+        $sources[$cle] = $svg !== false ? $svg : '';
     }
 
     $classes = trim('app-logo ' . $class);
-    return (string)preg_replace('/<svg\b/', '<svg class="' . h($classes) . '" aria-hidden="true" focusable="false"', $sources[$variant], 1);
+    return (string)preg_replace('/<svg\b/', '<svg class="' . h($classes) . '" aria-hidden="true" focusable="false"', $sources[$cle], 1);
 }
 
 /** Bande bleue gauche d'une plaque SIV française (étoiles + "F"), partagée par le champ du formulaire véhicule et la carte du tableau de bord. */
@@ -542,7 +550,7 @@ SVG;
 /** Plaque d'immatriculation en lecture seule (même apparence que le champ du formulaire véhicule). */
 function plaque_html(string $plaque, string $class = ''): string
 {
-    return '<span class="plaque-wrap plaque-static ' . h($class) . '" aria-label="Plaque d\'immatriculation ' . h($plaque) . '">'
+    return '<span class="plaque-wrap plaque-static ' . h($class) . '" aria-label="' . __f("Plaque d'immatriculation %s", h($plaque)) . '">'
         . '<span class="plaque-band plaque-band-left" aria-hidden="true">' . plaque_band_svg() . '</span>'
         . '<span class="plaque-text">' . h($plaque) . '</span>'
         . '<span class="plaque-band plaque-band-right" aria-hidden="true"></span>'
@@ -557,7 +565,7 @@ function plaque_html(string $plaque, string $class = ''): string
 function changelog_html(array $entries): string
 {
     if (!$entries) {
-        return '<p class="text-muted">Rien à afficher.</p>';
+        return '<p class="text-muted">' . __h('Rien à afficher.') . '</p>';
     }
     $html = '';
     foreach ($entries as $i => $entry) {
@@ -565,7 +573,7 @@ function changelog_html(array $entries): string
         $html .= '<summary>v' . h($entry['version']) . ' <span class="text-muted">— ' . h($entry['date']) . '</span></summary>';
         $html .= '<ul>';
         foreach ($entry['lignes'] as $ligne) {
-            $html .= '<li>' . h(ltrim($ligne, "- \t")) . '</li>';
+            $html .= '<li>' . h(__(ltrim($ligne, "- \t"))) . '</li>';
         }
         $html .= '</ul></details>';
     }
@@ -575,21 +583,21 @@ function changelog_html(array $entries): string
 function euros(float|int|string|null $value): string
 {
     $value = (float)($value ?? 0);
+    if (I18n::lang() === 'en') {
+        return ($value < 0 ? '-' : '') . '€' . number_format(abs($value), 2, '.', ',');
+    }
     return number_format($value, 2, ',', ' ') . ' €';
 }
 
 function pct(float|int|string|null $value, int $decimals = 0): string
 {
-    return number_format((float)($value ?? 0), $decimals, ',', ' ') . ' %';
+    return format_number($value, $decimals) . (I18n::lang() === 'en' ? '%' : ' %');
 }
 
+/** Date au format choisi dans les réglages (nom historique : voir format_date() dans I18n.php). */
 function french_date(?string $isoDate): string
 {
-    if (!$isoDate) {
-        return '—';
-    }
-    $dt = DateTime::createFromFormat('Y-m-d', $isoDate);
-    return $dt ? $dt->format('d/m/Y') : '—';
+    return format_date($isoDate);
 }
 
 function redirect(string $path): never
@@ -1153,13 +1161,13 @@ function badge(string $type, ?string $valeur): string
             '<span class="badge badge-plein" style="--badge-color:%s;--badge-ink:%s">%s</span>',
             h($couleur),
             couleur_texte_sur($couleur),
-            h($valeur)
+            h(__($valeur))
         );
     }
     return sprintf(
         '<span class="badge" style="--badge-color:%s">%s</span>',
         h($couleur),
-        h($valeur)
+        h(__($valeur))
     );
 }
 
@@ -1181,7 +1189,7 @@ function badge_select(string $type, string $valeur, string $action, string $cham
             h($option),
             h($couleur),
             $option === $valeur ? 'selected' : '',
-            h($option)
+            h(__($option))
         );
     }
     $couleurActuelle = $couleurs[$valeur] ?? '#64748b';
@@ -1200,8 +1208,8 @@ function badge_select(string $type, string $valeur, string $action, string $cham
         $plein ? ' badge-select-plein' : '',
         h($couleurActuelle),
         $plein ? ';--badge-ink:' . couleur_texte_sur($couleurActuelle) : '',
-        $plein ? 'Priorité' : 'Statut',
-        $plein ? 'Priorité' : 'Statut',
+        $plein ? __h('Priorité') : __h('Statut'),
+        $plein ? __h('Priorité') : __h('Statut'),
         $options
     );
 }
@@ -1252,21 +1260,24 @@ function date_inline_input(string $champ, ?string $valeur, string $action, array
  * changement, pour ajuster le poids unitaire d'une pièce directement dans un tableau (page
  * Répartition des masses) sans ouvrir la fiche complète. $action doit pointer vers
  * piece_update_poids(), qui recharge la pièce existante et ne remplace que ce champ.
+ * Affiché et posté dans l'unité choisie dans les réglages (kg ou lb) : piece_update_poids() reconvertit
+ * en kg avec unit_parse('mass', …). $valeur reste en kg (valeur de la base).
  */
 function poids_inline_input(?float $valeur, string $action): string
 {
-    $affiche = $valeur !== null ? rtrim(rtrim(number_format($valeur, 2, '.', ''), '0'), '.') : '';
+    $affiche = unit_input('mass', $valeur, 2);
     return sprintf(
         '<form method="post" action="%s" class="poids-inline-form">%s' .
         '<input type="hidden" name="_retour" value="%s">' .
         '<div class="input-with-suffix">' .
         '<input type="number" step="0.1" min="0" name="poids_unitaire_kg" class="input-poids poids-inline-input" placeholder="—" value="%s" onchange="this.form.submit()">' .
-        '<span class="input-suffix">kg</span>' .
+        '<span class="input-suffix">%s</span>' .
         '</div></form>',
         h($action),
         Csrf::field(),
         h(current_path_with_query()),
-        h($affiche)
+        h($affiche),
+        h(unit_label('mass'))
     );
 }
 
@@ -1280,13 +1291,14 @@ function poids_exclu_inline_toggle(bool $exclu, string $action): string
     return sprintf(
         '<form method="post" action="%s" class="poids-inline-form">%s' .
         '<input type="hidden" name="_retour" value="%s">' .
-        '<label class="toggle-switch" title="Exclure cette pièce du suivi de poids">' .
+        '<label class="toggle-switch" title="%s">' .
         '<input type="checkbox" name="poids_exclu" value="1" class="poids-exclu-toggle" %s onchange="this.form.submit()">' .
         '<span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>' .
         '</label></form>',
         h($action),
         Csrf::field(),
         h(current_path_with_query()),
+        __h('Exclure cette pièce du suivi de poids'),
         $exclu ? 'checked' : ''
     );
 }
@@ -1327,8 +1339,9 @@ function sort_th(string $label, string $key, string $currentTri, string $current
  *        initMultiSelectFilter() dans app.js.
  * @param string $searchPlaceholder texte du champ quand $searchable est vrai.
  */
-function multi_select_filter(string $name, string $allLabel, array $options, array $selected, bool $autoSubmit = true, bool $searchable = false, string $searchPlaceholder = 'Rechercher…'): string
+function multi_select_filter(string $name, string $allLabel, array $options, array $selected, bool $autoSubmit = true, bool $searchable = false, ?string $searchPlaceholder = null): string
 {
+    $searchPlaceholder ??= __('Rechercher…');
     $selected = array_map('strval', $selected);
     $selectedLabels = [];
     foreach ($options as $value => $label) {
@@ -1341,7 +1354,7 @@ function multi_select_filter(string $name, string $allLabel, array $options, arr
     } elseif (count($selectedLabels) <= 2) {
         $buttonLabel = implode(', ', $selectedLabels);
     } else {
-        $buttonLabel = count($selectedLabels) . ' sélectionnés';
+        $buttonLabel = _nf('%d sélectionné', '%d sélectionnés', count($selectedLabels));
     }
     ob_start();
     ?>
@@ -1365,9 +1378,9 @@ function multi_select_filter(string $name, string $allLabel, array $options, arr
                         <?= h($label) ?>
                     </label>
                 <?php endforeach; ?>
-                <div class="multi-select-empty" hidden>Aucun résultat</div>
+                <div class="multi-select-empty" hidden><?= __h('Aucun résultat') ?></div>
             </div>
-            <button type="button" class="btn btn-sm multi-select-apply">Appliquer</button>
+            <button type="button" class="btn btn-sm multi-select-apply"><?= __h('Appliquer') ?></button>
         </div>
     </div>
     <?php
@@ -1392,11 +1405,11 @@ function next_task_numero(int $vehiculeId): string
  */
 function taches_alertes_actives(int $vehiculeId): array
 {
-    $stmt = db()->prepare("SELECT id, numero, titre, echeance FROM tasks
-        WHERE vehicule_id = ? AND alerte_active = 1 AND statut <> 'Terminé' AND echeance IS NOT NULL
+    $stmt = db()->prepare('SELECT id, numero, titre, echeance FROM tasks
+        WHERE vehicule_id = ? AND alerte_active = 1 AND ' . Vocab::sqlIn('statut', ['done'], true) . ' AND echeance IS NOT NULL
             AND CURDATE() >= DATE_SUB(echeance, INTERVAL 2 DAY)
             AND (alerte_snooze_until IS NULL OR alerte_snooze_until <= NOW())
-        ORDER BY echeance");
+        ORDER BY echeance');
     $stmt->execute([$vehiculeId]);
     return $stmt->fetchAll();
 }
@@ -1466,46 +1479,43 @@ function vehicule_label(array $v): string
     if ($marqueModele !== '') {
         return $marqueModele;
     }
-    return 'Véhicule #' . $v['id'];
+    return __f('Véhicule #%s', $v['id']);
 }
 
 /** Hypothèse de poids par passager transporté (hors conducteur, déjà compté dans le poids à vide), en kg. */
 const POIDS_PASSAGER_KG = 75.0;
 
 /**
- * Catégories dont les pièces n'ont typiquement pas vocation à être pesées (consommables,
- * documentation, entretien courant, outillage...) : le schéma d'emplacement (voir
- * van_schema_picker()) est grisé par défaut dans le formulaire pièce tant que l'une d'elles reste
- * sélectionnée — purement indicatif (juste pointer-events, voir van-schema-picker-disabled dans
- * app.js), n'empêche jamais d'enregistrer un poids/zone si besoin.
+ * Clés de vocabulaire (voir Vocab::TERMS) des catégories par défaut dont les pièces n'ont typiquement
+ * pas vocation à être pesées. Utiliser categorie_sans_poids() : la comparaison se fait par clé, donc
+ * « Consumables » (base anglaise) est reconnue comme « Consommable ».
  */
-const CATEGORIES_SANS_POIDS_PAR_DEFAUT = [
-    'Consommable', 'Documentation', 'Entretien', 'Mécanique', 'Outillage', 'Tests', 'Planification',
+const CATEGORIES_SANS_POIDS_CLES = [
+    'cat_consumables', 'cat_documentation', 'cat_maintenance', 'cat_mechanics', 'cat_tools', 'cat_tests', 'cat_planning',
 ];
 
-/**
- * Catégories dont les pièces ont typiquement une consommation électrique à suivre (en watts) : le
- * champ "Consommation (W)" n'apparaît dans le formulaire pièce que pour l'une d'elles (voir
- * data-conso-w sur chaque <option> et app.js) — purement indicatif, non agrégé ailleurs pour
- * l'instant (pas de calcul de bilan électrique dans l'appli).
- */
-const CATEGORIES_AVEC_CONSO_W = ['Électricité', 'Electronique', 'Électroménager'];
+/** Clés de vocabulaire des catégories à consommation électrique (voir categorie_conso_w()). */
+const CATEGORIES_CONSO_W_CLES = ['cat_electrical', 'cat_electronics', 'cat_appliances'];
+
+/** La catégorie (par son nom, dans n'importe quelle langue du vocabulaire) n'est-elle pas censée être pesée ? */
+function categorie_sans_poids(string $nom): bool
+{
+    return Vocab::isAny($nom, CATEGORIES_SANS_POIDS_CLES);
+}
+
+/** La catégorie (par son nom, dans n'importe quelle langue du vocabulaire) a-t-elle une consommation électrique à suivre ? */
+function categorie_conso_w(string $nom): bool
+{
+    return Vocab::isAny($nom, CATEGORIES_CONSO_W_CLES);
+}
 
 /**
- * Couleur de repérage de chaque catégorie par défaut (pastille/liseré dans Pièces & coûts) :
- * teintes sobres et espacées, volontairement différentes des couleurs de statut (vert "Livré",
- * rouge d'écart). Modifiable ensuite catégorie par catégorie dans Paramètres ; les catégories
- * ajoutées par l'utilisateur reprennent cette palette dans l'ordre (voir categorie_couleur_suivante()).
+ * Couleur de repérage de chaque catégorie par défaut (pastille/liseré dans Pièces & coûts) : teintes
+ * sobres et espacées, volontairement différentes des couleurs de statut (vert "Livré", rouge d'écart).
+ * Table dans Vocab::CATEGORY_COLORS (par clé de catégorie, donc valable en français comme en anglais).
+ * Modifiable ensuite catégorie par catégorie dans Paramètres ; les catégories ajoutées par l'utilisateur
+ * reprennent cette palette dans l'ordre (voir categorie_couleur_suivante()).
  */
-const CATEGORIES_COULEURS_PAR_DEFAUT = [
-    'Confort' => '#d98e73', 'Consommable' => '#9aa5b1', 'Documentation' => '#8a7f72',
-    'Électricité' => '#e0a526', 'Électroménager' => '#e07b39', 'Electronique' => '#7c5cbf',
-    'Entretien' => '#6aa84f', 'Extérieur' => '#3d8b5f', 'Finitions' => '#d17a9b',
-    'Fixations' => '#7d8590', 'Isolation' => '#c9a66b', 'Mécanique' => '#4b6584',
-    'Mobilier' => '#9c6b45', 'Outillage' => '#b8574a', 'Panneaux solaires' => '#2f6fb3',
-    'Planification' => '#6c7ae0', 'Plomberie' => '#36a2c4', 'Sécurité' => '#d6403b',
-    'Sol' => '#8f9e46', 'Tests' => '#b36bd1', 'Ventilation' => '#5fc2b4', 'Vitrage' => '#8fc1e3',
-];
 
 /** Couleur neutre quand une catégorie n'en a pas (ou une valeur invalide). */
 const CATEGORIE_COULEUR_NEUTRE = '#9aa5b1';
@@ -1524,10 +1534,12 @@ function couleur_hex_valide(?string $couleur): ?string
  */
 function categorie_couleur_suivante(string $nom, array $dejaUtilisees): string
 {
-    if (isset(CATEGORIES_COULEURS_PAR_DEFAUT[$nom])) {
-        return CATEGORIES_COULEURS_PAR_DEFAUT[$nom];
+    // Reconnue par sa clé de vocabulaire : « Electrical » reçoit la couleur de « Électricité ».
+    $parDefaut = Vocab::categoryColor($nom);
+    if ($parDefaut !== null) {
+        return $parDefaut;
     }
-    $palette = array_values(CATEGORIES_COULEURS_PAR_DEFAUT);
+    $palette = array_values(Vocab::CATEGORY_COLORS);
     $dejaUtilisees = array_map('strtolower', $dejaUtilisees);
     foreach ($palette as $couleur) {
         if (!in_array($couleur, $dejaUtilisees, true)) {
@@ -1580,10 +1592,10 @@ function zones_masse_ids(): array
     return array_column(ZONES_MASSE, 'id');
 }
 
-/** Libellé de zone (ex. "Avant gauche") indexé par id, pour l'affichage. */
+/** Libellé de zone (ex. "Avant gauche") indexé par id, pour l'affichage (traduit : voir src/i18n-declare/core.php). */
 function zones_masse_labels(): array
 {
-    return array_column(ZONES_MASSE, 'label', 'id');
+    return array_map(fn($label) => __($label), array_column(ZONES_MASSE, 'label', 'id'));
 }
 
 /**
@@ -1670,7 +1682,7 @@ function van_schema_picker(array $selectedZones, bool $disabled = false): string
             <label class="van-schema-zone-label"
                    style="left:<?= round($zone['x'] / 332 * 100, 3) ?>%;top:<?= round($zone['y'] / 620 * 100, 3) ?>%;width:<?= round($zone['w'] / 332 * 100, 3) ?>%;height:<?= round($zone['h'] / 620 * 100, 3) ?>%">
                 <input type="checkbox" class="van-schema-zone" name="zones_masse[]" value="<?= h($zone['id']) ?>"
-                    <?= in_array($zone['id'], $selectedZones, true) ? 'checked' : '' ?> title="<?= h($zone['label']) ?>">
+                    <?= in_array($zone['id'], $selectedZones, true) ? 'checked' : '' ?> title="<?= h(__($zone['label'])) ?>">
             </label>
         <?php endforeach; ?>
     </div>
@@ -1738,4 +1750,31 @@ function homologation_active(): bool
         $actif = $v !== null && !empty($v['homologation_active']);
     }
     return $actif;
+}
+
+/**
+ * Indicateur de force + conseils sous un champ « nouveau mot de passe » (animé par app.js,
+ * bloc [data-password-strength]). Même rendu à l'installation et dans Paramètres > Sécurité.
+ */
+function password_strength_block(string $inputId): string
+{
+    $niveaux = [__('Très faible'), __('Faible'), __('Moyen'), __('Fort'), __('Très fort')];
+    $regles = [
+        'len'    => __('au moins 8 caractères'),
+        'long'   => __('12 caractères ou plus (idéal)'),
+        'lower'  => __('des minuscules (a-z)'),
+        'upper'  => __('des majuscules (A-Z)'),
+        'digit'  => __('des chiffres (0-9)'),
+        'symbol' => __('des symboles (! ? # % & * …)'),
+    ];
+    $html = '<div class="pw-strength" data-password-strength="' . h($inputId) . '"'
+        . ' data-labels="' . h(json_encode($niveaux, JSON_UNESCAPED_UNICODE)) . '">'
+        . '<div class="pw-strength-head"><span class="pw-strength-bar" aria-hidden="true"><span></span></span>'
+        . '<span class="pw-strength-label" aria-live="polite">' . __h('Force du mot de passe') . '</span></div>'
+        . '<p class="field-hint pw-strength-help">' . __h('Pour un mot de passe robuste, mélangez plusieurs types de caractères et privilégiez la longueur. Évitez les mots du dictionnaire, les dates de naissance, le nom du van ou un mot de passe déjà utilisé ailleurs. Une phrase de passe (plusieurs mots sans lien entre eux) est facile à retenir et très solide.') . '</p>'
+        . '<ul class="pw-strength-rules">';
+    foreach ($regles as $cle => $texte) {
+        $html .= '<li data-rule="' . $cle . '">' . h($texte) . '</li>';
+    }
+    return $html . '</ul></div>';
 }

@@ -83,6 +83,36 @@ const VASP_CHECKLIST = [
 ];
 
 /**
+ * Check-list par défaut dans la langue courante : même structure que VASP_CHECKLIST, libellés et aides
+ * traduits (les clés ne changent jamais). Textes déclarés dans src/i18n-declare/vasp_roi.php.
+ */
+function vasp_checklist(): array
+{
+    $liste = [];
+    foreach (VASP_CHECKLIST as $cat => [$libelle, $points]) {
+        foreach ($points as &$p) {
+            $p['libelle'] = __($p['libelle']);
+            if (isset($p['aide'])) {
+                $p['aide'] = __($p['aide']);
+            }
+        }
+        unset($p);
+        $liste[$cat] = [__($libelle), $points];
+    }
+    return $liste;
+}
+
+/** DREAL par région, noms de région traduits. */
+function vasp_dreal(): array
+{
+    $dreal = [];
+    foreach (VASP_DREAL as $code => [$region, $site]) {
+        $dreal[$code] = [__($region), $site];
+    }
+    return $dreal;
+}
+
+/**
  * Avancement de la check-list VASP (même règle que assets/vasp.js, resume()) : points faits /
  * points concernés, les "non concernés" étant exclus du total, global et par catégorie (points
  * ajoutés par l'utilisateur inclus).
@@ -112,7 +142,7 @@ function vasp_resume(array $donnees): array
                 $n++;
             }
         }
-        $categories[] = ['cle' => $cat, 'libelle' => $libelle, 'faits' => $f, 'concernes' => count($cles) - $n];
+        $categories[] = ['cle' => $cat, 'libelle' => __($libelle), 'faits' => $f, 'concernes' => count($cles) - $n];
         $faits += $f;
         $nc += $n;
         $total += count($cles);
@@ -268,8 +298,8 @@ function vasp_index(array $params): void
     $vehicule = $vehiculeStmt->fetch() ?: [];
 
     View::render('vasp/index', [
-        'pageTitle' => 'Homologation',
+        'pageTitle' => __('Homologation'),
         'donnees' => $donnees,
-        'vehiculeNom' => $vehicule ? vehicule_label($vehicule) : 'votre véhicule',
+        'vehiculeNom' => $vehicule ? vehicule_label($vehicule) : __('votre véhicule'),
     ]);
 }

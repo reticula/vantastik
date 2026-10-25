@@ -29,7 +29,7 @@ if (getenv('APP_ENV') === 'production') {
     set_exception_handler(function (Throwable $e): void {
         error_log((string)$e);
         http_response_code(500);
-        echo "Une erreur est survenue. Merci de réessayer, ou de vérifier les journaux du serveur si le problème persiste.";
+        echo __('Une erreur est survenue. Merci de réessayer, ou de vérifier les journaux du serveur si le problème persiste.');
     });
 }
 
@@ -63,6 +63,9 @@ ensure_pieces_poids_exclu_column(db());
 ensure_pieces_conso_w_column(db());
 ensure_categories_couleur_column(db());
 ensure_livraison_pieces_table(db());
+ensure_statut_piece_en_cours_retire(db());
+ensure_statut_livraison_attente_avant_transit(db());
+ensure_statut_tache_attente_apres_non_commence(db());
 ensure_galerie_favori_column(db());
 ensure_galerie_photos_webp(db());
 ensure_vehicule_photos_webp(db());

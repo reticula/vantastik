@@ -1,5 +1,11 @@
 # Vantastik — Journal des modifications
 
+## 0.19.0 (2026-10-25)
+- Nouveau : application bilingue français / anglais — langue, unités (métriques ou impériales), format de l'heure et de la date réglables dans Paramètres > Personnalisation > "Langue et formats" ; l'installeur propose la langue.
+- Nouveau : Livraisons — vue par statuts (une colonne par statut, cartes avec frise commande → livraison, glisser-déposer pour changer de statut).
+- Nouveau : Paramètres — changement de l'email administrateur confirmé par un code envoyé à la nouvelle adresse, avec alerte sur l'ancienne ; fonctionne aussi sans serveur mail.
+- Amélioration : Pièces — le statut "En cours" est retiré (fusionné avec "Commandé", la livraison étant suivie dans Livraisons).
+
 ## 0.18.3 (2026-10-25)
 - Amélioration : Tâches et Phases — la vue timeline devient la vue par défaut ; barre flottante de zoom (semaine, mois, trimestre, année ; raccourcis W M Q A T), sélecteur de mois et retour à aujourd'hui.
 - Nouveau : timeline des tâches — glisser une barre verticalement pour la ranger sur une autre ligne ou la rattacher à une autre phase ; tâches sans date à déposer sur la frise ; clic droit pour changer statut ou priorité, ou supprimer.

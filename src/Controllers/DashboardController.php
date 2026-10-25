@@ -20,7 +20,7 @@ function dashboard_index(array $params): void
 
     $avancementStmt = $pdo->prepare("SELECT
             COUNT(*) AS total,
-            SUM(statut = 'Terminé') AS termine
+            SUM(" . Vocab::sqlIn('statut', ['done']) . ") AS termine
         FROM tasks WHERE vehicule_id = ? AND phase_id IS NOT NULL");
     $avancementStmt->execute([$vehiculeId]);
     $avancement = $avancementStmt->fetch();
@@ -28,14 +28,14 @@ function dashboard_index(array $params): void
         ? (float)$avancement['termine'] / (float)$avancement['total'] * 100
         : 0.0;
 
-    $tachesStmt = $pdo->prepare("SELECT COUNT(*) AS c FROM tasks WHERE vehicule_id = ? AND statut != 'Terminé'");
+    $tachesStmt = $pdo->prepare('SELECT COUNT(*) AS c FROM tasks WHERE vehicule_id = ? AND ' . Vocab::sqlIn('statut', ['done'], true));
     $tachesStmt->execute([$vehiculeId]);
     $tachesOuvertes = (int)$tachesStmt->fetch()['c'];
 
     // Un remboursement (en cours ou effectué) n'attend plus rien : la livraison est close, elle ne
     // doit pas compter comme "en attente" au même titre qu'une commande encore active.
-    $livraisonsStmt = $pdo->prepare("SELECT COUNT(*) AS c FROM livraisons
-        WHERE vehicule_id = ? AND statut NOT IN ('Livré', 'Remboursé', 'Remb. en cours')");
+    $livraisonsStmt = $pdo->prepare('SELECT COUNT(*) AS c FROM livraisons
+        WHERE vehicule_id = ? AND ' . Vocab::sqlIn('statut', ['delivered', 'refunded', 'refund_pending'], true));
     $livraisonsStmt->execute([$vehiculeId]);
     $livraisonsEnAttente = (int)$livraisonsStmt->fetch()['c'];
 
@@ -127,13 +127,13 @@ function dashboard_index(array $params): void
     // que le statut agrégé des tâches ne montre pas. Plusieurs phases peuvent être menées en
     // parallèle (ex. carrosserie et électricité en même temps) : on les affiche toutes plutôt que
     // de n'en retenir qu'une arbitrairement.
-    $phasesEnCoursStmt = $pdo->prepare("SELECT * FROM phases WHERE vehicule_id = ? AND statut = 'En cours' ORDER BY ordre ASC");
+    $phasesEnCoursStmt = $pdo->prepare('SELECT * FROM phases WHERE vehicule_id = ? AND ' . Vocab::sqlIn('statut', ['in_progress']) . ' ORDER BY ordre ASC');
     $phasesEnCoursStmt->execute([$vehiculeId]);
     $phasesEnCours = $phasesEnCoursStmt->fetchAll();
 
     $phaseSuivante = null;
     if (!$phasesEnCours) {
-        $phaseSuivanteStmt = $pdo->prepare("SELECT * FROM phases WHERE vehicule_id = ? AND statut = 'Non commencé' ORDER BY ordre ASC LIMIT 1");
+        $phaseSuivanteStmt = $pdo->prepare('SELECT * FROM phases WHERE vehicule_id = ? AND ' . Vocab::sqlIn('statut', ['not_started']) . ' ORDER BY ordre ASC LIMIT 1');
         $phaseSuivanteStmt->execute([$vehiculeId]);
         $phaseSuivante = $phaseSuivanteStmt->fetch() ?: null;
     }
@@ -152,7 +152,7 @@ function dashboard_index(array $params): void
     $phaseTachesProgressParPhase = [];
     if ($phasesEnCours) {
         $placeholders = implode(',', array_fill(0, count($phasesEnCours), '?'));
-        $ptStmt = $pdo->prepare("SELECT phase_id, COUNT(*) AS total, SUM(statut = 'Terminé') AS termine
+        $ptStmt = $pdo->prepare('SELECT phase_id, COUNT(*) AS total, SUM(' . Vocab::sqlIn('statut', ['done']) . ") AS termine
             FROM tasks WHERE phase_id IN ($placeholders) GROUP BY phase_id");
         $ptStmt->execute(array_column($phasesEnCours, 'id'));
         foreach ($ptStmt->fetchAll() as $pt) {
@@ -166,16 +166,16 @@ function dashboard_index(array $params): void
     // fusionnées et triées ensemble par simple ordre chronologique (les compteurs du haut disent
     // "combien", pas "lesquelles") — une échéance en retard reste une échéance plus ancienne que
     // les autres, donc en tête de liste, pas un cas à part.
-    $prochainesTachesStmt = $pdo->prepare("SELECT id, titre, echeance, statut FROM tasks
-        WHERE vehicule_id = ? AND echeance IS NOT NULL AND statut != 'Terminé'
-        ORDER BY echeance ASC LIMIT 6");
+    $prochainesTachesStmt = $pdo->prepare('SELECT id, titre, echeance, statut FROM tasks
+        WHERE vehicule_id = ? AND echeance IS NOT NULL AND ' . Vocab::sqlIn('statut', ['done'], true) . '
+        ORDER BY echeance ASC LIMIT 6');
     $prochainesTachesStmt->execute([$vehiculeId]);
 
     // Une livraison remboursée (en cours ou effectuée) n'a plus d'échéance active à surveiller.
-    $prochainesLivraisonsStmt = $pdo->prepare("SELECT id, article, date_livraison_prevue, statut FROM livraisons
+    $prochainesLivraisonsStmt = $pdo->prepare('SELECT id, article, date_livraison_prevue, statut FROM livraisons
         WHERE vehicule_id = ? AND date_livraison_prevue IS NOT NULL
-            AND statut NOT IN ('Livré', 'Remboursé', 'Remb. en cours')
-        ORDER BY date_livraison_prevue ASC LIMIT 6");
+            AND ' . Vocab::sqlIn('statut', ['delivered', 'refunded', 'refund_pending'], true) . '
+        ORDER BY date_livraison_prevue ASC LIMIT 6');
     $prochainesLivraisonsStmt->execute([$vehiculeId]);
 
     $prochainesEcheances = [];
@@ -240,7 +240,7 @@ function dashboard_index(array $params): void
     $piecesStmt->execute([$vehiculeId]);
 
     View::render('dashboard', [
-        'pageTitle' => 'Tableau de bord',
+        'pageTitle' => __('Tableau de bord'),
         'vehicule' => $vehicule,
         'budgetPrevu' => $budgetPrevu,
         'depenseReelle' => $depenseReelle,

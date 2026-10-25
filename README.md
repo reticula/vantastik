@@ -51,6 +51,7 @@ particulier, force-le avec `BASE_PATH=/van` dans `.env`.
 - `views/` — templates PHP (layout, pages, formulaires partagés `_form.php`)
 - `database/` — `schema.sql` (DDL) et `seed.php` (véhicule + chantier d'exemple)
 - `config/` — chargement `.env` et connexion PDO
+- `locale/` — catalogues de traduction : `en.po` (anglais), `messages.pot` (modèle vide) ; `src/I18n.php` et `assets/i18n.js` les chargent
 - `scripts/` — scripts PowerShell (DB, serveur, usage local Windows) et utilitaires PHP (mot de passe)
 
 Tout vit à plat à la racine du projet (pas de dossier `public/` séparé) : plus
@@ -116,3 +117,54 @@ rempli pour découvrir l'appli, ou de créer directement son propre van.
   véhicule dédié (marqué comme tel), chargeable/supprimable à tout moment
   depuis l'onboarding ou Paramètres, sans jamais toucher aux véhicules réels
   de l'utilisateur.
+
+## Internationalisation
+
+L'appli est disponible en **français** (langue source) et en **anglais**. Les
+réglages se font dans Paramètres → Personnalisation → « Langue et formats » :
+langue, unités (métriques ou impériales), format de l'heure (24 h / 12 h) et
+format de date. Ils sont mémorisés dans `.env` (`APP_LANG`, `APP_UNITS`,
+`APP_TIME_FORMAT`, `APP_DATE_FORMAT`). **En base, les grandeurs physiques
+restent toujours en unités métriques** : seuls l'affichage et la saisie sont
+convertis. Le van d'exemple est créé dans la langue active au moment du
+chargement (les données saisies ou chargées en base ne sont jamais traduites
+après coup).
+
+### Catalogues `.po`
+
+Comme avec gettext, **le texte français est le msgid** : `__('Texte')` renvoie
+le texte tel quel en français, et sa traduction si un catalogue existe. Un
+texte absent du catalogue s'affiche en français (la page ne casse jamais).
+
+- `locale/en.po` : catalogue anglais ; `locale/messages.pot` : modèle vide pour une nouvelle langue.
+- `php scripts/i18n.php check [fichiers|dossiers]` : textes utilisés dans le code mais absents ou non traduits (`locale/parts/*.po` pris en compte).
+- `php scripts/i18n.php sync` : réécrit `en.po` (références recalculées depuis le code, entrées inutilisées retirées) et `messages.pot`.
+- `php scripts/i18n.php merge fichier.po…` : fusionne des `.po` partiels dans `en.po`.
+- `php scripts/i18n.php stats` : nombre de textes traduits / manquants.
+
+**Ajouter une langue** : copier `locale/messages.pot` vers `locale/<code>.po` et
+le traduire, ajouter le code à `I18n::LANGS` (`src/I18n.php`) et, si la règle de
+pluriel diffère, l'ajouter dans `I18n::pluralIndex`. Les formats de date/nombre
+(`format_number`, `month_name`…) et le fichier `assets/i18n.js` sont à compléter
+de la même façon.
+
+**Nouvelles lignes du journal des modifications** : les lignes de
+`CHANGELOG.txt` (sans le « - » initial) sont des msgid, traduits à l'affichage
+par `changelog_html()`. Une ligne ajoutée à la livraison s'affiche en français
+tant qu'elle n'est pas traduite : lancer `php scripts/i18n.php sync`, puis
+renseigner sa traduction dans `locale/en.po`.
+
+### Conventions pour le code
+
+- PHP : `__('Texte')` (brut), `__h('Texte')` (échappé HTML), `__f('Texte %s', $x)` (sprintf), `_x('Annuler', 'historique')` (contexte), `_n('%d pièce', '%d pièces', $n)` / `_nf()` (pluriels).
+- JS : `__()`, `_x()`, `_n()` et l'objet `I18N` (`I18N.formatNumber`, `I18N.formatDate`, `I18N.unit.*`…) ; une entrée du `.po` référencée depuis un `.js` est envoyée au navigateur automatiquement.
+- **Un seul littéral par appel**, sans concaténation ni variable dans le texte : utiliser `%s`/`%d` et passer les valeurs en arguments (les traducteurs ont besoin de phrases entières).
+- Ne jamais traduire une valeur qui pilote la logique (statut, priorité, valeurs d'`<option>`, SQL) mais afficher `__($valeur)` et **déclarer toutes les valeurs possibles** dans `src/i18n-declare/*.php` (fichiers jamais exécutés, lus par `scripts/i18n.php`).
+- **Vocabulaire métier** (statuts, priorités, carburants, catégories par défaut) : la base stocke ces valeurs dans la langue choisie à l'installation (« Livré » ou « Delivered »). Le code ne les compare **jamais** à un littéral : il passe par `src/Vocab.php` (`Vocab::is($statut, 'delivered')`, `Vocab::isAny()`, `Vocab::sqlIn('statut', ['delivered'], true)`, `Vocab::stored($pdo, 'statut_piece', 'delivered')` pour écrire, `Vocab::fuels()`), et en JS par `I18N.vocab.is/isAny/key/label/optionValue`. Un nouveau terme se déclare dans `Vocab::TERMS` (clé => français, anglais) et, pour une liste administrable, dans `Vocab::LISTS`. `php scripts/i18n.php vocab` liste les libellés encore écrits en dur dans la logique (doit rester vide).
+- Dates, nombres et unités : `format_date()`, `format_time()`, `format_number()`, `unit_fmt()` / `unit_val()` / `unit_input()` / `unit_parse()` (jamais de `date('d/m/Y')` ni de `number_format` en dur).
+
+### Tester
+
+- `DB_DATABASE=van_en php scripts/make-test-db.php en` : (re)crée une base de test 100 % anglaise (schéma, listes, catégories, van d'exemple) — la base doit exister et être accessible à `DB_USERNAME` ; le script refuse la base de `.env`. Rendre ensuite une page dessus : `DB_DATABASE=van_en php scripts/render-page.php "/taches" --lang=en`.
+- `php scripts/render-page.php "/pieces?vue=liste" --lang=en --scan` : rend une page en CLI (options `--units=imperial --time=12h --date=mdy`) et liste les textes qui paraissent encore français.
+- `bash scripts/fr-regression.sh <dossier-de-référence> <urls…>` : vérifie que le rendu français reste identique à des pages de référence (`scripts/snapshot-pages.sh` les génère).

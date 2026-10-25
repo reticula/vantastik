@@ -53,7 +53,7 @@ function task_index(array $params): void
         // et barrées à l'affichage, voir taches/index.php), quel que soit le tri choisi sur les
         // autres colonnes.
         $orderBy = $vue === 'planning'
-            ? "COALESCE(ph.ordre, 999), (t.statut = 'Terminé'), " . ($tri === 'echeance'
+            ? 'COALESCE(ph.ordre, 999), (' . Vocab::sqlIn('t.statut', ['done']) . '), ' . ($tri === 'echeance'
                 ? "(t.echeance IS NULL), t.echeance $sqlDirection"
                 : TASK_SORT_COLUMNS[$tri] . " $sqlDirection") . ', t.ordre'
             : 'COALESCE(ph.ordre, 999), t.ordre, t.date_debut';
@@ -101,7 +101,7 @@ function task_index(array $params): void
     $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
 
     View::render('taches/index', [
-        'pageTitle' => 'Tâches',
+        'pageTitle' => __('Tâches'),
         'vue' => $vue,
         'zoom' => in_array($_GET['zoom'] ?? '', ['semaine', 'mois', 'trimestre', 'annee'], true) ? $_GET['zoom'] : 'mois',
         'tasks' => $tasks,
@@ -140,7 +140,7 @@ function task_edit(array $params): void
     $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
 
     View::render('taches/edit', [
-        'pageTitle' => 'Modifier une tâche',
+        'pageTitle' => __('Modifier une tâche'),
         'task' => $task,
         'statuts' => listes_valeurs('statut_tache'),
         'priorites' => listes_valeurs('priorite'),
@@ -176,9 +176,9 @@ function task_update_statut(array $params): void
     }
 
     $nouveauStatut = post_str('statut', $existing['statut']);
-    $pct = match ($nouveauStatut) {
-        'Terminé' => 100,
-        'Non commencé' => 0,
+    $pct = match (Vocab::key($nouveauStatut)) {
+        'done' => 100,
+        'not_started' => 0,
         default => (int)$existing['pct_termine'],
     };
     // Lu avant d'écraser $_POST ci-dessous (safe_retour() lirait sinon la reconstitution de
@@ -356,9 +356,9 @@ function task_gantt_attributs(array $params): void
             echo json_encode(['ok' => false]);
             return;
         }
-        $pct = match ($statut) {
-            'Terminé' => 100,
-            'Non commencé' => 0,
+        $pct = match (Vocab::key($statut)) {
+            'done' => 100,
+            'not_started' => 0,
             default => (int)$task['pct_termine'],
         };
         $sets[] = 'statut = :statut';
@@ -421,7 +421,7 @@ function task_delete(array $params): void
     // pas) : si la tâche supprimée définissait une des bornes de sa phase, celle-ci doit être
     // recalculée (voir phase_recalculer_dates() dans PhaseController.php).
     $phaseId = task_find($id)['phase_id'] ?? null;
-    delete_owned('tasks', $id, 'Tâche supprimée.');
+    delete_owned('tasks', $id, __('Tâche supprimée.'));
     if ($phaseId !== null) {
         phase_recalculer_dates((int)$phaseId);
         // Supprimer la dernière tâche non terminée laisse une phase entièrement terminée.
@@ -475,7 +475,7 @@ function task_save(?int $id): void
     $titre = post_str('titre');
     $vehiculeId = current_vehicule_id();
     if (!$titre || !$vehiculeId) {
-        Flash::error('Le titre de la tâche est obligatoire.');
+        Flash::error(__('Le titre de la tâche est obligatoire.'));
         redirect($id ? "/taches/{$id}/edit" : '/taches');
     }
 
@@ -494,8 +494,8 @@ function task_save(?int $id): void
         'titre' => $titre,
         'phase_id' => post_int('phase_id') ?: null,
         'categorie_id' => post_int('categorie_id') ?: null,
-        'priorite' => post_str('priorite', 'Moyenne'),
-        'statut' => post_str('statut', 'Non commencé'),
+        'priorite' => post_str('priorite', Vocab::stored(db(), 'priorite', 'medium')),
+        'statut' => post_str('statut', Vocab::stored(db(), 'statut_tache', 'not_started')),
         'pct_termine' => max(0, min(100, post_int('pct_termine', 0))),
         'date_debut' => post_str('date_debut'),
         'echeance' => post_str('echeance'),
@@ -508,7 +508,7 @@ function task_save(?int $id): void
     // d'un formulaire pour corriger une simple date — même principe que livraison_save() dans
     // LivraisonController.php.
     if ($data['date_debut'] && $data['echeance'] && $data['echeance'] < $data['date_debut']) {
-        Flash::error("L'échéance ne peut pas être antérieure à la date de début.");
+        Flash::error(__("L'échéance ne peut pas être antérieure à la date de début."));
         if ($id !== null) {
             set_field_error('task', $id, 'echeance');
         }
@@ -526,7 +526,7 @@ function task_save(?int $id): void
             (vehicule_id, numero, titre, phase_id, categorie_id, priorite, statut, pct_termine, date_debut, echeance, ordre, notes, alerte_active, alerte_snooze_until)
             VALUES (:vehicule_id, :numero, :titre, :phase_id, :categorie_id, :priorite, :statut, :pct_termine, :date_debut, :echeance, :ordre, :notes, :alerte_active, :alerte_snooze_until)')
             ->execute($data);
-        Flash::success('Tâche ajoutée.');
+        Flash::success(__('Tâche ajoutée.'));
     } else {
         // Désactiver l'alerte efface aussi son report en cours ("Me rappeler plus tard", voir
         // task_alerte_snooze()) : sinon une réactivation ultérieure la retrouverait déjà reportée
@@ -540,7 +540,7 @@ function task_save(?int $id): void
                 date_debut = :date_debut, echeance = :echeance, notes = :notes,
                 alerte_active = :alerte_active, alerte_snooze_until = :alerte_snooze_until
             WHERE id = :id')->execute($data);
-        Flash::success('Tâche mise à jour.');
+        Flash::success(__('Tâche mise à jour.'));
     }
 
     // Recalcule automatique des dates de phase à partir de leurs tâches (voir

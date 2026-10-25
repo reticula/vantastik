@@ -8,13 +8,13 @@ final class Charts
     /**
      * @param array<int, array{label:string, value:float, color:string}> $segments
      */
-    public static function donut(array $segments, int $size = 200, ?string $centerValue = null, string $centerLabel = 'au total'): string
+    public static function donut(array $segments, int $size = 200, ?string $centerValue = null, ?string $centerLabel = null): string
     {
+        $centerLabel ??= __('au total');
         $total = array_sum(array_column($segments, 'value'));
         $r = $size / 2 - 18;
         $cx = $size / 2;
         $cy = $size / 2;
-        $circumference = 2 * M_PI * $r;
 
         $svg = sprintf('<svg class="chart-svg" viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg" role="img">', $size, $size + 10);
         $svg .= sprintf(
@@ -26,35 +26,49 @@ final class Charts
 
         if ($total <= 0) {
             $svg .= sprintf(
-                '<text x="%d" y="%d" text-anchor="middle" font-size="13" class="chart-text-muted">Aucune donnée</text>',
+                '<text x="%d" y="%d" text-anchor="middle" font-size="13" class="chart-text-muted">%s</text>',
                 $cx,
-                $cy
+                $cy,
+                __h('Aucune donnée')
             );
             return $svg . '</svg>';
         }
 
-        $offset = 0.0;
+        // Chaque tranche est un arc (et non un cercle en pointillés) : ses extrémités sont de vrais
+        // rayons, donc la jonction reste nette quand le survol élargit le trait.
+        $debut = 0.0;
         foreach ($segments as $seg) {
             if ($seg['value'] <= 0) {
                 continue;
             }
             $fraction = $seg['value'] / $total;
-            $dash = $fraction * $circumference;
+            $tooltip = h($seg['tooltip'] ?? __f('%s : %s %%', $seg['label'], round($fraction * 100, 1)));
+            if ($fraction >= 0.9999) {
+                $svg .= sprintf(
+                    '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="%s" stroke-width="22" class="donut-slice" data-tooltip="%s" />',
+                    $cx,
+                    $cy,
+                    $r,
+                    h($seg['color']),
+                    $tooltip
+                );
+                continue;
+            }
+            $a1 = 2 * M_PI * $debut - M_PI / 2;
+            $a2 = 2 * M_PI * ($debut + $fraction) - M_PI / 2;
             $svg .= sprintf(
-                '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="%s" stroke-width="22" ' .
-                'stroke-dasharray="%.2f %.2f" stroke-dashoffset="%.2f" transform="rotate(-90 %d %d)" class="donut-slice" data-tooltip="%s" />',
-                $cx,
-                $cy,
+                '<path d="M %.3f %.3f A %d %d 0 %d 1 %.3f %.3f" fill="none" stroke="%s" stroke-width="22" class="donut-slice" data-tooltip="%s" />',
+                $cx + $r * cos($a1),
+                $cy + $r * sin($a1),
                 $r,
+                $r,
+                $fraction > 0.5 ? 1 : 0,
+                $cx + $r * cos($a2),
+                $cy + $r * sin($a2),
                 h($seg['color']),
-                $dash,
-                $circumference - $dash,
-                -$offset,
-                $cx,
-                $cy,
-                h($seg['tooltip'] ?? ($seg['label'] . ' : ' . round($fraction * 100, 1) . ' %'))
+                $tooltip
             );
-            $offset += $dash;
+            $debut += $fraction;
         }
 
         $svg .= sprintf(
@@ -129,7 +143,7 @@ final class Charts
                 $svg .= sprintf('<text class="progress-gauge-num" x="%.1f" y="%.1f">%d</text>', $tx, $ty, $v);
             }
         }
-        $svg .= '<text class="progress-gauge-unit" x="100" y="172">AVANCEMENT</text>';
+        $svg .= '<text class="progress-gauge-unit" x="100" y="172">' . __h('AVANCEMENT') . '</text>';
         // Aiguille : dessinée vers la gauche (axe -x), puis tournée par CSS depuis la position 0.
         $svg .= '<g class="progress-gauge-needle"><polygon points="112,97.4 16,99.4 16,100.6 112,102.6" /></g>';
         $svg .= '<circle class="progress-gauge-hub" cx="100" cy="100" r="27" />';
@@ -151,8 +165,9 @@ final class Charts
         if (empty($rows)) {
             return sprintf(
                 '<svg class="chart-svg" viewBox="0 0 %d 60" xmlns="http://www.w3.org/2000/svg" role="img">' .
-                '<text x="0" y="30" font-size="13" class="chart-text-muted">Aucune donnée</text></svg>',
-                $width
+                '<text x="0" y="30" font-size="13" class="chart-text-muted">%s</text></svg>',
+                $width,
+                __h('Aucune donnée')
             );
         }
 
@@ -213,8 +228,9 @@ final class Charts
         if (count($historique) < 2) {
             return sprintf(
                 '<svg class="chart-svg" viewBox="0 0 %d 60" xmlns="http://www.w3.org/2000/svg" role="img">' .
-                '<text x="0" y="30" font-size="11" class="chart-text-muted">Ajoutez au moins deux relevés pour visualiser l\'évolution du kilométrage.</text></svg>',
-                $width
+                '<text x="0" y="30" font-size="11" class="chart-text-muted">%s</text></svg>',
+                $width,
+                htmlspecialchars(__("Ajoutez au moins deux relevés pour visualiser l'évolution du kilométrage."), ENT_NOQUOTES, 'UTF-8')
             );
         }
 
@@ -308,9 +324,10 @@ final class Charts
                     $padTop + $plotHeight
                 );
                 $svg .= sprintf(
-                    '<text x="%.1f" y="%d" font-size="6" text-anchor="middle" fill="#60a5fa">achat</text>',
+                    '<text x="%.1f" y="%d" font-size="6" text-anchor="middle" fill="#60a5fa">%s</text>',
                     $xAchat,
-                    $height - 3
+                    $height - 3,
+                    __h('achat')
                 );
             }
         }
@@ -330,30 +347,30 @@ final class Charts
         // (ci-dessous) — les autres restent consultables via l'infobulle au clic.
         $dernierIndex = count($historique) - 1;
         foreach ($pointsHistorique as $i => [$x, $y]) {
-            $kmFormate = number_format((float)$historique[$i]['kilometrage'], 0, ',', ' ');
+            $kmFormate = unit_fmt('distance', (float)$historique[$i]['kilometrage'], 0);
             $svg .= sprintf(
                 '<circle cx="%.1f" cy="%.1f" r="2.5" fill="#fff" stroke="#2563eb" stroke-width="1.5" class="chart-point"' .
-                ' data-date="%s" data-km="%s km" tabindex="0" />' .
-                '<circle cx="%.1f" cy="%.1f" r="9" fill="transparent" class="chart-point" data-date="%s" data-km="%s km" />',
+                ' data-date="%s" data-km="%s" tabindex="0" />' .
+                '<circle cx="%.1f" cy="%.1f" r="9" fill="transparent" class="chart-point" data-date="%s" data-km="%s" />',
                 $x,
                 $y,
                 h(french_date($historique[$i]['date_releve'])),
-                $kmFormate,
+                h($kmFormate),
                 $x,
                 $y,
                 h(french_date($historique[$i]['date_releve'])),
-                $kmFormate
+                h($kmFormate)
             );
 
             $estAchat = $dateAchat !== null && $historique[$i]['date_releve'] === $dateAchat;
             if ($estAchat || $i === $dernierIndex) {
                 $ancre = $i === 0 ? 'start' : ($i === $dernierIndex ? 'end' : 'middle');
                 $svg .= sprintf(
-                    '<text x="%.1f" y="%.1f" font-size="5" text-anchor="%s" font-weight="700" class="chart-text">%s km</text>',
+                    '<text x="%.1f" y="%.1f" font-size="5" text-anchor="%s" font-weight="700" class="chart-text">%s</text>',
                     $x,
                     max((float)($padTop - 4), $y - 9),
                     $ancre,
-                    $kmFormate
+                    h($kmFormate)
                 );
             }
         }
@@ -372,25 +389,28 @@ final class Charts
                 $xCible,
                 $yCible
             );
-            $kmCibleFormate = number_format($projection['cible']['km'], 0, ',', ' ');
+            $kmCibleFormate = unit_fmt('distance', $projection['cible']['km'], 0);
+            $noteProjection = __h('(projection)');
             $svg .= sprintf(
                 '<circle cx="%.1f" cy="%.1f" r="2.5" fill="#fff" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="2 2" class="chart-point"' .
-                ' data-date="%s" data-km="%s km" data-note="(projection)" tabindex="0" />' .
-                '<circle cx="%.1f" cy="%.1f" r="9" fill="transparent" class="chart-point" data-date="%s" data-km="%s km" data-note="(projection)" />',
+                ' data-date="%s" data-km="%s" data-note="%s" tabindex="0" />' .
+                '<circle cx="%.1f" cy="%.1f" r="9" fill="transparent" class="chart-point" data-date="%s" data-km="%s" data-note="%s" />',
                 $xCible,
                 $yCible,
                 h(french_date($projection['cible']['date'])),
-                $kmCibleFormate,
+                h($kmCibleFormate),
+                $noteProjection,
                 $xCible,
                 $yCible,
                 h(french_date($projection['cible']['date'])),
-                $kmCibleFormate
+                h($kmCibleFormate),
+                $noteProjection
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" font-size="5" text-anchor="end" font-weight="700" class="chart-text">%s km</text>',
+                '<text x="%.1f" y="%.1f" font-size="5" text-anchor="end" font-weight="700" class="chart-text">%s</text>',
                 min((float)($width - $padRight), $xCible),
                 max((float)($padTop - 4), $yCible - 9),
-                $kmCibleFormate
+                h($kmCibleFormate)
             );
         }
 
@@ -406,9 +426,10 @@ final class Charts
                 $padTop + $plotHeight
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%d" font-size="6" text-anchor="middle" fill="#94a3b8">aujourd\'hui</text>',
+                '<text x="%.1f" y="%d" font-size="6" text-anchor="middle" fill="#94a3b8">%s</text>',
                 $xAujourdhui,
-                $height - 3
+                $height - 3,
+                htmlspecialchars(__("aujourd'hui"), ENT_NOQUOTES, 'UTF-8')
             );
         }
 
@@ -557,7 +578,7 @@ final class Charts
             }
 
             $svg .= $lien !== null
-                ? sprintf('<a href="%s" class="van-schema-zone-link%s" aria-label="Filtrer sur %s">', h($lien), $selectionnee ? ' is-selected' : '', h($zone['label']))
+                ? sprintf('<a href="%s" class="van-schema-zone-link%s" aria-label="%s">', h($lien), $selectionnee ? ' is-selected' : '', h(__f('Filtrer sur %s', __($zone['label']))))
                 : '<g>';
             $svg .= sprintf(
                 '<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="%s" />',
@@ -574,7 +595,7 @@ final class Charts
                 $rx + $rw / 2,
                 $ry + $rh / 2 + 8,
                 $pivote ? 23 : 22,
-                $poids > 0 ? number_format($poids, 1, ',', ' ') . ' kg' : '—'
+                $poids > 0 ? unit_fmt('mass', $poids, 1) : '—'
             );
             if ($selectionnee) {
                 // Pastille + coche au-dessus du poids : le contour bleu seul (voir stroke ci-dessus)
@@ -607,13 +628,13 @@ final class Charts
         // centre / gauche (de haut en bas).
         $rowGroups = $pivote
             ? [
-                ['label' => 'Droite', 'ids' => ['D1', 'D2', 'D3', 'D4'], 'yTop' => 23, 'yBottom' => 111],
-                ['label' => 'Centre', 'ids' => ['C1', 'C2', 'C3', 'C4'], 'yTop' => 121, 'yBottom' => 209],
-                ['label' => 'Gauche', 'ids' => ['G1', 'G2', 'G3', 'G4'], 'yTop' => 219, 'yBottom' => 307],
+                ['label' => __('Droite'), 'ids' => ['D1', 'D2', 'D3', 'D4'], 'yTop' => 23, 'yBottom' => 111],
+                ['label' => __('Centre'), 'ids' => ['C1', 'C2', 'C3', 'C4'], 'yTop' => 121, 'yBottom' => 209],
+                ['label' => __('Gauche'), 'ids' => ['G1', 'G2', 'G3', 'G4'], 'yTop' => 219, 'yBottom' => 307],
             ]
             : [
-                ['label' => 'Avant', 'ids' => ['G1', 'C1', 'D1', 'G2', 'C2', 'D2'], 'yTop' => 92, 'yBottom' => 337],
-                ['label' => 'Arrière', 'ids' => ['G3', 'C3', 'D3', 'G4', 'C4', 'D4'], 'yTop' => 346, 'yBottom' => 591],
+                ['label' => _x('Avant', 'zone du van'), 'ids' => ['G1', 'C1', 'D1', 'G2', 'C2', 'D2'], 'yTop' => 92, 'yBottom' => 337],
+                ['label' => __('Arrière'), 'ids' => ['G3', 'C3', 'D3', 'G4', 'C4', 'D4'], 'yTop' => 346, 'yBottom' => 591],
             ];
         $bracketX = $leftMargin - 15;
         $tick = 8;
@@ -633,11 +654,11 @@ final class Charts
             );
             $svg .= sprintf(
                 '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" font-weight="700" class="chart-text">%s</text>',
-                $rowTextX, $yMid + $t['dy'][1], $t['valeur'], number_format($groupTotal, 1, ',', ' ') . ' kg'
+                $rowTextX, $yMid + $t['dy'][1], $t['valeur'], unit_fmt('mass', $groupTotal, 1)
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" class="chart-text-muted">(%s %%)</text>',
-                $rowTextX, $yMid + $t['dy'][2], $t['pct'], number_format($percent($groupTotal), 0)
+                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" class="chart-text-muted">%s</text>',
+                $rowTextX, $yMid + $t['dy'][2], $t['pct'], __f('(%s %%)', format_number($percent($groupTotal), 0))
             );
         }
 
@@ -645,13 +666,13 @@ final class Charts
         // gauche / centre / droite ; pivoté : avant / arrière.
         $colGroups = $pivote
             ? [
-                ['label' => 'Avant', 'ids' => ['G1', 'C1', 'D1', 'G2', 'C2', 'D2'], 'x' => 92, 'w' => 245],
-                ['label' => 'Arrière', 'ids' => ['G3', 'C3', 'D3', 'G4', 'C4', 'D4'], 'x' => 346, 'w' => 245],
+                ['label' => _x('Avant', 'zone du van'), 'ids' => ['G1', 'C1', 'D1', 'G2', 'C2', 'D2'], 'x' => 92, 'w' => 245],
+                ['label' => __('Arrière'), 'ids' => ['G3', 'C3', 'D3', 'G4', 'C4', 'D4'], 'x' => 346, 'w' => 245],
             ]
             : [
-                ['label' => 'Gauche', 'ids' => ['G1', 'G2', 'G3', 'G4'], 'x' => 25, 'w' => 88],
-                ['label' => 'Centre', 'ids' => ['C1', 'C2', 'C3', 'C4'], 'x' => 123, 'w' => 88],
-                ['label' => 'Droite', 'ids' => ['D1', 'D2', 'D3', 'D4'], 'x' => 221, 'w' => 88],
+                ['label' => __('Gauche'), 'ids' => ['G1', 'G2', 'G3', 'G4'], 'x' => 25, 'w' => 88],
+                ['label' => __('Centre'), 'ids' => ['C1', 'C2', 'C3', 'C4'], 'x' => 123, 'w' => 88],
+                ['label' => __('Droite'), 'ids' => ['D1', 'D2', 'D3', 'D4'], 'x' => 221, 'w' => 88],
             ];
         $yBase = ($pivote ? $vanLargeur : $vanLongueur) + 16;
         foreach ($colGroups as $group) {
@@ -671,11 +692,11 @@ final class Charts
             );
             $svg .= sprintf(
                 '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" font-weight="700" class="chart-text">%s</text>',
-                $xMid, $yBase + $t['dyBas'][1], $t['valeur'], number_format($groupTotal, 1, ',', ' ') . ' kg'
+                $xMid, $yBase + $t['dyBas'][1], $t['valeur'], unit_fmt('mass', $groupTotal, 1)
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" class="chart-text-muted">(%s %%)</text>',
-                $xMid, $yBase + $t['dyBas'][2], $t['pct'], number_format($percent($groupTotal), 0)
+                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" class="chart-text-muted">%s</text>',
+                $xMid, $yBase + $t['dyBas'][2], $t['pct'], __f('(%s %%)', format_number($percent($groupTotal), 0))
             );
         }
 
@@ -683,12 +704,29 @@ final class Charts
         return $svg;
     }
 
-    private const JOURS_INITIALES = [1 => 'L', 2 => 'M', 3 => 'M', 4 => 'J', 5 => 'V', 6 => 'S', 7 => 'D'];
+    /** Initiale du jour (1 = lundi … 7 = dimanche), selon la langue : L M M J V S D / M T W T F S S. */
+    private static function jourInitiale(int $isoDay): string
+    {
+        return mb_strtoupper(mb_substr(weekday_name($isoDay, true), 0, 1));
+    }
 
-    private const MOIS_COURTS = [
-        1 => 'Janv.', 2 => 'Févr.', 3 => 'Mars', 4 => 'Avr.', 5 => 'Mai', 6 => 'Juin',
-        7 => 'Juil.', 8 => 'Août', 9 => 'Sept.', 10 => 'Oct.', 11 => 'Nov.', 12 => 'Déc.',
-    ];
+    /** Nom de mois abrégé avec majuscule initiale (Janv., Févr., Mars… / Jan, Feb, Mar…). */
+    private static function moisCourt(int $month): string
+    {
+        $nom = month_name($month, true);
+        return mb_strtoupper(mb_substr($nom, 0, 1)) . mb_substr($nom, 1);
+    }
+
+    /** Date sans l'année, dans l'ordre choisi dans les réglages (31/12, 12/31, 12-31, 31.12). */
+    private static function dateCourte(DateTime $d): string
+    {
+        return $d->format(match (I18n::dateFormat()) {
+            'mdy' => 'm/d',
+            'ymd' => 'm-d',
+            'dmy-dot' => 'd.m',
+            default => 'd/m',
+        });
+    }
 
     /** Largeur (px) estimée de l'intitulé d'une barre de tâche, bornée à 240 px (voir le rangement en couloirs de gantt()). */
     private static function largeurLibelle(array $t): int
@@ -717,20 +755,21 @@ final class Charts
         $cles = array_keys($prioriteColors);
         $rang = (int)array_search($priorite, $cles, true);
         $derniers = count($cles) - 1 - $rang;
-        $icone = match (mb_strtolower($priorite)) {
-            'basse' => 'prio-bas',
-            'moyenne' => 'prio-moyen',
-            'haute' => 'prio-haut',
-            'urgente', 'urgent' => 'prio-urgent',
+        $icone = match (Vocab::key($priorite)) {
+            'low' => 'prio-bas',
+            'medium' => 'prio-moyen',
+            'high' => 'prio-haut',
+            'urgent' => 'prio-urgent',
             default => $derniers === 0 && $rang >= 3 ? 'prio-urgent' : ($rang === 0 ? 'prio-bas' : ($derniers === 0 ? 'prio-haut' : 'prio-moyen')),
         };
+        $libelle = h(__f('Priorité %s', mb_strtolower(__($priorite))));
         return sprintf(
-            '<span class="gantt-bar-prio" style="--prio-color:%s;--prio-ink:%s" title="Priorité %s">%s<span class="sr-only">Priorité %s</span></span>',
+            '<span class="gantt-bar-prio" style="--prio-color:%s;--prio-ink:%s" title="%s">%s<span class="sr-only">%s</span></span>',
             h($couleur),
             couleur_texte_sur($couleur),
-            h(mb_strtolower($priorite)),
+            $libelle,
             icon($icone),
-            h(mb_strtolower($priorite))
+            $libelle
         );
     }
 
@@ -740,7 +779,7 @@ final class Charts
     /** Tâche échue : échéance dépassée et pas encore "Terminé" (même règle que row-en-retard dans taches/index.php). */
     private static function tacheEchue(array $t): bool
     {
-        return $t['statut'] !== 'Terminé' && !empty($t['echeance']) && $t['echeance'] < date('Y-m-d');
+        return !Vocab::is($t['statut'], 'done') && !empty($t['echeance']) && $t['echeance'] < date('Y-m-d');
     }
 
     /** Éclaircit une couleur hex vers le blanc (0 = inchangée, 1 = blanc). */
@@ -777,7 +816,7 @@ final class Charts
         while ($cursor <= $domainEnd) {
             $monthEnd = min((clone $cursor)->modify('last day of this month'), $domainEnd);
             $months[] = [
-                'label' => self::MOIS_COURTS[(int)$cursor->format('n')] . ' ' . $cursor->format('Y'),
+                'label' => self::moisCourt((int)$cursor->format('n')) . ' ' . $cursor->format('Y'),
                 'left' => $domainStart->diff($cursor)->days * $dayWidth,
                 'width' => ($cursor->diff($monthEnd)->days + 1) * $dayWidth,
             ];
@@ -802,7 +841,7 @@ final class Charts
                 'label' => $dayCursor->format('j'),
                 'left' => $left,
                 'isWeekend' => $isWeekend,
-                'dow' => self::JOURS_INITIALES[$isoDow],
+                'dow' => self::jourInitiale($isoDow),
                 'week' => $isoDow === 1 ? (int)$dayCursor->format('W') : null,
             ];
             if ($isWeekend) {
@@ -909,7 +948,7 @@ final class Charts
                                 if ($modeJour === 'aucun' || ($modeJour === 'lundis' && $d['week'] === null)) {
                                     continue;
                                 } ?>
-                                <div class="gantt-day<?= $d['isWeekend'] ? ' is-weekend' : '' ?><?= $modeJour === 'lundis' ? ' is-lundi' : '' ?>" style="left:<?= $d['left'] ?>px;width:<?= $dayWidth ?>px"><?php if ($modeJour === 'lundis'): ?>S<?= $d['week'] ?><?php else: ?><?php if ($d['week'] !== null): ?><sup class="gantt-week-num"><?= $d['week'] ?></sup><?php endif; ?><?php if ($modeJour === 'complet'): ?><span class="gantt-day-dow"><?= $d['dow'] ?></span> <?php endif; ?><?= h($d['label']) ?><?php endif; ?></div>
+                                <div class="gantt-day<?= $d['isWeekend'] ? ' is-weekend' : '' ?><?= $modeJour === 'lundis' ? ' is-lundi' : '' ?>" style="left:<?= $d['left'] ?>px;width:<?= $dayWidth ?>px"><?php if ($modeJour === 'lundis'): ?><?= h(__f('S%s', $d['week'])) ?><?php else: ?><?php if ($d['week'] !== null): ?><sup class="gantt-week-num"><?= $d['week'] ?></sup><?php endif; ?><?php if ($modeJour === 'complet'): ?><span class="gantt-day-dow"><?= $d['dow'] ?></span> <?php endif; ?><?= h($d['label']) ?><?php endif; ?></div>
                             <?php endforeach; ?>
                         </div>
                     </div>
@@ -935,17 +974,17 @@ final class Charts
                             }
                             $phStart = $phStart === null || $ps < $phStart ? $ps : $phStart;
                             $phEnd = $phEnd === null || $pe > $phEnd ? $pe : $phEnd;
-                            $phPctSum += $pt['statut'] === 'Terminé' ? 100 : max(0, min(100, (int)$pt['pct_termine']));
+                            $phPctSum += Vocab::is($pt['statut'], 'done') ? 100 : max(0, min(100, (int)$pt['pct_termine']));
                             $phCount++;
                         }
                     ?>
                         <?php
-                        $phLabel = $phaseNom === 'Sans phase' ? $phaseNom : 'Phase ' . $phaseNom;
+                        $phLabel = $phaseNom === 'Sans phase' ? __('Sans phase') : __f('Phase %s', $phaseNom);
                         // Gélule façon page Phases : couleur du statut de la phase, comme sur la page Phases (neutre pour "Sans phase") —
                         // texte à l'intérieur, étendue = de la plus ancienne date de début à la plus tardive
                         // échéance de ses tâches ; sans tâche datée, gélule compacte calée à gauche.
                         $phPct = $phStart !== null ? (int)round($phPctSum / $phCount) : null;
-                        $phCompte = count($phaseTasks) . ' tâche' . (count($phaseTasks) > 1 ? 's' : '');
+                        $phCompte = _nf('%d tâche', '%d tâches', count($phaseTasks));
                         $phCouleur = $statutColors[$phaseTasks[0]['phase_statut'] ?? ''] ?? '#64748b';
                         $phVars = '--bar-color:' . h($phCouleur) . ';--bar-ink:' . self::inkOn($phCouleur);
                         ?>
@@ -956,8 +995,8 @@ final class Charts
                                     $phLeft = $domainStart->diff($phStart)->days * $dayWidth;
                                     $phWidth = max($dayWidth - 2, ($phStart->diff($phEnd)->days + 1) * $dayWidth - 2);
                                 ?>
-                                    <div class="gantt-bar gantt-bar-phase gantt-bar-readonly" title="<?= h($phLabel) ?> — <?= $phPct ?> % — <?= h(french_date($phStart->format('Y-m-d'))) ?> → <?= h(french_date($phEnd->format('Y-m-d'))) ?>" style="left:<?= $phLeft ?>px;width:<?= $phWidth ?>px;<?= $phVars ?>">
-                                        <span class="gantt-bar-content"><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-pct" style="--p:<?= $phPct ?>%"><span><?= $phPct ?> %</span></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
+                                    <div class="gantt-bar gantt-bar-phase gantt-bar-readonly" title="<?= h($phLabel) ?> — <?= pct($phPct) ?> — <?= h(french_date($phStart->format('Y-m-d'))) ?> → <?= h(french_date($phEnd->format('Y-m-d'))) ?>" style="left:<?= $phLeft ?>px;width:<?= $phWidth ?>px;<?= $phVars ?>">
+                                        <span class="gantt-bar-content"><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-pct" style="--p:<?= $phPct ?>%"><span><?= pct($phPct) ?></span></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
                                     </div>
                                 <?php else: ?>
                                     <span class="gantt-phase-pill" style="<?= $phVars ?>"><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
@@ -1033,7 +1072,7 @@ final class Charts
                             $left = $domainStart->diff($s)->days * $dayWidth;
                             $width = max($dayWidth - 2, ($s->diff($e)->days + 1) * $dayWidth - 2);
                             $echue = self::tacheEchue($t);
-                            $termine = $t['statut'] === 'Terminé';
+                            $termine = Vocab::is($t['statut'], 'done');
                             $couleur = $echue ? self::COULEUR_RETARD : ($statutColors[$t['statut']] ?? '#64748b');
                             $pct = max(0, min(100, (int)$t['pct_termine']));
                             // Style "carte" façon Toggl Plan : pleine pour une tâche en cours ou échue, blanche
@@ -1041,7 +1080,7 @@ final class Charts
                             $barClass = match (true) {
                                 $termine => 'is-done',
                                 $echue => 'is-solid is-late',
-                                $t['statut'] === 'En cours' => 'is-solid',
+                                Vocab::is($t['statut'], 'in_progress') => 'is-solid',
                                 default => '',
                             };
                             $hasAlerte = !empty($t['alerte_active']);
@@ -1056,7 +1095,7 @@ final class Charts
                                             <?php if ($termine): ?><span class="gantt-bar-check"><?= icon('check') ?></span><?php endif; ?>
                                             <span class="gantt-bar-text">
                                                 <span class="gantt-bar-title"><?= h($t['titre']) ?></span>
-                                                <span class="gantt-bar-sub"><?= h($t['statut']) ?><?= $pct > 0 && !$termine ? ' · ' . $pct . ' %' : '' ?></span>
+                                                <span class="gantt-bar-sub"><?= h(__($t['statut'])) ?><?= $pct > 0 && !$termine ? ' · ' . pct($pct) : '' ?></span>
                                             </span>
                                         </span>
                                         <?php if ($pct > 0 && !$termine): ?><div class="gantt-bar-fill" style="width:<?= $pct ?>%"></div><?php endif; ?>
@@ -1080,14 +1119,14 @@ final class Charts
                                 <?php // Calée sur la limite gauche de la phase (début de sa gélule) ; sans tâche datée, au bord gauche visible.
                                 $ancre = $phStart !== null ? $domainStart->diff($phStart)->days * $dayWidth : null; ?>
                                 <div class="gantt-undated-list<?= $ancre !== null ? ' is-anchored' : '' ?>"<?= $ancre !== null ? ' style="left:' . $ancre . 'px;max-width:' . max(220, $timelineWidth - $ancre) . 'px"' : '' ?>>
-                                    <span class="gantt-undated-label">Sans date</span>
+                                    <span class="gantt-undated-label"><?= __h('Sans date') ?></span>
                                     <?php foreach ($sansDate as $t):
-                                        $termine = $t['statut'] === 'Terminé';
+                                        $termine = Vocab::is($t['statut'], 'done');
                                         $couleur = $statutColors[$t['statut']] ?? '#64748b';
                                         $pct = max(0, min(100, (int)$t['pct_termine']));
                                         $notes = trim((string)($t['notes'] ?? ''));
                                         $hasAlerte = !empty($t['alerte_active']);
-                                        $barClass = $termine ? 'is-done' : ($t['statut'] === 'En cours' ? 'is-solid' : '');
+                                        $barClass = $termine ? 'is-done' : (Vocab::is($t['statut'], 'in_progress') ? 'is-solid' : '');
                                     ?>
                                         <div class="gantt-bar gantt-bar-undated <?= $barClass ?><?= $hasAlerte ? ' has-alerte' : '' ?><?= $notes !== '' ? ' has-notes' : '' ?>" data-open-popover="edit-task-<?= $t['id'] ?>"
                                              data-tip-titre="<?= h($t['titre']) ?>" data-tip-statut="<?= h($t['statut']) ?>" data-tip-pct="<?= $pct ?>" data-tip-phase="<?= h((string)($t['phase_nom'] ?? '')) ?>" data-tip-poste="<?= h((string)($t['categorie_nom'] ?? '')) ?>" data-tip-priorite="<?= h((string)$t['priorite']) ?>" data-tip-priorite-couleur="<?= h($prioriteColors[$t['priorite']] ?? '#64748b') ?>" data-tip-priorite-encre="<?= h(couleur_texte_sur($prioriteColors[$t['priorite']] ?? '#64748b')) ?>" data-tip-statut-couleur="<?= h($statutColors[$t['statut']] ?? '#64748b') ?>" data-tip-notes="<?= h(mb_strimwidth($notes, 0, 200, '…')) ?>" data-tip-couleur="<?= h($couleur) ?>"<?= $hasAlerte ? ' data-tip-alerte="1"' : '' ?>
@@ -1096,7 +1135,7 @@ final class Charts
                                                 <?php if ($termine): ?><span class="gantt-bar-check"><?= icon('check') ?></span><?php endif; ?>
                                                 <span class="gantt-bar-text">
                                                     <span class="gantt-bar-title"><?= h($t['titre']) ?></span>
-                                                    <span class="gantt-bar-sub"><?= h($t['statut']) ?><?= $pct > 0 && !$termine ? ' · ' . $pct . ' %' : '' ?></span>
+                                                    <span class="gantt-bar-sub"><?= h(__($t['statut'])) ?><?= $pct > 0 && !$termine ? ' · ' . pct($pct) : '' ?></span>
                                                 </span>
                                             </span>
                                             <?= $termine ? '' : self::prioPicto($t, $prioriteColors) ?><?php if ($hasAlerte): ?><span class="gantt-bar-alerte"><?= icon('bell') ?></span><?php endif; ?>
@@ -1124,7 +1163,7 @@ final class Charts
     {
         $dated = array_values(array_filter($phases, fn($p) => $p['date_debut'] || $p['date_fin']));
         if (!$dated) {
-            return '<div class="empty-state">Aucune phase avec une période renseignée : ajoutez une date de début ou de fin à vos phases pour afficher le diagramme de Gantt.</div>';
+            return '<div class="empty-state">' . __h('Aucune phase avec une période renseignée : ajoutez une date de début ou de fin à vos phases pour afficher le diagramme de Gantt.') . '</div>';
         }
 
         $starts = [];
@@ -1148,7 +1187,7 @@ final class Charts
         while ($cursor <= $domainEnd) {
             $monthEnd = min((clone $cursor)->modify('last day of this month'), $domainEnd);
             $months[] = [
-                'label' => self::MOIS_COURTS[(int)$cursor->format('n')] . ' ' . $cursor->format('Y'),
+                'label' => self::moisCourt((int)$cursor->format('n')) . ' ' . $cursor->format('Y'),
                 'left' => $pct($domainStart->diff($cursor)->days),
                 'width' => $pct($cursor->diff($monthEnd)->days + 1),
             ];
@@ -1170,7 +1209,7 @@ final class Charts
             <div class="table-scroll gantt-sticky-header">
                 <div class="gantt-inner">
                     <div class="gantt-row gantt-header-row">
-                        <div class="gantt-label-col">Phase</div>
+                        <div class="gantt-label-col"><?= __h('Phase') ?></div>
                         <div class="gantt-timeline">
                             <?php foreach ($months as $m): ?>
                                 <div class="gantt-month" style="left:<?= $m['left'] ?>%;width:<?= $m['width'] ?>%"><?= h($m['label']) ?></div>
@@ -1197,14 +1236,14 @@ final class Charts
                         $done = (int)$p['nb_terminees'];
                         $avancement = $total > 0 ? (int)round($done / $total * 100) : 0;
                         // Même pastille que le parcours de la vue liste (numéro, coche, point d'exclamation).
-                        $pastille = match ($p['statut']) {
-                            'Terminé' => '✓',
-                            'Bloqué' => '!',
+                        $pastille = match (Vocab::key($p['statut'])) {
+                            'done' => '✓',
+                            'blocked' => '!',
                             default => (string)($i + 1),
                         };
-                        $classeLigne = match ($p['statut']) {
-                            'Terminé' => ' is-terminee',
-                            'Bloqué' => ' is-bloquee',
+                        $classeLigne = match (Vocab::key($p['statut'])) {
+                            'done' => ' is-terminee',
+                            'blocked' => ' is-bloquee',
                             default => '',
                         };
                         // Texte sous la barre ancré à droite pour les barres de fin de frise (sinon il
@@ -1217,12 +1256,14 @@ final class Charts
                         $datesCalculees = !empty($p['dates_calculees']);
                     ?>
                         <div class="gantt-row gantt-task-row gantt-phase-ligne<?= $classeLigne ?>" data-id="<?= $p['id'] ?>" style="--etape-couleur:<?= h($couleur) ?>">
-                            <div class="gantt-label-col gantt-label-clickable" data-open-popover="edit-phase-<?= $p['id'] ?>" title="<?= h($p['nom']) ?> — cliquer pour modifier la phase et voir ses tâches liées">
-                                <span class="drag-handle gantt-phase-poignee" title="Glisser pour réordonner"><?= icon('grip-vertical') ?></span>
+                            <div class="gantt-label-col gantt-label-clickable" data-open-popover="edit-phase-<?= $p['id'] ?>" title="<?= h(__f('%s — cliquer pour modifier la phase et voir ses tâches liées', $p['nom'])) ?>">
+                                <span class="drag-handle gantt-phase-poignee" title="<?= __h('Glisser pour réordonner') ?>"><?= icon('grip-vertical') ?></span>
                                 <span class="gantt-phase-pastille" aria-hidden="true"<?= ctype_digit($pastille) ? ' data-numero="' . h($pastille) . '"' : '' ?>><?= $pastille ?></span>
                                 <span class="gantt-phase-nom"><?= h($p['nom']) ?></span>
                             </div>
-                            <div class="gantt-timeline gantt-timeline-clickable" data-open-popover="edit-phase-<?= $p['id'] ?>" title="<?= h($p['nom']) ?> — <?= h($p['statut']) ?> (<?= $avancement ?> %) — <?= $datesCalculees ? 'dates calculées à partir des tâches liées, cliquer pour modifier la phase' : 'cliquer pour modifier la phase, glisser la barre pour ajuster la période' ?>">
+                            <div class="gantt-timeline gantt-timeline-clickable" data-open-popover="edit-phase-<?= $p['id'] ?>" title="<?= h($datesCalculees
+                                ? __f('%1$s — %2$s (%3$s) — dates calculées à partir des tâches liées, cliquer pour modifier la phase', $p['nom'], __($p['statut']), pct($avancement))
+                                : __f('%1$s — %2$s (%3$s) — cliquer pour modifier la phase, glisser la barre pour ajuster la période', $p['nom'], __($p['statut']), pct($avancement))) ?>">
                                 <?= $traitsMois . $todayMarker ?>
                                 <div class="gantt-bar<?= $datesCalculees ? ' gantt-bar-readonly' : '' ?>" <?= $datesCalculees ? '' : 'data-phase-id="' . $p['id'] . '"' ?> data-date-debut="<?= h($s->format('Y-m-d')) ?>" data-date-fin="<?= h($e->format('Y-m-d')) ?>" style="left:<?= $left ?>%;width:calc(<?= $widthPct ?>% - 2px);--bar-track:<?= self::tint($couleur, .78) ?>;--bar-border:<?= h($couleur) ?>">
                                     <div class="gantt-bar-piste">
@@ -1231,9 +1272,9 @@ final class Charts
                                     <?php if (!$datesCalculees): ?><div class="gantt-bar-handle gantt-bar-handle-start"></div><?php endif; ?>
                                     <?php if (!$datesCalculees): ?><div class="gantt-bar-handle gantt-bar-handle-end"></div><?php endif; ?>
                                     <div class="gantt-phase-info<?= $ancreDroite ? ' is-droite' : '' ?>">
-                                        <strong><?= $avancement ?> %</strong>
-                                        <span><?= $done ?> / <?= $total ?> tâches</span>
-                                        <span><?= h($s->format('d/m')) ?> → <?= h($e->format('d/m')) ?></span>
+                                        <strong><?= pct($avancement) ?></strong>
+                                        <span><?= h(__f('%d / %d tâches', $done, $total)) ?></span>
+                                        <span><?= h(self::dateCourte($s)) ?> → <?= h(self::dateCourte($e)) ?></span>
                                     </div>
                                 </div>
                             </div>

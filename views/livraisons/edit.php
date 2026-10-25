@@ -1,5 +1,5 @@
 <div class="toolbar">
-    <h1><?= icon('package') ?> Modifier la livraison</h1>
+    <h1><?= icon('package') ?> <?= __h('Modifier la livraison') ?></h1>
 </div>
 <div class="card">
     <?php View::partial('livraisons/_form', [
