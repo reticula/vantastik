@@ -987,8 +987,27 @@ final class Charts
                         $phCompte = _nf('%d tâche', '%d tâches', count($phaseTasks));
                         $phCouleur = $statutColors[$phaseTasks[0]['phase_statut'] ?? ''] ?? '#64748b';
                         $phVars = '--bar-color:' . h($phCouleur) . ';--bar-ink:' . self::inkOn($phCouleur);
+                        // Phase repliable (flèche de la gélule, voir assets/app.js) : une phase entièrement passée dont toutes
+                        // les tâches sont terminées est repliée d'office — seule sa ligne reste, au lieu de plusieurs lignes
+                        // vides à gauche de l'écran. Le choix de l'utilisateur, mémorisé dans le navigateur, l'emporte.
+                        $aujourdhui ??= new DateTime('today');
+                        $replie = $phStart !== null && $phEnd < $aujourdhui
+                            && !array_filter($phaseTasks, static fn($x) => !Vocab::is($x['statut'], 'done'));
+                        // Phase terminée (statut de la phase, ou toutes ses tâches terminées) : le bouton « Masquer les phases
+                        // terminées » de la barre flottante masque toutes ses lignes (data-terminee, voir style.css) ; pas "Sans phase".
+                        $terminee = $phaseNom !== 'Sans phase' && (
+                            Vocab::is((string)($phaseTasks[0]['phase_statut'] ?? ''), 'done')
+                            || !array_filter($phaseTasks, static fn($x) => !Vocab::is($x['statut'], 'done'))
+                        );
+                        $attrTerminee = $terminee ? ' data-terminee="1"' : '';
+                        $libelleReplier = __f('Replier : %s', $phLabel);
+                        $libelleDeplier = __f('Déplier : %s', $phLabel);
+                        $phToggle = '<button type="button" class="gantt-phase-toggle" aria-expanded="' . ($replie ? 'false' : 'true') . '"'
+                            . ' data-label-replier="' . h($libelleReplier) . '" data-label-deplier="' . h($libelleDeplier) . '"'
+                            . ' aria-label="' . h($replie ? $libelleDeplier : $libelleReplier) . '" title="' . h($replie ? $libelleDeplier : $libelleReplier) . '">'
+                            . icon('chevron-down') . '</button>';
                         ?>
-                        <div class="gantt-row gantt-phase-row" data-groupe="<?= h($phaseNom) ?>">
+                        <div class="gantt-row gantt-phase-row<?= $replie ? ' is-replie' : '' ?>" data-groupe="<?= h($phaseNom) ?>" data-replie="<?= $replie ? 1 : 0 ?>"<?= $attrTerminee ?>>
                             <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px" data-add-phase="<?= (int)($phaseTasks[0]['phase_id'] ?? 0) ?>">
                                 <?= $bg ?>
                                 <?php if ($phStart !== null):
@@ -996,10 +1015,10 @@ final class Charts
                                     $phWidth = max($dayWidth - 2, ($phStart->diff($phEnd)->days + 1) * $dayWidth - 2);
                                 ?>
                                     <div class="gantt-bar gantt-bar-phase gantt-bar-readonly" title="<?= h($phLabel) ?> — <?= pct($phPct) ?> — <?= h(french_date($phStart->format('Y-m-d'))) ?> → <?= h(french_date($phEnd->format('Y-m-d'))) ?>" style="left:<?= $phLeft ?>px;width:<?= $phWidth ?>px;<?= $phVars ?>">
-                                        <span class="gantt-bar-content"><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-pct" style="--p:<?= $phPct ?>%"><span><?= pct($phPct) ?></span></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
+                                        <span class="gantt-bar-content"><?= $phToggle ?><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-pct" style="--p:<?= $phPct ?>%"><span><?= pct($phPct) ?></span></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
                                     </div>
                                 <?php else: ?>
-                                    <span class="gantt-phase-pill" style="<?= $phVars ?>"><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
+                                    <span class="gantt-phase-pill" style="<?= $phVars ?>"><?= $phToggle ?><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -1065,7 +1084,7 @@ final class Charts
                         $couloirs = array_values($couloirs);
                         ?>
                         <?php foreach ($couloirs as $couloir): ?>
-                        <div class="gantt-row gantt-task-row" data-groupe="<?= h($phaseNom) ?>"<?= $packLibelle ? ' data-pack-libelle="1"' : '' ?>>
+                        <div class="gantt-row gantt-task-row<?= $replie ? ' is-masquee' : '' ?>" data-groupe="<?= h($phaseNom) ?>"<?= $attrTerminee ?><?= $packLibelle ? ' data-pack-libelle="1"' : '' ?>>
                             <div class="gantt-timeline gantt-timeline-addable" style="width:<?= $timelineWidth ?>px" data-add-phase="<?= (int)($phaseTasks[0]['phase_id'] ?? 0) ?>">
                                 <?= $bg ?>
                                 <?php foreach ($couloir as [$t, $s, $e]):
@@ -1113,7 +1132,7 @@ final class Charts
                         $sansDate = array_values(array_filter($phaseTasks, fn($x) => !$x['date_debut'] && !$x['echeance']));
                         ?>
                         <?php if ($sansDate): ?>
-                        <div class="gantt-row gantt-undated-row" data-groupe="<?= h($phaseNom) ?>">
+                        <div class="gantt-row gantt-undated-row<?= $replie ? ' is-masquee' : '' ?>" data-groupe="<?= h($phaseNom) ?>"<?= $attrTerminee ?>>
                             <div class="gantt-timeline" style="width:<?= $timelineWidth ?>px">
                                 <?= $weekendMarkers ?>
                                 <?php // Calée sur la limite gauche de la phase (début de sa gélule) ; sans tâche datée, au bord gauche visible.

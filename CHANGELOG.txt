@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.19.1 (2026-10-25)
+- Nouveau : timeline des tâches — phases repliables (flèche dans la gélule ; les phases passées et soldées sont repliées d'office) et bouton pour masquer les phases terminées.
+- Amélioration : Pièces — les cartes se rangent en colonnes sans trou.
+
 ## 0.19.0 (2026-10-25)
 - Nouveau : application bilingue français / anglais — langue, unités (métriques ou impériales), format de l'heure et de la date réglables dans Paramètres > Personnalisation > "Langue et formats" ; l'installeur propose la langue.
 - Nouveau : Livraisons — vue par statuts (une colonne par statut, cartes avec frise commande → livraison, glisser-déposer pour changer de statut).

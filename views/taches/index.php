@@ -199,6 +199,8 @@
             </div>
             <span class="gantt-flottant-sep"></span>
             <button type="button" class="gantt-flottant-btn" data-gantt-today aria-keyshortcuts="T" title="<?= __("Revenir à aujourd'hui (T)") ?>"><kbd aria-hidden="true">T</kbd> <?= __("Aujourd'hui") ?></button>
+            <span class="gantt-flottant-sep"></span>
+            <button type="button" class="gantt-flottant-btn" data-gantt-terminees title="<?= __h('Masquer les phases terminées') ?>" aria-pressed="false" data-label-masquer="<?= __h('Masquer les phases terminées') ?>" data-label-afficher="<?= __h('Afficher les phases terminées') ?>"><span class="gantt-terminees-icone is-masquer"><?= icon('eye-off') ?></span><span class="gantt-terminees-icone is-afficher"><?= icon('eye') ?></span><span class="sr-only" data-gantt-terminees-texte><?= __h('Masquer les phases terminées') ?></span></button>
             <span class="sr-only" role="status" aria-live="polite" data-gantt-statut></span>
         </div>
         <?php /* Clic sur un espace vide de la frise : ouvre cette popover, phase et période préremplies (assets/app.js). */ ?>

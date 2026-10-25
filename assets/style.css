@@ -911,7 +911,10 @@ td.num, th.num { text-align: right; }
 /* Vue par fournisseur (Pièces & coûts) : une carte (.card) par fournisseur façon ticket de caisse
    (voir pieces/index.php) — seul le bord inférieur en dents de scie diffère d'une carte normale.
    Le montant d'une ligne est le coût réel, sinon le prévu (précédé de « ~ » et atténué). */
-.tickets-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; align-items: start; }
+/* Disposition en maçonnerie (masonry) via des colonnes CSS : chaque ticket garde sa hauteur et se
+   range sous le précédent, sans trou. L'ordre se lit donc de haut en bas, colonne par colonne. */
+.tickets-grille { column-width: 280px; column-gap: 1.25rem; }
+.tickets-grille .ticket { break-inside: avoid; }
 /* Le filtre (contour 1px + ombre de .card) est sur le conteneur : il suit la découpe en dents de
    scie du masque appliqué à la carte, qui sinon perdrait sa bordure et son ombre en bas. */
 .ticket {
@@ -5836,3 +5839,25 @@ dialog.popover.popover-lightbox.lightbox-dark { width: 100vw; height: 100vh; max
 .pw-strength-rules li::before { content: "○ "; }
 .pw-strength-rules li.ok { color: #16a34a; }
 .pw-strength-rules li.ok::before { content: "✓ "; }
+
+/* Phases repliables du Gantt des tâches : flèche dans la gélule (voir Charts::gantt() et initGanttReplis() dans app.js).
+   Les lignes d'une phase repliée sont masquées ; sa gélule garde sa position et sa taille d'origine sur la frise. */
+.gantt-row.is-masquee { display: none; }
+.gantt-phase-toggle {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 22px; height: 22px;
+    margin: 0 -.3rem 0 -.55rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer;
+}
+.gantt-phase-toggle:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
+.gantt-phase-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.gantt-phase-toggle .icon { width: 16px; height: 16px; stroke-width: 2.8; transition: transform .15s; }
+.gantt-phase-row.is-replie .gantt-phase-toggle .icon { transform: rotate(-90deg); }
+/* Ligne repliée plus compacte : plus d'espace pour les lignes de tâches, juste de quoi séparer deux gélules. */
+.gantt-tasks .gantt-body .gantt-inner > .gantt-phase-row.is-replie .gantt-timeline { height: 46px; }
+.gantt-tasks .gantt-body .gantt-inner > .gantt-phase-row.is-replie .gantt-bar.gantt-bar-phase { top: 7px; }
+.gantt-tasks .gantt-body .gantt-inner > .gantt-phase-row.is-replie .gantt-phase-pill { margin-top: 7px; }
+/* Phases terminées masquées (bouton de la barre flottante, voir initGanttTerminees() dans app.js) : toutes les lignes
+   de la phase portent data-terminee. */
+.gantt-tasks.masque-terminees .gantt-row[data-terminee] { display: none; }
+.gantt-terminees-icone { display: inline-flex; vertical-align: middle; }
+.gantt-terminees-icone.is-afficher, [data-gantt-terminees][data-masque] .gantt-terminees-icone.is-masquer { display: none; }
+[data-gantt-terminees][data-masque] .gantt-terminees-icone.is-afficher { display: inline-flex; }

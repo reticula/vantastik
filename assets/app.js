@@ -485,13 +485,89 @@
         });
     }
 
+    // Phases repliables du Gantt des tâches (Charts::gantt()) : la flèche de la gélule masque les lignes de la
+    // phase (.is-masquee), seule sa ligne reste, gélule collée au bord gauche visible (voir style.css). Les phases
+    // passées et soldées sont repliées d'office (data-replie, posé par le serveur) ; le choix de l'utilisateur,
+    // phase par phase, est mémorisé dans le navigateur et l'emporte sur ce défaut.
+    var GANTT_REPLIS_CLE = 'gantt-phases-repliees';
+    function ganttReplisMemorises() {
+        try {
+            var m = JSON.parse(localStorage.getItem(GANTT_REPLIS_CLE));
+            return m && typeof m === 'object' ? m : {};
+        } catch (e) { return {}; }
+    }
+    function ganttMemoriserReplis(groupes, replie) {
+        var m = ganttReplisMemorises();
+        groupes.forEach(function (g) { m[g] = replie; });
+        try { localStorage.setItem(GANTT_REPLIS_CLE, JSON.stringify(m)); } catch (e) {}
+    }
+    function ganttDefinirReplie(chart, groupe, replie) {
+        ganttRows(chart, groupe, '.gantt-row[data-groupe]').forEach(function (r) {
+            if (!r.classList.contains('gantt-phase-row')) { r.classList.toggle('is-masquee', replie); return; }
+            r.classList.toggle('is-replie', replie);
+            var b = r.querySelector('.gantt-phase-toggle');
+            if (!b) return;
+            var libelle = b.getAttribute(replie ? 'data-label-deplier' : 'data-label-replier') || '';
+            b.setAttribute('aria-expanded', replie ? 'false' : 'true');
+            b.setAttribute('aria-label', libelle);
+            b.setAttribute('title', libelle);
+        });
+    }
+    // État d'un groupe (ou de tous) : choix mémorisé, sinon défaut du serveur.
+    function ganttReappliquerReplis(chart, groupe) {
+        var m = ganttReplisMemorises();
+        chart.querySelectorAll('.gantt-phase-row[data-groupe]').forEach(function (r) {
+            var g = r.getAttribute('data-groupe');
+            if (groupe !== undefined && g !== groupe) return;
+            ganttDefinirReplie(chart, g, Object.prototype.hasOwnProperty.call(m, g) ? !!m[g] : r.getAttribute('data-replie') === '1');
+        });
+    }
+    // Bouton « Masquer / Afficher les phases terminées » : classe .masque-terminees sur la frise, qui masque toutes
+    // les lignes marquées data-terminee (voir style.css) ; choix mémorisé dans le navigateur.
+    var GANTT_TERMINEES_CLE = 'gantt-masque-terminees';
+    function initGanttTerminees(chart) {
+        var btn = document.querySelector('[data-gantt-terminees]');
+        if (!btn) return;
+        function appliquer(masque) {
+            chart.classList.toggle('masque-terminees', masque);
+            btn.setAttribute('aria-pressed', masque ? 'true' : 'false');
+            if (masque) btn.setAttribute('data-masque', ''); else btn.removeAttribute('data-masque');
+            var texte = btn.querySelector('[data-gantt-terminees-texte]');
+            var libelle = btn.getAttribute(masque ? 'data-label-afficher' : 'data-label-masquer') || '';
+            if (texte) texte.textContent = libelle;
+            btn.setAttribute('title', libelle);
+        }
+        var memorise = false;
+        try { memorise = localStorage.getItem(GANTT_TERMINEES_CLE) === '1'; } catch (e) {}
+        appliquer(memorise);
+        btn.addEventListener('click', function () {
+            var masque = !chart.classList.contains('masque-terminees');
+            appliquer(masque);
+            try { localStorage.setItem(GANTT_TERMINEES_CLE, masque ? '1' : '0'); } catch (e) {}
+        });
+    }
+
+    function initGanttReplis(chart) {
+        ganttReappliquerReplis(chart);
+        chart.addEventListener('click', function (e) {
+            var b = e.target.closest('.gantt-phase-toggle');
+            var row = b && b.closest('.gantt-phase-row[data-groupe]');
+            if (!row) return;
+            var groupe = row.getAttribute('data-groupe');
+            var replie = !row.classList.contains('is-replie');
+            ganttDefinirReplie(chart, groupe, replie);
+            ganttMemoriserReplis([groupe], replie);
+        });
+    }
+
+
     // Ligne de tâche vide pour un groupe qui n'en a pas (phase dont toutes les tâches sont sans date) :
     // clonée depuis sa ligne de phase (fond de frise, position d'ajout), placée juste dessous.
     function ganttCreerLigne(chart, groupe) {
         var phaseRow = ganttRows(chart, groupe, '.gantt-phase-row[data-groupe]')[0];
         if (!phaseRow) return null;
         var row = phaseRow.cloneNode(true);
-        row.className = 'gantt-row gantt-task-row';
+        row.className = 'gantt-row gantt-task-row' + (phaseRow.classList.contains('is-replie') ? ' is-masquee' : '');
         var tl = row.querySelector('.gantt-timeline');
         tl.classList.add('gantt-timeline-addable');
         tl.querySelectorAll('.gantt-bar, .gantt-phase-pill').forEach(function (n) { n.remove(); });
@@ -542,6 +618,8 @@
         contenu.className = 'gantt-bar-content';
         var titre = pill.querySelector('.gantt-phase-title');
         var compte = pill.querySelector('.gantt-phase-count');
+        var fleche = pill.querySelector('.gantt-phase-toggle');
+        if (fleche) contenu.appendChild(fleche.cloneNode(true));
         if (titre) contenu.appendChild(titre.cloneNode(true));
         var pct = document.createElement('span');
         pct.className = 'gantt-phase-pct';
@@ -699,6 +777,7 @@
             var el = document.elementFromPoint(event.clientX, event.clientY);
             var cible = el && el.closest('.gantt-task-row[data-groupe], .gantt-phase-row[data-groupe]');
             if (!cible || !chart.contains(cible)) return;
+            if (cible.classList.contains('is-replie')) return;
             var groupe = cible.getAttribute('data-groupe');
             var row = cible;
             if (cible.classList.contains('gantt-phase-row')) {
@@ -789,6 +868,8 @@
         ganttHistorique = initGanttHistorique(chart, dayWidth, ganttApi, ganttCsrfToken);
         initGanttNavigation(chart, dayWidth);
         initGanttMenuContextuel(chart, ganttHistorique, ganttCsrfToken);
+        initGanttReplis(chart);
+        initGanttTerminees(chart);
     });
 
     // Listes déroulantes des badges éditables (statuts, priorités — voir badge_select() dans helpers.php) :
@@ -1308,6 +1389,7 @@
                     });
                 });
                 anciennes.forEach(function (r) { r.remove(); });
+                ganttReappliquerReplis(chart, groupe);
             });
         }
 
