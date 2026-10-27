@@ -1,5 +1,8 @@
 # Vantastik — Journal des modifications
 
+## 0.19.2 (2026-10-27)
+- Correctif : Livraisons — le statut déduit des dates n'est plus modifié à chaque frappe, seulement une fois la date validée.
+
 ## 0.19.1 (2026-10-25)
 - Nouveau : timeline des tâches — phases repliables (flèche dans la gélule ; les phases passées et soldées sont repliées d'office) et bouton pour masquer les phases terminées.
 - Amélioration : Pièces — les cartes se rangent en colonnes sans trou.

@@ -3385,21 +3385,50 @@
     // Statut de livraison déduit des dates saisies : une date de réception marque la livraison
     // reçue, une date prévue déjà passée (et non reçue) la marque en retard — les autres statuts
     // (Commandé, En transit, En attente) restent au choix manuel, faute de signal univoque.
+    // Un <input type="date"> déclenche 'input'/'change' dès qu'une date est valide, y compris en
+    // cours de frappe de l'année au clavier ("2" → 0002, "20" → 0020, "202" → 0202, avant "2026") :
+    // la déduction n'a donc lieu que sur une action explicite, comme pour les dates en ligne des
+    // tableaux (voir submitDateInlineIfChanged() plus haut) : Entrée, perte de focus, ou date
+    // choisie dans le calendrier natif (un 'change' sans frappe clavier préalable sur le champ).
+    // Elle ne s'exécute que si la valeur a changé depuis la dernière validation, pour ne pas
+    // écraser un statut choisi à la main en traversant simplement le champ.
     document.querySelectorAll('form').forEach(function (form) {
         var statutSelect = form.querySelector('select[name="statut"]');
         var prevueInput = form.querySelector('input[name="date_livraison_prevue"]');
         var reelleInput = form.querySelector('input[name="date_livraison_reelle"]');
         if (!statutSelect || !prevueInput || !reelleInput) return;
 
+        var aujourdhui = function () {
+            var d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        };
         var sync = function () {
             if (reelleInput.value) {
                 selectByKey(statutSelect, 'delivered');
-            } else if (prevueInput.value && prevueInput.value < new Date().toISOString().slice(0, 10)) {
+            } else if (prevueInput.value && prevueInput.value < aujourdhui()) {
                 selectByKey(statutSelect, 'late');
             }
         };
-        reelleInput.addEventListener('input', sync);
-        prevueInput.addEventListener('input', sync);
+        [prevueInput, reelleInput].forEach(function (input) {
+            var derniereValeur = input.defaultValue;
+            var valider = function () {
+                if (input.value === derniereValeur) return;
+                derniereValeur = input.value;
+                sync();
+            };
+            input.addEventListener('mousedown', function () { delete input.dataset.clavier; });
+            input.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    valider();
+                } else if (event.key !== 'Tab' && event.key !== 'Escape' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+                    input.dataset.clavier = '1';
+                }
+            });
+            input.addEventListener('blur', valider);
+            input.addEventListener('change', function () {
+                if (!input.dataset.clavier) valider();
+            });
+        });
     });
 
     // Cohérences entre deux champs — pas exprimables par un simple attribut HTML — calculées

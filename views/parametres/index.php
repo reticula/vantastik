@@ -127,7 +127,7 @@
     <div class="card">
         <h3 class="mt-0"><?= __h('Langue et formats') ?></h3>
         <p class="text-muted"><?= __h('S\'applique à toute l\'application. Les données restent enregistrées en unités métriques : seuls l\'affichage et la saisie changent.') ?></p>
-        <form method="post" action="/parametres/regional" class="form-grid regional-grid" data-regional-form>
+        <form method="post" action="/parametres/regional" class="form-grid cols-2 regional-grid" data-regional-form>
             <?= Csrf::field() ?>
             <?php
             $flags = [
