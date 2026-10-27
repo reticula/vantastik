@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.19.3 (2026-10-27)
+- Nouveau : Pièces — lien « Voir la livraison » dans la fiche d'une pièce, qui ouvre la livraison associée.
+- Amélioration : Livraisons — bloc « Pièces liées » mis en valeur dans le formulaire.
+
 ## 0.19.2 (2026-10-27)
 - Correctif : Livraisons — le statut déduit des dates n'est plus modifié à chaque frappe, seulement une fois la date validée.
 

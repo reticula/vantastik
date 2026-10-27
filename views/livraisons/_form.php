@@ -16,8 +16,8 @@ $couts = array_combine(array_column($pieces, 'id'), array_column($pieces, 'cout_
 <form method="post" action="<?= h($action) ?>" class="form-grid cols-2">
     <?= Csrf::field() ?>
     <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-    <div class="field span-2" data-livraison-pieces data-couts="<?= h(json_encode($couts)) ?>">
-        <label><?= __h('Pièces liées') ?></label>
+    <div class="field span-2 livraison-pieces-bloc" data-livraison-pieces data-couts="<?= h(json_encode($couts)) ?>">
+        <label><?= icon('shopping-cart') ?> <?= __h('Pièces liées') ?></label>
         <?= multi_select_filter('piece_ids', __('Aucune pièce liée'), array_combine(array_column($pieces, 'id'), array_column($pieces, 'nom')), $pieceLieeIds, false, true, __('Rechercher une pièce suivie…')) ?>
         <div class="livraison-pieces-list" data-livraison-pieces-list>
             <?php foreach ($pieceLiees as $p): ?>

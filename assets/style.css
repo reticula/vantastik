@@ -1296,6 +1296,14 @@ th.notes-cell { width: 160px; max-width: 160px; }
    seul le curseur/soulignement au survol trahit qu'il ouvre la popover des tâches de la phase. */
 .row-nom-btn { background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .row-nom-btn:hover, .row-nom-btn:hover strong { text-decoration: underline; }
+/* Pièces : lien vers la livraison associée, en tête du popover de modification. */
+/* Même habillage que le bloc « Pièces liées » du formulaire de livraison (voir .livraison-pieces-bloc),
+   entièrement cliquable. */
+.piece-livraison-bloc { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 1rem; color: var(--text); text-decoration: none; }
+.piece-livraison-titre { display: flex; align-items: center; gap: .45rem; font-weight: 700; font-size: .88rem; }
+.piece-livraison-titre .icon { flex-shrink: 0; width: 1rem; height: 1rem; color: var(--primary-accent); }
+.piece-livraison-aller { flex-shrink: 0; width: 1.1rem; height: 1.1rem; color: var(--primary-accent); }
+.piece-livraison-bloc:hover .piece-livraison-titre { text-decoration: underline; }
 
 .progress-track {
     background: var(--border);
@@ -2088,6 +2096,17 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
 /* Pièces liées d'une livraison (voir multi_select_filter($autoSubmit=false) et
    initLivraisonPiecesField() dans app.js) : une ligne par pièce cochée, sous le menu. */
 .livraison-pieces-list { display: flex; flex-direction: column; gap: .4rem; margin-top: .5rem; }
+/* Bloc « Pièces liées » du formulaire : encadré teinté avec filet d'accent à gauche, pour le
+   distinguer des champs propres à la livraison (suivi, statut, dates, notes). */
+.livraison-pieces-bloc, .piece-livraison-bloc {
+    padding: .85rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--primary-accent) 30%, var(--border));
+    border-left: 4px solid var(--primary-accent);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--primary-accent) 7%, var(--surface));
+}
+.livraison-pieces-bloc > label { display: flex; align-items: center; gap: .45rem; font-weight: 700; }
+.livraison-pieces-bloc > label .icon { flex-shrink: 0; width: 1rem; height: 1rem; color: var(--primary-accent); }
 .livraison-piece-row {
     display: flex;
     align-items: center;

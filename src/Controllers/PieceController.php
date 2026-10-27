@@ -51,10 +51,16 @@ function piece_index(array $params): void
     $sql = "SELECT p.*, c.nom AS categorie_nom, c.couleur AS categorie_couleur,
             (p.quantite * p.cout_unit_prevu) AS total_prevu,
             (p.quantite * p.cout_unit_reel) AS total_reel,
-            (p.quantite * COALESCE(p.poids_unitaire_kg, 0)) AS poids_total
+            (p.quantite * COALESCE(p.poids_unitaire_kg, 0)) AS poids_total,
+            lv.id AS livraison_id
         FROM pieces p
         JOIN categories c ON c.id = p.categorie_id
         LEFT JOIN listes_valeurs lvs ON lvs.type = 'statut_piece' AND lvs.valeur = p.statut
+        LEFT JOIN livraisons lv ON lv.id = (
+            SELECT lp2.livraison_id FROM livraison_pieces lp2
+            JOIN livraisons l2 ON l2.id = lp2.livraison_id
+            WHERE lp2.piece_id = p.id
+            ORDER BY l2.date_commande DESC, l2.id DESC LIMIT 1)
         $whereSql
         ORDER BY $orderBy";
     $stmt = db()->prepare($sql);

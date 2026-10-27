@@ -192,6 +192,17 @@
         }
     })();
 
+    // Même principe pour le lien « Voir la livraison » de Pièces & coûts (voir views/pieces/_row.php) :
+    // le fragment #livraison-{id} ouvre le popover de cette livraison sur /livraisons (vue liste ou
+    // statuts), sans rien faire si elle est masquée par un filtre mémorisé.
+    (function () {
+        var match = /^#livraison-(\d+)$/.exec(location.hash);
+        if (!match) return;
+        if (openPopover('edit-livraison-' + match[1])) {
+            history.replaceState(null, '', location.pathname + location.search);
+        }
+    })();
+
     document.querySelectorAll('dialog.popover').forEach(function (dialog) {
         dialog.querySelectorAll('[data-close-popover]').forEach(function (closer) {
             closer.addEventListener('click', function () { dialog.close(); });

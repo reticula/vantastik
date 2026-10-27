@@ -192,6 +192,13 @@
         <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
     </div>
     <div class="popover-body">
+        <?php if (!empty($p['livraison_id'])): ?>
+            <?php /* Fragment lu par assets/app.js : ouvre le popover de cette livraison sur /livraisons. */ ?>
+            <a class="piece-livraison-bloc" href="/livraisons#livraison-<?= (int)$p['livraison_id'] ?>">
+                <span class="piece-livraison-titre"><?= icon('package') ?> <?= __h('Voir la livraison') ?></span>
+                <?= icon('chevron-right', 'piece-livraison-aller') ?>
+            </a>
+        <?php endif; ?>
         <?php View::partial('pieces/_form', [
             'piece' => $p, 'categories' => $categories, 'statuts' => $statuts,
             'action' => '/pieces/' . $p['id'], 'cancelPopover' => true,
