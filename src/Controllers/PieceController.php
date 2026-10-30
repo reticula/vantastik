@@ -14,11 +14,14 @@ const PIECE_SORT_COLUMNS = [
 function piece_index(array $params): void
 {
     $vehiculeId = current_vehicule_id();
-    $vueDemandee = (string)($_GET['vue'] ?? 'categorie');
-    $vue = in_array($vueDemandee, ['liste', 'fournisseur'], true) ? $vueDemandee : 'categorie';
-    $filtreCategories = get_filter_int_values('categorie_id');
-    $filtreStatuts = get_filter_values('statut');
-    $recherche = trim((string)($_GET['recherche'] ?? ''));
+    // Synthèse (mini tableau de bord) par défaut, puis catégorie, fournisseur et liste.
+    $vueDemandee = (string)($_GET['vue'] ?? 'synthese');
+    $vue = in_array($vueDemandee, ['liste', 'fournisseur', 'categorie', 'couts'], true) ? $vueDemandee : 'synthese';
+    // La synthèse et les coûts par poste portent sur toutes les pièces du véhicule : ni filtres ni recherche.
+    $sansFiltres = in_array($vue, ['synthese', 'couts'], true);
+    $filtreCategories = $sansFiltres ? [] : get_filter_int_values('categorie_id');
+    $filtreStatuts = $sansFiltres ? [] : get_filter_values('statut');
+    $recherche = $sansFiltres ? '' : trim((string)($_GET['recherche'] ?? ''));
     $triDemande = (string)($_GET['tri'] ?? '');
     $tri = array_key_exists($triDemande, PIECE_SORT_COLUMNS) ? $triDemande : 'statut';
     $direction = ($_GET['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
@@ -67,6 +70,41 @@ function piece_index(array $params): void
     $stmt->execute($args);
     $pieces = $stmt->fetchAll();
 
+    // Coûts par poste (catégorie) : budget prévu et dépense réelle, pour la synthèse et l'onglet « Coûts par poste ».
+    $coutsRows = [];
+    if ($sansFiltres) {
+        $stmtP = db()->prepare("SELECT c.id, c.nom AS label, c.couleur,
+                COALESCE(SUM(p.quantite * p.cout_unit_prevu), 0) AS prevu,
+                COALESCE(SUM(p.quantite * p.cout_unit_reel), 0) AS reel,
+                COALESCE(SUM(CASE WHEN p.cout_unit_reel IS NOT NULL THEN p.quantite * p.cout_unit_prevu END), 0) AS prevu_achete,
+                COUNT(p.cout_unit_reel) AS reel_count,
+                COUNT(p.id) AS nb
+            FROM categories c
+            LEFT JOIN pieces p ON p.categorie_id = c.id AND p.vehicule_id = ?
+            GROUP BY c.id, c.nom, c.couleur
+            HAVING prevu > 0 OR reel > 0
+            ORDER BY prevu DESC");
+        $stmtP->execute([$vehiculeId]);
+        $coutsRows = $stmtP->fetchAll();
+    }
+
+    // Nombre de pièces par statut (catégories et recherche appliquées, pas le filtre de statut) pour les pastilles de statut des vues filtrables.
+    $comptesStatut = [];
+    if (!$sansFiltres) {
+        $whereC = ['p.vehicule_id = ?'];
+        $argsC = [$vehiculeId];
+        add_in_clause($whereC, $argsC, 'p.categorie_id', $filtreCategories);
+        if ($recherche !== '') {
+            $whereC[] = '(p.nom LIKE ? OR p.fournisseur LIKE ? OR p.notes LIKE ?)';
+            array_push($argsC, '%' . $recherche . '%', '%' . $recherche . '%', '%' . $recherche . '%');
+        }
+        $stmtC = db()->prepare('SELECT p.statut, COUNT(*) AS n FROM pieces p WHERE ' . implode(' AND ', $whereC) . ' GROUP BY p.statut');
+        $stmtC->execute($argsC);
+        foreach ($stmtC->fetchAll() as $ligne) {
+            $comptesStatut[$ligne['statut']] = (int)$ligne['n'];
+        }
+    }
+
     $groupes = [];
     if ($vue === 'categorie') {
         foreach ($pieces as $p) {
@@ -75,17 +113,33 @@ function piece_index(array $params): void
     }
 
     // Vue par fournisseur : l'ordre des pièces dans chaque groupe reste celui de la requête (tri
-    // demandé, puis catégorie/nom) ; les groupes eux-mêmes sont triés par nom, "Sans fournisseur"
-    // toujours en dernier.
+    // demandé, puis catégorie/nom). Chaque groupe porte ses totaux (montant = coût réel si connu, sinon
+    // prévu ; reste à payer = montant des pièces non payées) ; les groupes se trient par nom (« Sans
+    // fournisseur » toujours en dernier), par montant ou par reste à payer, du plus grand au plus petit.
+    $ordreDemande = (string)($_GET['ordre'] ?? '');
+    $ordre = in_array($ordreDemande, ['montant', 'apayer'], true) ? $ordreDemande : 'nom';
     $groupesFournisseur = [];
     if ($vue === 'fournisseur') {
         foreach ($pieces as $p) {
             [$cle, $libelle] = fournisseur_groupe($p['fournisseur']);
-            $groupesFournisseur[$cle] ??= ['libelle' => $libelle, 'pieces' => []];
+            $groupesFournisseur[$cle] ??= ['libelle' => $libelle, 'pieces' => [], 'montant' => 0.0, 'a_payer' => 0.0, 'nb_payees' => 0];
+            $montant = (float)($p['total_reel'] ?? $p['total_prevu'] ?? 0);
             $groupesFournisseur[$cle]['pieces'][] = $p;
+            $groupesFournisseur[$cle]['montant'] += $montant;
+            if ($p['paye']) {
+                $groupesFournisseur[$cle]['nb_payees']++;
+            } else {
+                $groupesFournisseur[$cle]['a_payer'] += $montant;
+            }
         }
-        uksort($groupesFournisseur, static function (string $a, string $b): int {
-            if ($a === '' || $b === '') {
+        uksort($groupesFournisseur, static function (string $a, string $b) use ($groupesFournisseur, $ordre): int {
+            if ($ordre === 'montant' || $ordre === 'apayer') {
+                $champ = $ordre === 'montant' ? 'montant' : 'a_payer';
+                $diff = $groupesFournisseur[$b][$champ] <=> $groupesFournisseur[$a][$champ];
+                if ($diff !== 0) {
+                    return $diff;
+                }
+            } elseif ($a === '' || $b === '') {
                 return ($a === '') <=> ($b === '');
             }
             return strcmp(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $a) ?: $a, iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $b) ?: $b);
@@ -100,7 +154,7 @@ function piece_index(array $params): void
     $totaux->execute($args);
     $totaux = $totaux->fetch();
 
-    $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
+    $categoriesStmt = db()->query('SELECT id, nom, couleur FROM categories ORDER BY ordre');
 
     View::render('pieces/index', [
         'pageTitle' => __('Pièces & coûts'),
@@ -108,6 +162,11 @@ function piece_index(array $params): void
         'pieces' => $pieces,
         'groupes' => $groupes,
         'groupesFournisseur' => $groupesFournisseur,
+        'ordre' => $ordre,
+        'comptesStatut' => $comptesStatut,
+        'coutsRows' => $coutsRows,
+        'coutsEtat' => in_array((string)($_GET['etat'] ?? ''), ['depasse', 'en_cours', 'a_venir'], true) ? (string)$_GET['etat'] : '',
+        'coutsTri' => in_array((string)($_GET['tri'] ?? ''), ['depense', 'ecart', 'nom'], true) ? (string)$_GET['tri'] : 'budget',
         'totaux' => $totaux,
         'categories' => $categoriesStmt->fetchAll(),
         'statuts' => listes_valeurs('statut_piece'),
@@ -220,6 +279,30 @@ function piece_update_statut(array $params): void
     $nouveauStatut = post_str('statut', $existing['statut']);
     $_POST = piece_post_from_existing($existing);
     $_POST['statut'] = $nouveauStatut;
+    piece_save($id, $existing);
+    redirect($retour);
+}
+
+/**
+ * Marque une pièce payée / non payée depuis la vue par fournisseur — même principe que
+ * piece_update_statut(). Comme la case du formulaire (assets/app.js), payer une pièce dont le coût
+ * réel est vide reprend le coût prévu.
+ */
+function piece_update_paye(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $existing = piece_find($id);
+    if (!$existing) {
+        redirect('/pieces');
+    }
+    $retour = safe_retour('/pieces', '/pieces');
+    $paye = post_str('paye') === '1';
+    $_POST = piece_post_from_existing($existing);
+    $_POST['paye'] = $paye ? '1' : '';
+    if ($paye && $existing['cout_unit_reel'] === null) {
+        $_POST['cout_unit_reel'] = (string)$existing['cout_unit_prevu'];
+    }
     piece_save($id, $existing);
     redirect($retour);
 }

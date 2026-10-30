@@ -3,6 +3,78 @@
 // Les valeurs des champs marqués data-persist et les lignes des tableaux (bilan énergétique,
 // ouvertures d'aération) sont mémorisées dans localStorage, uniquement pour ce navigateur. Les
 // calculs nommés du bloc « Sauvegarder », eux, sont enregistrés en base, par véhicule.
+// ---------------------------------------------------------------- Recherche d'un outil
+// Champ [data-outils-filtre="<sélecteur du conteneur>"] : masque les éléments [data-outils-element] qui ne contiennent pas le
+// texte saisi (insensible à la casse et aux accents), puis les groupes [data-outils-groupe] devenus vides ; [data-outils-vide]
+// s'affiche quand plus rien ne correspond. Utilisé par la page d'accueil et par le sélecteur « Changer d'outil ».
+(function () {
+    'use strict';
+    function normaliser(t) {
+        return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-outils-filtre]'), function (champ) {
+        var zone = document.querySelector(champ.getAttribute('data-outils-filtre'));
+        if (!zone) return;
+        function filtrer() {
+            var q = normaliser(champ.value).trim();
+            var visibles = 0;
+            Array.prototype.forEach.call(zone.querySelectorAll('[data-outils-element]'), function (el) {
+                var ok = !q || normaliser(el.textContent).indexOf(q) !== -1;
+                el.hidden = !ok;
+                if (ok) visibles++;
+            });
+            Array.prototype.forEach.call(zone.querySelectorAll('[data-outils-groupe]'), function (g) {
+                g.hidden = !!q && !g.querySelector('[data-outils-element]:not([hidden])');
+            });
+            var vide = zone.querySelector('[data-outils-vide]');
+            if (vide) vide.hidden = visibles > 0 || !q;
+        }
+        champ.addEventListener('input', filtrer);
+        champ.addEventListener('search', filtrer);
+    });
+})();
+
+// Page d'un outil : la liste des outils voisins défile horizontalement ; l'outil courant est amené au centre.
+(function () {
+    'use strict';
+    var liste = document.querySelector('.outil-nav-voisins');
+    var actif = liste && liste.querySelector('a.active');
+    if (actif) liste.scrollLeft = actif.offsetLeft - (liste.clientWidth - actif.offsetWidth) / 2;
+})();
+
+// Barre flottante d'un outil : les boutons [data-flottant-menu="<id>"] ouvrent / ferment leur panneau ; un seul est ouvert à la fois,
+// Échap ou un clic ailleurs le referment.
+(function () {
+    'use strict';
+    var boutons = Array.prototype.slice.call(document.querySelectorAll('[data-flottant-menu]'));
+    if (!boutons.length) return;
+    function fermer(sauf) {
+        boutons.forEach(function (b) {
+            var panneau = document.getElementById(b.getAttribute('data-flottant-menu'));
+            if (!panneau || panneau === sauf) return;
+            panneau.hidden = true;
+            b.setAttribute('aria-expanded', 'false');
+        });
+    }
+    boutons.forEach(function (b) {
+        var panneau = document.getElementById(b.getAttribute('data-flottant-menu'));
+        if (!panneau) return;
+        b.addEventListener('click', function (e) {
+            e.stopPropagation();
+            fermer(panneau);
+            panneau.hidden = !panneau.hidden;
+            b.setAttribute('aria-expanded', panneau.hidden ? 'false' : 'true');
+            if (!panneau.hidden) {
+                var champ = panneau.querySelector('input');
+                if (champ) champ.focus();
+            }
+        });
+        panneau.addEventListener('click', function (e) { e.stopPropagation(); });
+    });
+    document.addEventListener('click', function () { fermer(null); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermer(null); });
+})();
+
 // Page d'accueil des outils (views/outils/index.php) : l'onglet actif suit la thématique affichée.
 // Hors de l'IIFE ci-dessous, qui s'arrête dès qu'il n'y a pas de calculateur sur la page.
 (function () {
@@ -17,12 +89,14 @@
     var sections = tabs.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
 
     function setActiveTab(index) {
-        tabs.forEach(function (a, i) { a.classList.toggle('active', i === index); });
+        // Les onglets existent en double sur grand écran (copie dans l'en-tête) : actifs par thématique, pas par position.
+        tabs.forEach(function (a, i) { a.classList.toggle('active', sections[i] === sections[index]); });
     }
 
     function onScroll() {
-        var nav = document.querySelector('.outils-tabs');
-        var limite = nav ? nav.getBoundingClientRect().bottom + 24 : 120;
+        var nav = document.querySelector('.outils-tabs .tabs');
+        // Onglets masqués dans la page (copie dans l'en-tête sur grand écran) : repère fixe sous l'en-tête.
+        var limite = nav && nav.offsetParent !== null ? nav.getBoundingClientRect().bottom + 24 : 160;
         var index = 0;
         sections.forEach(function (s, i) {
             if (s && s.getBoundingClientRect().top <= limite) index = i;
@@ -2888,6 +2962,12 @@
                     savedList.unshift({ id: j.id, nom: nom, savedAt: j.savedAt, fields: instantane.fields, rows: instantane.rows, bilanPieces: instantane.bilanPieces });
                     saveNom.value = '';
                     renderSaved();
+                    var panneauSauver = saveBtn.closest('.outil-flottant-panneau');
+                    if (panneauSauver) {
+                        panneauSauver.hidden = true;
+                        var declencheur = document.querySelector('[data-flottant-menu="' + panneauSauver.id + '"]');
+                        if (declencheur) declencheur.setAttribute('aria-expanded', 'false');
+                    }
                 }).catch(function () {
                     alert(__('Enregistrement impossible : vérifiez votre connexion et réessayez.'));
                 }).then(function () { saveBtn.disabled = false; });

@@ -34,7 +34,6 @@ require_once __DIR__ . '/src/Controllers/OutilsController.php';
 require_once __DIR__ . '/src/Controllers/MenuiserieController.php';
 require_once __DIR__ . '/src/Controllers/GalerieController.php';
 require_once __DIR__ . '/src/Controllers/SignetController.php';
-require_once __DIR__ . '/src/Controllers/CoutsController.php';
 require_once __DIR__ . '/src/Controllers/RoiController.php';
 require_once __DIR__ . '/src/Controllers/SettingsController.php';
 require_once __DIR__ . '/src/Controllers/VehiculeController.php';
@@ -81,6 +80,7 @@ $router->post('/pieces/extraire', 'piece_extraire');
 $router->post('/pieces', 'piece_create');
 $router->get('/pieces/{id}/edit', 'piece_edit');
 $router->post('/pieces/{id}/statut', 'piece_update_statut');
+$router->post('/pieces/{id}/paye', 'piece_update_paye');
 $router->post('/pieces/{id}/poids', 'piece_update_poids');
 $router->post('/pieces/{id}/poids-exclu', 'piece_update_poids_exclu');
 $router->post('/pieces/{id}', 'piece_update');
@@ -132,8 +132,6 @@ $router->post('/signets/{id}/delete', 'signet_delete');
 $router->post('/signets/{id}/statut', 'signet_update_statut');
 $router->post('/signets/{id}/epingle', 'signet_toggle_epingle');
 $router->post('/signets/{id}/categorie', 'signet_update_categorie');
-
-$router->get('/couts-par-poste', 'couts_index');
 
 $router->get('/roi', 'roi_index');
 $router->post('/roi/hypotheses', 'roi_update_hypotheses');

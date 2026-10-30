@@ -3,32 +3,60 @@
 </div>
 
 <div class="tabs">
-    <a href="/livraisons?vue=statuts" class="<?= $vue === 'statuts' ? 'active' : '' ?>"><?= icon('layout-grid') ?> <?= __h('Vue statuts') ?></a>
-    <a href="/livraisons?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>"><?= icon('list') ?> <?= __h('Vue liste') ?></a>
+    <a href="/livraisons?vue=synthese" class="<?= $vue === 'synthese' ? 'active' : '' ?>"><?= icon('layout-dashboard') ?> <span class="tab-label"><?= __h('Synthèse') ?></span></a>
+    <a href="/livraisons?vue=statuts" class="<?= $vue === 'statuts' ? 'active' : '' ?>"><?= icon('layout-grid') ?> <span class="tab-label"><?= __h('Par statut') ?></span></a>
+    <a href="/livraisons?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>"><?= icon('list') ?> <span class="tab-label"><?= __h('Liste') ?></span></a>
 </div>
 
-<details class="card ajout-carte">
-    <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> <?= __h('Ajouter une livraison') ?></summary>
-    <div class="ajout-carte-form">
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-livraison', 'label' => __('Ajouter une livraison')]); ?>
+<dialog id="ajouter-livraison" class="popover">
+    <div class="popover-header">
+        <h3><?= __h('Ajouter une livraison') ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
         <?php View::partial('livraisons/_form', [
-            'livraison' => null, 'pieces' => $pieces, 'pieceLiees' => [], 'statuts' => $statuts, 'action' => '/livraisons',
+            'livraison' => null, 'pieces' => $pieces, 'pieceLiees' => [], 'statuts' => $statuts, 'action' => '/livraisons', 'cancelPopover' => true,
         ]); ?>
     </div>
-</details>
+</dialog>
 
+<?php if ($vue !== 'synthese'): ?>
 <form method="get" action="/livraisons" class="filters">
     <input type="hidden" name="vue" value="<?= h($vue) ?>">
     <div class="search-field">
         <input type="search" name="recherche" placeholder="<?= __h('Rechercher un article, un suivi, une note…') ?>" value="<?= h($recherche) ?>">
         <button type="submit" class="search-field-btn" title="<?= __h('Rechercher') ?>"><?= icon('search') ?></button>
     </div>
-    <?= multi_select_filter('statut', __('Tous les statuts'), array_combine(array_keys($statuts), array_map('__', array_keys($statuts))), $filtreStatuts) ?>
+    <?php
+        // Pastilles de statut (avec le nombre de livraisons) à la place du filtre « Tous les statuts » ; un clic ajoute ou retire un statut.
+        $statutsActifs = array_map('strval', $filtreStatuts);
+        $baseChips = array_filter(['vue' => $vue, 'recherche' => $recherche, 'tri' => $tri !== 'statut' ? $tri : null, 'direction' => $direction !== 'asc' ? $direction : null]);
+        $hrefStatut = function (string $valeur) use ($statutsActifs, $baseChips): string {
+            $nouveaux = in_array($valeur, $statutsActifs, true) ? array_values(array_diff($statutsActifs, [$valeur])) : array_merge($statutsActifs, [$valeur]);
+            return '?' . http_build_query($baseChips + ($nouveaux ? ['statut' => $nouveaux] : []));
+        };
+    ?>
+    <div class="liste-statuts" role="group" aria-label="<?= __h('Statut') ?>">
+        <a class="liste-chip<?= !$statutsActifs ? ' is-actif' : '' ?>" href="?<?= h(http_build_query($baseChips)) ?>"><?= __h('Tous') ?> <b><?= array_sum($comptesStatut) ?></b></a>
+        <?php foreach ($statuts as $valeurStatut => $couleurStatutChip): ?>
+            <?php $actifChip = in_array((string)$valeurStatut, $statutsActifs, true); ?>
+            <a class="liste-chip<?= $actifChip ? ' is-actif' : '' ?><?= empty($comptesStatut[$valeurStatut]) && !$actifChip ? ' is-vide' : '' ?>" style="--chip-couleur:<?= h($couleurStatutChip) ?>" href="<?= h($hrefStatut((string)$valeurStatut)) ?>" aria-pressed="<?= $actifChip ? 'true' : 'false' ?>"><span class="liste-chip-point"></span><?= h(__((string)$valeurStatut)) ?> <b><?= (int)($comptesStatut[$valeurStatut] ?? 0) ?></b></a>
+        <?php endforeach; ?>
+    </div>
     <?php if ($filtreStatuts || $recherche !== ''): ?>
         <a href="/livraisons?vue=<?= h($vue) ?>" class="btn btn-sm" data-reset-filters><?= __h('Réinitialiser') ?></a>
     <?php endif; ?>
 </form>
+<?php endif; ?>
 
-<?php if (empty($livraisons)): ?>
+<?php if ($vue === 'synthese'): ?>
+    <?php if (empty($livraisons)): ?>
+        <div class="card empty-state"><?= __h('Aucune livraison pour l\'instant.') ?></div>
+    <?php else: ?>
+        <?php View::partial('livraisons/_synthese', ['livraisons' => $livraisons, 'statuts' => $statuts]); ?>
+    <?php endif; ?>
+<?php elseif (empty($livraisons)): ?>
     <div class="card empty-state"><?= __h('Aucune livraison ne correspond à ces filtres.') ?></div>
 <?php elseif ($vue === 'statuts'): ?>
     <?php /* Une colonne par statut, couleur du statut en repère : on voit d'un coup d'œil où en est chaque commande. */ ?>
@@ -36,12 +64,35 @@
     <?php foreach ($colonnes as $statut => $colonne): ?>
         <?php $couleur = couleur_hex_valide($colonne['couleur']) ?? '#64748b'; ?>
         <?php /* data-statut seulement pour un statut de la liste : un statut renommé depuis n'existe plus dans le <select>, on ne peut donc pas y déposer. */ ?>
-        <?php /* Seule « En attente » se masque quand elle est vide (statut rare) ; les autres colonnes restent visibles même vides. */ ?>
-        <section class="statut-colonne<?= !$colonne['livraisons'] && Vocab::key($statut) === 'on_hold' ? ' is-vide' : '' ?>"<?= $colonne['couleur'] !== null ? ' data-statut="' . h($statut) . '"' : '' ?> style="--statut-couleur:<?= h($couleur) ?>">
+        <?php /* Toutes les colonnes restent visibles, même vides (« En attente » comprise), pour pouvoir y déposer une carte. */ ?>
+        <section class="statut-colonne"<?= $colonne['couleur'] !== null ? ' data-statut="' . h($statut) . '"' : '' ?> style="--statut-couleur:<?= h($couleur) ?>">
+            <?php
+                // Sous le titre d'une colonne « en cours » : la prochaine date d'arrivée prévue (les cartes sont déjà triées par date prévue).
+                $prochaineDate = null;
+                $retardMax = 0;
+                if (Vocab::is($statut, 'late')) {
+                    foreach ($colonne['livraisons'] as $lc) {
+                        $retardMax = max($retardMax, (int)$lc['jours_retard']);
+                    }
+                } elseif (Vocab::isAny($statut, LIVRAISON_STATUTS_EN_COURS)) {
+                    foreach ($colonne['livraisons'] as $lc) {
+                        if ($lc['date_livraison_prevue']) {
+                            $prochaineDate = $lc['date_livraison_prevue'];
+                            break;
+                        }
+                    }
+                }
+            ?>
             <header class="statut-colonne-tete">
+                <span class="statut-colonne-point" aria-hidden="true"></span>
                 <span class="statut-colonne-titre"><?= h(__($statut)) ?></span>
                 <span class="statut-colonne-nb"><?= count($colonne['livraisons']) ?></span>
             </header>
+            <?php if ($retardMax > 0): ?>
+                <p class="statut-colonne-resume"><?= h(__f('%d j de retard', $retardMax)) ?> · max</p>
+            <?php elseif ($prochaineDate !== null): ?>
+                <p class="statut-colonne-resume"><?= __h('Prochaine arrivée') ?> · <?= h(format_date($prochaineDate)) ?></p>
+            <?php endif; ?>
             <div class="statut-colonne-cartes">
                 <?php foreach ($colonne['livraisons'] as $l): ?>
                     <?php View::partial('livraisons/_carte', ['l' => $l, 'pieceLiees' => $pieceLieesParLivraison[$l['id']] ?? [], 'statuts' => $statuts]); ?>
@@ -55,9 +106,9 @@
     </div>
 <?php else: ?>
 <?php $sortBase = array_filter(['vue' => 'liste', 'statut' => $filtreStatuts, 'recherche' => $recherche]); ?>
-<div class="card">
+<div class="card liste-carte">
     <div class="table-scroll">
-    <table>
+    <table class="liste-table liv-table" data-cartes="titre,suivi,dcmd,dprevu,dlivre,retard,delai,statut,actions">
         <thead>
         <tr>
             <?= sort_th(__('Article'), 'article', $tri, $direction, $sortBase) ?>
@@ -65,82 +116,15 @@
             <?= sort_th(__('Commandé le'), 'date_commande', $tri, $direction, $sortBase, 'date-col') ?>
             <?= sort_th(__('Prévu le'), 'date_prevue', $tri, $direction, $sortBase, 'date-col') ?>
             <?= sort_th(__('Livré le'), 'date_reelle', $tri, $direction, $sortBase, 'date-col') ?>
-            <?= sort_th(__('Statut'), 'statut', $tri, $direction, $sortBase, 'statut-col') ?>
             <?= sort_th(__('Retard'), 'retard', $tri, $direction, $sortBase, 'num retard-col') ?>
             <?= sort_th(__('Délai'), 'delai', $tri, $direction, $sortBase, 'num delai-col') ?>
-            <th class="notes-cell"><?= __h('Notes') ?></th><th class="actions-col"></th>
+            <?= sort_th(__('Statut'), 'statut', $tri, $direction, $sortBase, 'statut-col') ?>
+            <th class="actions-col"></th>
         </tr>
         </thead>
         <tbody>
-        <?php foreach ($livraisons as $l):
-            // Vert "Livré", rouge "En retard" (même logique que la colonne Retard ci-dessous),
-            // grisée/barrée "Remboursé" comme les tâches terminées (row-done, voir style.css) :
-            // remboursement clos, plus suivi activement. "Remb. en cours" reste en revanche encore
-            // actif : pas barré, juste coloré dans la couleur de son badge (couleur personnalisable
-            // via Paramètres, d'où un style inline plutôt qu'une classe figée dans le CSS).
-            // Comparaisons par clé de vocabulaire (Vocab) : valable pour une base française comme anglaise.
-            $statutCle = Vocab::key($l['statut']);
-            $rowClass = match ($statutCle) {
-                'delivered' => 'row-livree',
-                'late' => 'row-en-retard',
-                'refunded' => 'row-done',
-                default => '',
-            };
-            $rowStyle = $statutCle === 'refund_pending' ? 'color:' . h($statuts[$l['statut']] ?? '#64748b') . ';' : '';
-            // Dates figées en texte simple pour ces mêmes lignes (comme taches/index.php pour les
-            // tâches "Terminé") : une livraison reçue, remboursée ou en cours de remboursement n'a
-            // plus de dates à corriger.
-            $datesFigees = in_array($statutCle, ['delivered', 'refunded', 'refund_pending'], true);
-        ?>
-            <tr class="<?= h($rowClass) ?>"<?= $rowStyle !== '' ? ' style="' . $rowStyle . '"' : '' ?>>
-                <td class="article-cell">
-                    <button type="button" class="row-nom-btn" data-open-popover="edit-livraison-<?= $l['id'] ?>" title="<?= h(__f('Modifier « %s »', $l['article'])) ?>">
-                        <strong><?= h($l['article']) ?></strong>
-                    </button>
-                </td>
-                <td><?= fournisseur_display($l['fournisseur']) ?></td>
-                <?php if ($datesFigees): ?>
-                    <td class="date-static"><?= french_date($l['date_commande']) ?></td>
-                    <td class="date-static"><?= french_date($l['date_livraison_prevue']) ?></td>
-                    <td class="date-static"><?= french_date($l['date_livraison_reelle']) ?></td>
-                <?php else: ?>
-                    <td><?= date_inline_input('date_commande', $l['date_commande'], '/livraisons/' . $l['id'] . '/dates', [
-                        'date_livraison_prevue' => $l['date_livraison_prevue'],
-                        'date_livraison_reelle' => $l['date_livraison_reelle'],
-                    ]) ?></td>
-                    <td><?= date_inline_input('date_livraison_prevue', $l['date_livraison_prevue'], '/livraisons/' . $l['id'] . '/dates', [
-                        'date_commande' => $l['date_commande'],
-                        'date_livraison_reelle' => $l['date_livraison_reelle'],
-                    ], field_error_matches($fieldError, 'livraison', $l['id'], 'date_livraison_prevue')) ?></td>
-                    <td><?= date_inline_input('date_livraison_reelle', $l['date_livraison_reelle'], '/livraisons/' . $l['id'] . '/dates', [
-                        'date_commande' => $l['date_commande'],
-                        'date_livraison_prevue' => $l['date_livraison_prevue'],
-                    ], field_error_matches($fieldError, 'livraison', $l['id'], 'date_livraison_reelle')) ?></td>
-                <?php endif; ?>
-                <td><?= badge_select('statut_livraison', $l['statut'], '/livraisons/' . $l['id'] . '/statut') ?></td>
-                <td class="num retard-col">
-                    <?php if ((int)$l['jours_retard'] > 0): ?>
-                        <span style="color:var(--danger)"><?= h(sprintf(_x('%d j', 'livraison'), (int)$l['jours_retard'])) ?></span>
-                    <?php else: ?>
-                        <span class="text-muted"><?= h(sprintf(_x('%d j', 'livraison'), 0)) ?></span>
-                    <?php endif; ?>
-                </td>
-                <td class="num delai-col"><?= $l['delai_jours'] !== null ? h(sprintf(_x('%d j', 'livraison'), (int)$l['delai_jours'])) : '—' ?></td>
-                <td class="notes-cell" title="<?= h($l['notes']) ?>"><?= h($l['notes']) ?></td>
-                <td class="row-actions">
-                    <div class="kebab">
-                        <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="<?= __h('Actions') ?>"><?= icon('more-vertical') ?></button>
-                        <div class="kebab-menu">
-                            <button type="button" class="kebab-item" data-open-popover="edit-livraison-<?= $l['id'] ?>"><?= icon('pencil') ?> <?= __h('Modifier') ?></button>
-                            <form method="post" action="/livraisons/<?= $l['id'] ?>/delete" data-confirm="<?= __h('Supprimer cette livraison ?') ?>">
-                                <?= Csrf::field() ?>
-                                <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-                                <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
-                            </form>
-                        </div>
-                    </div>
-                </td>
-            </tr>
+        <?php foreach ($livraisons as $l): ?>
+            <?php View::partial('livraisons/_row_liste', ['l' => $l, 'statuts' => $statuts, 'fieldError' => $fieldError]); ?>
         <?php endforeach; ?>
         </tbody>
     </table>

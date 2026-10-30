@@ -204,7 +204,9 @@
                 titre.appendChild(el('span', 'vasp-cat-nom', liste[cat][0]));
                 titre.appendChild(el('span', 'vasp-cat-compte'));
                 section.appendChild(titre);
-                points(cat).forEach(function (p) { section.appendChild(renderPoint(p)); });
+                var corpsCat = el('div', 'vasp-cat-corps');
+                points(cat).forEach(function (p) { corpsCat.appendChild(renderPoint(p)); });
+                section.appendChild(corpsCat);
                 conteneur.appendChild(section);
             });
             resume();
@@ -332,6 +334,8 @@
             var point = { id: id, cat: ajoutCat.value, libelle: libelle.slice(0, 200) };
             d.perso.push(point);
             ajoutLibelle.value = '';
+            var fenetre = ajoutLibelle.closest('dialog');
+            if (fenetre && fenetre.open) fenetre.close();
             render();
             envoyer({ op: 'ajout', cle: id, cat: point.cat, libelle: point.libelle });
             var nouveau = $('vasp-' + id);

@@ -130,7 +130,7 @@
     document.addEventListener('click', function (event) {
         var link = event.target.closest && event.target.closest('[data-reset-filters]');
         if (!link) return;
-        var FILTER_PAGES = ['/taches', '/pieces', '/livraisons', '/signets', '/repartition-masses'];
+        var FILTER_PAGES = ['/phases', '/taches', '/pieces', '/livraisons', '/signets', '/repartition-masses'];
         var path = location.pathname;
         for (var i = 0; i < FILTER_PAGES.length; i++) {
             if (path.slice(-FILTER_PAGES[i].length) === FILTER_PAGES[i]) {
@@ -259,6 +259,8 @@
         if (today) {
             var labelCol = chart.querySelector('.gantt-label-col');
             var labelWidth = labelCol ? labelCol.getBoundingClientRect().width : 0;
+            // Téléphone (Phases) : le nom est au-dessus de la barre, donc rien ne masque le début de la frise.
+            if (labelWidth >= body.clientWidth * 0.9) labelWidth = 0;
             var largeurVisible = body.clientWidth - labelWidth;
             body.scrollLeft = Math.max(0, today.offsetLeft - largeurVisible / 4);
         }
@@ -1666,13 +1668,17 @@
             form.reset();
             var phase = form.querySelector('select[name="phase_id"]');
             var phaseId = timeline.getAttribute('data-add-phase');
-            if (phase) phase.value = phaseId && phaseId !== '0' ? phaseId : '';
+            if (phase) {
+                phase.value = phaseId && phaseId !== '0' ? phaseId : '';
+                phase.dispatchEvent(new Event('change', { bubbles: true }));
+            }
             var start = form.querySelector('[data-range-start]');
             var end = form.querySelector('[data-range-end]');
             if (start) start.value = iso;
             if (end) end.value = iso;
             var rangeWrapper = start && start.closest('[data-date-range]');
             if (rangeWrapper && rangeWrapper.refreshDateRangeDisplay) rangeWrapper.refreshDateRangeDisplay();
+            if (end) end.dispatchEvent(new Event('change', { bubbles: true }));
             openPopover('ajouter-tache-gantt');
             var titre = form.querySelector('input[name="titre"]');
             if (titre) titre.focus();
@@ -2299,6 +2305,151 @@
         });
     }
 
+    // Sélecteur de véhicule : le <select> (caché, il garde la valeur et la navigation ci-dessous) est doublé d'une liste
+    // maison qui montre la miniature de chaque véhicule — la liste native du navigateur ne peut pas afficher d'images.
+    document.querySelectorAll('.vehicule-switcher-select').forEach(function (select) {
+        var gabaritVan = document.getElementById('vs-van-icon');
+        function miniature(photo) {
+            var span = document.createElement('span');
+            span.className = 'vs-thumb';
+            span.setAttribute('aria-hidden', 'true');
+            if (photo) {
+                var img = document.createElement('img');
+                img.src = photo;
+                img.alt = '';
+                span.appendChild(img);
+            } else if (gabaritVan) {
+                span.innerHTML = gabaritVan.innerHTML;
+            }
+            return span;
+        }
+        var svgChevron = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+        var svgCoche = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+        var svgPlus = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>';
+
+        var host = select.parentNode;
+        var dansEntete = !!host.querySelector('.vehicule-thumb');
+        var wrap = document.createElement('div');
+        wrap.className = 'vs';
+        host.insertBefore(wrap, select);
+        wrap.appendChild(select);
+        select.hidden = true;
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'vs-btn';
+        btn.setAttribute('aria-haspopup', 'listbox');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', select.getAttribute('aria-label') || '');
+        var vignetteBouton = null;
+        if (!dansEntete) { vignetteBouton = miniature(''); btn.appendChild(vignetteBouton); }
+        var libelle = document.createElement('span');
+        libelle.className = 'vs-btn-label';
+        btn.appendChild(libelle);
+        btn.insertAdjacentHTML('beforeend', svgChevron);
+
+        var menu = document.createElement('ul');
+        menu.className = 'vs-menu';
+        menu.setAttribute('role', 'listbox');
+        menu.tabIndex = -1;
+        menu.hidden = true;
+        var items = Array.prototype.map.call(select.options, function (option, i) {
+            var li = document.createElement('li');
+            var ajout = option.value === 'nouveau';
+            li.className = 'vs-option' + (ajout ? ' vs-option-ajout' : '');
+            li.setAttribute('role', 'option');
+            li.id = 'vs-' + Math.random().toString(36).slice(2, 7) + '-' + i;
+            if (ajout) {
+                var rond = document.createElement('span');
+                rond.className = 'vs-thumb';
+                rond.setAttribute('aria-hidden', 'true');
+                rond.innerHTML = svgPlus;
+                li.appendChild(rond);
+            } else {
+                li.appendChild(miniature(option.getAttribute('data-photo')));
+            }
+            var texte = document.createElement('span');
+            texte.className = 'vs-option-libelle';
+            texte.textContent = ajout ? option.textContent.replace(/^\s*\+\s*/, '') : option.textContent;
+            li.appendChild(texte);
+            menu.appendChild(li);
+            return li;
+        });
+        wrap.appendChild(btn);
+        wrap.appendChild(menu);
+
+        var actif = -1;
+        function sync() {
+            var courant = select.selectedIndex;
+            var option = select.options[courant];
+            libelle.textContent = option ? option.textContent : '';
+            if (vignetteBouton && option) {
+                var neuve = miniature(option.getAttribute('data-photo'));
+                vignetteBouton.replaceWith(neuve);
+                vignetteBouton = neuve;
+            }
+            items.forEach(function (li, i) {
+                var estCourant = i === courant;
+                li.setAttribute('aria-selected', estCourant ? 'true' : 'false');
+                var coche = li.querySelector(':scope > .icon');
+                if (estCourant && !coche) li.insertAdjacentHTML('beforeend', svgCoche);
+                if (!estCourant && coche) coche.remove();
+            });
+        }
+        function activer(i) {
+            actif = Math.max(0, Math.min(items.length - 1, i));
+            items.forEach(function (li, k) { li.classList.toggle('is-actif', k === actif); });
+            menu.setAttribute('aria-activedescendant', items[actif].id);
+            items[actif].scrollIntoView({ block: 'nearest' });
+        }
+        function ouvrir() {
+            if (!menu.hidden) return;
+            menu.hidden = false;
+            btn.setAttribute('aria-expanded', 'true');
+            activer(Math.max(0, select.selectedIndex));
+            menu.focus({ preventScroll: true });
+        }
+        function fermer(rendreLeFocus) {
+            if (menu.hidden) return;
+            menu.hidden = true;
+            btn.setAttribute('aria-expanded', 'false');
+            if (rendreLeFocus) btn.focus({ preventScroll: true });
+        }
+        function choisir(i) {
+            if (!select.options[i]) return;
+            var change = select.selectedIndex !== i;
+            select.selectedIndex = i;
+            sync();
+            fermer(true);
+            if (change || select.options[i].value === 'nouveau') select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        btn.addEventListener('click', function () { if (menu.hidden) ouvrir(); else fermer(true); });
+        btn.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); ouvrir(); }
+        });
+        menu.addEventListener('click', function (event) {
+            var li = event.target.closest ? event.target.closest('.vs-option') : null;
+            if (li) choisir(items.indexOf(li));
+        });
+        menu.addEventListener('mousemove', function (event) {
+            var li = event.target.closest ? event.target.closest('.vs-option') : null;
+            if (li) activer(items.indexOf(li));
+        });
+        menu.addEventListener('keydown', function (event) {
+            var k = event.key;
+            if (k === 'ArrowDown') { event.preventDefault(); activer(actif + 1); }
+            else if (k === 'ArrowUp') { event.preventDefault(); activer(actif - 1); }
+            else if (k === 'Home') { event.preventDefault(); activer(0); }
+            else if (k === 'End') { event.preventDefault(); activer(items.length - 1); }
+            else if (k === 'Enter' || k === ' ') { event.preventDefault(); choisir(actif); }
+            else if (k === 'Escape') { event.preventDefault(); event.stopPropagation(); fermer(true); }
+            else if (k === 'Tab') { fermer(false); }
+        });
+        document.addEventListener('click', function (event) { if (!wrap.contains(event.target)) fermer(false); });
+        sync();
+    });
+
     document.querySelectorAll('.vehicule-switcher-select').forEach(function (vehiculeSwitcher) {
         vehiculeSwitcher.addEventListener('change', function () {
             var value = vehiculeSwitcher.value;
@@ -2320,6 +2471,9 @@
         burgerToggle.addEventListener('click', function () {
             setDrawerOpen(!nav.classList.contains('open'));
         });
+        document.querySelectorAll('[data-open-drawer]').forEach(function (btn) {
+            btn.addEventListener('click', function () { setDrawerOpen(true); });
+        });
         if (sidenavClose) {
             sidenavClose.addEventListener('click', function () { setDrawerOpen(false); });
         }
@@ -2332,7 +2486,8 @@
     }
 
     // Onglets (ex. page Paramètres) : activation via le hash de l'URL, sans rechargement.
-    var tabLinks = document.querySelectorAll('.settings-tabs [data-tab]');
+    // Paramètres, et page Véhicule : ses onglets sont recopiés dans l'en-tête sur grand écran (voir layout.php), les deux jeux de liens restent synchronisés.
+    var tabLinks = document.querySelectorAll('.settings-tabs [data-tab], .topbar-tabs [data-tab], .tabs[data-topbar] [data-tab]');
     var tabPanels = document.querySelectorAll('[data-tab-panel]');
     if (tabLinks.length && tabPanels.length) {
         var activateTab = function (name) {
@@ -2347,9 +2502,14 @@
                 history.replaceState(null, '', '#' + name);
             });
         });
-        var wanted = location.hash ? location.hash.slice(1) : '';
-        var exists = Array.prototype.some.call(tabPanels, function (p) { return p.getAttribute('data-tab-panel') === wanted; });
-        activateTab(exists ? wanted : tabLinks[0].getAttribute('data-tab'));
+        var ouvrirOngletDuHash = function () {
+            var wanted = location.hash ? location.hash.slice(1) : '';
+            var exists = Array.prototype.some.call(tabPanels, function (p) { return p.getAttribute('data-tab-panel') === wanted; });
+            activateTab(exists ? wanted : tabLinks[0].getAttribute('data-tab'));
+        };
+        ouvrirOngletDuHash();
+        // Sous-menu du bouton « Paramètres » (barre du haut) : sur la page déjà ouverte, il ne fait que changer le hash.
+        window.addEventListener('hashchange', ouvrirOngletDuHash);
     }
 
     // Personnalisation des couleurs (Paramètres) : un aperçu en direct par palette (claire et
@@ -2384,9 +2544,10 @@
             var rgb = hexToRgb(hex);
             return rgbToHex(rgb[0] + (255 - rgb[0]) * amount, rgb[1] + (255 - rgb[1]) * amount, rgb[2] + (255 - rgb[2]) * amount);
         }
-        // Couleur complémentaire (teinte +180°, même saturation/luminosité) — pour rester en
-        // phase avec hex_complementary() côté serveur.
-        function hexComplementary(hex) {
+        // Couleur principale du thème sombre déduite de celle du thème clair : même teinte, saturation +10 points
+        // (100 % au plus, inchangée pour un gris), luminosité ramenée entre 81 % et 90 % — pour rester en phase
+        // avec hex_dark_variant() côté serveur.
+        function hexDarkVariant(hex) {
             var rgb = hexToRgb(hex);
             var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255;
             var max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -2399,9 +2560,10 @@
                 if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
                 else if (max === g) h = (b - r) / d + 2;
                 else h = (r - g) / d + 4;
-                h *= 60;
+                h /= 6;
             }
-            h = ((h + 180) % 360 + 360) % 360 / 360;
+            s = s < 0.05 ? s : Math.min(1, s + 0.10);
+            l = Math.max(0.81, Math.min(0.90, l));
             var rr, gg, bb;
             if (s === 0) {
                 rr = gg = bb = l;
@@ -2534,27 +2696,21 @@
             });
         });
 
-        // Couleur principale claire/sombre : liées (l'une dérive automatiquement de l'autre, en
-        // utilisant sa couleur complémentaire) tant que l'utilisateur n'a pas modifié les DEUX
-        // manuellement. Dès que c'est le cas, le lien est rompu dans les deux sens — chaque champ
-        // devient indépendant.
+        // Couleur principale du thème sombre : déduite automatiquement de celle du thème clair (même règle que
+        // hex_dark_variant() côté serveur) tant que l'utilisateur ne l'a pas modifiée à la main ; une fois
+        // modifiée, elle devient indépendante.
         var lightPrimaryInput = document.getElementById('couleur_primaire');
         var darkPrimaryInput = document.getElementById('couleur_primaire_dark');
         if (lightPrimaryInput && darkPrimaryInput) {
-            var primaryManuallyEdited = { light: false, dark: false };
+            var darkPrimaryManuallyEdited = false;
             lightPrimaryInput.addEventListener('input', function () {
-                primaryManuallyEdited.light = true;
-                if (!primaryManuallyEdited.dark) {
-                    darkPrimaryInput.value = hexComplementary(lightPrimaryInput.value);
+                if (!darkPrimaryManuallyEdited) {
+                    darkPrimaryInput.value = hexDarkVariant(lightPrimaryInput.value);
                     applyPreview();
                 }
             });
             darkPrimaryInput.addEventListener('input', function () {
-                primaryManuallyEdited.dark = true;
-                if (!primaryManuallyEdited.light) {
-                    lightPrimaryInput.value = hexComplementary(darkPrimaryInput.value);
-                    applyPreview();
-                }
+                darkPrimaryManuallyEdited = true;
             });
         }
 
@@ -2576,7 +2732,7 @@
             function instantane() {
                 return {
                     valeurs: champs.map(function (c) { return c.value; }),
-                    liens: typeof primaryManuallyEdited !== 'undefined' ? { light: primaryManuallyEdited.light, dark: primaryManuallyEdited.dark } : null,
+                    liens: typeof darkPrimaryManuallyEdited !== 'undefined' ? { dark: darkPrimaryManuallyEdited } : null,
                 };
             }
             function terminer() {
@@ -2601,9 +2757,8 @@
 
             function appliquer(etat) {
                 champs.forEach(function (c, i) { c.value = etat.valeurs[i]; });
-                if (etat.liens && typeof primaryManuallyEdited !== 'undefined') {
-                    primaryManuallyEdited.light = etat.liens.light;
-                    primaryManuallyEdited.dark = etat.liens.dark;
+                if (etat.liens && typeof darkPrimaryManuallyEdited !== 'undefined') {
+                    darkPrimaryManuallyEdited = etat.liens.dark;
                 }
                 courant = etat;
                 applyPreview();
@@ -2651,11 +2806,50 @@
         applyPreview();
     })();
 
+    // Confirmation avant une action (suppression, déconnexion, mise à jour…) : une fenêtre à l'image du site, à la place du window.confirm()
+    // du navigateur. Les messages qui commencent par « Supprimer » prennent le bouton rouge et la corbeille ; les autres, le bouton violet.
+    var confirmDialog = null;
+    function demanderConfirmation(message, surOk) {
+        var danger = /^\s*(supprimer|delete|remove|retirer)/i.test(message);
+        if (!confirmDialog) {
+            confirmDialog = document.createElement('dialog');
+            confirmDialog.className = 'popover dlg-confirm';
+            confirmDialog.innerHTML =
+                '<div class="dlg-confirm-corps"><span class="dlg-icone"></span><p class="dlg-confirm-message"></p>' +
+                '<div class="dlg-actions"><button type="button" class="btn" data-dlg-annuler></button><button type="button" class="btn dlg-confirm-ok" data-dlg-ok></button></div></div>';
+            document.body.appendChild(confirmDialog);
+            confirmDialog.addEventListener('click', function (event) { if (event.target === confirmDialog) confirmDialog.close(); });
+            confirmDialog.querySelector('[data-dlg-annuler]').addEventListener('click', function () { confirmDialog.close(); });
+            confirmDialog.querySelector('[data-dlg-ok]').addEventListener('click', function () {
+                var rappel = confirmDialog.__surOk;
+                confirmDialog.close();
+                if (rappel) rappel();
+            });
+        }
+        var iconeCorbeille = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+        var iconeQuestion = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>';
+        confirmDialog.classList.toggle('is-danger', danger);
+        confirmDialog.querySelector('.dlg-icone').innerHTML = danger ? iconeCorbeille : iconeQuestion;
+        confirmDialog.querySelector('.dlg-confirm-message').textContent = message;
+        confirmDialog.querySelector('[data-dlg-annuler]').textContent = __('Annuler');
+        confirmDialog.querySelector('[data-dlg-ok]').textContent = danger ? __('Supprimer') : __('Confirmer');
+        confirmDialog.__surOk = surOk;
+        confirmDialog.showModal();
+        confirmDialog.querySelector('[data-dlg-annuler]').focus();
+    }
+
     document.querySelectorAll('form[data-confirm]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
-            if (!window.confirm(form.getAttribute('data-confirm'))) {
-                event.preventDefault();
+            if (form.__confirme) {
+                form.__confirme = false;
+                return;
             }
+            event.preventDefault();
+            var declencheur = event.submitter || null;
+            demanderConfirmation(form.getAttribute('data-confirm'), function () {
+                form.__confirme = true;
+                if (typeof form.requestSubmit === 'function') form.requestSubmit(declencheur); else form.submit();
+            });
         });
     });
 
@@ -2720,6 +2914,215 @@
                 pctInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
         });
+    });
+
+    // Formulaire de tâche (views/taches/_form.php) : les pastilles statut/priorité pilotent les <select> cachés
+    // (qui restent la source de vérité : envoi du formulaire, couplage statut ↔ % ci-dessus), la couleur du
+    // statut teinte le formulaire, et sous la période s'affichent la durée et le délai avant l'échéance.
+    document.querySelectorAll('form[data-tache-form]').forEach(function (form) {
+        var statutSelect = form.querySelector('select[name="statut"]');
+        var pctInput = form.querySelector('input[name="pct_termine"]');
+        var start = form.querySelector('[data-range-start]');
+        var end = form.querySelector('[data-range-end]');
+        var delai = form.querySelector('[data-tf-delai]');
+
+        function syncChips() {
+            form.querySelectorAll('[data-tf-chips]').forEach(function (group) {
+                var nom = group.getAttribute('data-tf-chips');
+                var select = form.querySelector('select[name="' + nom + '"]');
+                if (!select) return;
+                group.querySelectorAll('.tf-chip').forEach(function (chip) {
+                    var actif = chip.getAttribute('data-tf-valeur') === select.value;
+                    chip.setAttribute('aria-pressed', actif ? 'true' : 'false');
+                    if (actif && nom === 'statut' && chip.getAttribute('data-tf-couleur')) {
+                        form.style.setProperty('--statut-couleur', chip.getAttribute('data-tf-couleur'));
+                    }
+                });
+            });
+            majDelai();
+        }
+
+        function lireDate(valeur) {
+            var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valeur || '');
+            return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+        }
+        function majDelai() {
+            if (!delai || !start || !end) return;
+            var debut = lireDate(start.value);
+            var fin = lireDate(end.value);
+            var morceaux = [];
+            delai.className = 'tf-delai';
+            if (debut && fin && fin >= debut) {
+                var n = Math.round((fin - debut) / 86400000) + 1;
+                morceaux.push(_n('Durée : %d jour', 'Durée : %d jours', n));
+            }
+            if (fin && !(statutSelect && (I18N.vocab.is(statutSelect.value, 'done') || I18N.vocab.is(statutSelect.value, 'delivered')))) {
+                var auj = new Date();
+                auj = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate());
+                var j = Math.round((fin - auj) / 86400000);
+                morceaux.push(j < 0 ? _n('En retard de %d j', 'En retard de %d j', -j)
+                    : (j === 0 ? __("Aujourd'hui") : (j === 1 ? __('Demain') : _n('Dans %d j', 'Dans %d j', j))));
+                if (j < 0) delai.classList.add('is-late');
+                else if (j <= 2) delai.classList.add('is-soon');
+            }
+            delai.textContent = '';
+            morceaux.forEach(function (texte) {
+                var span = document.createElement('span');
+                span.textContent = texte;
+                delai.appendChild(span);
+            });
+        }
+
+        form.addEventListener('click', function (event) {
+            var chip = event.target.closest ? event.target.closest('.tf-chip') : null;
+            var groupe = chip && chip.closest('[data-tf-chips]');
+            var select = groupe && form.querySelector('select[name="' + groupe.getAttribute('data-tf-chips') + '"]');
+            if (!select) return;
+            select.value = chip.getAttribute('data-tf-valeur');
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            syncChips();
+        });
+        // Le curseur recale le statut en silence (couplage ci-dessus) : on rafraîchit les pastilles après lui.
+        if (pctInput) pctInput.addEventListener('input', syncChips);
+        if (statutSelect) statutSelect.addEventListener('change', syncChips);
+        [start, end].forEach(function (champ) { if (champ) { champ.addEventListener('change', majDelai); champ.addEventListener('input', majDelai); } });
+        form.addEventListener('reset', function () { setTimeout(syncChips, 0); });
+        // Ctrl/Cmd + Entrée enregistre sans quitter le clavier.
+        form.addEventListener('keydown', function (event) {
+            if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                event.preventDefault();
+                form.requestSubmit();
+            }
+        });
+        syncChips();
+    });
+
+    // Listes déroulantes du formulaire de tâche (Phase, Poste) : le <select> natif ouvre sa liste au-dessus du champ
+    // dès que la place manque en bas de l'écran. Ce remplaçant s'ouvre toujours vers le bas, dans la fenêtre (qui défile
+    // si besoin) ; le <select> reste la source de vérité (valeur envoyée, remplie en JS par la frise du Gantt).
+    document.querySelectorAll('form[data-tache-form] .tf-panneau select:not([hidden])').forEach(function (select) {
+        var wrap = document.createElement('div');
+        wrap.className = 'tf-select';
+        select.parentNode.insertBefore(wrap, select);
+        wrap.appendChild(select);
+        select.hidden = true;
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tf-select-btn';
+        btn.setAttribute('aria-haspopup', 'listbox');
+        btn.setAttribute('aria-expanded', 'false');
+        if (select.id) btn.setAttribute('aria-labelledby', '');
+        var valeur = document.createElement('span');
+        valeur.className = 'tf-select-valeur';
+        btn.appendChild(valeur);
+        btn.insertAdjacentHTML('beforeend', '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+        var libelle = select.id ? document.querySelector('label[for="' + select.id + '"]') : null;
+        if (libelle) {
+            if (!libelle.id) libelle.id = select.id + '-etiquette';
+            btn.setAttribute('aria-labelledby', libelle.id);
+        } else {
+            btn.removeAttribute('aria-labelledby');
+        }
+
+        var menu = document.createElement('ul');
+        menu.className = 'tf-select-menu';
+        menu.setAttribute('role', 'listbox');
+        menu.tabIndex = -1;
+        menu.hidden = true;
+        var coche = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+        var items = Array.prototype.map.call(select.options, function (option, i) {
+            var li = document.createElement('li');
+            li.className = 'tf-select-option' + (option.value === '' ? ' is-vide' : '');
+            li.setAttribute('role', 'option');
+            li.setAttribute('data-valeur', option.value);
+            li.id = (select.id || 'tf-select') + '-option-' + i;
+            li.textContent = option.textContent;
+            menu.appendChild(li);
+            return li;
+        });
+        wrap.appendChild(btn);
+        wrap.appendChild(menu);
+
+        var actif = -1;
+        function sync() {
+            var courant = select.selectedIndex;
+            var option = select.options[courant];
+            valeur.textContent = option ? option.textContent : '';
+            valeur.classList.toggle('is-vide', !option || option.value === '');
+            items.forEach(function (li, i) {
+                li.setAttribute('aria-selected', i === courant ? 'true' : 'false');
+                var existante = li.querySelector('.icon');
+                if (i === courant && !existante) li.insertAdjacentHTML('beforeend', coche);
+                if (i !== courant && existante) existante.remove();
+            });
+        }
+        function activer(i) {
+            if (!items.length) return;
+            actif = Math.max(0, Math.min(items.length - 1, i));
+            items.forEach(function (li, k) { li.classList.toggle('is-actif', k === actif); });
+            menu.setAttribute('aria-activedescendant', items[actif].id);
+            items[actif].scrollIntoView({ block: 'nearest' });
+        }
+        function ouvrir() {
+            if (!menu.hidden) return;
+            menu.hidden = false;
+            btn.setAttribute('aria-expanded', 'true');
+            activer(select.selectedIndex);
+            // La liste s'ouvre toujours vers le bas : si la fenêtre n'a pas la place, c'est elle qui défile.
+            menu.scrollIntoView({ block: 'nearest' });
+            items[actif].scrollIntoView({ block: 'nearest' });
+            menu.focus({ preventScroll: true });
+        }
+        function fermer(rendreLeFocus) {
+            if (menu.hidden) return;
+            menu.hidden = true;
+            btn.setAttribute('aria-expanded', 'false');
+            if (rendreLeFocus) btn.focus({ preventScroll: true });
+        }
+        function choisir(i) {
+            var option = select.options[i];
+            if (!option) return;
+            var change = select.selectedIndex !== i;
+            select.selectedIndex = i;
+            sync();
+            fermer(true);
+            if (change) select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        btn.addEventListener('click', function () { if (menu.hidden) ouvrir(); else fermer(true); });
+        btn.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); ouvrir(); }
+        });
+        menu.addEventListener('click', function (event) {
+            var li = event.target.closest ? event.target.closest('.tf-select-option') : null;
+            if (li) choisir(items.indexOf(li));
+        });
+        menu.addEventListener('mousemove', function (event) {
+            var li = event.target.closest ? event.target.closest('.tf-select-option') : null;
+            if (li) activer(items.indexOf(li));
+        });
+        menu.addEventListener('keydown', function (event) {
+            var k = event.key;
+            if (k === 'ArrowDown') { event.preventDefault(); activer(actif + 1); }
+            else if (k === 'ArrowUp') { event.preventDefault(); activer(actif - 1); }
+            else if (k === 'Home') { event.preventDefault(); activer(0); }
+            else if (k === 'End') { event.preventDefault(); activer(items.length - 1); }
+            else if (k === 'Enter' || k === ' ') { event.preventDefault(); choisir(actif); }
+            else if (k === 'Escape') { event.preventDefault(); event.stopPropagation(); fermer(true); }
+            else if (k === 'Tab') { fermer(false); }
+            else if (k.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                var lettre = k.toLowerCase();
+                for (var n = 1; n <= items.length; n++) {
+                    var i = (actif + n) % items.length;
+                    if (items[i].textContent.trim().toLowerCase().indexOf(lettre) === 0) { activer(i); break; }
+                }
+            }
+        });
+        document.addEventListener('click', function (event) { if (!wrap.contains(event.target)) fermer(false); });
+        select.addEventListener('change', sync);
+        select.form.addEventListener('reset', function () { setTimeout(sync, 0); });
+        sync();
     });
 
     // Payé ? (pièces) : cocher le bouton reprend le coût prévu comme coût réel si celui-ci est
@@ -2879,7 +3282,15 @@
                 matches.forEach(function (opt, index) {
                     var item = document.createElement('div');
                     item.className = 'autocomplete-option';
-                    item.textContent = opt.label;
+                    var logo = config.getLogo ? config.getLogo(opt) : null;
+                    if (logo) {
+                        var pastille = document.createElement('span');
+                        pastille.className = 'marque-logo';
+                        pastille.style.setProperty('--logo', 'url(' + logo + ')');
+                        item.classList.add('has-logo');
+                        item.appendChild(pastille);
+                    }
+                    item.appendChild(document.createTextNode(opt.label));
                     item.addEventListener('mousedown', function (event) {
                         event.preventDefault();
                         selectOption(opt);
@@ -3255,10 +3666,12 @@
         var gabaritDimensionsEl = document.getElementById('gabarit-dimensions');
         var ficheTechniqueCard = document.getElementById('fiche-technique-card');
         var ficheTechniqueGrid = document.getElementById('fiche-technique-grid');
+        var ficheInfo = document.getElementById('fiche-technique-info');
+        var ficheInfoChiffres = document.getElementById('fiche-technique-info-chiffres');
 
-        // "X,XX m" (ou "X,X m³" avec l'unité fournie) à partir d'un nombre en mètres/m³, jamais
-        // affiché si absent — chaque tuile de la fiche technique n'apparaît donc que si le
-        // constructeur publiait bien cette cote (voir VehiculeDimensions.php).
+        // Fiche technique constructeur (onglet « Fiche constructeur », voir vehicule/index.php) : un plan à l'échelle du van (vue de côté et vue
+        // de dessus, mêmes cotes que les valeurs), puis des tuiles pour le volume, la zone de chargement (jauges en % de l'encombrement),
+        // les portes (dessinées à leurs proportions) et l'entre-roues. Chaque tuile n'apparaît que si le constructeur publie la cote.
         var formatM = function (value, unite) {
             if (value === undefined || value === null) return null;
             if (unite === 'm³') {
@@ -3267,70 +3680,161 @@
             }
             return I18N.unit.fmt('length_m', value, 2);
         };
-        // Schéma à gauche, surtitre + valeur(s) à droite dans une colonne (.kpi-body) — voir
-        // assets/style.css, .kpi-has-schema.
-        var kpiTile = function (label, value, schema) {
-            if (!value) return '';
-            var body = '<div class="kpi-body"><div class="kpi-label">' + label + '</div><div class="kpi-value">' + value + '</div></div>';
-            return '<div class="kpi kpi-has-schema">' + (schema || '') + body + '</div>';
+        var ok = function (v) { return typeof v === 'number' && v > 0; };
+        var r1 = function (v) { return Math.round(v * 10) / 10; };
+
+        // Plan à l'échelle (1 unité = 1 cm) : vue de côté en haut (longueur × hauteur), vue de dessus dessous (longueur × largeur),
+        // zone de chargement en teinte à l'arrière, cotes à droite et en bas (groupes data-dim, surlignés au survol des mesures).
+        // Pastille de repère (A, B, C, D) posée sur une cote du plan ; la même lettre figure sur la mesure correspondante.
+        var pastilleSvg = function (lettre, cx, cy) {
+            var dim = { A: 'L', B: 'W', C: 'H', D: 'D' }[lettre];
+            return '<g class="fc-badge-svg" data-dim="' + dim + '"><circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="15"/><text x="' + r1(cx) + '" y="' + r1(cy + 6.5) + '" text-anchor="middle">' + lettre + '</text></g>';
         };
-        // Variante à plusieurs cotes côte à côte (ex. Longueur/Largeur/Hauteur), chacune avec son
-        // propre surtitre — dims : [[surtitre, valeur-ou-null], ...], une colonne par valeur non
-        // vide ; toute la tuile disparaît si aucune des cotes n'est renseignée.
-        var kpiDimsTile = function (label, dims, schema) {
-            var cols = dims.filter(function (d) { return d[1]; })
-                .map(function (d) { return '<div><div class="kpi-dim-label">' + d[0] + '</div><div class="kpi-dim-value">' + d[1] + '</div></div>'; })
-                .join('');
-            if (!cols) return '';
-            var body = '<div class="kpi-body"><div class="kpi-label">' + label + '</div><div class="kpi-dims">' + cols + '</div></div>';
-            return '<div class="kpi kpi-has-schema">' + (schema || '') + body + '</div>';
+        var planHorsTout = function (d, u) {
+            var L = d.longueur_m * 100, W = d.largeur_m * 100, H = ok(d.hauteur_m) ? d.hauteur_m * 100 : 0;
+            var padL = 24, padR = 70, padT = 20, padB = 50, gap = H ? 56 : 0;
+            var x0 = padL, x1 = x0 + L;
+            var yS0 = padT, yS1 = padT + H;
+            var yT0 = yS1 + gap, yT1 = yT0 + W;
+            var vbW = padL + L + padR, vbH = yT1 + padB;
+            var s = '<svg viewBox="0 0 ' + r1(vbW) + ' ' + r1(vbH) + '" role="img" aria-label="' + __('Hors tout') + '" class="fc-plan-svg">';
+            var cargoL = ok(u.longueur_m) ? u.longueur_m * 100 : 0, cargoW = ok(u.largeur_m) ? u.largeur_m * 100 : 0, cargoH = ok(u.hauteur_m) ? u.hauteur_m * 100 : 0;
+            if (H) {
+                var cl = H * 0.1, yb = yS1 - cl, bh = yb - yS0;
+                var P = function (fx, fy) { return r1(x0 + fx * L) + ',' + r1(yS0 + fy * bh); };
+                s += '<path class="fc-corps" d="M' + P(0, 1) + ' L' + P(0, 0.74) + ' L' + P(0.05, 0.54) + ' L' + P(0.17, 0.47) + ' L' + P(0.27, 0) + ' L' + P(1, 0) + ' L' + P(1, 1) + ' Z"/>';
+                s += '<path class="fc-vitre" d="M' + P(0.19, 0.42) + ' L' + P(0.27, 0.08) + ' L' + P(0.36, 0.08) + ' L' + P(0.36, 0.42) + ' Z"/>';
+                s += '<rect class="fc-porte-trait" x="' + r1(x0 + 0.42 * L) + '" y="' + r1(yS0 + 0.16 * bh) + '" width="' + r1(0.2 * L) + '" height="' + r1(0.7 * bh) + '" rx="6"/>';
+                if (cargoL && cargoH) {
+                    var cx1 = x1 - 0.03 * L, cy1 = yb - 0.1 * bh, cyh = Math.min(cargoH, cy1 - yS0 - 0.04 * bh);
+                    s += '<rect class="fc-cargo" x="' + r1(cx1 - cargoL) + '" y="' + r1(cy1 - cyh) + '" width="' + r1(cargoL) + '" height="' + r1(cyh) + '" rx="6"/>';
+                }
+                [0.2, 0.82].forEach(function (fx) {
+                    var rr = H * 0.17;
+                    s += '<circle class="fc-roue" cx="' + r1(x0 + fx * L) + '" cy="' + r1(yS1 - rr) + '" r="' + r1(rr) + '"/><circle class="fc-roue-moyeu" cx="' + r1(x0 + fx * L) + '" cy="' + r1(yS1 - rr) + '" r="' + r1(rr * 0.4) + '"/>';
+                });
+                s += '<line class="fc-sol" x1="' + (x0 - 12) + '" y1="' + r1(yS1) + '" x2="' + r1(x1 + 12) + '" y2="' + r1(yS1) + '"/>';
+            }
+            s += '<rect class="fc-corps" x="' + x0 + '" y="' + r1(yT0) + '" width="' + r1(L) + '" height="' + r1(W) + '" rx="18"/>';
+            s += '<path class="fc-vitre" d="M' + r1(x0 + 0.16 * L) + ',' + r1(yT0 + 0.1 * W) + ' L' + r1(x0 + 0.27 * L) + ',' + r1(yT0 + 0.14 * W) + ' L' + r1(x0 + 0.27 * L) + ',' + r1(yT0 + 0.86 * W) + ' L' + r1(x0 + 0.16 * L) + ',' + r1(yT0 + 0.9 * W) + ' Z"/>';
+            if (cargoL && cargoW) {
+                var cw = Math.min(cargoW, W - 8), cxr = x1 - 0.03 * L;
+                s += '<rect class="fc-cargo" x="' + r1(cxr - cargoL) + '" y="' + r1(yT0 + (W - cw) / 2) + '" width="' + r1(cargoL) + '" height="' + r1(cw) + '" rx="6"/>';
+            }
+            // Passages de roues (cote D) : deux bossages qui avancent dans la zone de chargement depuis les côtés, la cote mesurant l'espace libre entre eux.
+            var coteD = '';
+            if (cargoL && cargoW && ok(u.largeur_entre_roues_m)) {
+                var cwD = Math.min(cargoW, W - 8), cxrD = x1 - 0.03 * L, entre = u.largeur_entre_roues_m * 100, priseD = (cwD - entre) / 2;
+                if (priseD > 2) {
+                    var archL = 0.18 * L, ax = Math.max(cxrD - cargoL + 6, Math.min(cxrD - archL - 4, x0 + 0.82 * L - archL / 2)), yHaut = yT0 + (W - cwD) / 2, yBas = yHaut + cwD;
+                    // Bossages arrondis seulement côté intérieur (vers l'espace libre) ; côté roue, contre la paroi, les angles restent droits.
+                    var rA = r1(Math.min(8, priseD / 2, archL / 2));
+                    var bossage = function (yParoi, sens) {
+                        var yPointe = yParoi + sens * priseD, yCoin = yPointe - sens * rA;
+                        return '<path class="fc-arche-plan" d="M' + r1(ax) + ' ' + r1(yParoi) + ' H' + r1(ax + archL) + ' V' + r1(yCoin) + ' Q' + r1(ax + archL) + ' ' + r1(yPointe) + ' ' + r1(ax + archL - rA) + ' ' + r1(yPointe) +
+                            ' H' + r1(ax + rA) + ' Q' + r1(ax) + ' ' + r1(yPointe) + ' ' + r1(ax) + ' ' + r1(yCoin) + ' Z"/>';
+                    };
+                    s += bossage(yHaut, 1) + bossage(yBas, -1);
+                    var xd = ax + archL / 2, yd1 = yHaut + priseD, yd2 = yBas - priseD;
+                    coteD = '<g class="fc-cote" data-dim="D"><line x1="' + r1(xd) + '" y1="' + r1(yd1) + '" x2="' + r1(xd) + '" y2="' + r1(yd2) + '"/><line x1="' + r1(xd - 8) + '" y1="' + r1(yd1) + '" x2="' + r1(xd + 8) + '" y2="' + r1(yd1) + '"/><line x1="' + r1(xd - 8) + '" y1="' + r1(yd2) + '" x2="' + r1(xd + 8) + '" y2="' + r1(yd2) + '"/></g>' +
+                        pastilleSvg('D', xd, (yd1 + yd2) / 2);
+                }
+            }
+            [0.2, 0.82].forEach(function (fx) {
+                [yT0 - 6, yT1 - 10].forEach(function (yy) {
+                    s += '<rect class="fc-roue-dessus" x="' + r1(x0 + fx * L - 34) + '" y="' + r1(yy) + '" width="68" height="16" rx="6"/>';
+                });
+            });
+            // Cotes : longueur (bas), largeur et hauteur (droite).
+            var yc = yT1 + 28, xc = x1 + 34;
+            s += '<g class="fc-cote" data-dim="L"><line x1="' + x0 + '" y1="' + r1(yc) + '" x2="' + r1(x1) + '" y2="' + r1(yc) + '"/><line x1="' + x0 + '" y1="' + r1(yc - 8) + '" x2="' + x0 + '" y2="' + r1(yc + 8) + '"/><line x1="' + r1(x1) + '" y1="' + r1(yc - 8) + '" x2="' + r1(x1) + '" y2="' + r1(yc + 8) + '"/></g>';
+            s += '<g class="fc-cote" data-dim="W"><line x1="' + r1(xc) + '" y1="' + r1(yT0) + '" x2="' + r1(xc) + '" y2="' + r1(yT1) + '"/><line x1="' + r1(xc - 8) + '" y1="' + r1(yT0) + '" x2="' + r1(xc + 8) + '" y2="' + r1(yT0) + '"/><line x1="' + r1(xc - 8) + '" y1="' + r1(yT1) + '" x2="' + r1(xc + 8) + '" y2="' + r1(yT1) + '"/></g>';
+            if (H) {
+                s += '<g class="fc-cote" data-dim="H"><line x1="' + r1(xc) + '" y1="' + r1(yS0) + '" x2="' + r1(xc) + '" y2="' + r1(yS1) + '"/><line x1="' + r1(xc - 8) + '" y1="' + r1(yS0) + '" x2="' + r1(xc + 8) + '" y2="' + r1(yS0) + '"/><line x1="' + r1(xc - 8) + '" y1="' + r1(yS1) + '" x2="' + r1(xc + 8) + '" y2="' + r1(yS1) + '"/></g>';
+            }
+            s += coteD + pastilleSvg('A', (x0 + x1) / 2, yc) + pastilleSvg('B', xc, (yT0 + yT1) / 2) + (H ? pastilleSvg('C', xc, (yS0 + yS1) / 2) : '');
+            return s + '</svg>';
         };
 
-        // Petits schémas techniques (traits fins façon plan côté, pas d'icônes pleines) illustrant
-        // chaque tuile de la fiche technique — purement décoratif/pédagogique, aucune valeur n'y est
-        // lue. Enrobés dans .kpi-schema pour le style (voir assets/style.css).
-        var schema = function (inner) {
-            return '<div class="kpi-schema"><svg viewBox="0 0 72 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg></div>';
+        var mesure = function (dim, nom, valeur, titre) {
+            return '<div class="fc-mesure" tabindex="0" data-dim="' + dim + '"' + (titre ? ' title="' + titre + '"' : '') + '><i class="fc-badge">' + ({ L: 'A', W: 'B', H: 'C', D: 'D' }[dim]) + '</i><span class="fc-mesure-nom">' + nom + '</span><strong>' + valeur + '</strong></div>';
         };
-        // Vue de dessus : rectangle du van, cote de longueur en haut, cote de largeur à gauche.
-        var SCHEMA_HORS_TOUT = schema(
-            '<rect x="16" y="12" width="44" height="20" rx="2"/>' +
-            '<line x1="16" y1="6" x2="60" y2="6"/><line x1="16" y1="3" x2="16" y2="9"/><line x1="60" y1="3" x2="60" y2="9"/>' +
-            '<line x1="10" y1="12" x2="10" y2="32"/><line x1="7" y1="12" x2="13" y2="12"/><line x1="7" y1="32" x2="13" y2="32"/>'
-        );
-        // Volume utile en perspective (caisson vu de 3/4), cote de longueur en bas, cote de
-        // hauteur à gauche — la profondeur (diagonale vers l'arrière-plan) suggère la largeur
-        // sans cote dédiée (déjà sur sa propre tuile "Hors tout").
-        var SCHEMA_ZONE_CHARGEMENT = schema(
-            '<rect x="14" y="14" width="32" height="20"/><path d="M14 14 28 4h32l-14 10"/><path d="M46 14v20l14-10V4"/>' +
-            '<line x1="14" y1="38" x2="46" y2="38"/><line x1="14" y1="36" x2="14" y2="40"/><line x1="46" y1="36" x2="46" y2="40"/>' +
-            '<line x1="9" y1="14" x2="9" y2="34"/><line x1="6" y1="14" x2="12" y2="14"/><line x1="6" y1="34" x2="12" y2="34"/>'
-        );
-        // Vue de dessus du plancher de la zone de chargement : les passages de roue empiètent
-        // depuis les deux côtés longitudinaux du van (haut/bas du schéma, sur la longueur),
-        // décalés vers l'arrière plutôt que centrés — cote verticale déportée à l'extérieur du
-        // rectangle (à droite), comme la cote de largeur du schéma "Hors tout".
-        var SCHEMA_ENTRE_ROUES = schema(
-            '<rect x="10" y="8" width="52" height="24" rx="2"/>' +
-            '<path d="M40 8a6 6 0 0 0 12 0"/><path d="M40 32a6 6 0 0 1 12 0"/>' +
-            '<line x1="67" y1="14" x2="67" y2="26"/><line x1="65" y1="14" x2="69" y2="14"/><line x1="65" y1="26" x2="69" y2="26"/>'
-        );
-        // Cube en perspective, sans cote : simple pictogramme de volume.
-        var SCHEMA_VOLUME = schema(
-            '<path d="M36 3 60 13v20L36 43 12 33V13z"/><path d="M12 13 36 23 60 13"/><line x1="36" y1="23" x2="36" y2="43"/>'
-        );
-        // Vue latérale du van avec la porte coulissante en évidence et une flèche de coulissement.
-        var SCHEMA_PORTE_LATERALE = schema(
-            '<rect x="8" y="10" width="56" height="24" rx="3"/><rect x="26" y="13" width="22" height="18" rx="1"/>' +
-            '<line x1="52" y1="22" x2="60" y2="22"/><path d="M60 22 57 19M60 22 57 25"/>'
-        );
-        // Vue arrière avec les deux vantaux et leur ligne de jonction.
-        var SCHEMA_PORTE_ARRIERE = schema(
-            '<rect x="14" y="8" width="44" height="26" rx="2"/><line x1="36" y1="8" x2="36" y2="34"/>' +
-            '<line x1="32" y1="19" x2="32" y2="23"/><line x1="40" y1="19" x2="40" y2="23"/>'
-        );
+        // Jauge « part de l'encombrement » : le remplissage est plus épais que le fond (voir « Jauges » dans style.css).
+        var ligneJauge = function (nom, exterieur, vraie) {
+            var pct = ok(exterieur) ? Math.min(100, Math.round(vraie / exterieur * 100)) : null;
+            return '<div class="fc-col"><span class="fc-col-nom">' + nom + '</span><strong class="fc-col-valeur">' + formatM(vraie) + '</strong>' +
+                (pct !== null ? '<div class="fc-vjauge" role="img" aria-label="' + pct + ' %"><span style="width:' + pct + '%"></span></div><span class="fc-pct">' + pct + '<small>%</small></span>' : '') + '</div>';
+        };
+        // Cotes d'un schéma : trait fléché (petits traits aux extrémités), horizontal ou vertical.
+        var coteH = function (x1, x2, y) {
+            return '<g class="fc-dp-cote"><line x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '"/><line x1="' + x1 + '" y1="' + (y - 3) + '" x2="' + x1 + '" y2="' + (y + 3) + '"/><line x1="' + x2 + '" y1="' + (y - 3) + '" x2="' + x2 + '" y2="' + (y + 3) + '"/></g>';
+        };
+        var coteV = function (x, y1, y2) {
+            return '<g class="fc-dp-cote"><line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '"/><line x1="' + (x - 3) + '" y1="' + y1 + '" x2="' + (x + 3) + '" y2="' + y1 + '"/><line x1="' + (x - 3) + '" y1="' + y2 + '" x2="' + (x + 3) + '" y2="' + y2 + '"/></g>';
+        };
+        // Ouverture de porte dessinée à l'échelle de ses cotes (hauteur de 72 px), largeur en haut et hauteur à droite.
+        //  - coulissante : le panneau (teinté) occupe les deux tiers de l'ouverture, une flèche indique le sens de coulissement vers l'arrière ;
+        //  - arrière : deux vantaux séparés par un joint, charnières sur les côtés et poignées au centre.
+        var dessinPorte = function (w, h, coulissante) {
+            var echelle = 72 / Math.max(h, 0.5), pw = Math.max(30, Math.round(w * echelle)), ph = 72;
+            var x0 = 8, y0 = 12;
+            var s = '<svg viewBox="0 0 ' + (pw + 34) + ' ' + (ph + 26) + '" class="fc-dessin-porte" aria-hidden="true" width="' + (pw + 34) + '" height="' + (ph + 26) + '">';
+            s += '<rect class="fc-dp-cadre" x="' + x0 + '" y="' + y0 + '" width="' + pw + '" height="' + ph + '" rx="5"/>';
+            if (coulissante) {
+                var pan = Math.round(pw * 0.62);
+                s += '<rect class="fc-dp-panneau" x="' + (x0 + 3) + '" y="' + (y0 + 3) + '" width="' + pan + '" height="' + (ph - 6) + '" rx="3"/>';
+                s += '<rect class="fc-dp-vitre" x="' + (x0 + 8) + '" y="' + (y0 + 9) + '" width="' + (pan - 14) + '" height="' + Math.round(ph * 0.3) + '" rx="2"/>';
+                var ya = y0 + Math.round(ph * 0.68);
+                s += '<g class="fc-dp-fleche"><line x1="' + (x0 + 10) + '" y1="' + ya + '" x2="' + (x0 + pan - 6) + '" y2="' + ya + '"/><path d="M' + (x0 + pan - 12) + ' ' + (ya - 5) + ' L' + (x0 + pan - 6) + ' ' + ya + ' L' + (x0 + pan - 12) + ' ' + (ya + 5) + '"/></g>';
+            } else {
+                var demi = Math.round(pw / 2);
+                s += '<rect class="fc-dp-panneau" x="' + (x0 + 3) + '" y="' + (y0 + 3) + '" width="' + (demi - 5) + '" height="' + (ph - 6) + '" rx="3"/>';
+                s += '<rect class="fc-dp-panneau" x="' + (x0 + demi + 2) + '" y="' + (y0 + 3) + '" width="' + (pw - demi - 5) + '" height="' + (ph - 6) + '" rx="3"/>';
+                s += '<g class="fc-dp-detail"><line x1="' + (x0 + demi - 7) + '" y1="' + (y0 + Math.round(ph / 2) - 6) + '" x2="' + (x0 + demi - 7) + '" y2="' + (y0 + Math.round(ph / 2) + 6) + '"/><line x1="' + (x0 + demi + 7) + '" y1="' + (y0 + Math.round(ph / 2) - 6) + '" x2="' + (x0 + demi + 7) + '" y2="' + (y0 + Math.round(ph / 2) + 6) + '"/>' +
+                    '<circle cx="' + (x0 + 1) + '" cy="' + (y0 + 14) + '" r="1.6"/><circle cx="' + (x0 + 1) + '" cy="' + (y0 + ph - 14) + '" r="1.6"/><circle cx="' + (x0 + pw - 1) + '" cy="' + (y0 + 14) + '" r="1.6"/><circle cx="' + (x0 + pw - 1) + '" cy="' + (y0 + ph - 14) + '" r="1.6"/></g>';
+            }
+            s += coteH(x0, x0 + pw, 5) + coteV(x0 + pw + 12, y0, y0 + ph);
+            return s + '</svg>';
+        };
 
-        if (gabaritDimensionsEl || (ficheTechniqueCard && ficheTechniqueGrid)) {
+        var tuilePorte = function (classe, titre, w, h, coulissante) {
+            if (!ok(w) && !ok(h)) return '';
+            var dessin = ok(w) && ok(h) ? dessinPorte(w, h, coulissante) : '';
+            return '<section class="fc-tuile ' + classe + '"><h4>' + titre + '</h4><div class="fc-porte">' + dessin + '<div class="fc-porte-mesures">' +
+                (ok(w) ? '<div><span>' + __('Largeur') + '</span><strong>' + formatM(w) + '</strong></div>' : '') +
+                (ok(h) ? '<div><span>' + __('Hauteur') + '</span><strong>' + formatM(h) + '</strong></div>' : '') + '</div></div></section>';
+        };
+
+        var ficheHtml = function (d) {
+            var u = d.utile || {};
+            var out = '';
+            if (ok(d.longueur_m) && ok(d.largeur_m)) {
+                out += '<section class="fc-tuile fc-hero"><div class="fc-tete"><h4>' + __('Hors tout') + '</h4>' +
+                    (ok(u.longueur_m) ? '<span class="fc-legende"><i></i>' + __('Zone de chargement') + '</span>' : '') + '</div>' +
+                    '<div class="fc-mesures fc-mesures-gauche">' +
+                    mesure('L', __('Longueur'), formatM(d.longueur_m)) + mesure('W', __('Largeur'), formatM(d.largeur_m)) + '</div>' +
+                    '<div class="fc-plan">' + planHorsTout(d, u) + '</div><div class="fc-mesures fc-mesures-droite">' +
+                    (ok(d.hauteur_m) ? mesure('H', __('Hauteur'), formatM(d.hauteur_m)) : '') +
+                    (ok(u.largeur_entre_roues_m) ? mesure('D', __('Entre roues'), formatM(u.largeur_entre_roues_m), __('Entre les passages de roues')) : '') + '</div></section>';
+            }
+            if (ok(u.volume_m3)) {
+                out += '<section class="fc-tuile fc-volume"><h4>' + __('Volume utile') + '</h4><div class="fc-volume-chiffre">' + formatM(u.volume_m3, 'm³') + '</div>' +
+                    (I18N.imperial() ? '' : '<p>≈ ' + I18N.formatNumber(Math.round(u.volume_m3 * 1000), 0) + ' ' + __('litres') + '</p>') + '</section>';
+            }
+            if (ok(u.longueur_m) || ok(u.largeur_m) || ok(u.hauteur_m)) {
+                out += '<section class="fc-tuile fc-zone"><h4>' + __('Zone de chargement') + '</h4><p class="fc-aide">' + __("Part de l'encombrement hors tout") + '</p><div class="fc-colonnes">' +
+                    (ok(u.longueur_m) ? ligneJauge(__('Longueur'), d.longueur_m, u.longueur_m) : '') +
+                    (ok(u.largeur_m) ? ligneJauge(__('Largeur'), d.largeur_m, u.largeur_m) : '') +
+                    (ok(u.hauteur_m) ? ligneJauge(__('Hauteur'), d.hauteur_m, u.hauteur_m) : '') + '</div></section>';
+            }
+            out += tuilePorte('fc-porte-laterale', __('Porte latérale coulissante'), u.porte_laterale_largeur_m, u.porte_laterale_hauteur_m, true);
+            out += tuilePorte('fc-porte-arriere', __('Porte arrière'), u.porte_arriere_largeur_m, u.porte_arriere_hauteur_m, false);
+            return out.replace(/<section class="fc-tuile /g, function () { return '<section style="--i:' + (fcIndex++) + '" class="fc-tuile '; });
+        };
+        var fcIndex = 0;
+        var derniereFiche = null;
+
+        if (gabaritDimensionsEl || ficheInfo || (ficheTechniqueCard && ficheTechniqueGrid)) {
             var updateGabaritDimensions = function () {
                 var parModele = vehiculeDimensions[marqueInput.value];
                 var parGabarit = parModele ? parModele[modeleInput.value] : null;
@@ -3344,18 +3848,42 @@
                         : '';
                 }
 
+                // Création d'un véhicule : un message (et les cotes clés) quand le modèle est connu, la fiche complète n'apparaissant qu'ensuite.
+                if (ficheInfo) {
+                    var uInfo = dims ? (dims.utile || {}) : {};
+                    var chiffres = [];
+                    if (dims && ok(dims.longueur_m) && ok(dims.largeur_m)) {
+                        chiffres.push([__('Hors tout'), [dims.longueur_m, dims.largeur_m, dims.hauteur_m].filter(ok).map(function (m) { return formatM(m); }).join(' × ')]);
+                    }
+                    if (ok(uInfo.volume_m3)) chiffres.push([__('Volume utile'), formatM(uInfo.volume_m3, 'm³')]);
+                    if (ficheInfoChiffres) {
+                        ficheInfoChiffres.innerHTML = chiffres.map(function (c) { return '<li><span>' + c[0] + '</span><strong>' + c[1] + '</strong></li>'; }).join('');
+                    }
+                    ficheInfo.hidden = !dims;
+                }
+
                 if (ficheTechniqueCard && ficheTechniqueGrid) {
-                    var u = dims ? (dims.utile || {}) : {};
-                    var tiles = !dims ? '' : [
-                        kpiDimsTile(__('Hors tout'), [[__('Longueur'), formatM(dims.longueur_m)], [__('Largeur'), formatM(dims.largeur_m)], [__('Hauteur'), formatM(dims.hauteur_m)]], SCHEMA_HORS_TOUT),
-                        kpiDimsTile(__('Zone de chargement'), [[__('Longueur'), formatM(u.longueur_m)], [__('Largeur'), formatM(u.largeur_m)], [__('Hauteur'), formatM(u.hauteur_m)]], SCHEMA_ZONE_CHARGEMENT),
-                        kpiDimsTile(__('Porte latérale coulissante'), [[__('Largeur'), formatM(u.porte_laterale_largeur_m)], [__('Hauteur'), formatM(u.porte_laterale_hauteur_m)]], SCHEMA_PORTE_LATERALE),
-                        kpiDimsTile(__('Porte arrière'), [[__('Largeur'), formatM(u.porte_arriere_largeur_m)], [__('Hauteur'), formatM(u.porte_arriere_hauteur_m)]], SCHEMA_PORTE_ARRIERE),
-                        kpiTile(__('Largeur entre<br>passage de roues'), formatM(u.largeur_entre_roues_m), SCHEMA_ENTRE_ROUES),
-                        kpiTile(__('Volume utile'), formatM(u.volume_m3, 'm³'), SCHEMA_VOLUME),
-                    ].join('');
-                    ficheTechniqueGrid.innerHTML = tiles;
-                    ficheTechniqueCard.hidden = !tiles;
+                    fcIndex = 0;
+                    var html = dims ? ficheHtml(dims) : '';
+                    // Le contenu n'est redessiné (et son animation d'entrée rejouée) que si les cotes ont changé.
+                    if (html !== derniereFiche) {
+                        ficheTechniqueGrid.innerHTML = html;
+                        derniereFiche = html;
+                    }
+                    var identite = document.getElementById('fiche-technique-id');
+                    if (identite) {
+                        identite.textContent = [marqueInput.value, modeleInput.value].filter(Boolean).join(' ') + (gabaritInput.value ? ' · ' + gabaritInput.value : '');
+                    }
+                    var logoFiche = document.getElementById('fiche-technique-logo');
+                    if (logoFiche) {
+                        var logosMarques = {};
+                        var selectMarque = document.querySelector('select[name="marque"]');
+                        try { logosMarques = JSON.parse((selectMarque && selectMarque.getAttribute('data-logos')) || '{}'); } catch (e) { /* aucun logo */ }
+                        var fichierLogo = logosMarques[marqueInput.value];
+                        logoFiche.hidden = !fichierLogo;
+                        if (fichierLogo) logoFiche.style.setProperty('--logo', 'url(' + fichierLogo + ')');
+                    }
+                    ficheTechniqueCard.hidden = !html;
                 }
             };
             gabaritInput.addEventListener('input', updateGabaritDimensions);
@@ -3419,6 +3947,8 @@
             } else if (prevueInput.value && prevueInput.value < aujourdhui()) {
                 selectByKey(statutSelect, 'late');
             }
+            // La valeur change sans événement : on prévient les pastilles de statut du formulaire (voir form[data-tache-form]).
+            statutSelect.dispatchEvent(new Event('change', { bubbles: true }));
         };
         [prevueInput, reelleInput].forEach(function (input) {
             var derniereValeur = input.defaultValue;
@@ -3499,7 +4029,10 @@
             // (bouton du popover ou lien de la page) : reportValidity() y refocus le champ et
             // empêche de fait d'annuler la saisie.
             var next = event.relatedTarget;
-            if (next && next.closest('.form-actions') && next.type !== 'submit') return;
+            if (next && next.closest('.form-actions, .tf-actions, [data-close-popover]') && next.type !== 'submit') return;
+            // Champ requis ouvert en autofocus (fenêtres d'ajout) et resté vide : il a pris le focus tout seul, pas par un choix de
+            // l'utilisateur — le signaler au premier clic ailleurs dans la fenêtre avalait ce clic ; la soumission le vérifie de toute façon.
+            if (field.autofocus && !field.value.trim()) return;
             field.reportValidity();
         });
     });
@@ -3792,20 +4325,54 @@
         wireToastDismiss(toast);
     };
 
+    // Photo du véhicule (onglet Profil) : aperçu immédiat de l'image choisie dans le cadre, avant l'enregistrement.
+    (function () {
+        var champPhoto = document.getElementById('photo');
+        var cadre = document.getElementById('pf-photo-cadre');
+        if (!champPhoto || !cadre) return;
+        champPhoto.addEventListener('change', function () {
+            var fichier = champPhoto.files && champPhoto.files[0];
+            if (!fichier || !/^image\//.test(fichier.type)) return;
+            var img = cadre.querySelector('img');
+            if (!img) {
+                img = document.createElement('img');
+                img.alt = '';
+                cadre.insertBefore(img, cadre.firstChild);
+            }
+            img.src = URL.createObjectURL(fichier);
+            var vide = cadre.querySelector('.pf-photo-vide');
+            if (vide) vide.hidden = true;
+            var libelle = cadre.querySelector('.pf-photo-bouton span');
+            if (libelle) libelle.textContent = __('Changer la photo');
+        });
+    })();
+
     // Charge utile disponible = PTAC - poids à vide (fiche véhicule).
     var chargeInputs = document.querySelectorAll('[data-charge-input]');
     var chargeOutput = document.getElementById('charge-utile-output');
     if (chargeInputs.length && chargeOutput) {
+        var chargeChiffre = document.getElementById('charge-utile-chiffre');
+        var chargeJauge = document.getElementById('charge-utile-gauge');
+        var chargePct = document.getElementById('charge-utile-pct');
+        var majJauge = function (pct) {
+            if (chargeJauge) chargeJauge.style.setProperty('--pct', pct === null ? 0 : pct);
+            if (chargePct) chargePct.textContent = pct === null ? '—' : Math.round(pct);
+        };
         var updateCharge = function () {
             var ptac = parseFloat(document.getElementById('ptac_kg').value);
             var vide = parseFloat(document.getElementById('poids_vide_kg').value);
             if (isNaN(ptac) || isNaN(vide)) {
                 chargeOutput.value = '—';
+                if (chargeChiffre) chargeChiffre.textContent = '—';
+                majJauge(null);
                 return;
             }
             var charge = ptac - vide;
             if (I18N.imperial()) charge = Math.round(charge * 10) / 10;
             chargeOutput.value = charge + ' ' + I18N.unit.label('mass');
+            // Chiffre en grand et part du PTAC qu'elle représente, mis à jour à chaque frappe.
+            if (chargeChiffre) chargeChiffre.textContent = I18N.formatNumber(charge, 0) + ' ' + I18N.unit.label('mass');
+            majJauge(ptac > 0 ? Math.max(0, Math.min(100, charge / ptac * 100)) : 0);
         };
         chargeInputs.forEach(function (input) { input.addEventListener('input', updateCharge); });
         updateCharge();
@@ -3840,25 +4407,52 @@
         select.hidden = true;
         select.parentNode.insertBefore(input, select);
 
+        // Logos (ex. marques de véhicules, voir marque_logos()) : table nom => fichier SVG sur le select ; le logo s'affiche dans chaque
+        // suggestion et, à côté de la valeur choisie, dans le champ.
+        var logos = {};
+        try { logos = JSON.parse(select.getAttribute('data-logos') || '{}'); } catch (e) { /* aucun logo */ }
+        var logoCourant = null;
+        var majLogoCourant = function () {
+            if (!logoCourant) return;
+            var courant = select.options[select.selectedIndex];
+            var fichier = courant && courant.value !== '' ? logos[courant.value] : null;
+            logoCourant.hidden = !fichier;
+            if (fichier) logoCourant.style.setProperty('--logo', 'url(' + fichier + ')');
+            input.parentNode.classList.toggle('has-logo', !!fichier);
+        };
+
         initCombobox(input, {
+            getLogo: Object.keys(logos).length ? function (opt) { return logos[opt.value] || null; } : null,
             getOptions: function () { return options; },
             onSelect: function (opt) {
                 select.value = opt.value;
                 input.value = opt.label;
                 select.dispatchEvent(new Event('change', { bubbles: true }));
+                majLogoCourant();
             },
             onInput: function () {
                 if (select.value) {
                     select.value = '';
                     select.dispatchEvent(new Event('change', { bubbles: true }));
+                    majLogoCourant();
                 }
             },
             onBlur: function () {
                 var current = select.options[select.selectedIndex];
                 input.value = (current && current.value !== '') ? current.textContent : '';
+                majLogoCourant();
             },
             emptyText: function () { return __('Aucun résultat'); },
         });
+
+        if (Object.keys(logos).length) {
+            logoCourant = document.createElement('span');
+            logoCourant.className = 'marque-logo marque-logo-courant';
+            logoCourant.setAttribute('aria-hidden', 'true');
+            logoCourant.hidden = true;
+            input.parentNode.insertBefore(logoCourant, input);
+            majLogoCourant();
+        }
     }
 
     document.querySelectorAll('[data-autocomplete-field]').forEach(initAutocompleteField);
@@ -3917,10 +4511,23 @@
             var query = normalize(searchInput.value.trim());
             var visible = 0;
             options.forEach(function (opt) {
-                var match = !query || normalize(opt.textContent).indexOf(query) !== -1;
+                var match = !query || normalize(opt.textContent + ' ' + (opt.getAttribute('data-groupe') || '')).indexOf(query) !== -1;
                 opt.hidden = !match;
                 if (match) visible++;
             });
+            // Titres de catégorie (voir multi_select_filter($groupes)) : masqués quand aucune de leurs pièces ne correspond.
+            var titreCourant = null;
+            var titreVisible = false;
+            menu.querySelectorAll('.multi-select-groupe, .multi-select-option').forEach(function (el) {
+                if (el.classList.contains('multi-select-groupe')) {
+                    if (titreCourant) titreCourant.hidden = !titreVisible;
+                    titreCourant = el;
+                    titreVisible = false;
+                } else if (!el.hidden) {
+                    titreVisible = true;
+                }
+            });
+            if (titreCourant) titreCourant.hidden = !titreVisible;
             if (emptyEl) emptyEl.hidden = visible > 0;
         }
 
@@ -5141,6 +5748,7 @@
         }
         if (categorieSelect && !categorieSelect.value && resultat.categorie_id) {
             categorieSelect.value = String(resultat.categorie_id);
+            categorieSelect.dispatchEvent(new Event('change', { bubbles: true }));
         }
         if (poidsInput && !poidsInput.value.trim() && resultat.poids_unitaire_kg != null) {
             // Le champ est saisi dans l'unité d'affichage (kg ou lb) : conversion depuis les kg extraits.
@@ -5270,7 +5878,8 @@
             cout_unit_prevu: nombreDepuisTexte(data.prix),
         });
 
-        details.open = true;
+        var dlgPiece = document.getElementById('ajouter-piece');
+        if (dlgPiece && typeof dlgPiece.showModal === 'function' && !dlgPiece.open) dlgPiece.showModal();
         form.scrollIntoView({ behavior: 'smooth', block: 'start' });
         var statusEl = box ? box.querySelector('.piece-fournisseur-status') : null;
         if (statusEl) statusEl.textContent = __("Informations récupérées depuis le bookmarklet — vérifiez-les avant d'enregistrer.");
@@ -5451,3 +6060,90 @@
             place(e);
         });
     })();
+
+// Tableaux en cartes sur téléphone (voir « table[data-cartes] » dans assets/style.css) : chaque cellule reçoit son libellé
+// (texte de l'en-tête de sa colonne) et son rôle (liste de clés posée en data-cartes, dans l'ordre des colonnes), ce qui permet
+// de recomposer chaque ligne en carte sans toucher au balisage des lignes. Sans effet à l'écran large.
+(function () {
+    'use strict';
+    function texte(th) { return (th.textContent || '').replace(/[▲▼↕]/g, '').replace(/\s+/g, ' ').trim(); }
+    document.querySelectorAll('table[data-cartes]').forEach(function (table) {
+        var cles = table.getAttribute('data-cartes').split(',');
+        var entetes = Array.prototype.slice.call(table.querySelectorAll('thead th'));
+        var libelles = entetes.map(texte);
+        var parClasse = {};
+        entetes.forEach(function (th, i) {
+            ['poids-col', 'cout-prevu-col', 'cout-reel-col', 'ecart-col', 'qte-col'].forEach(function (c) {
+                if (th.classList.contains(c)) parClasse[c] = libelles[i];
+            });
+        });
+        Array.prototype.forEach.call(table.querySelectorAll('tbody > tr'), function (tr) {
+            if (tr.classList.contains('group-row')) return;
+            var cellules = tr.children;
+            if (cellules.length !== cles.length) return;
+            Array.prototype.forEach.call(cellules, function (td, i) {
+                td.setAttribute('data-champ', cles[i]);
+                if (libelles[i]) td.setAttribute('data-label', libelles[i]);
+            });
+        });
+        // Ligne de total (pièces) : chaque total garde le libellé de sa colonne.
+        Array.prototype.forEach.call(table.querySelectorAll('tfoot th'), function (th) {
+            Object.keys(parClasse).forEach(function (c) {
+                if (th.classList.contains(c)) th.setAttribute('data-label', parClasse[c]);
+            });
+        });
+    });
+})();
+
+
+// Liste déroulante à choix unique des filtres (voir single_select_filter() dans helpers.php, ex. « Trier : Nom » de la vue par
+// fournisseur) : le panneau s'ouvre au clic, choisir une valeur la prend en compte aussitôt (le formulaire est soumis).
+(function () {
+    'use strict';
+
+    document.querySelectorAll('[data-single-select]').forEach(function (wrap) {
+        var btn = wrap.querySelector('.multi-select-btn');
+        var menu = wrap.querySelector('.multi-select-menu');
+        var label = wrap.querySelector('[data-single-select-label]');
+        var prefix = wrap.getAttribute('data-prefix') || '';
+        var radios = Array.prototype.slice.call(menu.querySelectorAll('input[type="radio"]'));
+        var form = wrap.closest('form');
+
+        function fermer() {
+            menu.classList.remove('open');
+            btn.setAttribute('aria-expanded', 'false');
+        }
+
+        btn.addEventListener('click', function (event) {
+            event.stopPropagation();
+            if (menu.classList.contains('open')) { fermer(); return; }
+            document.querySelectorAll('.multi-select-menu.open').forEach(function (m) { m.classList.remove('open'); });
+            menu.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+        });
+        radios.forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                label.textContent = prefix + radio.parentNode.textContent.trim();
+                fermer();
+                if (form) form.submit();
+            });
+        });
+        document.addEventListener('click', function (event) { if (!wrap.contains(event.target)) fermer(); });
+        document.addEventListener('keydown', function (event) { if (event.key === 'Escape') fermer(); });
+    });
+})();
+
+
+// Lignes cliquables (data-lien-ligne) : un clic n'importe où sur la ligne suit son premier lien (ex. un poste de « Coûts par poste » ouvre la
+// vue par catégorie filtrée sur ce poste) ; les liens, boutons et champs de la ligne gardent leur propre comportement.
+(function () {
+    'use strict';
+    document.querySelectorAll('tr[data-lien-ligne]').forEach(function (tr) {
+        var lien = tr.querySelector('a[href]');
+        if (!lien) return;
+        tr.addEventListener('click', function (event) {
+            if (event.target.closest('a, button, input, select, label, summary')) return;
+            lien.click();
+        });
+    });
+})();

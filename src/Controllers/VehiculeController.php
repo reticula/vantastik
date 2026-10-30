@@ -233,7 +233,18 @@ function vehicule_edit(array $params): void
 
     $totalVehicules = (int)db()->query('SELECT COUNT(*) AS c FROM vehicules')->fetch()['c'];
 
+    // Ce que la suppression du véhicule emporte avec lui (fenêtre de confirmation) : le nombre d'éléments par rubrique.
+    $contenuSuppression = [];
+    foreach (['phases' => __('Phases'), 'tasks' => __('Tâches'), 'pieces' => __('Pièces'), 'livraisons' => __('Livraisons'),
+              'galerie_photos' => __('Photos'), 'kilometrages' => __('Relevés kilométriques'), 'signets' => __('Signets')] as $table => $libelle) {
+        $nb = (int)db()->query('SELECT COUNT(*) AS c FROM ' . $table . ' WHERE vehicule_id = ' . (int)$vehicule['id'])->fetch()['c'];
+        if ($nb > 0) {
+            $contenuSuppression[] = ['nb' => $nb, 'libelle' => $libelle];
+        }
+    }
+
     View::render('vehicule/index', [
+        'contenuSuppression' => $contenuSuppression,
         'pageTitle' => __f('Le profil de %s', $vehicule['nom_van'] ?: $vehicule['marque'] ?: __('ce véhicule')),
         'vehicule' => $vehicule,
         'action' => '/vehicule/' . $vehicule['id'],

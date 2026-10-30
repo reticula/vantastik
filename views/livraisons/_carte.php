@@ -6,14 +6,11 @@ $statutCle = Vocab::key($l['statut']);
 $close = in_array($statutCle, ['delivered', 'refunded', 'refund_pending'], true);
 $enRetard = !$close && (int)$l['jours_retard'] > 0;
 
-// Frise horizontale à deux points (commande → livraison). La barre avance avec le temps écoulé entre la
-// date de commande et la date prévue ; pleine dès que la livraison est reçue, pleine et rouge si la date
-// prévue est dépassée sans réception. Sans les deux dates, elle reste vide.
+// Barre d'avancement commande → livraison : elle avance avec le temps écoulé entre la date de commande et la date prévue ;
+// pleine dès que la livraison est reçue, pleine et rouge si la date prévue est dépassée sans réception. Sans les deux dates, elle reste vide.
 $livre = (bool)$l['date_livraison_reelle'];
 $pct = 0;
-if ($livre) {
-    $pct = 100;
-} elseif ($enRetard) {
+if ($livre || $enRetard) {
     $pct = 100;
 } elseif (!$close && $l['date_commande'] && $l['date_livraison_prevue']) {
     $debut = strtotime($l['date_commande']);
@@ -22,8 +19,14 @@ if ($livre) {
         $pct = (int)max(0, min(100, round((time() - $debut) / ($fin - $debut) * 100)));
     }
 }
-// À droite : la date de réception une fois livré, sinon la date prévue (grisée, en italique).
+// À droite : la date de réception une fois livré, sinon la date prévue.
 $dateFin = $livre ? $l['date_livraison_reelle'] : $l['date_livraison_prevue'];
+// Échéance en toutes lettres (« Dans 4 j », « Demain »…) pour une livraison encore attendue.
+$echeance = '';
+if (!$close && !$enRetard && $l['date_livraison_prevue']) {
+    $j = (int)(new DateTimeImmutable('today'))->diff(new DateTimeImmutable($l['date_livraison_prevue']))->format('%r%a');
+    $echeance = $j <= 0 ? __("Aujourd'hui") : ($j === 1 ? __('Demain') : _nf('Dans %d j', 'Dans %d j', $j));
+}
 $maxPieces = 3;
 ?>
 <article class="livraison-carte<?= $enRetard ? ' is-late' : '' ?><?= $statutCle === 'refunded' ? ' is-closed' : '' ?>" data-livraison-id="<?= (int)$l['id'] ?>" data-date-reelle="<?= h($l['date_livraison_reelle'] ?? '') ?>">
@@ -48,21 +51,24 @@ $maxPieces = 3;
         <div class="livraison-carte-suivi"><?= icon('truck') ?> <?= fournisseur_display($l['fournisseur']) ?></div>
     <?php endif; ?>
 
-    <?php /* Libellés en infobulle seulement (title) : seules les dates sont affichées, sous chaque point. */ ?>
-    <div class="livraison-frise<?= $enRetard ? ' is-late' : '' ?>">
-        <div class="livraison-frise-piste">
-            <span class="livraison-frise-remplissage" style="width:<?= $pct ?>%"></span>
-            <span class="livraison-frise-point is-debut is-atteint"></span>
-            <span class="livraison-frise-point is-fin<?= $livre || $enRetard ? ' is-atteint' : '' ?>"></span>
-        </div>
-        <div class="livraison-frise-dates">
-            <span class="livraison-frise-date" title="<?= __h('Commandé le') ?>"><?= h(format_date($l['date_commande'])) ?></span>
-            <span class="livraison-frise-date is-fin<?= $livre ? '' : ' is-prevue' ?>" title="<?= $livre ? __h('Livré le') : __h('Prévu le') ?>"><?= h(format_date($dateFin)) ?></span>
+    <div class="livraison-delai<?= $enRetard ? ' is-late' : '' ?>">
+        <div class="livraison-delai-barre" role="img" aria-label="<?= h(pct($pct)) ?>"><span style="width:<?= $pct ?>%"></span></div>
+        <div class="livraison-delai-dates">
+            <div>
+                <small><?= __h('Commandé le') ?></small>
+                <b><?= h(format_date($l['date_commande'])) ?></b>
+            </div>
+            <div class="is-fin">
+                <small><?= $livre ? __h('Livré le') : __h('Prévu le') ?></small>
+                <b><?= h(format_date($dateFin)) ?></b>
+            </div>
         </div>
     </div>
 
     <?php if ($enRetard): ?>
-        <div class="livraison-carte-retard"><?= h(__f('%d j de retard', (int)$l['jours_retard'])) ?></div>
+        <div class="livraison-carte-retard"><?= icon('alert-triangle') ?> <?= h(__f('%d j de retard', (int)$l['jours_retard'])) ?></div>
+    <?php elseif ($echeance !== ''): ?>
+        <div class="livraison-carte-echeance"><?= icon('calendar') ?> <?= h($echeance) ?></div>
     <?php endif; ?>
 
     <?php /* Pas de pastille quand l'unique pièce liée porte déjà le nom de l'article (cas courant, rempli automatiquement) : elle ne ferait que le répéter. */ ?>

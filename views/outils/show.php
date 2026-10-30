@@ -28,21 +28,10 @@
 // "Calculs enregistrés" (nommer et retrouver un instantané des champs, voir assets/outils.js) :
 // dans la colonne de droite (.wva-resultat-col), sous le résultat qu'il permet de retrouver —
 // sauf le convertisseur W↔A, où il n'a pas sa place.
-$blocCalculsEnregistres = function () use ($outil): void { ?>
-    <div class="outil-save" data-outil-save="<?= h($outil['id']) ?>">
-        <span class="outil-save-title"><?= __('Sauvegarder') ?></span>
-        <div class="outil-save-row">
-            <input type="text" id="outil-save-nom" placeholder="<?= __('Nommer ce calcul…') ?>" maxlength="60">
-            <button type="button" class="btn btn-primary btn-sm" id="outil-save-btn"><?= icon('save') ?> <?= __('Enregistrer') ?></button>
-        </div>
-        <details class="outil-save-list">
-            <?php /* Libellé dans un seul <span> : summary est en display:flex (voir details > summary
-                     dans style.css), qui sinon sépare texte, compteur et parenthèses en éléments distincts. */ ?>
-            <summary><span><?= __('Calculs enregistrés (<span id="outil-save-count">0</span>)') ?></span></summary>
-            <div id="outil-save-items" class="outil-save-items"></div>
-        </details>
-    </div>
-<?php };
+$blocCalculsEnregistres = function (): void {
+    // Les calculs enregistrés (nommer / retrouver un instantané des champs, voir assets/outils.js) vivent dans la barre
+    // flottante en bas à droite de la page (voir <nav class="outil-flottant"> plus bas) : plus de bloc dans la colonne.
+};
 
 // Catalogue de consommateurs (valeur "puissance|tension"), partagé entre le convertisseur W ↔ A
 // et la section de câble (voir le câblage de wva-catalogue/cable-catalogue dans assets/outils.js).
@@ -134,10 +123,53 @@ $blocMateriel = function (array $groupes, bool $surUneLigne = false) use ($categ
 <div class="outil-page outils-theme-<?= h($theme) ?>">
 <div class="toolbar">
     <h1><span class="outils-section-icon outil-page-icon"><?= icon($outil['icon']) ?></span> <?= h($outil['nom']) ?></h1>
-    <div class="toolbar-actions">
-        <a href="/outils" class="btn btn-primary btn-sm"><?= icon('chevron-left') ?> <?= __h('Tous les outils') ?></a>
-    </div>
 </div>
+<?php
+// Navigation : fil d'Ariane (retour à la liste, puis à la thématique) et sélecteur de tous les outils.
+$catalogueNav = outils_catalogue();
+[$themeLibelle, $themeIcone] = $catalogueNav[$theme] ?? ['', 'wrench', []];
+?>
+<nav class="outil-nav" aria-label="<?= __h('Navigation entre les outils') ?>">
+    <div class="outil-nav-fil">
+        <a href="/outils" class="outil-nav-retour"><?= icon('chevron-left') ?> <?= __h('Outils') ?></a>
+        <span class="outil-nav-sep" aria-hidden="true">/</span>
+        <a href="/outils#<?= h($theme) ?>" class="outil-nav-theme"><?= icon($themeIcone) ?> <?= h($themeLibelle) ?></a>
+    </div>
+</nav>
+<dialog id="changer-outil" class="popover popover-outils">
+    <div class="popover-header">
+        <h3><?= __h('Changer d\'outil') ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
+        <?php /* Mêmes briques que les fenêtres de pièce et de livraison (.tache-form : titre en grand, panneaux, actions) ; le champ filtre la liste (assets/outils.js). */ ?>
+        <form class="tache-form outils-selecteur-form" onsubmit="return false" style="--statut-couleur: var(--primary)">
+            <div class="tf-titre">
+                <label class="sr-only" for="changer-outil-recherche"><?= __h('Rechercher un outil…') ?></label>
+                <input type="text" id="changer-outil-recherche" class="tf-titre-input" autocomplete="off" autofocus placeholder="<?= __h('Rechercher un outil…') ?>" data-outils-filtre="#changer-outil-liste">
+            </div>
+            <p class="field-hint tf-aide-titre"><?= __h('Choisissez un outil : l\'outil en cours est surligné.') ?></p>
+
+            <div class="outils-selecteur" id="changer-outil-liste">
+                <?php foreach ($catalogueNav as $ancreNav => [$libelleNav, $iconeNav, $outilsNav]): ?>
+                    <section class="tf-panneau outils-selecteur-groupe" data-outils-groupe>
+                        <div class="tf-etiquette"><?= icon($iconeNav) ?> <?= h($libelleNav) ?></div>
+                        <ul>
+                            <?php foreach ($outilsNav as $o): ?>
+                                <li data-outils-element><a href="/outils/<?= h($o['id']) ?>" class="<?= $o['id'] === $outil['id'] ? 'is-actuel' : '' ?>"<?= $o['id'] === $outil['id'] ? ' aria-current="page"' : '' ?>><span class="outils-selecteur-icone"><?= icon($o['icon']) ?></span><span class="outils-selecteur-texte"><strong><?= h($o['nom']) ?></strong><small><?= h($o['sous_titre']) ?></small></span></a></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </section>
+                <?php endforeach; ?>
+                <p class="outils-selecteur-vide" data-outils-vide hidden><?= __h('Aucun outil ne correspond.') ?></p>
+            </div>
+
+            <div class="tf-actions">
+                <button type="button" class="btn" data-close-popover><?= __h('Fermer') ?></button>
+            </div>
+        </form>
+    </div>
+</dialog>
 <p class="text-muted outils-intro"><?= h($outil['sous_titre']) ?></p>
 
 <?php /* Curseur éditable (champ + glissière) partagé par Feutrine & colle et Revêtement isolant.
@@ -2154,6 +2186,32 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     <?php break;
 
 endswitch; ?>
+
+<?php /* Barre flottante en bas à droite (même principe que celle de la frise des tâches) : sauvegarder, calculs enregistrés, sélecteur de tous les outils. */ ?>
+<nav class="outil-flottant"<?= $outil['id'] !== 'wva' ? ' data-outil-save="' . h($outil['id']) . '"' : '' ?> aria-label="<?= __h('Actions') ?>">
+    <?php if ($outil['id'] !== 'wva'): ?>
+        <?php /* Sauvegarder / calculs enregistrés : panneaux au-dessus de la barre, branchés par assets/outils.js (ids outil-save-*). */ ?>
+        <div class="outil-flottant-item">
+            <button type="button" class="outil-flottant-btn" data-flottant-menu="outil-panneau-sauver" aria-expanded="false" aria-controls="outil-panneau-sauver" title="<?= __h('Sauvegarder') ?>"><?= icon('save') ?> <span class="libelle"><?= __h('Sauvegarder') ?></span></button>
+            <div class="outil-flottant-panneau" id="outil-panneau-sauver" hidden>
+                <div class="outil-flottant-titre"><?= __h('Sauvegarder') ?></div>
+                <div class="outil-save-row">
+                    <input type="text" id="outil-save-nom" placeholder="<?= __h('Nommer ce calcul…') ?>" maxlength="60" autocomplete="off">
+                    <button type="button" class="btn btn-primary btn-sm" id="outil-save-btn"><?= icon('save') ?> <?= __h('Enregistrer') ?></button>
+                </div>
+            </div>
+        </div>
+        <div class="outil-flottant-item">
+            <button type="button" class="outil-flottant-btn" data-flottant-menu="outil-panneau-liste" aria-expanded="false" aria-controls="outil-panneau-liste" title="<?= __h('Calculs enregistrés') ?>"><?= icon('folder') ?> <span class="libelle"><?= __h('Calculs enregistrés') ?></span> <span class="outil-flottant-nb" id="outil-save-count">0</span></button>
+            <div class="outil-flottant-panneau" id="outil-panneau-liste" hidden>
+                <div class="outil-flottant-titre"><?= __h('Calculs enregistrés') ?></div>
+                <div id="outil-save-items" class="outil-save-items"></div>
+            </div>
+        </div>
+        <span class="outil-flottant-sep" aria-hidden="true"></span>
+    <?php endif; ?>
+    <button type="button" class="outil-flottant-btn is-icone" data-open-popover="changer-outil" title="<?= __h('Changer d\'outil') ?>" aria-label="<?= __h('Changer d\'outil') ?>"><?= icon('layout-grid') ?></button>
+</nav>
 </div>
 
 <datalist id="outils-tensions">

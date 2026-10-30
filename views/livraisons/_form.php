@@ -11,14 +11,82 @@ $isNew = empty($livraison['id']);
 $cancelPopover = $cancelPopover ?? false;
 $uid = 'livraison-' . ($livraison['id'] ?? 'new');
 $pieceLieeIds = array_map('strval', array_column($pieceLiees, 'id'));
+// Seules les pièces sans livraison sont proposées (plus celles déjà liées à cette livraison, qui doivent rester cochées), rangées par catégorie.
+$idLivraison = (string)($livraison['id'] ?? '');
+$pieces = array_values(array_filter($pieces, function ($p) use ($idLivraison, $pieceLieeIds) {
+    $liees = array_filter(explode(',', (string)($p['livraison_ids'] ?? '')));
+    return !$liees || in_array((string)$p['id'], $pieceLieeIds, true) || ($idLivraison !== '' && in_array($idLivraison, $liees, true));
+}));
+$optionsPieces = array_combine(array_column($pieces, 'id'), array_column($pieces, 'nom'));
+$groupesPieces = [];
+foreach ($pieces as $p) {
+    $groupesPieces[$p['id']] = ['label' => __($p['categorie_nom'] ?? ''), 'couleur' => $p['categorie_couleur'] ?? null];
+}
 $couts = array_combine(array_column($pieces, 'id'), array_column($pieces, 'cout_unit_reel'));
+$statutCourant = $livraison['statut'] ?? Vocab::stored(db(), 'statut_livraison', 'ordered');
 ?>
-<form method="post" action="<?= h($action) ?>" class="form-grid cols-2">
+<?php /* Formulaire livraison, mêmes briques que les fenêtres de tâche et de pièce (.tache-form, voir taches/_form.php) : le <select> statut
+         reste la source de vérité, piloté par les pastilles .tf-chip (assets/app.js) ; sous le statut, durée et délai avant la livraison
+         prévue (data-range-start / data-range-end) ; les pièces liées gardent leur sélecteur propre (data-livraison-pieces). */ ?>
+<form method="post" action="<?= h($action) ?>" class="livraison-form tache-form" data-tache-form style="--statut-couleur:<?= h($statuts[$statutCourant] ?? 'var(--primary)') ?>">
     <?= Csrf::field() ?>
     <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-    <div class="field span-2 livraison-pieces-bloc" data-livraison-pieces data-couts="<?= h(json_encode($couts)) ?>">
-        <label><?= icon('shopping-cart') ?> <?= __h('Pièces liées') ?></label>
-        <?= multi_select_filter('piece_ids', __('Aucune pièce liée'), array_combine(array_column($pieces, 'id'), array_column($pieces, 'nom')), $pieceLieeIds, false, true, __('Rechercher une pièce suivie…')) ?>
+
+    <div class="tf-titre">
+        <label class="sr-only" for="article-<?= $uid ?>"><?= __h('Article') ?></label>
+        <input type="text" id="article-<?= $uid ?>" name="article" class="tf-titre-input" autocomplete="off" <?= $isNew ? 'autofocus ' : '' ?>placeholder="<?= __h('Article') ?>" value="<?= h($livraison['article'] ?? '') ?>">
+    </div>
+    <p class="field-hint tf-aide-titre"><?= __("Laissez vide pour reprendre le nom des pièces liées, ou saisissez librement le nom de l'article.") ?></p>
+
+    <div class="tf-panneaux">
+        <section class="tf-panneau tf-planning">
+            <div class="field">
+                <label class="tf-etiquette" for="fournisseur-<?= $uid ?>"><?= __h('Suivi') ?></label>
+                <input type="text" id="fournisseur-<?= $uid ?>" name="fournisseur" placeholder="<?= __h('Nom du fournisseur ou lien de suivi') ?>" value="<?= h($livraison['fournisseur'] ?? '') ?>">
+                <span class="field-hint"><?= __("Vous pouvez coller directement le lien de suivi de la commande — il s'affichera en lien cliquable.") ?></span>
+            </div>
+        </section>
+
+        <section class="tf-panneau tf-avancement">
+            <div class="tf-etiquette"><?= __h('Statut') ?></div>
+            <select id="statut-<?= $uid ?>" name="statut" hidden>
+                <?php foreach (array_keys($statuts) as $valeur): ?>
+                    <option value="<?= h($valeur) ?>" <?= $statutCourant === $valeur ? 'selected' : '' ?>><?= h(__((string)$valeur)) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <div class="tf-chips" role="group" aria-label="<?= __h('Statut') ?>" data-tf-chips="statut">
+                <?php foreach ($statuts as $valeur => $couleur): ?>
+                    <button type="button" class="tf-chip" data-tf-valeur="<?= h($valeur) ?>" data-tf-couleur="<?= h($couleur) ?>" aria-pressed="<?= $statutCourant === $valeur ? 'true' : 'false' ?>" style="--chip-couleur:<?= h($couleur) ?>"><span class="tf-chip-point"></span><?= h(__((string)$valeur)) ?></button>
+                <?php endforeach; ?>
+            </div>
+            <p class="tf-delai" data-tf-delai aria-live="polite"></p>
+        </section>
+    </div>
+
+    <section class="tf-panneau tf-dates">
+        <div class="field">
+            <label class="tf-etiquette" for="date_commande-<?= $uid ?>"><?= __h('Date de commande') ?></label>
+            <input type="date" id="date_commande-<?= $uid ?>" name="date_commande" data-range-start value="<?= h($livraison['date_commande'] ?? ($isNew ? date('Y-m-d') : '')) ?>">
+        </div>
+        <div class="field">
+            <label class="tf-etiquette" for="date_livraison_prevue-<?= $uid ?>"><?= __h('Livraison prévue') ?></label>
+            <div class="clearable-date">
+                <input type="date" id="date_livraison_prevue-<?= $uid ?>" name="date_livraison_prevue" data-range-end value="<?= h($livraison['date_livraison_prevue'] ?? '') ?>">
+                <button type="button" class="clearable-date-clear" title="<?= __h('Effacer la date') ?>" aria-label="<?= __h('Effacer la date') ?>">&times;</button>
+            </div>
+        </div>
+        <div class="field">
+            <label class="tf-etiquette" for="date_livraison_reelle-<?= $uid ?>"><?= __h('Livré le (si reçu)') ?></label>
+            <div class="clearable-date">
+                <input type="date" id="date_livraison_reelle-<?= $uid ?>" name="date_livraison_reelle" value="<?= h($livraison['date_livraison_reelle'] ?? '') ?>">
+                <button type="button" class="clearable-date-clear" title="<?= __h('Effacer la date') ?>" aria-label="<?= __h('Effacer la date') ?>">&times;</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="tf-panneau livraison-pieces-bloc" data-livraison-pieces data-couts="<?= h(json_encode($couts)) ?>">
+        <label class="tf-etiquette"><?= icon('shopping-cart') ?> <?= __h('Pièces liées') ?></label>
+        <?= multi_select_filter('piece_ids', __('Aucune pièce liée'), $optionsPieces, $pieceLieeIds, false, true, __('Rechercher une pièce suivie…'), [], $groupesPieces) ?>
         <div class="livraison-pieces-list" data-livraison-pieces-list>
             <?php foreach ($pieceLiees as $p): ?>
                 <div class="livraison-piece-row" data-livraison-piece-row data-piece-id="<?= $p['id'] ?>">
@@ -31,61 +99,25 @@ $couts = array_combine(array_column($pieces, 'id'), array_column($pieces, 'cout_
                 </div>
             <?php endforeach; ?>
         </div>
-        <span class="field-hint"><?= __('Cochez une ou plusieurs pièces suivies dans « Pièces & coûts ». Une fois appliquées, précisez leur coût réel ou retirez-les de cette livraison.') ?></span>
+        <span class="field-hint"><?= __('Cochez une ou plusieurs pièces suivies dans « Pièces & coûts ». Une fois appliquées, précisez leur coût réel ou retirez-les de cette livraison.') ?> <?= $optionsPieces ? __('Seules les pièces qui n\'ont pas encore de livraison sont proposées.') : __('Toutes les pièces suivies sont déjà liées à une livraison.') ?></span>
+    </section>
+
+    <div class="field tf-notes">
+        <label class="tf-etiquette" for="notes-<?= $uid ?>"><?= __h('Suivi / notes') ?></label>
+        <textarea id="notes-<?= $uid ?>" name="notes" rows="3"><?= h($livraison['notes'] ?? '') ?></textarea>
     </div>
-    <div class="field span-2">
-        <label for="article-<?= $uid ?>"><?= __h('Article') ?></label>
-        <input type="text" id="article-<?= $uid ?>" name="article" placeholder="<?= __h('Rempli automatiquement depuis les pièces liées, ou saisissez librement') ?>" value="<?= h($livraison['article'] ?? '') ?>">
-        <span class="field-hint"><?= __("Laissez vide pour reprendre le nom des pièces liées, ou saisissez librement le nom de l'article.") ?></span>
-    </div>
-    <div class="field">
-        <label for="fournisseur-<?= $uid ?>"><?= __h('Suivi') ?></label>
-        <input type="text" id="fournisseur-<?= $uid ?>" name="fournisseur" placeholder="<?= __h('Nom du fournisseur ou lien de suivi') ?>" value="<?= h($livraison['fournisseur'] ?? '') ?>">
-        <span class="field-hint"><?= __("Vous pouvez coller directement le lien de suivi de la commande — il s'affichera en lien cliquable.") ?></span>
-    </div>
-    <div class="field">
-        <label for="statut-<?= $uid ?>"><?= __h('Statut') ?></label>
-        <select id="statut-<?= $uid ?>" name="statut">
-            <?php foreach (array_keys($statuts) as $valeur): ?>
-                <option value="<?= h($valeur) ?>" <?= ($livraison['statut'] ?? Vocab::stored(db(), 'statut_livraison', 'ordered')) === $valeur ? 'selected' : '' ?>><?= h(__($valeur)) ?></option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-    <div class="field-trio">
-    <div class="field">
-        <label for="date_commande-<?= $uid ?>"><?= __h('Date de commande') ?></label>
-        <input type="date" id="date_commande-<?= $uid ?>" name="date_commande" value="<?= h($livraison['date_commande'] ?? ($isNew ? date('Y-m-d') : '')) ?>">
-    </div>
-    <div class="field">
-        <label for="date_livraison_prevue-<?= $uid ?>"><?= __h('Livraison prévue') ?></label>
-        <div class="clearable-date">
-            <input type="date" id="date_livraison_prevue-<?= $uid ?>" name="date_livraison_prevue" value="<?= h($livraison['date_livraison_prevue'] ?? '') ?>">
-            <button type="button" class="clearable-date-clear" title="<?= __h('Effacer la date') ?>" aria-label="<?= __h('Effacer la date') ?>">&times;</button>
-        </div>
-    </div>
-    <div class="field">
-        <label for="date_livraison_reelle-<?= $uid ?>"><?= __h('Livré le (si reçu)') ?></label>
-        <div class="clearable-date">
-            <input type="date" id="date_livraison_reelle-<?= $uid ?>" name="date_livraison_reelle" value="<?= h($livraison['date_livraison_reelle'] ?? '') ?>">
-            <button type="button" class="clearable-date-clear" title="<?= __h('Effacer la date') ?>" aria-label="<?= __h('Effacer la date') ?>">&times;</button>
-        </div>
-    </div>
-    </div>
-    <div class="field span-2">
-        <label for="notes-<?= $uid ?>"><?= __h('Suivi / notes') ?></label>
-        <textarea id="notes-<?= $uid ?>" name="notes"><?= h($livraison['notes'] ?? '') ?></textarea>
-    </div>
-    <div class="form-actions span-2">
-        <button type="submit" class="btn btn-primary"><?= __h('Enregistrer') ?></button>
+
+    <div class="tf-actions">
+        <?php if (!$isNew): ?>
+            <?php /* Formulaire de suppression séparé (pas de <form> imbriqué) : le bouton s'y rattache par l'attribut form. */ ?>
+            <button type="submit" form="delete-<?= $uid ?>" class="btn btn-sm btn-danger tf-supprimer"><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
+        <?php endif; ?>
         <?php if ($cancelPopover): ?>
             <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
         <?php else: ?>
             <a href="/livraisons" class="btn"><?= __h('Annuler') ?></a>
         <?php endif; ?>
-        <?php if (!$isNew): ?>
-            <?php /* Formulaire de suppression séparé (pas de <form> imbriqué) : le bouton s'y rattache par l'attribut form. */ ?>
-            <button type="submit" form="delete-<?= $uid ?>" class="btn btn-sm btn-danger form-actions-end"><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
-        <?php endif; ?>
+        <button type="submit" class="btn btn-primary"><?= __h('Enregistrer') ?></button>
     </div>
 </form>
 <?php if (!$isNew): ?>

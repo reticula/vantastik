@@ -143,8 +143,8 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
         <input type="search" name="recherche" placeholder="<?= __h('Rechercher un signet, un site, une note…') ?>" value="<?= h($recherche) ?>">
         <button type="submit" class="search-field-btn" title="<?= __h('Rechercher') ?>"><?= icon('search') ?></button>
     </div>
-    <?= multi_select_filter('categorie_id', __('Toutes les catégories'), array_map(static fn($n) => __($n), array_column($categories, 'nom', 'id')), $filtreCategories) ?>
-    <?= multi_select_filter('statut', __('Tous les statuts'), $libellesStatuts, $filtreStatuts) ?>
+    <?= multi_select_filter('categorie_id', __('Toutes les catégories'), array_map(static fn($n) => __($n), array_column($categories, 'nom', 'id')), $filtreCategories, true, false, null, array_column($categories, 'couleur', 'id')) ?>
+    <?= multi_select_filter('statut', __('Tous les statuts'), $libellesStatuts, $filtreStatuts, true, false, null, array_map(static fn($s) => $s[1], SIGNET_STATUTS)) ?>
     <?php if ($filtresActifs): ?>
         <a href="<?= h($reinitialiser) ?>" class="btn btn-sm" data-reset-filters><?= __h('Réinitialiser') ?></a>
     <?php endif; ?>

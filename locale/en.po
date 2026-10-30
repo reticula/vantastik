@@ -732,7 +732,7 @@ msgstr "Priority: %s"
 msgid "Supprimer la tâche"
 msgstr "Delete task"
 
-#: assets/app.js:1282 assets/app.js:3056 views/dashboard.php:219 views/taches/index.php:201
+#: assets/app.js:1282 assets/app.js:3056 views/dashboard.php:219 views/taches/index.php:201 assets/app.js:2769
 msgid "Aujourd'hui"
 msgstr "Today"
 
@@ -764,7 +764,7 @@ msgstr "No date"
 msgid "%d j"
 msgstr "%d d"
 
-#: assets/app.js:1730 views/dashboard.php:218
+#: assets/app.js:1730 views/dashboard.php:218 assets/app.js:2768
 msgid "En retard de %d j"
 msgid_plural "En retard de %d j"
 msgstr[0] "Late by %d d"
@@ -7316,8 +7316,8 @@ msgid "La vue planning : tâches groupées par phase."
 msgstr "The schedule view: tasks grouped by phase."
 
 #: views/aide/index.php:226
-msgid "Disponibles dans <a href=\"/taches?vue=gantt\">Tâches</a> (vue timeline) et <a href=\"/phases?vue=gantt\">Phases</a> (vue timeline)."
-msgstr "Available in <a href=\"/taches?vue=gantt\">Tasks</a> (timeline view) and <a href=\"/phases?vue=gantt\">Phases</a> (timeline view)."
+msgid "Disponibles dans <a href=\"/taches?vue=timeline\">Tâches</a> (vue timeline) et <a href=\"/phases?vue=timeline\">Phases</a> (vue timeline)."
+msgstr "Available in <a href=\"/taches?vue=timeline\">Tasks</a> (timeline view) and <a href=\"/phases?vue=timeline\">Phases</a> (timeline view)."
 
 #: views/aide/index.php:228
 msgid "La frise s'ouvre centrée sur <strong>aujourd'hui</strong> (repère vertical). Les week-ends sont grisés."
@@ -8159,11 +8159,11 @@ msgstr "No tasks yet."
 msgid "Prochaines échéances"
 msgstr "Upcoming due dates"
 
-#: views/dashboard.php:219
+#: views/dashboard.php:219 assets/app.js:2769
 msgid "Demain"
 msgstr "Tomorrow"
 
-#: views/dashboard.php:219
+#: views/dashboard.php:219 assets/app.js:2769
 msgid "Dans %d j"
 msgid_plural "Dans %d j"
 msgstr[0] "In %d day"
@@ -11659,7 +11659,7 @@ msgid "Photo du véhicule"
 msgstr "Vehicle photo"
 
 #: views/vehicule/index.php:37
-msgid "Supprimer la photo actuelle"
+msgid "Suppr. la photo actuelle"
 msgstr "Delete current photo"
 
 #: views/vehicule/index.php:40 views/vehicule/onboarding.php:76
@@ -11836,8 +11836,8 @@ msgstr "Delete this vehicle?"
 
 #: views/vehicule/index.php:253 views/vehicule/index.php:263
 msgctxt "mot à saisir pour confirmer"
-msgid "supprimer"
-msgstr "delete"
+msgid "oui"
+msgstr "yes"
 
 #: views/vehicule/index.php:255
 msgid "Le véhicule « %s » et tout son chantier (phases, tâches, pièces & coûts, livraisons, galerie photo) seront supprimés définitivement."
@@ -11942,3 +11942,574 @@ msgstr "Next"
 #: views/vehicule/onboarding.php:207
 msgid "Enregistrer et continuer"
 msgstr "Save and continue"
+
+
+
+
+#: views/phases/index.php:123
+msgid "Aucune tâche à faire dans cette phase."
+msgstr "No tasks left in this phase."
+
+#: views/phases/index.php:140
+msgid "+ %d autre tâche à faire"
+msgid_plural "+ %d autres tâches à faire"
+msgstr[0] "+ %d more task to do"
+msgstr[1] "+ %d more tasks to do"
+
+#: views/dashboard.php:104
+msgid "Budget dépensé : %s"
+msgstr "Budget spent: %s"
+
+#: views/taches/index.php:59
+msgid "À traiter"
+msgstr "To do"
+
+#: views/taches/index.php:398
+msgid "Cette semaine"
+msgstr "This week"
+
+#: views/taches/index.php:398
+msgid "Plus tard"
+msgstr "Later"
+
+#: views/taches/index.php:398
+msgid "Terminées"
+msgstr "Done"
+
+#: views/taches/index.php:76
+msgid "+ %d autre échéance"
+msgid_plural "+ %d autres échéances"
+msgstr[0] "+ %d more due date"
+msgstr[1] "+ %d more due dates"
+
+msgid "Synthèse"
+msgstr "Overview"
+
+msgid "Avancement par phase"
+msgstr "Progress by phase"
+
+msgid "Priorités des tâches à faire"
+msgstr "Priorities of open tasks"
+
+msgid "Aucune tâche à faire."
+msgstr "No open tasks."
+
+#: views/taches/_form.php:23
+msgid "Que faut-il faire ?"
+msgstr "What needs doing?"
+
+#: assets/app.js:2762
+msgid "Durée : %d jour"
+msgid_plural "Durée : %d jours"
+msgstr[0] "Duration: %d day"
+msgstr[1] "Duration: %d days"
+
+msgid "Budget des pièces"
+msgstr "Parts budget"
+
+msgid "dépensés sur %s prévus"
+msgstr "spent of %s planned"
+
+msgid "Payées"
+msgstr "Paid"
+
+msgid "Livrées"
+msgstr "Delivered"
+
+msgid "Reste à payer"
+msgstr "Left to pay"
+
+msgid "Tout est payé."
+msgstr "Everything is paid."
+
+msgid "Statuts des pièces"
+msgstr "Part statuses"
+
+msgid "%d/%d pièces livrées"
+msgstr "%d/%d parts delivered"
+
+msgid "Avancement par catégorie"
+msgstr "Progress by category"
+
+msgid "Fournisseurs"
+msgstr "Suppliers"
+
+msgid "Aucune pièce pour l'instant."
+msgstr "No parts yet."
+
+msgid "%d pièce non payée"
+msgid_plural "%d pièces non payées"
+msgstr[0] "%d part unpaid"
+msgstr[1] "%d parts unpaid"
+
+msgid "+ %d autre pièce"
+msgid_plural "+ %d autres pièces"
+msgstr[0] "+ %d other part"
+msgstr[1] "+ %d other parts"
+
+msgid "Par catégorie"
+msgstr "By category"
+
+msgid "Par fournisseur"
+msgstr "By supplier"
+
+msgid "+ %d autre catégorie"
+msgid_plural "+ %d autres catégories"
+msgstr[0] "+ %d other category"
+msgstr[1] "+ %d other categories"
+
+msgid "Aucun poste en dépassement."
+msgstr "No item over budget."
+
+msgid "Détail par poste"
+msgstr "Breakdown by item"
+
+msgid "Budget restant : %s"
+msgstr "Remaining budget: %s"
+
+msgid "%d poste"
+msgid_plural "%d postes"
+msgstr[0] "%d item"
+msgstr[1] "%d items"
+
+msgid "Montant"
+msgstr "Amount"
+
+msgid "Trier par"
+msgstr "Sort by"
+
+msgid "%d/%d payées"
+msgstr "%d/%d paid"
+
+msgid "Marquer comme payé"
+msgstr "Mark as paid"
+
+msgid "Marquer comme non payé"
+msgstr "Mark as unpaid"
+
+msgid "%d fournisseur"
+msgid_plural "%d fournisseurs"
+msgstr[0] "%d supplier"
+msgstr[1] "%d suppliers"
+
+msgid "Trier"
+msgstr "Sort"
+
+msgid "Tous"
+msgstr "All"
+
+msgid "Coût prévu du groupe"
+msgstr "Planned cost of the group"
+
+msgid "Coût réel du groupe"
+msgstr "Actual cost of the group"
+
+msgid "En route"
+msgstr "On the way"
+
+msgid "Prochaine arrivée"
+msgstr "Next arrival"
+
+msgid "Aucune livraison en retard."
+msgstr "No late deliveries."
+
+msgid "Statuts"
+msgstr "Statuses"
+
+msgid "Prochaines arrivées"
+msgstr "Upcoming arrivals"
+
+msgid "Aucune arrivée prévue."
+msgstr "No arrivals expected."
+
+msgid "Délais"
+msgstr "Lead times"
+
+msgid "de la commande à la livraison, en moyenne"
+msgstr "from order to delivery, on average"
+
+msgid "Livrées à la date prévue"
+msgstr "Delivered on the planned date"
+
+msgid "Aucun fournisseur renseigné."
+msgstr "No supplier entered."
+
+msgid "Par statut"
+msgstr "By status"
+
+msgid "Aucune livraison pour l'instant."
+msgstr "No deliveries yet."
+
+msgid "livraison en cours"
+msgid_plural "livraisons en cours"
+msgstr[0] "delivery in progress"
+msgstr[1] "deliveries in progress"
+
+msgid "livraison à relancer"
+msgid_plural "livraisons à relancer"
+msgstr[0] "delivery to chase"
+msgstr[1] "deliveries to chase"
+
+msgid "%d retard"
+msgid_plural "%d retards"
+msgstr[0] "%d delay"
+msgstr[1] "%d delays"
+
+msgid "Plus long délai"
+msgstr "Longest lead time"
+
+msgid "Timeline"
+msgstr "Timeline"
+
+msgid "Planning"
+msgstr "Planning"
+
+msgid "Budget par poste"
+msgstr "Budget by item"
+
+msgid "Voir le détail par poste"
+msgstr "See the breakdown by item"
+
+msgid "Budget des postes"
+msgstr "Item budgets"
+
+msgid "dépensés sur %s de budget"
+msgstr "spent of a %s budget"
+
+msgid "Reste à dépenser"
+msgstr "Left to spend"
+
+msgid "Postes"
+msgstr "Items"
+
+msgid "Écart sur achats"
+msgstr "Variance on purchases"
+
+msgid "dépense réelle comparée au prévu des seules pièces déjà achetées"
+msgstr "actual spend compared with the planned cost of parts already bought"
+
+msgid "Dépense réelle comparée au prévu des seules pièces déjà achetées"
+msgstr "Actual spend compared with the planned cost of parts already bought"
+
+msgid "En dépassement"
+msgstr "Over budget"
+
+msgid "État"
+msgstr "State"
+
+msgid "Dépense"
+msgstr "Spend"
+
+msgid "Dépensé"
+msgstr "Spent"
+
+msgid "%d/%d achetées"
+msgstr "%d/%d bought"
+
+msgid "Aucun poste dans cet état."
+msgstr "No item in this state."
+
+msgid "Budget"
+msgstr "Budget"
+
+msgid "Le trait marque 100 % du budget du poste ; la part en rouge au-delà est proportionnelle au dépassement."
+msgstr "The line marks 100% of the item budget; the red part beyond it is proportional to the overrun."
+
+msgid "budget"
+msgstr "budget"
+
+msgid "Budget et dépense par poste"
+msgstr "Budget and spend by item"
+
+msgid "%s dépensés sur %s prévus"
+msgstr "%s spent of %s planned"
+
+msgid "sur %s"
+msgstr "of %s"
+
+msgid "Anneau extérieur : budget prévu. Anneau intérieur : dépense réelle."
+msgstr "Outer ring: planned budget. Inner ring: actual spend."
+
+msgid "Voir les pièces de « %s »"
+msgstr "See the parts of “%s”"
+
+msgid "Trait : budget du poste"
+msgstr "Line: item budget"
+
+msgid "livrées"
+msgstr "delivered"
+
+msgid "Voir les pièces « %s »"
+msgstr "View « %s » parts"
+
+msgid "Voir les livraisons « %s »"
+msgstr "View « %s » deliveries"
+
+msgid "Charge utile"
+msgstr "Payload"
+
+msgid "ajoutés sur %s disponibles"
+msgstr "added out of %s available"
+
+msgid "Dépassement"
+msgstr "Overload"
+
+msgid "Restant"
+msgstr "Remaining"
+
+msgid "Pièces pesées"
+msgstr "Weighed parts"
+
+msgid "Ouvrir la fiche véhicule"
+msgstr "Open the vehicle sheet"
+
+msgid "Équilibre"
+msgstr "Balance"
+
+msgid "Pièces les plus lourdes"
+msgstr "Heaviest parts"
+
+msgid "Renseignées"
+msgstr "Filled in"
+
+msgid "Compléter les pièces"
+msgstr "Complete the parts"
+
+msgid "Toutes les pièces sont renseignées."
+msgstr "All parts are filled in."
+
+msgid "Plus une zone est foncée, plus elle est chargée."
+msgstr "The darker a zone, the more loaded it is."
+
+msgid "Ajouter une zone"
+msgstr "Add a zone"
+
+msgid "pièce sans poids ou sans zone"
+msgid_plural "pièces sans poids ou sans zone"
+msgstr[0] "part without weight or zone"
+msgstr[1] "parts without weight or zone"
+
+msgid "%d pièce exclue du suivi"
+msgid_plural "%d pièces exclues du suivi"
+msgstr[0] "%d part excluded from tracking"
+msgstr[1] "%d parts excluded from tracking"
+
+msgid "Par zone"
+msgstr "By zone"
+
+msgid "Cliquez sur une zone pour voir ses pièces. Plus une zone est foncée, plus elle est chargée. Le poids du conducteur est déjà compté dans le poids à vide."
+msgstr "Click a zone to see its parts. The darker a zone, the more loaded it is. The driver's weight is already included in the empty weight."
+
+msgid "Aucun poids renseigné"
+msgstr "No weight entered"
+
+msgid "Bien équilibré"
+msgstr "Well balanced"
+
+msgid "Légèrement plus chargé %s"
+msgstr "Slightly heavier %s"
+
+msgid "Nettement plus chargé %s"
+msgstr "Clearly heavier %s"
+
+msgid "Avant / arrière"
+msgstr "Front / rear"
+
+msgid "à l'avant"
+msgstr "at the front"
+
+msgid "à l'arrière"
+msgstr "at the rear"
+
+msgid "Gauche / droite"
+msgstr "Left / right"
+
+msgid "à gauche"
+msgstr "on the left"
+
+msgid "à droite"
+msgstr "on the right"
+
+msgid "Où se concentre le poids dans le van."
+msgstr "Where the weight is concentrated in the van."
+
+msgid "Seules les pièces qui n'ont pas encore de livraison sont proposées."
+msgstr "Only parts that don't have a delivery yet are listed."
+
+msgid "Toutes les pièces suivies sont déjà liées à une livraison."
+msgstr "All tracked parts are already linked to a delivery."
+
+msgid "Profil"
+msgstr "Profile"
+
+msgid "Fiche constructeur"
+msgstr "Manufacturer specs"
+
+msgid "Suivi kilométrique"
+msgstr "Mileage tracking"
+
+msgid "Aucune fiche technique connue pour ce modèle et ce gabarit. Renseignez la marque, le modèle et le gabarit dans l'onglet Profil."
+msgstr "No manufacturer specs known for this model and size. Fill in the make, model and size in the Profile tab."
+
+msgid "Kilométrage actuel"
+msgstr "Current mileage"
+
+msgid "au %s"
+msgstr "as of %s"
+
+msgid "Depuis l'achat"
+msgstr "Since purchase"
+
+msgid "Depuis le premier relevé"
+msgstr "Since the first reading"
+
+msgid "depuis le %s (%s)"
+msgstr "since %s (%s)"
+
+msgid "Rythme"
+msgstr "Pace"
+
+msgid "mois"
+msgstr "month"
+
+msgid "Disponible dès que deux relevés sont espacés d'un mois."
+msgstr "Available once two readings are at least a month apart."
+
+msgid "Nouveau relevé"
+msgstr "New reading"
+
+msgid "Historique des relevés"
+msgstr "Reading history"
+
+msgid "sur %d jour"
+msgid_plural "sur %d jours"
+msgstr[0] "over %d day"
+msgstr[1] "over %d days"
+
+msgid "litres"
+msgstr "litres"
+
+msgid "Part de l'encombrement hors tout"
+msgstr "Share of the overall size"
+
+msgid "Entre les passages de roues"
+msgstr "Between the wheel arches"
+
+msgid "Relevés kilométriques"
+msgstr "Mileage readings"
+
+msgid "Ce qui sera supprimé"
+msgstr "What will be deleted"
+
+msgid "Confirmer"
+msgstr "Confirm"
+
+msgid "Le véhicule et tout son chantier seront supprimés définitivement. Cette action est irréversible."
+msgstr "The vehicle and all its project will be permanently deleted. This action cannot be undone."
+
+msgid "<strong>C'est votre dernier véhicule</strong> : après la suppression, vous repartirez de l'écran de bienvenue pour en créer un nouveau."
+msgstr "<strong>This is your last vehicle</strong>: after deleting it, you'll go back to the welcome screen to create a new one."
+
+msgid "Nous connaissons ce modèle"
+msgstr "We know this model"
+
+msgid "Sa fiche technique constructeur (zone de chargement, portes, volume utile…) sera disponible dans l'onglet « Fiche constructeur » dès que le véhicule sera enregistré."
+msgstr "Its manufacturer specs (cargo area, doors, usable volume…) will be available in the “Manufacturer specs” tab as soon as the vehicle is saved."
+
+msgid "Ajoutez une photo de votre van"
+msgstr "Add a photo of your van"
+
+msgid "Changer la photo"
+msgstr "Change photo"
+
+msgid "Ajouter une photo"
+msgstr "Add a photo"
+
+msgid "%d %% du PTAC"
+msgstr "%d %% of GVWR"
+
+msgid "ex. L2H1"
+msgstr "e.g. L2H1"
+
+msgid "Modifications non enregistrées"
+msgstr "Unsaved changes"
+
+msgid "Entre roues"
+msgstr "Between wheels"
+
+msgid "Simuler 2 passagers"
+msgstr "Simulate 2 passengers"
+
+msgid "Part du poids ajouté"
+msgstr "Share of the added weight"
+
+msgid "Part du van"
+msgstr "Share of the van"
+
+msgid "Pièces dont le poids est renseigné"
+msgstr "Parts with a known weight"
+
+msgid "Pesées"
+msgstr "Weighed"
+
+msgid "Pièces dont le poids et la zone sont renseignés"
+msgstr "Parts with weight and zone filled in"
+
+msgid "Pièces à compléter"
+msgstr "Parts to complete"
+
+msgid "Pièces exclues du suivi"
+msgstr "Parts excluded from tracking"
+
+msgid "%d outil"
+msgid_plural "%d outils"
+msgstr[0] "%d tool"
+msgstr[1] "%d tools"
+
+msgid "Navigation entre les outils"
+msgstr "Navigation between tools"
+
+msgid "Changer d'outil"
+msgstr "Switch tool"
+
+msgid "Rechercher un outil…"
+msgstr "Search for a tool…"
+
+msgid "Aucun outil ne correspond."
+msgstr "No tool matches."
+
+msgid "Outil précédent et suivant"
+msgstr "Previous and next tool"
+
+msgid "Précédent : %s"
+msgstr "Previous: %s"
+
+msgid "Suivant : %s"
+msgstr "Next: %s"
+
+msgid "Calculs enregistrés"
+msgstr "Saved calculations"
+
+msgid "Choisissez un outil : l'outil en cours est surligné."
+msgstr "Pick a tool: the current one is highlighted."
+
+msgid "Câbles, batterie, solaire, protections : dimensionnez toute l'installation."
+msgstr "Cables, battery, solar, protections: size the whole installation."
+
+msgid "Aération, ventilation, chauffage et gaz : l'air et la sécurité à bord."
+msgstr "Ventilation, heating and gas: air and safety on board."
+
+msgid "Réserves d'eau propre et eaux grises selon l'équipage."
+msgstr "Fresh and grey water tanks sized for your crew."
+
+msgid "Isolant, feutrine et colle : les quantités à commander."
+msgstr "Insulation, felt and glue: the quantities to order."
+
+msgid "La marge de charge utile une fois le van chargé."
+msgstr "Your payload margin once the van is loaded."
+
+msgid "utilisés"
+msgstr "used"
+
+msgid "utilisé"
+msgstr "used"

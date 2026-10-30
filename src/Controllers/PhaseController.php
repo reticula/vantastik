@@ -3,7 +3,13 @@
 function phase_index(array $params): void
 {
     $vehiculeId = current_vehicule_id();
-    $vue = ($_GET['vue'] ?? 'gantt') === 'liste' ? 'liste' : 'gantt';
+    // Synthèse (mini tableau de bord) par défaut, puis timeline et liste.
+    $vueDemandee = (string)($_GET['vue'] ?? 'synthese');
+    // « gantt » : ancien nom de la valeur d'URL, toujours accepté (favoris, filtres mémorisés).
+    if ($vueDemandee === 'gantt') {
+        $vueDemandee = 'timeline';
+    }
+    $vue = in_array($vueDemandee, ['timeline', 'liste'], true) ? $vueDemandee : 'synthese';
 
     // Remise à niveau à chaque affichage : les périodes sont normalement recalculées à chaque
     // modification de tâche, mais toute modification passée par un autre chemin (ancienne version,
@@ -13,6 +19,7 @@ function phase_index(array $params): void
     $idsStmt->execute([$vehiculeId]);
     foreach ($idsStmt->fetchAll(PDO::FETCH_COLUMN) as $phaseId) {
         phase_recalculer_dates((int)$phaseId);
+        phase_demarrer_si_taches_commencees((int)$phaseId);
     }
 
     // dates_calculees : vrai dès qu'au moins une tâche liée a une date (début ou échéance) — dans
@@ -22,6 +29,7 @@ function phase_index(array $params): void
     $stmt = db()->prepare('SELECT p.*,
             COUNT(t.id) AS nb_taches,
             SUM(' . Vocab::sqlIn('t.statut', ['done']) . ') AS nb_terminees,
+            COALESCE(AVG(CASE WHEN ' . Vocab::sqlIn('t.statut', ['done']) . ' THEN 100 ELSE LEAST(100, GREATEST(0, t.pct_termine)) END), 0) AS pct_moyen,
             SUM(t.date_debut IS NOT NULL OR t.echeance IS NOT NULL) > 0 AS dates_calculees
         FROM phases p
         LEFT JOIN tasks t ON t.phase_id = p.id
@@ -128,7 +136,7 @@ function phase_update_dates(array $params): void
     }
     // Lu avant d'écraser $_POST ci-dessous (safe_retour() lirait sinon la reconstitution de
     // l'enregistrement plutôt que la vraie page d'origine).
-    $retour = safe_retour('/phases', '/phases?vue=gantt');
+    $retour = safe_retour('/phases', '/phases?vue=timeline');
     $_POST = [
         'nom' => $existing['nom'],
         'ordre' => (string)$existing['ordre'],
@@ -344,7 +352,8 @@ function phase_a_taches_datees(int $phaseId): bool
 /**
  * Sens inverse du couplage ci-dessus : si toutes les tâches d'une phase sont désormais
  * "Terminé" (donc son avancement affiché à 100 %, voir phase_index()), la phase elle-même passe
- * automatiquement à "Terminé". Appelé après chaque sauvegarde de tâche (voir task_save() dans
+ * automatiquement à "Terminé" ; dès qu'une tâche est commencée, une phase « Non commencé » ou « Planifié »
+ * passe à « En cours ». Appelé après chaque sauvegarde de tâche (voir task_save() dans
  * TaskController.php) qui a une phase associée.
  */
 function phase_completer_si_taches_terminees(int $phaseId): void
@@ -355,5 +364,23 @@ function phase_completer_si_taches_terminees(int $phaseId): void
     if ((int)$row['total'] > 0 && (int)$row['total'] === (int)$row['terminees']) {
         db()->prepare('UPDATE phases SET statut = ? WHERE id = ? AND ' . Vocab::sqlIn('statut', ['done'], true))
             ->execute([Vocab::stored(db(), 'statut_tache', 'done'), $phaseId]);
+    } else {
+        phase_demarrer_si_taches_commencees($phaseId);
+    }
+}
+
+/**
+ * Une tâche est commencée (« En cours », terminée ou avec un avancement) : la phase passe « En cours » si elle
+ * n'avait pas démarré (« Non commencé » ou « Planifié »). Plusieurs phases peuvent être en cours en même temps ;
+ * une phase « En attente », « Bloqué » ou « Terminé » n'est jamais modifiée ici. Appelé après chaque
+ * enregistrement de tâche (via phase_completer_si_taches_terminees()) et à l'affichage de la page Phases.
+ */
+function phase_demarrer_si_taches_commencees(int $phaseId): void
+{
+    $stmt = db()->prepare('SELECT 1 FROM tasks WHERE phase_id = ? AND (' . Vocab::sqlIn('statut', ['in_progress', 'done']) . ' OR pct_termine > 0) LIMIT 1');
+    $stmt->execute([$phaseId]);
+    if ($stmt->fetchColumn()) {
+        db()->prepare('UPDATE phases SET statut = ? WHERE id = ? AND ' . Vocab::sqlIn('statut', ['not_started', 'scheduled']))
+            ->execute([Vocab::stored(db(), 'statut_tache', 'in_progress'), $phaseId]);
     }
 }

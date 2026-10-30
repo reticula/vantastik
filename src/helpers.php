@@ -24,7 +24,7 @@ function project_root(): string
 }
 
 const THEME_DEFAULTS = [
-    'primary' => '#9ed1b6', 'bg' => '#f2f0eb', 'dark_bg' => '#17181a',
+    'primary' => '#6858f6', 'bg' => '#f2f0eb', 'dark_primary' => '#a99dff', 'dark_bg' => '#17181a',
 ];
 
 /**
@@ -44,12 +44,15 @@ function theme_colors(): array
     $primary = $pick('THEME_PRIMARY', THEME_DEFAULTS['primary']);
     $bg = $pick('THEME_BG', THEME_DEFAULTS['bg']);
 
-    $darkPrimary = $pick('THEME_DARK_PRIMARY', hex_complementary($primary));
+    // Sans valeur enregistrée (ou valeur vide), la couleur principale du thème sombre se déduit de celle du thème
+    // clair (voir hex_dark_variant()) : elle suit donc automatiquement tout changement de couleur principale.
+    $darkPrimary = $pick('THEME_DARK_PRIMARY', hex_dark_variant($primary));
     $darkBg = $pick('THEME_DARK_BG', THEME_DEFAULTS['dark_bg']);
 
     return [
         'primary' => $primary,
         'primary_dark' => hex_darken($primary, .25),
+        'deep' => hex_deep($primary),
         'primary_text' => readable_text_color($primary),
         'primary_accent' => readable_accent_color($primary, true),
         'bg' => $bg,
@@ -57,6 +60,7 @@ function theme_colors(): array
         'border' => hex_darken($bg, .08),
         'dark_primary' => $darkPrimary,
         'dark_primary_dark' => hex_darken($darkPrimary, .25),
+        'dark_deep' => hex_deep($darkPrimary),
         'dark_primary_text' => readable_text_color($darkPrimary),
         'dark_primary_accent' => readable_accent_color($darkPrimary, false),
         'dark_bg' => $darkBg,
@@ -119,6 +123,36 @@ function hex_darken(string $hex, float $amount): string
     [$r, $g, $b] = [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
     $mix = fn(int $c) => (int)round($c * (1 - $amount));
     return sprintf('#%02x%02x%02x', $mix($r), $mix($g), $mix($b));
+}
+
+/**
+ * Couleur principale du thème sombre déduite de celle du thème clair — règle reproductible : même teinte,
+ * saturation relevée de 10 points (100 % au plus, inchangée pour un gris), luminosité ramenée entre 81 % et 90 %
+ * pour rester lisible sur fond sombre. Exemple : #6858f6 → un violet clair (#a99dff environ). Doit rester en
+ * phase avec hexDarkVariant() dans assets/app.js (aperçu de Paramètres).
+ */
+function hex_dark_variant(string $hex): string
+{
+    if (!preg_match('/^#?[0-9a-fA-F]{6}$/', $hex)) {
+        return THEME_DEFAULTS['dark_primary'];
+    }
+    [$h, $s, $l] = hex_to_hsl($hex);
+    $s2 = $s < 0.05 ? $s : min(1.0, $s + 0.10);
+    return hsl_to_hex($h, $s2, max(0.81, min(0.90, $l)));
+}
+
+/**
+ * Version « profonde » d'une couleur (même teinte, saturation moyenne, luminosité basse) : un fond sur lequel
+ * un texte blanc reste lisible, quelle que soit la couleur principale choisie, claire ou sombre (voir --violet-deep).
+ */
+function hex_deep(string $hex): string
+{
+    $hex = ltrim($hex, '#');
+    if (strlen($hex) !== 6 || !ctype_xdigit($hex)) {
+        return '#3f4a44';
+    }
+    [$h, $s] = hex_to_hsl($hex);
+    return hsl_to_hex($h, max(0.5, min(0.58, $s)), 0.48);
 }
 
 /** Éclaircit une couleur hex vers le blanc (0 = inchangée, 1 = blanc) — pour dériver --table-stripe. */
@@ -342,6 +376,7 @@ function icon(string $name, string $class = ''): string
 {
     static $paths = [
         'heart' => '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />',
+        'users' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />',
         'columns-2' => '<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M12 3v18" />',
         'shuffle' => '<path d="m18 14 4 4-4 4" /><path d="m18 2 4 4-4 4" /><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" /><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" /><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" />',
         'play' => '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />',
@@ -1329,6 +1364,7 @@ function sort_th(string $label, string $key, string $currentTri, string $current
  * "{$name}[]" (voir get_filter_values()/get_filter_int_values()) ; auto-appliqué au changement
  * comme les <select> voisins du même formulaire (voir initMultiSelectFilter() dans app.js).
  * @param array<int|string,string> $options value => libellé affiché
+ * @param array<int|string,string> $dots value => couleur hexadécimale : pastille affichée devant l'option (ex. catégories)
  * @param list<string> $selected valeurs cochées (comparaison en chaîne)
  * @param bool $autoSubmit false pour un usage dans un formulaire POST classique (ex. sélection de
  *        pièces d'une livraison) : "Appliquer"/fermeture du panneau ne soumettent alors plus le
@@ -1341,7 +1377,7 @@ function sort_th(string $label, string $key, string $currentTri, string $current
  *        initMultiSelectFilter() dans app.js.
  * @param string $searchPlaceholder texte du champ quand $searchable est vrai.
  */
-function multi_select_filter(string $name, string $allLabel, array $options, array $selected, bool $autoSubmit = true, bool $searchable = false, ?string $searchPlaceholder = null): string
+function multi_select_filter(string $name, string $allLabel, array $options, array $selected, bool $autoSubmit = true, bool $searchable = false, ?string $searchPlaceholder = null, array $dots = [], array $groupes = []): string
 {
     $searchPlaceholder ??= __('Rechercher…');
     $selected = array_map('strval', $selected);
@@ -1374,15 +1410,49 @@ function multi_select_filter(string $name, string $allLabel, array $options, arr
         <?php endif; ?>
         <div class="autocomplete-menu multi-select-menu">
             <div class="multi-select-options">
-                <?php foreach ($options as $value => $label): ?>
-                    <label class="multi-select-option">
+                <?php $groupeCourant = null; foreach ($options as $value => $label): ?>
+                    <?php if (isset($groupes[$value]) && $groupes[$value]['label'] !== $groupeCourant): $groupeCourant = $groupes[$value]['label']; ?>
+                        <div class="multi-select-groupe"><?= categorie_pastille($groupes[$value]['couleur'] ?? null) ?> <?= h($groupeCourant) ?></div>
+                    <?php endif; ?>
+                    <label class="multi-select-option"<?= isset($groupes[$value]) ? ' data-groupe="' . h($groupes[$value]['label']) . '"' : '' ?>>
                         <input type="checkbox" name="<?= h($name) ?>[]" value="<?= h((string)$value) ?>" <?= in_array((string)$value, $selected, true) ? 'checked' : '' ?>>
+                        <?php if (isset($dots[$value])): ?><?= categorie_pastille((string)$dots[$value]) ?><?php endif; ?>
                         <?= h($label) ?>
                     </label>
                 <?php endforeach; ?>
                 <div class="multi-select-empty" hidden><?= __h('Aucun résultat') ?></div>
             </div>
             <button type="button" class="btn btn-sm multi-select-apply"><?= __h('Appliquer') ?></button>
+        </div>
+    </div>
+    <?php
+    return ob_get_clean();
+}
+
+/**
+ * Liste déroulante à choix unique, apparence des filtres de liste (voir multi_select_filter()) : un bouton « Préfixe : valeur »
+ * ouvre un panneau de choix ; le choix est appliqué aussitôt (le formulaire est soumis, voir assets/app.js).
+ * @param array<string,string> $options valeur => libellé affiché
+ */
+function single_select_filter(string $name, string $prefix, array $options, string $selected): string
+{
+    $current = isset($options[$selected]) ? $selected : (string)array_key_first($options);
+    ob_start();
+    ?>
+    <div class="multi-select single-select" data-single-select data-prefix="<?= h($prefix) ?> : ">
+        <button type="button" class="multi-select-btn" aria-haspopup="listbox" aria-expanded="false">
+            <span data-single-select-label><?= h($prefix) ?> : <?= h($options[$current] ?? '') ?></span>
+            <?= icon('chevron-down') ?>
+        </button>
+        <div class="autocomplete-menu multi-select-menu">
+            <div class="multi-select-options" role="listbox">
+                <?php foreach ($options as $value => $label): ?>
+                    <label class="multi-select-option">
+                        <input type="radio" name="<?= h($name) ?>" value="<?= h((string)$value) ?>" <?= (string)$value === $current ? 'checked' : '' ?>>
+                        <?= h($label) ?>
+                    </label>
+                <?php endforeach; ?>
+            </div>
         </div>
     </div>
     <?php
@@ -1588,6 +1658,42 @@ function van_schema_shell(): string
         . '<path d="M11 50.3985C11 32.6718 23.2316 17.3359 40.6612 14.1047C72.6144 8.18095 125.064 -0.000940713 171 8.11255e-08C215.762 0.000916815 262.456 7.76919 291.379 13.6467C308.323 17.0899 320 32.1637 320 49.4543V582C320 602.987 302.987 620 282 620H49C28.0132 620 11 602.987 11 582V50.3985Z" fill="#D9D9D9"/>';
 }
 
+/**
+ * Logos des marques du champ « Marque » (fichiers SVG monochromes de assets/marques/, issus du paquet « simple-icons », licence CC0) :
+ * nom de la marque => chemin du fichier. Seuls les logos présents sur le disque sont renvoyés ; les marques sans logo restent en texte seul.
+ * @return array<string,string>
+ */
+function marque_logos(): array
+{
+    $fichiers = [
+        'Volkswagen' => 'volkswagen', 'Mercedes-Benz' => 'mercedes', 'Renault' => 'renault', 'Fiat' => 'fiat', 'Citroën' => 'citroen',
+        'Peugeot' => 'peugeot', 'Ford' => 'ford', 'Opel' => 'opel', 'Iveco' => 'iveco', 'Toyota' => 'toyota', 'Nissan' => 'nissan',
+        'MAN' => 'man', 'Volvo' => 'volvo',
+    ];
+    $logos = [];
+    foreach ($fichiers as $marque => $fichier) {
+        if (is_file(__DIR__ . '/../assets/marques/' . $fichier . '.svg')) {
+            $logos[$marque] = '/assets/marques/' . $fichier . '.svg';
+        }
+    }
+    return $logos;
+}
+
+/**
+ * Onglets de la page Paramètres (id => [libellé, pictogramme]) : repris par le sous-menu du bouton « Paramètres » de la barre du haut
+ * (voir layout.php) et par les onglets de la page (voir parametres/index.php).
+ */
+function parametres_onglets(): array
+{
+    return [
+        'personnalisation' => [__('Personnalisation'), 'paint-roller'],
+        'categories' => [__('Catégories et listes'), 'tag'],
+        'securite' => [_x('Sécurité', 'onglet des paramètres'), 'shield-check'],
+        'donnees' => [__("Données d'exemple"), 'sparkles'],
+        'maj' => [__('Mise à jour'), 'refresh-cw'],
+    ];
+}
+
 /** Ids de zone valides (pour validation des positions envoyées par le formulaire). */
 function zones_masse_ids(): array
 {
@@ -1718,13 +1824,13 @@ function van_schema_mini(array $zoneIds): string
     foreach (ZONES_MASSE as $zone) {
         $selectionnee = in_array($zone['id'], $zoneIds, true);
         $svg .= sprintf(
-            '<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="%s" />',
+            '<rect x="%d" y="%d" width="%d" height="%d" rx="10" style="fill:%s;stroke:%s" stroke-width="%s" />',
             $zone['x'],
             $zone['y'],
             $zone['w'],
             $zone['h'],
-            $selectionnee ? '#2563eb' : '#f5f5f5',
-            $selectionnee ? '#2563eb' : '#cbd5e1',
+            $selectionnee ? 'var(--primary)' : 'color-mix(in srgb, var(--text) 5%, var(--surface))',
+            $selectionnee ? 'var(--primary)' : 'color-mix(in srgb, var(--text) 18%, var(--surface))',
             $selectionnee ? '3' : '1'
         );
     }

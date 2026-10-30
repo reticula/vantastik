@@ -27,24 +27,24 @@ function outils_catalogue(): array
             ['id' => 'eclairage', 'ajout' => '2026-10-08', 'icon' => 'lightbulb', 'nom' => __('Éclairage'), 'sous_titre' => __('Nombre de spots LED, puissance et consommation selon la zone et l\'éclairement visé.')],
             ['id' => 'fusible', 'ajout' => '2026-10-05', 'icon' => 'shield-check', 'nom' => __('Calibre de fusible'), 'sous_titre' => __('Calibre adapté à un circuit, et vérification du câble déjà posé.')],
             ['id' => 'differentiel', 'ajout' => '2026-10-08', 'icon' => 'zap-off', 'nom' => __('Disjoncteur différentiel'), 'sous_titre' => __('Calibre du disjoncteur, différentiel 30 mA et section de câble pour le circuit 230 V.')],
-        ]],
+        ], __('Câbles, batterie, solaire, protections : dimensionnez toute l\'installation.')],
         'aeration' => [__('Gaz & aération'), 'wind', [
             ['id' => 'aeration', 'icon' => 'wind', 'nom' => __('Aérations (VASP)'), 'sous_titre' => __('Surfaces minimales NF EN 721 et vérification de vos ouvertures.')],
             ['id' => 'diametre', 'icon' => 'diameter', 'nom' => __('Surface ↔ diamètre'), 'sous_titre' => __('Taille de trou ou nombre de trous pour une surface donnée.')],
             ['id' => 'ventilation', 'ajout' => '2026-10-08', 'icon' => 'fan', 'nom' => __('Ventilation et condensation'), 'sous_titre' => __('Débit d\'air à renouveler, point de rosée et risque de condensation sur les parois.')],
             ['id' => 'chauffage', 'ajout' => '2026-10-08', 'icon' => 'heater', 'nom' => __('Chauffage'), 'sous_titre' => __('Pertes thermiques, puissance du chauffage et consommation de diesel ou de gaz.')],
             ['id' => 'gaz', 'ajout' => '2026-10-05', 'icon' => 'flame', 'nom' => __('Autonomie gaz'), 'sous_titre' => __('Durée d\'une bouteille de gaz selon la cuisine, l\'eau chaude, le chauffage et le frigo.')],
-        ]],
+        ], __('Aération, ventilation, chauffage et gaz : l\'air et la sécurité à bord.')],
         'eau' => [__('Eau'), 'droplet', [
             ['id' => 'eau', 'ajout' => '2026-10-08', 'icon' => 'droplet', 'nom' => __('Réserve d\'eau'), 'sous_titre' => __('Volume d\'eau propre à emporter, eaux grises à stocker et poids selon l\'équipage et l\'autonomie.')],
-        ]],
+        ], __('Réserves d\'eau propre et eaux grises selon l\'équipage.')],
         'isolation' => [__('Isolation & finitions'), 'paint-roller', [
             ['id' => 'isolant', 'ajout' => '2026-10-05', 'icon' => 'thermometer', 'nom' => __('Revêtement isolant'), 'sous_titre' => __('Quantité d\'Armaflex, de liège (en panneaux ou projeté), de laine de mouton ou de XPS pour isoler le van, avec accessoires.')],
             ['id' => 'feutrine', 'ajout' => '2026-10-05', 'icon' => 'scroll', 'nom' => __('Feutrine & colle'), 'sous_titre' => __('Feutrine à commander pour recouvrir l\'intérieur du van, et colle néoprène nécessaire.')],
-        ]],
+        ], __('Isolant, feutrine et colle : les quantités à commander.')],
         'masses' => [__('Masses'), 'weight', [
             ['id' => 'charge', 'icon' => 'weight', 'nom' => __('Charge utile restante'), 'sous_titre' => __('Marge disponible une fois chargé : passagers, eau, gaz, bagages.')],
-        ]],
+        ], __('La marge de charge utile une fois le van chargé.')],
     ];
 }
 

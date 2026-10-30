@@ -82,7 +82,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
                     <div class="form-grid cols-2">
                         <div class="field" data-autocomplete-field>
                             <label for="marque"><?= __('Marque') ?></label>
-                            <select id="marque" name="marque" data-placeholder="<?= __h('Rechercher une marque…') ?>">
+                            <select id="marque" name="marque" data-placeholder="<?= __h('Rechercher une marque…') ?>" data-logos="<?= h(json_encode(marque_logos(), JSON_UNESCAPED_SLASHES)) ?>">
                                 <option value="">—</option>
                                 <?php foreach ($marques as $m): ?>
                                     <option value="<?= h($m) ?>"><?= h($m) ?></option>

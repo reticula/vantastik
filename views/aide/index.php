@@ -223,7 +223,7 @@ $capture = function (string $nom, string $legende): void {
             <h2><?= icon('calendar') ?> <?= __h('Diagrammes de Gantt') ?></h2>
             <div class="aide-section-cols">
                 <div class="aide-section-texte">
-                <p><?= __('Disponibles dans <a href="/taches?vue=gantt">Tâches</a> (vue timeline) et <a href="/phases?vue=gantt">Phases</a> (vue timeline).') ?></p>
+                <p><?= __('Disponibles dans <a href="/taches?vue=timeline">Tâches</a> (vue timeline) et <a href="/phases?vue=timeline">Phases</a> (vue timeline).') ?></p>
                 <ul>
                     <li><?= __('La frise s\'ouvre centrée sur <strong>aujourd\'hui</strong> (repère vertical). Les week-ends sont grisés.') ?></li>
                     <li><?= __('L\'en-tête (mois et jours) reste visible pendant le défilement.') ?></li>

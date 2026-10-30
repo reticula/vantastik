@@ -7,7 +7,7 @@
  * n'a la place que pour le schéma, pas le détail des pièces derrière chaque zone.
  */
 
-const MASSES_ONGLETS = ['repartition', 'a-completer', 'exclues'];
+const MASSES_ONGLETS = ['synthese', 'repartition', 'a-completer', 'exclues'];
 
 /** Colonnes triables du détail par poids (onglet Répartition — liste plate et détail par zone). */
 const MASSES_SORT_COLUMNS = ['categorie', 'poids_unitaire', 'poids_total'];
@@ -59,8 +59,8 @@ function masses_index(array $params): void
     $vehiculeStmt->execute([$vehiculeId]);
     $vehicule = $vehiculeStmt->fetch() ?: [];
 
-    $ongletDemande = (string)($_GET['onglet'] ?? 'repartition');
-    $onglet = in_array($ongletDemande, MASSES_ONGLETS, true) ? $ongletDemande : 'repartition';
+    $ongletDemande = (string)($_GET['onglet'] ?? 'synthese');
+    $onglet = in_array($ongletDemande, MASSES_ONGLETS, true) ? $ongletDemande : 'synthese';
 
     // Filtre par zone (onglet Répartition) : deux commandes équivalentes pour le même filtre — le
     // schéma (sélecteur cumulatif, un clic ajoute ou retire une zone, voir zone_filter_href() dans
@@ -88,7 +88,7 @@ function masses_index(array $params): void
     $directionDemandee = (string)($_GET['direction'] ?? '');
     $direction = in_array($directionDemandee, ['asc', 'desc'], true) ? $directionDemandee : ($tri === 'poids_total' ? 'desc' : 'asc');
 
-    $piecesStmt = $pdo->prepare('SELECT p.*, c.nom AS categorie_nom
+    $piecesStmt = $pdo->prepare('SELECT p.*, c.nom AS categorie_nom, c.couleur AS categorie_couleur
         FROM pieces p
         JOIN categories c ON c.id = p.categorie_id
         WHERE p.vehicule_id = ?
@@ -105,6 +105,18 @@ function masses_index(array $params): void
             $piecesActives[] = $p;
         }
     }
+
+    // Repères du haut de page (tuiles) : toujours sur l'ensemble des pièces suivies, jamais sur le filtre en cours.
+    $sansPoidsOuZone = fn($p) => $p['poids_unitaire_kg'] === null || (float)$p['poids_unitaire_kg'] <= 0 || $p['zones_masse'] === null || trim((string)$p['zones_masse']) === '';
+    $pesees = array_values(array_filter($piecesActives, fn($p) => $p['poids_unitaire_kg'] !== null && (float)$p['poids_unitaire_kg'] > 0));
+    usort($pesees, fn($a, $b) => (float)$b['quantite'] * (float)$b['poids_unitaire_kg'] <=> (float)$a['quantite'] * (float)$a['poids_unitaire_kg']);
+    $resume = [
+        'nbActives' => count($piecesActives),
+        'nbPesees' => count($pesees),
+        'nbACompleter' => count(array_filter($piecesActives, $sansPoidsOuZone)),
+        'nbExclues' => count($piecesExclues),
+        'plusLourdes' => array_map(fn($p) => ['nom' => $p['nom'], 'poids' => (float)$p['quantite'] * (float)$p['poids_unitaire_kg'], 'categorie_couleur' => $p['categorie_couleur']], array_slice($pesees, 0, 5)),
+    ];
 
     if ($filtreCategories) {
         $piecesActives = array_values(array_filter($piecesActives, fn($p) => in_array((int)$p['categorie_id'], $filtreCategories, true)));
@@ -127,6 +139,27 @@ function masses_index(array $params): void
         $sansZone = $p['zones_masse'] === null || trim((string)$p['zones_masse']) === '';
         return $sansPoids || $sansZone;
     }));
+
+    // Onglets « À compléter » et « Exclues » : mêmes filtres que « Par zone » (recherche et catégories
+    // déjà appliquées à $piecesActives ci-dessus, à appliquer ici aux pièces exclues) + filtre de zone,
+    // qui ne concerne que les pièces ayant au moins une des zones choisies.
+    $surZones = fn($p) => !$filtreZones || array_intersect(array_filter(array_map('trim', explode(',', (string)($p['zones_masse'] ?? '')))), $filtreZones);
+    $piecesACompleter = array_values(array_filter($piecesACompleter, $surZones));
+    if ($filtreCategories) {
+        $piecesExclues = array_values(array_filter($piecesExclues, fn($p) => in_array((int)$p['categorie_id'], $filtreCategories, true)));
+    }
+    if ($recherche !== '') {
+        $needleExclues = masses_normalise_texte($recherche);
+        $piecesExclues = array_values(array_filter($piecesExclues, function ($p) use ($needleExclues) {
+            foreach (['nom', 'fournisseur', 'notes'] as $champ) {
+                if (!empty($p[$champ]) && str_contains(masses_normalise_texte((string)$p[$champ]), $needleExclues)) {
+                    return true;
+                }
+            }
+            return false;
+        }));
+    }
+    $piecesExclues = array_values(array_filter($piecesExclues, $surZones));
 
     // Liste plate "poids connu" (onglet Répartition, sans filtre de zone) : toute pièce active
     // avec un poids renseigné, qu'elle ait déjà une zone ou non — contrairement au détail par zone
@@ -206,7 +239,8 @@ function masses_index(array $params): void
         'poidsAjoute' => $poidsAjoute,
         'chargeUtileDisponible' => $chargeUtileDisponible,
         'margeRestante' => $margeRestante,
-        'categories' => $pdo->query('SELECT id, nom FROM categories ORDER BY ordre')->fetchAll(),
+        'resume' => $resume,
+        'categories' => $pdo->query('SELECT id, nom, couleur FROM categories ORDER BY ordre')->fetchAll(),
         'statuts' => listes_valeurs('statut_piece'),
     ]);
 }

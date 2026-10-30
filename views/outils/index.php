@@ -12,21 +12,35 @@
 <div class="toolbar">
     <h1><?= icon('wrench') ?> <?= __h('Outils') ?></h1>
 </div>
-<p class="text-muted outils-intro"><?= __('Calculateurs d\'aide à l\'aménagement. Les résultats se mettent à jour à la saisie et vos valeurs sont mémorisées sur cet appareil. Les résultats sont indicatifs : vérifiez-les avec les notices des fabricants et la réglementation en vigueur.') ?></p>
+<div class="filters outils-recherche">
+    <div class="search-field">
+        <input type="search" placeholder="<?= __h('Rechercher un outil…') ?>" autocomplete="off" data-outils-filtre=".outils-page-liste" aria-label="<?= __h('Rechercher un outil…') ?>">
+        <span class="search-field-btn" aria-hidden="true"><?= icon('search') ?></span>
+    </div>
+</div>
 
-<nav class="tabs outils-tabs" aria-label="<?= __h('Thématiques') ?>">
+<div class="outils-tabs" role="navigation" aria-label="<?= __h('Thématiques') ?>">
+<div class="tabs">
     <?php $premier = true; foreach ($thematiques as $ancre => [$libelle, $icone]): ?>
         <a href="#<?= h($ancre) ?>" class="outils-theme-<?= h($ancre) ?><?= $premier ? ' active' : '' ?>" data-outils-tab><?= icon($icone) ?> <?= h($libelle) ?></a>
     <?php $premier = false; endforeach; ?>
-</nav>
+</div>
+</div>
 
-<?php foreach ($thematiques as $ancre => [$libelle, $icone, $outils]): ?>
-<section class="outils-section outils-theme-<?= h($ancre) ?>" id="<?= h($ancre) ?>">
-    <h2 class="outils-section-title"><span class="outils-section-icon"><?= icon($icone) ?></span> <?= h($libelle) ?></h2>
+<div class="outils-page-liste">
+<?php foreach ($thematiques as $ancre => [$libelle, $icone, $outils, $descTheme]): ?>
+<section class="outils-section outils-theme-<?= h($ancre) ?>" id="<?= h($ancre) ?>" data-outils-groupe>
+    <header class="outils-section-tete">
+        <span class="outils-section-icon"><?= icon($icone) ?></span>
+        <div class="outils-section-texte">
+            <h2 class="outils-section-title"><?= h($libelle) ?> <span class="outils-section-nb"><?= h(_nf('%d outil', '%d outils', count($outils))) ?></span></h2>
+            <p class="outils-section-desc"><?= h($descTheme) ?></p>
+        </div>
+    </header>
     <div class="outils-grid">
         <?php foreach ($outils as $o): ?>
         <?php $nouveau = $seuilNouveau !== '' && ($o['ajout'] ?? '') >= $seuilNouveau; ?>
-        <a href="/outils/<?= h($o['id']) ?>" class="card outil-tile" data-outil-tile="<?= h($o['id']) ?>" data-anim="<?= h($o['icon']) ?>">
+        <a href="/outils/<?= h($o['id']) ?>" class="card outil-tile" data-outils-element data-outil-tile="<?= h($o['id']) ?>" data-anim="<?= h($o['icon']) ?>">
             <span class="outil-tile-head">
                 <span class="outil-tile-icon"><?= icon($o['icon']) ?></span>
                 <span class="outil-tile-badges">
@@ -48,5 +62,7 @@
     </div>
 </section>
 <?php endforeach; ?>
+<p class="outils-selecteur-vide" data-outils-vide hidden><?= __h('Aucun outil ne correspond.') ?></p>
+</div>
 
 <script src="/assets/outils.js?v=<?= @filemtime(dirname(__DIR__, 2) . '/assets/outils.js') ?: time() ?>" defer></script>

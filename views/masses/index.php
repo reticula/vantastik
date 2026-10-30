@@ -27,12 +27,22 @@ $poidsZero = '0 ' . unit_label('mass');
 </div>
 
 <div class="tabs">
-    <a href="?onglet=repartition" class="<?= $onglet === 'repartition' ? 'active' : '' ?>"><?= icon('layout-grid') ?> <?= __h('Répartition par zone') ?></a>
-    <a href="?onglet=a-completer" class="<?= $onglet === 'a-completer' ? 'active' : '' ?>"><?= icon('alert-triangle') ?> <?= __h('À compléter') ?><?= $piecesACompleter ? ' (' . count($piecesACompleter) . ')' : '' ?></a>
-    <a href="?onglet=exclues" class="<?= $onglet === 'exclues' ? 'active' : '' ?>"><?= icon('ban') ?> <?= __h('Exclues') ?><?= $piecesExclues ? ' (' . count($piecesExclues) . ')' : '' ?></a>
+    <a href="?onglet=synthese" class="<?= $onglet === 'synthese' ? 'active' : '' ?>"><?= icon('layout-dashboard') ?> <span class="tab-label"><?= __h('Synthèse') ?></span></a>
+    <a href="?onglet=repartition" class="<?= $onglet === 'repartition' ? 'active' : '' ?>"><?= icon('layout-grid') ?> <span class="tab-label"><?= __h('Par zone') ?></span></a>
+    <a href="?onglet=a-completer" class="<?= $onglet === 'a-completer' ? 'active' : '' ?>"><?= icon('alert-triangle') ?> <span class="tab-label"><?= __h('À compléter') ?></span><?= $resume['nbACompleter'] ? ' <span class="tab-n">' . (int)$resume['nbACompleter'] . '</span>' : '' ?></a>
+    <a href="?onglet=exclues" class="<?= $onglet === 'exclues' ? 'active' : '' ?>"><?= icon('ban') ?> <span class="tab-label"><?= __h('Exclues') ?></span><?= $resume['nbExclues'] ? ' <span class="tab-n">' . (int)$resume['nbExclues'] . '</span>' : '' ?></a>
 </div>
 
-<?php if ($onglet === 'repartition'): ?>
+<?php if ($onglet === 'synthese'): ?>
+
+<?php View::partial('masses/_synthese', [
+    'repartitionZones' => $repartitionZones, 'resume' => $resume, 'poidsAjoute' => $poidsAjoute,
+    'chargeUtileDisponible' => $chargeUtileDisponible, 'margeRestante' => $margeRestante,
+    'simulerPassagers' => $simulerPassagers, 'poidsAffiche' => $poidsAffiche,
+]); ?>
+
+<?php elseif ($onglet === 'repartition'): ?>
+
 
 <?php
     // Deux commandes équivalentes pour le même filtre de zone (voir zone_filter_href() dans
@@ -63,82 +73,79 @@ $poidsZero = '0 ' . unit_label('mass');
         ? array_sum(array_map(fn($zid) => $zonesDetail[$zid]['total'], $filtreZones))
         : 0.0;
     $resetHref = '?' . http_build_query(array_filter(['onglet' => 'repartition'] + $sortParams));
+    $totalZones = array_sum($repartitionZones);
 ?>
 
+<?php View::partial('masses/_filtres', [
+    'onglet' => 'repartition', 'tri' => $tri, 'direction' => $direction, 'recherche' => $recherche,
+    'filtreCategories' => $filtreCategories, 'filtreZones' => $filtreZones, 'categories' => $categories,
+    'zoneLabels' => $zoneLabels,
+    'totalFiltre' => count($filtreZones) > 1 ? __f('Total : %s', $poidsAffiche($poidsTotalFiltre) ?? $poidsZero) : null,
+]); ?>
+
 <div class="masses-layout">
-    <div class="card masses-schema-col">
-        <h3 class="mt-0"><?= __h('Schéma du van') ?></h3>
-        <p class="field-hint"><?= __h('Cliquez sur une ou plusieurs zones pour filtrer la liste ; cliquez à nouveau sur une zone pour la retirer.') ?></p>
-        <?= Charts::vanSchemaWeights($repartitionZones, $filtreZones, $zoneLinks) ?>
-        <?php if ($chargeUtileDisponible !== null): ?>
-            <?php
-                $pctUtilise = $chargeUtileDisponible > 0 ? round($poidsAjoute / $chargeUtileDisponible * 100) : 100;
-                $depasse = $margeRestante !== null && $margeRestante < 0;
-                $classeBarre = $depasse || $pctUtilise >= 90 ? 'capacity-fill-danger' : ($pctUtilise >= 75 ? 'capacity-fill-warning' : '');
-            ?>
-            <h4><?= __h('Charge utile (PTAC)') ?></h4>
-            <div class="capacity-bar">
-                <div class="capacity-fill <?= $classeBarre ?>" style="width:<?= min(100, $pctUtilise) ?>%"></div>
+    <div class="masses-side">
+        <section class="card mas-schema-synthese masses-schema-col">
+            <div class="card-head">
+                <h3><?= __h('Schéma du van') ?></h3>
+                <form method="get" class="masses-passagers-toggle">
+                    <input type="hidden" name="onglet" value="repartition">
+                    <input type="hidden" name="tri" value="<?= h($tri) ?>">
+                    <input type="hidden" name="direction" value="<?= h($direction) ?>">
+                    <?php if ($recherche !== ''): ?><input type="hidden" name="recherche" value="<?= h($recherche) ?>"><?php endif; ?>
+                    <?php foreach ($filtreCategories as $cid): ?><input type="hidden" name="categorie_id[]" value="<?= (int)$cid ?>"><?php endforeach; ?>
+                    <?php foreach ($filtreZones as $zid): ?><input type="hidden" name="zones[]" value="<?= h($zid) ?>"><?php endforeach; ?>
+                    <label class="tf-alerte masses-passagers-tuile">
+                        <span class="tf-alerte-icone"><?= icon('users') ?></span>
+                        <span class="tf-alerte-texte"><?= __h('Simuler 2 passagers') ?> <small class="masses-passagers-poids">+<?= unit_fmt('mass', POIDS_PASSAGER_KG * 2, 0) ?></small></span>
+                        <span class="toggle-switch">
+                            <input type="checkbox" name="passagers" value="1" <?= $simulerPassagers ? 'checked' : '' ?> onchange="this.form.submit()">
+                            <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                        </span>
+                    </label>
+                </form>
             </div>
-            <div class="capacity-legend">
-                <span><?= __f('<strong>%s</strong> ajoutés', unit_fmt('mass', $poidsAjoute, 1)) ?></span>
-                <span class="<?= $depasse ? 'text-danger' : 'text-muted' ?>">
-                    <?= $depasse
-                        ? __f('Dépassement de %s', unit_fmt('mass', abs($margeRestante), 1))
-                        : __f('%s restants', unit_fmt('mass', $margeRestante, 1)) ?>
-                </span>
-                <span class="text-muted"><?= __f('%s disponibles', Units::imperial() || I18n::lang() !== 'fr' ? unit_fmt('mass', $chargeUtileDisponible, 0) : $chargeUtileDisponible . ' kg') ?></span>
-            </div>
-        <?php else: ?>
-            <p class="field-hint"><?= __h('Renseignez le PTAC et le poids à vide sur la fiche véhicule pour afficher la charge utile disponible.') ?></p>
-        <?php endif; ?>
-        <p class="field-hint"><?= __h('Le poids du conducteur est déjà compté dans le poids à vide.') ?></p>
-        <form method="get" class="masses-passagers-toggle">
-            <input type="hidden" name="onglet" value="repartition">
-            <input type="hidden" name="tri" value="<?= h($tri) ?>">
-            <input type="hidden" name="direction" value="<?= h($direction) ?>">
-            <?php if ($recherche !== ''): ?><input type="hidden" name="recherche" value="<?= h($recherche) ?>"><?php endif; ?>
-            <?php foreach ($filtreCategories as $cid): ?><input type="hidden" name="categorie_id[]" value="<?= (int)$cid ?>"><?php endforeach; ?>
-            <?php foreach ($filtreZones as $zid): ?><input type="hidden" name="zones[]" value="<?= h($zid) ?>"><?php endforeach; ?>
-            <label class="toggle-switch">
-                <input type="checkbox" name="passagers" value="1" <?= $simulerPassagers ? 'checked' : '' ?> onchange="this.form.submit()">
-                <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
-            </label>
-            <span class="field-hint"><?= __f("Simuler 2 passagers à l'avant (+%s)", unit_fmt('mass', POIDS_PASSAGER_KG * 2, 0)) ?></span>
-        </form>
+            <p class="field-hint"><?= __h('Cliquez sur une ou plusieurs zones pour filtrer la liste ; cliquez à nouveau sur une zone pour la retirer.') ?></p>
+            <?php /* Deux versions du même schéma : portrait dans la colonne étroite (≥ 1200 px), horizontal quand la tuile passe pleine largeur. */ ?>
+            <div class="mas-schema-portrait"><?= str_replace('viewBox="0 0 460 ', 'viewBox="16 0 444 ', Charts::vanSchemaWeights($repartitionZones, $filtreZones, $zoneLinks)) ?></div>
+            <div class="mas-schema-horizontal"><?= Charts::vanSchemaWeights($repartitionZones, $filtreZones, $zoneLinks, true) ?></div>
+            <p class="field-hint mas-schema-aide"><?= __h('Plus une zone est foncée, plus elle est chargée.') ?> <?= __h('Le poids du conducteur est déjà compté dans le poids à vide.') ?></p>
+            <?php if ($chargeUtileDisponible !== null): $pctU = $chargeUtileDisponible > 0 ? (int)round($poidsAjoute / $chargeUtileDisponible * 100) : 100; ?>
+                <div class="mas-charge-mini">
+                    <div class="mas-charge-mini-tete"><span><?= __h('Charge utile') ?></span><strong><?= unit_fmt('mass', $poidsAjoute, 1) ?> <small>/ <?= Units::imperial() || I18n::lang() !== 'fr' ? unit_fmt('mass', $chargeUtileDisponible, 0) : $chargeUtileDisponible . ' kg' ?></small></strong></div>
+                    <div class="progress-track" role="img" aria-label="<?= h(pct($pctU)) ?>"><div class="progress-fill" style="width:<?= min(100, $pctU) ?>%"></div></div>
+                </div>
+            <?php endif; ?>
+        </section>
     </div>
 
     <div class="masses-list-col">
-        <form method="get" action="?onglet=repartition" class="filters">
-            <input type="hidden" name="onglet" value="repartition">
-            <input type="hidden" name="tri" value="<?= h($tri) ?>">
-            <input type="hidden" name="direction" value="<?= h($direction) ?>">
-            <div class="search-field">
-                <input type="search" name="recherche" placeholder="<?= __h('Rechercher une pièce pesée, fournisseur, note…') ?>" value="<?= h($recherche) ?>">
-                <button type="submit" class="search-field-btn" title="<?= __h('Rechercher') ?>"><?= icon('search') ?></button>
-            </div>
-            <?= multi_select_filter('categorie_id', __('Toutes les catégories'), array_map('__', array_column($categories, 'nom', 'id')), $filtreCategories) ?>
-            <?= multi_select_filter('zones', __('Toutes les zones'), array_map('__', $zoneLabels), $filtreZones) ?>
-            <?php if ($filtreZones || $filtreCategories || $recherche !== ''): ?>
-                <a href="<?= h($resetHref) ?>" class="btn btn-sm" data-reset-filters><?= __h('Réinitialiser') ?></a>
-            <?php endif; ?>
-            <?php if (count($filtreZones) > 1): ?>
-                <span class="masses-filtre-total"><?= __f('Total : %s', $poidsAffiche($poidsTotalFiltre) ?? $poidsZero) ?></span>
-            <?php endif; ?>
-        </form>
-
         <?php if ($filtreZones): ?>
             <?php foreach ($filtreZones as $zoneId): $zd = $zonesDetail[$zoneId]; ?>
-                <div class="card masses-zone-card">
-                    <div class="masses-zone-header">
-                        <h3 class="mt-0"><?= h(__($zd['zone']['label'])) ?></h3>
-                        <span class="masses-zone-total"><?= $poidsAffiche($zd['total']) ?? $poidsZero ?></span>
+                <?php $zonePct = $totalZones > 0 ? (int)round($zd['total'] / $totalZones * 100) : 0; ?>
+                <div class="card piece-groupe-colore masses-zone-card" style="--cat-couleur: var(--primary)">
+                    <div class="piece-groupe-header">
+                        <div class="piece-groupe-id">
+                            <h3><?= h(__($zd['zone']['label'])) ?></h3>
+                            <span class="piece-groupe-count"><?= h(_nf('%d pièce', '%d pièces', count($zd['pieces']))) ?></span>
+                        </div>
+                        <dl class="piece-groupe-stats mas-stats">
+                            <div class="pgs pgs-livrees" title="<?= __h('Part du poids ajouté') ?>">
+                                <dt><?= __h('Part du van') ?></dt>
+                                <dd><span class="progress-track" role="img" aria-label="<?= h(pct($zonePct)) ?>"><span class="progress-fill" style="width:<?= $zonePct ?>%"></span></span><b><?= h(pct($zonePct)) ?></b></dd>
+                            </div>
+                            <div class="pgs">
+                                <dt><?= __h('Poids') ?></dt>
+                                <dd><b><?= $poidsAffiche($zd['total']) ?? $poidsZero ?></b></dd>
+                            </div>
+                        </dl>
                     </div>
+                    <div class="piece-groupe-body">
                     <?php if (empty($zd['pieces'])): ?>
                         <p class="text-muted"><?= __h('Aucune pièce assignée à cette zone.') ?></p>
                     <?php else: ?>
                         <div class="table-scroll">
-                        <table class="masses-table">
+                        <table class="masses-table" data-cartes="titre,cat,qte,pu,poids">
                             <thead>
                             <tr>
                                 <th><?= __h('Pièce') ?></th>
@@ -156,27 +163,46 @@ $poidsZero = '0 ' . unit_label('mass');
                                             <?= h($p['nom']) ?>
                                         </button>
                                     </td>
-                                    <td><?= h(__($p['categorie_nom'])) ?></td>
+                                    <td><span class="liste-cat-pastille"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h(__($p['categorie_nom'])) ?></span></td>
                                     <td class="num qte-col"><?= $fmtNum((float)$p['quantite']) ?></td>
                                     <td class="num poids-input-col"><?= poids_inline_input((float)$p['poids_unitaire_kg'], '/pieces/' . $p['id'] . '/poids') ?></td>
-                                    <td class="num poids-col"><?= $poidsAffiche($p['poids_zone']) ?? '—' ?></td>
+                                    <td class="num poids-col"><?= $poidsAffiche($p['poids_zone']) ?? '—' ?><?php if ($zd['total'] > 0): ?><span class="mas-part" title="<?= h(pct(round($p['poids_zone'] / $zd['total'] * 100))) ?>"><span style="width:<?= round($p['poids_zone'] / $zd['total'] * 100, 1) ?>%"></span></span><?php endif; ?></td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
                         </table>
                         </div>
                     <?php endif; ?>
+                    </div>
                 </div>
             <?php endforeach; ?>
         <?php else: ?>
-            <div class="card">
-                <h3 class="mt-0"><?= __h('Toutes les pièces pesées') ?></h3>
+            <?php $pctPesees = $resume['nbActives'] > 0 ? (int)round($resume['nbPesees'] / $resume['nbActives'] * 100) : 0; ?>
+            <div class="card piece-groupe-colore" style="--cat-couleur: var(--primary)">
+                <div class="piece-groupe-header">
+                    <div class="piece-groupe-id">
+                        <h3><?= __h('Toutes les pièces pesées') ?></h3>
+                        <span class="piece-groupe-count"><?= h(_nf('%d pièce', '%d pièces', count($piecesPoidsConnu))) ?></span>
+                    </div>
+                    <dl class="piece-groupe-stats mas-stats">
+                        <div class="pgs pgs-livrees" title="<?= __h('Pièces dont le poids est renseigné') ?>">
+                            <dt><?= __h('Pesées') ?></dt>
+                            <dd><span class="progress-track" role="img" aria-label="<?= h(pct($pctPesees)) ?>"><span class="progress-fill" style="width:<?= $pctPesees ?>%"></span></span><b><?= (int)$resume['nbPesees'] ?>/<?= (int)$resume['nbActives'] ?></b></dd>
+                        </div>
+                        <div class="pgs">
+                            <dt><?= __h('Poids') ?></dt>
+                            <dd><b><?= $poidsAffiche($totalZones) ?? $poidsZero ?></b></dd>
+                        </div>
+                    </dl>
+                </div>
+                <div class="piece-groupe-body">
+                <?php $poidsMax = $piecesPoidsConnu ? max(array_column($piecesPoidsConnu, 'poids_total_piece')) : 0.0; ?>
                 <p class="field-hint"><?= __h('Triée du plus lourd au plus léger par défaut — cliquez une colonne pour changer le tri, ou une ou plusieurs zones du schéma pour filtrer et regrouper par emplacement.') ?></p>
                 <?php if (empty($piecesPoidsConnu)): ?>
                     <p class="text-muted"><?= __("Aucune pièce avec un poids renseigné pour l'instant.") ?></p>
                 <?php else: ?>
                     <div class="table-scroll">
-                    <table class="masses-table masses-table-zones">
+                    <table class="masses-table masses-table-zones" data-cartes="titre,cat,qte,pu,poids,zone">
                         <thead>
                         <tr>
                             <th><?= __h('Pièce') ?></th>
@@ -196,10 +222,10 @@ $poidsZero = '0 ' . unit_label('mass');
                                         <?= h($p['nom']) ?>
                                     </button>
                                 </td>
-                                <td><?= h(__($p['categorie_nom'])) ?></td>
+                                <td><span class="liste-cat-pastille"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h(__($p['categorie_nom'])) ?></span></td>
                                 <td class="num qte-col"><?= $fmtNum((float)$p['quantite']) ?></td>
                                 <td class="num poids-input-col"><?= poids_inline_input((float)$p['poids_unitaire_kg'], '/pieces/' . $p['id'] . '/poids') ?></td>
-                                <td class="num poids-col"><?= $poidsAffiche($p['poids_total_piece']) ?? '—' ?></td>
+                                <td class="num poids-col"><?= $poidsAffiche($p['poids_total_piece']) ?? '—' ?><?php if ($poidsMax > 0): ?><span class="mas-part" title="<?= h($totalZones > 0 ? pct(round($p['poids_total_piece'] / $totalZones * 100)) : '') ?>"><span style="width:<?= round($p['poids_total_piece'] / $poidsMax * 100, 1) ?>%"></span></span><?php endif; ?></td>
                                 <td class="zone-col">
                                     <?php if ($zoneIds): ?>
                                         <?= van_schema_mini($zoneIds) ?>
@@ -213,6 +239,7 @@ $poidsZero = '0 ' . unit_label('mass');
                     </table>
                     </div>
                 <?php endif; ?>
+                </div>
             </div>
         <?php endif; ?>
     </div>
@@ -235,13 +262,19 @@ $poidsZero = '0 ' . unit_label('mass');
 
 <?php elseif ($onglet === 'a-completer'): ?>
 
+<?php View::partial('masses/_filtres', [
+    'onglet' => 'a-completer', 'tri' => $tri, 'direction' => $direction, 'recherche' => $recherche,
+    'filtreCategories' => $filtreCategories, 'filtreZones' => $filtreZones, 'categories' => $categories,
+    'zoneLabels' => $zoneLabels, 'totalFiltre' => null,
+]); ?>
+
 <?php if (empty($piecesACompleter)): ?>
-    <div class="card empty-state"><?= __h('Toutes les pièces suivies au poids ont un poids et une zone renseignés. 👍') ?></div>
+    <div class="card empty-state"><?= $resume['nbACompleter'] > 0 ? __h('Aucune pièce ne correspond à ces filtres.') : __h('Toutes les pièces suivies au poids ont un poids et une zone renseignés. 👍') ?></div>
 <?php else: ?>
     <div class="card">
-        <p class="field-hint"><?= __("Renseignez le poids et la zone de chaque pièce pour qu'elle apparaisse dans la répartition — ou excluez-la si son poids n'a pas de sens à suivre (consommable, outillage, documentation…).") ?></p>
+        <p class="mas-note"><?= icon('alert-triangle') ?> <?= __("Renseignez le poids et la zone de chaque pièce pour qu'elle apparaisse dans la répartition — ou excluez-la si son poids n'a pas de sens à suivre (consommable, outillage, documentation…).") ?></p>
         <div class="table-scroll">
-        <table class="masses-table masses-table-zones masses-table-completer">
+        <table class="masses-table masses-table-zones masses-table-completer" data-cartes="titre,cat,qte,pu,zone,statut,exclure">
             <thead>
             <tr>
                 <th><?= __h('Pièce') ?></th>
@@ -262,17 +295,17 @@ $poidsZero = '0 ' . unit_label('mass');
                             <?= h($p['nom']) ?>
                         </button>
                     </td>
-                    <td><?= h(__($p['categorie_nom'])) ?></td>
+                    <td><span class="liste-cat-pastille"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h(__($p['categorie_nom'])) ?></span></td>
                     <td class="num qte-col"><?= $fmtNum((float)$p['quantite']) ?></td>
                     <td class="num poids-input-col"><?= poids_inline_input($p['poids_unitaire_kg'] !== null ? (float)$p['poids_unitaire_kg'] : null, '/pieces/' . $p['id'] . '/poids') ?></td>
                     <td class="zone-col">
                         <?php if ($zoneIds): ?>
                             <?= van_schema_mini($zoneIds) ?>
                         <?php else: ?>
-                            <button type="button" class="link-button" data-open-popover="edit-piece-<?= $p['id'] ?>"><?= __h('— zone manquante —') ?></button>
+                            <button type="button" class="mas-zone-manquante" data-open-popover="edit-piece-<?= $p['id'] ?>"><?= icon('plus') ?> <?= __h('Ajouter une zone') ?></button>
                         <?php endif; ?>
                     </td>
-                    <td><?= h(__($p['statut'])) ?></td>
+                    <td><span class="liste-cat-pastille"><?= categorie_pastille($statuts[$p['statut']] ?? null) ?> <?= h(__($p['statut'])) ?></span></td>
                     <td><?= poids_exclu_inline_toggle(false, '/pieces/' . $p['id'] . '/poids-exclu') ?></td>
                 </tr>
             <?php endforeach; ?>
@@ -299,13 +332,19 @@ $poidsZero = '0 ' . unit_label('mass');
 
 <?php else: ?>
 
+<?php View::partial('masses/_filtres', [
+    'onglet' => 'exclues', 'tri' => $tri, 'direction' => $direction, 'recherche' => $recherche,
+    'filtreCategories' => $filtreCategories, 'filtreZones' => $filtreZones, 'categories' => $categories,
+    'zoneLabels' => $zoneLabels, 'totalFiltre' => null,
+]); ?>
+
 <?php if (empty($piecesExclues)): ?>
-    <div class="card empty-state"><?= __h('Aucune pièce exclue du suivi de poids.') ?></div>
+    <div class="card empty-state"><?= $resume['nbExclues'] > 0 ? __h('Aucune pièce ne correspond à ces filtres.') : __h('Aucune pièce exclue du suivi de poids.') ?></div>
 <?php else: ?>
     <div class="card">
-        <p class="field-hint"><?= __h('Ces pièces ne comptent ni dans le poids ajouté, ni dans la charge utile, ni dans la répartition par zone. Décochez pour les réintégrer au suivi.') ?></p>
+        <p class="mas-note"><?= icon('ban') ?> <?= __h('Ces pièces ne comptent ni dans le poids ajouté, ni dans la charge utile, ni dans la répartition par zone. Décochez pour les réintégrer au suivi.') ?></p>
         <div class="table-scroll">
-        <table class="masses-table masses-table-exclues">
+        <table class="masses-table masses-table-exclues" data-cartes="titre,cat,qte,poids,exclure">
             <thead>
             <tr>
                 <th><?= __h('Pièce') ?></th>
@@ -323,7 +362,7 @@ $poidsZero = '0 ' . unit_label('mass');
                             <?= h($p['nom']) ?>
                         </button>
                     </td>
-                    <td><?= h(__($p['categorie_nom'])) ?></td>
+                    <td><span class="liste-cat-pastille"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h(__($p['categorie_nom'])) ?></span></td>
                     <td class="num qte-col"><?= $fmtNum((float)$p['quantite']) ?></td>
                     <td class="num poids-col"><?= $poidsAffiche($p['poids_unitaire_kg'] !== null ? (float)$p['poids_unitaire_kg'] : null) ?? '—' ?></td>
                     <td><?= poids_exclu_inline_toggle(true, '/pieces/' . $p['id'] . '/poids-exclu') ?></td>

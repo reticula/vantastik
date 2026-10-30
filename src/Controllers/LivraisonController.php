@@ -25,8 +25,11 @@ function livraison_index(array $params): void
 {
     $vehiculeId = current_vehicule_id();
     livraisons_marquer_en_retard($vehiculeId);
-    $filtreStatuts = get_filter_values('statut');
-    $recherche = trim((string)($_GET['recherche'] ?? ''));
+    // Synthèse (mini tableau de bord) par défaut, puis vue par statut et liste ; la synthèse porte sur toutes les livraisons : ni filtres ni recherche.
+    $vueDemandee = (string)($_GET['vue'] ?? 'synthese');
+    $vue = in_array($vueDemandee, ['statuts', 'liste'], true) ? $vueDemandee : 'synthese';
+    $filtreStatuts = $vue === 'synthese' ? [] : get_filter_values('statut');
+    $recherche = $vue === 'synthese' ? '' : trim((string)($_GET['recherche'] ?? ''));
     $triDemande = (string)($_GET['tri'] ?? '');
     $tri = array_key_exists($triDemande, LIVRAISON_SORT_COLUMNS) ? $triDemande : 'statut';
     $direction = ($_GET['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
@@ -61,14 +64,27 @@ function livraison_index(array $params): void
     $stmt = db()->prepare($sql);
     $stmt->execute($args);
 
-    $piecesStmt = db()->prepare('SELECT id, nom, fournisseur, cout_unit_reel FROM pieces WHERE vehicule_id = ? ORDER BY nom');
-    $piecesStmt->execute([$vehiculeId]);
-    $pieces = $piecesStmt->fetchAll();
+    $pieces = livraison_pieces_proposees($vehiculeId);
 
     $livraisons = $stmt->fetchAll();
     $statuts = listes_valeurs('statut_livraison');
 
-    $vue = ($_GET['vue'] ?? 'statuts') === 'liste' ? 'liste' : 'statuts';
+    // Nombre de livraisons par statut (recherche appliquée, pas le filtre de statut) pour les pastilles de statut.
+    $comptesStatut = [];
+    if ($vue !== 'synthese') {
+        $whereC = ['l.vehicule_id = ?'];
+        $argsC = [$vehiculeId];
+        if ($recherche !== '') {
+            $whereC[] = '(l.article LIKE ? OR l.fournisseur LIKE ? OR l.notes LIKE ?)';
+            array_push($argsC, '%' . $recherche . '%', '%' . $recherche . '%', '%' . $recherche . '%');
+        }
+        $stmtC = db()->prepare('SELECT l.statut, COUNT(*) AS n FROM livraisons l WHERE ' . implode(' AND ', $whereC) . ' GROUP BY l.statut');
+        $stmtC->execute($argsC);
+        foreach ($stmtC->fetchAll() as $ligne) {
+            $comptesStatut[$ligne['statut']] = (int)$ligne['n'];
+        }
+    }
+
 
     View::render('livraisons/index', [
         'pageTitle' => __('Suivi des livraisons'),
@@ -78,6 +94,7 @@ function livraison_index(array $params): void
         'pieces' => $pieces,
         'pieceLieesParLivraison' => livraisons_pieces_map(array_column($livraisons, 'id')),
         'statuts' => $statuts,
+        'comptesStatut' => $comptesStatut,
         'filtreStatuts' => $filtreStatuts,
         'recherche' => $recherche,
         'tri' => $tri,
@@ -136,13 +153,10 @@ function livraison_edit(array $params): void
     if (!$livraison) {
         redirect('/livraisons');
     }
-    $piecesStmt = db()->prepare('SELECT id, nom, fournisseur, cout_unit_reel FROM pieces WHERE vehicule_id = ? ORDER BY nom');
-    $piecesStmt->execute([current_vehicule_id()]);
-
     View::render('livraisons/edit', [
         'pageTitle' => __('Modifier une livraison'),
         'livraison' => $livraison,
-        'pieces' => $piecesStmt->fetchAll(),
+        'pieces' => livraison_pieces_proposees(current_vehicule_id()),
         'pieceLiees' => livraison_pieces($livraison['id']),
         'statuts' => listes_valeurs('statut_livraison'),
     ]);
@@ -267,6 +281,21 @@ function livraison_delete(array $params): void
 function livraison_find(int $id): array|false
 {
     return find_owned('livraisons', $id);
+}
+
+/**
+ * Pièces proposées dans le champ « Pièces liées » du formulaire de livraison : toutes les pièces du véhicule avec leur catégorie
+ * et la liste des livraisons auxquelles elles sont déjà liées (livraison_ids) — le formulaire n'en garde que celles sans livraison,
+ * plus celles déjà liées à la livraison modifiée (voir livraisons/_form.php).
+ */
+function livraison_pieces_proposees(int $vehiculeId): array
+{
+    $stmt = db()->prepare('SELECT p.id, p.nom, p.fournisseur, p.cout_unit_reel, c.nom AS categorie_nom, c.couleur AS categorie_couleur,
+            (SELECT GROUP_CONCAT(lp.livraison_id) FROM livraison_pieces lp WHERE lp.piece_id = p.id) AS livraison_ids
+        FROM pieces p JOIN categories c ON c.id = p.categorie_id
+        WHERE p.vehicule_id = ? ORDER BY c.ordre, p.nom');
+    $stmt->execute([$vehiculeId]);
+    return $stmt->fetchAll();
 }
 
 /** Pièces liées à une livraison (voir table de jonction livraison_pieces). */

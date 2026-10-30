@@ -7,49 +7,76 @@ $phase = $phase ?? [];
 $cancelPopover = $cancelPopover ?? false;
 $datesCalculees = $datesCalculees ?? false;
 $uid = 'phase-' . ($phase['id'] ?? 'new');
+$statutCourant = $phase['statut'] ?? Vocab::stored(db(), 'statut_tache', 'not_started');
+$avecAvancement = isset($phase['pct_moyen'], $phase['nb_taches']);
+$pct = $avecAvancement ? (int)round((float)$phase['pct_moyen']) : 0;
 ?>
-<form method="post" action="<?= h($action) ?>" class="form-grid cols-2">
+<?php /* Même mise en page que le formulaire de tâche (taches/_form.php) : styles .tache-form / .tf-* et comportement
+         d'initTacheForm() (pastilles de statut, couleur, délai) partagés — voir assets/style.css et assets/app.js. */ ?>
+<form method="post" action="<?= h($action) ?>" class="tache-form" data-tache-form style="--statut-couleur:<?= h($statuts[$statutCourant] ?? 'var(--primary)') ?>">
     <?= Csrf::field() ?>
     <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
-    <div class="field span-2">
-        <label for="nom-<?= $uid ?>"><?= __h('Nom de la phase') ?></label>
-        <input type="text" id="nom-<?= $uid ?>" name="nom" required value="<?= h($phase['nom'] ?? '') ?>">
+
+    <div class="tf-titre">
+        <label class="sr-only" for="nom-<?= $uid ?>"><?= __h('Nom de la phase') ?></label>
+        <input type="text" id="nom-<?= $uid ?>" name="nom" class="tf-titre-input" required <?= isset($phase['id']) ? '' : 'autofocus ' ?>autocomplete="off" placeholder="<?= __h('Nom de la phase') ?>" value="<?= h($phase['nom'] ?? '') ?>">
+        <?php if ($avecAvancement): ?><span class="tf-numero"><?= h(__f('%d / %d tâches', (int)$phase['nb_terminees'], (int)$phase['nb_taches'])) ?></span><?php endif; ?>
     </div>
-    <div class="field">
-        <label for="statut-<?= $uid ?>"><?= __h('Statut') ?></label>
-        <select id="statut-<?= $uid ?>" name="statut">
-            <?php foreach (array_keys($statuts) as $valeur): ?>
-                <option value="<?= h($valeur) ?>" <?= ($phase['statut'] ?? Vocab::stored(db(), 'statut_tache', 'not_started')) === $valeur ? 'selected' : '' ?>><?= h(__($valeur)) ?></option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-    <?php if ($datesCalculees): ?>
-        <div class="field">
-            <label><?= __h('Période (début / fin)') ?></label>
-            <p class="text-muted" style="margin:0">
-                <?= h(french_date($phase['date_debut'] ?? null)) ?> → <?= h(french_date($phase['date_fin'] ?? null)) ?><br>
-                <small><?= __h('Calculée automatiquement à partir des tâches liées.') ?></small>
-            </p>
-        </div>
-    <?php else: ?>
-        <div class="field" data-date-range data-placeholder="<?= __h('Choisir une période') ?>">
-            <label><?= __h('Période (début / fin)') ?></label>
-            <div class="date-range-fields">
-                <input type="date" id="date_debut-<?= $uid ?>" name="date_debut" data-range-start value="<?= h($phase['date_debut'] ?? '') ?>">
-                <input type="date" id="date_fin-<?= $uid ?>" name="date_fin" data-range-end value="<?= h($phase['date_fin'] ?? '') ?>">
+
+    <div class="tf-panneaux">
+        <section class="tf-panneau tf-planning">
+            <?php if ($datesCalculees): ?>
+                <div class="field">
+                    <div class="tf-etiquette"><?= __h('Période (début / fin)') ?></div>
+                    <p class="tf-periode-calculee"><?= h(french_date($phase['date_debut'] ?? null)) ?> → <?= h(french_date($phase['date_fin'] ?? null)) ?></p>
+                    <p class="tf-delai"><span><?= __h('Calculée automatiquement à partir des tâches liées.') ?></span></p>
+                </div>
+            <?php else: ?>
+                <div class="field" data-date-range data-placeholder="<?= __h('Choisir une période') ?>">
+                    <label class="tf-etiquette"><?= __h('Période (début / fin)') ?></label>
+                    <div class="date-range-fields">
+                        <input type="date" id="date_debut-<?= $uid ?>" name="date_debut" data-range-start value="<?= h($phase['date_debut'] ?? '') ?>">
+                        <input type="date" id="date_fin-<?= $uid ?>" name="date_fin" data-range-end value="<?= h($phase['date_fin'] ?? '') ?>">
+                    </div>
+                </div>
+                <p class="tf-delai" data-tf-delai aria-live="polite"></p>
+            <?php endif; ?>
+        </section>
+
+        <section class="tf-panneau tf-avancement">
+            <div class="tf-etiquette"><?= __h('Statut') ?></div>
+            <select id="statut-<?= $uid ?>" name="statut" hidden>
+                <?php foreach (array_keys($statuts) as $valeur): ?>
+                    <option value="<?= h($valeur) ?>" <?= $statutCourant === $valeur ? 'selected' : '' ?>><?= h(__($valeur)) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <div class="tf-chips" role="group" aria-label="<?= __h('Statut') ?>" data-tf-chips="statut">
+                <?php foreach ($statuts as $valeur => $couleur): ?>
+                    <button type="button" class="tf-chip" data-tf-valeur="<?= h($valeur) ?>" data-tf-couleur="<?= h($couleur) ?>" aria-pressed="<?= $statutCourant === $valeur ? 'true' : 'false' ?>" style="--chip-couleur:<?= h($couleur) ?>"><span class="tf-chip-point"></span><?= h(__($valeur)) ?></button>
+                <?php endforeach; ?>
             </div>
-        </div>
-    <?php endif; ?>
-    <div class="field span-2">
-        <label for="notes-<?= $uid ?>"><?= __h('Notes') ?></label>
-        <textarea id="notes-<?= $uid ?>" name="notes"><?= h($phase['notes'] ?? '') ?></textarea>
+            <?php if ($avecAvancement): ?>
+                <?php /* Lecture seule : l'avancement d'une phase est la moyenne de celui de ses tâches. */ ?>
+                <div class="tf-pct-tete">
+                    <div class="tf-etiquette"><?= __h('Avancement') ?></div>
+                    <span class="tf-pct"><?= pct($pct) ?></span>
+                </div>
+                <div class="tf-piste" role="img" aria-label="<?= h(pct($pct)) ?>"><span style="width:<?= $pct ?>%"></span></div>
+            <?php endif; ?>
+        </section>
     </div>
-    <div class="form-actions span-2">
-        <button type="submit" class="btn btn-primary"><?= __h('Enregistrer') ?></button>
+
+    <div class="field tf-notes">
+        <label class="tf-etiquette" for="notes-<?= $uid ?>"><?= __h('Notes') ?></label>
+        <textarea id="notes-<?= $uid ?>" name="notes" rows="3"><?= h($phase['notes'] ?? '') ?></textarea>
+    </div>
+
+    <div class="tf-actions">
         <?php if ($cancelPopover): ?>
             <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
         <?php else: ?>
             <a href="/phases" class="btn"><?= __h('Annuler') ?></a>
         <?php endif; ?>
+        <button type="submit" class="btn btn-primary"><?= __h('Enregistrer') ?></button>
     </div>
 </form>

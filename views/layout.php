@@ -34,7 +34,6 @@ $navItems = [
     '/taches' => [__('Tâches'), 'list-checks'],
     '/pieces' => [__('Pièces & coûts'), 'shopping-cart'],
     '/livraisons' => [__('Livraisons'), 'package'],
-    '/couts-par-poste' => [__('Coûts par poste'), 'euro'],
     '/repartition-masses' => [__('Répartition des masses'), 'weight'],
     '/homologation' => [__('Homologation'), 'clipboard-check'],
     '/menuiserie' => [__('Menuiserie'), 'pencil-ruler'],
@@ -47,6 +46,34 @@ $navItems = [
 if (!homologation_active()) {
     unset($navItems['/homologation']);
 }
+
+// Regroupement du menu par moment du chantier ; les groupes sont séparés par un filet.
+$navGroups = [];
+foreach ([
+    ['/', $vehiculeEditPath],
+    ['/phases', '/taches'],
+    ['/pieces', '/livraisons'],
+    ['/repartition-masses', '/homologation', '/menuiserie', '/outils'],
+    ['/galerie', '/signets'],
+] as $groupPaths) {
+    $groupItems = [];
+    foreach ($groupPaths as $groupPath) {
+        if (isset($navItems[$groupPath])) {
+            $groupItems[$groupPath] = $navItems[$groupPath];
+        }
+    }
+    if ($groupItems) {
+        $navGroups[] = $groupItems;
+    }
+}
+$vehiculeActif = null;
+foreach ($vehicules as $v) {
+    if ((int)$v['id'] === $vehiculeActifId) {
+        $vehiculeActif = $v;
+    }
+}
+$adminEmail = (string)getenv('ADMIN_EMAIL');
+$tabbarPaths = ['/', '/taches', '/pieces', '/livraisons'];
 ?><!doctype html>
 <html lang="<?= h(I18n::htmlLang()) ?>">
 <head>
@@ -63,6 +90,7 @@ if (!homologation_active()) {
 :root {
     --primary: <?= h($theme['primary']) ?>;
     --primary-dark: <?= h($theme['primary_dark']) ?>;
+    --violet-deep: <?= h($theme['deep']) ?>;
     --primary-text: <?= h($theme['primary_text']) ?>;
     --primary-accent: <?= h($theme['primary_accent']) ?>;
     --bg: <?= h($theme['bg']) ?>;
@@ -72,6 +100,7 @@ if (!homologation_active()) {
 :root[data-theme="dark"] {
     --primary: <?= h($theme['dark_primary']) ?>;
     --primary-dark: <?= h($theme['dark_primary_dark']) ?>;
+    --violet-deep: <?= h($theme['dark_deep']) ?>;
     --primary-text: <?= h($theme['dark_primary_text']) ?>;
     --primary-accent: <?= h($theme['dark_primary_accent']) ?>;
     --bg: <?= h($theme['dark_bg']) ?>;
@@ -103,7 +132,7 @@ if (!homologation_active()) {
 // Les filtres mémorisés sont aussi oubliés après 2 h sans aucune action de l'utilisateur
 // (chargement de page, clic ou frappe clavier), pour repartir d'une vue complète.
 (function () {
-    var FILTER_PAGES = ['/taches', '/pieces', '/livraisons', '/signets', '/repartition-masses'];
+    var FILTER_PAGES = ['/phases', '/taches', '/pieces', '/livraisons', '/signets', '/repartition-masses'];
     var IDLE_MS = 2 * 60 * 60 * 1000;
     var ACTIVITY_KEY = 'filters:last_activity';
     try {
@@ -151,37 +180,76 @@ if (!homologation_active()) {
 </head>
 <body>
 <div class="app-shell <?= Auth::check() ? '' : 'app-shell-guest' ?>">
+    <?php
+        // Sur grand écran, le titre de la page (premier <h1> du contenu) passe dans l'en-tête, sur la
+        // même ligne que le sélecteur de véhicule ; le <h1> d'origine reste dans la page (masqué par
+        // le CSS à cette largeur) pour les écrans étroits, où l'en-tête n'a pas la place.
+        $topbarTitle = '';
+        // Même principe pour les onglets de vue (liens simples) : ils se posent dans l'en-tête, après le titre,
+        // sur grand écran ; l'original reste dans la page (masqué par le CSS à cette largeur).
+        $topbarTabs = '';
+        if (Auth::check() && $currentPath !== '/login'
+            && preg_match('~<div class="tabs">(.*?)</div>~s', (string)$content, $tabsMatch, PREG_OFFSET_CAPTURE)) {
+            $topbarTabs = $tabsMatch[1][0];
+            $content = substr_replace((string)$content, '<div class="tabs" data-topbar>', $tabsMatch[0][1], strlen('<div class="tabs">'));
+        }
+        if (Auth::check() && $currentPath !== '/login'
+            && preg_match('~<h1(?![^>]*\b(?:login-brand|vf-side-title))[^>]*>(.*?)</h1>~s', (string)$content, $titleMatch, PREG_OFFSET_CAPTURE)) {
+            $topbarTitle = $titleMatch[1][0];
+            $content = substr_replace((string)$content, '<h1 data-topbar', $titleMatch[0][1], 3);
+        }
+    ?>
     <?php if ($currentPath !== '/login'): ?>
     <header class="topbar">
         <a class="brand" href="/"><?= app_logo('horizontal') ?></a>
+        <?php if ($topbarTitle !== ''): ?><h1 class="topbar-title"><?= $topbarTitle ?></h1><?php endif; ?>
+        <?php if ($topbarTabs !== ''): ?><div class="tabs topbar-tabs"><?= $topbarTabs ?></div><?php endif; ?>
 
         <?php if (Auth::check()): ?>
         <div class="topbar-actions">
+            <template id="vs-van-icon"><?= icon('van') ?></template>
             <div class="vehicule-switcher">
                 <?php if (!empty($vehicules)): ?>
+                <span class="vehicule-thumb" aria-hidden="true">
+                    <?php if (!empty($vehiculeActif['photo'])): ?>
+                        <img src="<?= h($vehiculeActif['photo']) ?>" alt="">
+                    <?php else: ?>
+                        <?= icon('van') ?>
+                    <?php endif; ?>
+                </span>
                 <select class="vehicule-switcher-select" aria-label="<?= __h('Véhicule actif') ?>">
                     <?php foreach ($vehicules as $v): ?>
-                        <option value="<?= $v['id'] ?>" <?= (int)$v['id'] === $vehiculeActifId ? 'selected' : '' ?>><?= h(vehicule_label($v)) ?></option>
+                        <option value="<?= $v['id'] ?>" data-photo="<?= h($v['photo'] ?? '') ?>" <?= (int)$v['id'] === $vehiculeActifId ? 'selected' : '' ?>><?= h(vehicule_label($v)) ?></option>
                     <?php endforeach; ?>
                     <option value="nouveau"><?= __h('+ Ajouter un véhicule') ?></option>
                 </select>
                 <?php endif; ?>
             </div>
-            <a href="/aide" class="link-button <?= $currentPath === '/aide' ? 'active' : '' ?>" title="<?= __h('Aide') ?>">
-                <?= icon('help-circle') ?> <?= __h('Aide') ?>
-            </a>
-            <a href="/parametres" class="link-button <?= $currentPath === '/parametres' ? 'active' : '' ?>" title="<?= __h('Paramètres') ?>">
-                <?= icon('settings') ?> <?= __h('Paramètres') ?>
-            </a>
-            <?php if ($updateAvailable): ?>
-                <a href="/parametres#maj" class="update-badge" title="<?= h(__f('Mise à jour v%s disponible', $updateAvailable['version'])) ?>">
-                    <?= icon('arrow-up-circle') ?> <?= __h('MAJ disponible') ?>
+            <div class="topbar-tools">
+                <?php if ($updateAvailable): ?>
+                    <a href="/parametres#maj" class="update-badge" title="<?= h(__f('Mise à jour v%s disponible', $updateAvailable['version'])) ?>">
+                        <?= icon('arrow-up-circle') ?> <?= __h('MAJ disponible') ?>
+                    </a>
+                <?php endif; ?>
+                <a href="/aide" class="icon-btn <?= $currentPath === '/aide' ? 'active' : '' ?>" title="<?= __h('Aide') ?>">
+                    <?= icon('help-circle') ?><span class="sr-only"><?= __h('Aide') ?></span>
                 </a>
-            <?php endif; ?>
-            <form method="post" action="/logout" class="logout-form" data-confirm="<?= __h('Se déconnecter ?') ?>">
-                <?= Csrf::field() ?>
-                <button type="submit" class="link-button"><?= icon('log-out') ?> <?= __h('Déconnexion') ?></button>
-            </form>
+                <?php /* Sous-menu : les mêmes entrées que les onglets de la page Paramètres (menu « kebab », voir assets/app.js). */ ?>
+                <div class="kebab topbar-menu">
+                    <button type="button" class="kebab-btn icon-btn <?= $currentPath === '/parametres' ? 'active' : '' ?>" aria-haspopup="true" aria-expanded="false" title="<?= __h('Paramètres') ?>">
+                        <?= icon('settings') ?><span class="sr-only"><?= __h('Paramètres') ?></span>
+                    </button>
+                    <div class="kebab-menu">
+                        <?php foreach (parametres_onglets() as $ongletId => [$ongletLabel, $ongletIcone]): ?>
+                            <a href="/parametres#<?= h($ongletId) ?>" class="kebab-item"><?= icon($ongletIcone) ?> <?= h($ongletLabel) ?><?= $ongletId === 'maj' && $updateAvailable ? ' <span class="tab-badge"></span>' : '' ?></a>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <form method="post" action="/logout" class="logout-form" data-confirm="<?= __h('Se déconnecter ?') ?>">
+                    <?= Csrf::field() ?>
+                    <button type="submit" class="icon-btn" title="<?= __h('Déconnexion') ?>"><?= icon('log-out') ?><span class="sr-only"><?= __h('Déconnexion') ?></span></button>
+                </form>
+            </div>
         </div>
         <button type="button" class="burger-toggle" id="burger-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="<?= __h('Menu') ?>">
             <?= icon('menu') ?>
@@ -193,6 +261,7 @@ if (!homologation_active()) {
     <?php if (Auth::check()): ?>
     <div class="sidenav-backdrop" id="sidenav-backdrop"></div>
     <nav class="sidenav" id="main-nav">
+        <a class="sidenav-brand" href="/"><?= app_logo('horizontal') ?></a>
         <button type="button" class="sidenav-close sidenav-mobile-only" id="sidenav-close" aria-label="<?= __h('Fermer le menu') ?>">
             <?= icon('x') ?>
         </button>
@@ -200,17 +269,21 @@ if (!homologation_active()) {
         <div class="sidenav-mobile-only sidenav-vehicule">
             <select class="vehicule-switcher-select" aria-label="<?= __h('Véhicule actif') ?>">
                 <?php foreach ($vehicules as $v): ?>
-                    <option value="<?= $v['id'] ?>" <?= (int)$v['id'] === $vehiculeActifId ? 'selected' : '' ?>><?= h(vehicule_label($v)) ?></option>
+                    <option value="<?= $v['id'] ?>" data-photo="<?= h($v['photo'] ?? '') ?>" <?= (int)$v['id'] === $vehiculeActifId ? 'selected' : '' ?>><?= h(vehicule_label($v)) ?></option>
                 <?php endforeach; ?>
                 <option value="nouveau"><?= __h('+ Ajouter un véhicule') ?></option>
             </select>
         </div>
         <?php endif; ?>
         <div class="sidenav-links">
-            <?php foreach ($navItems as $path => [$label, $icon]): ?>
-                <a href="<?= h($path) ?>" class="<?= $currentPath === $path ? 'active' : '' ?>">
-                    <span class="nav-icon"><?= icon($icon) ?></span> <?= h($label) ?>
-                </a>
+            <?php foreach ($navGroups as $groupItems): ?>
+                <div class="nav-group">
+                    <?php foreach ($groupItems as $path => [$label, $icon]): ?>
+                        <a href="<?= h($path) ?>" class="<?= $currentPath === $path ? 'active' : '' ?>" title="<?= h($label) ?>">
+                            <span class="nav-icon"><?= icon($icon) ?></span><span class="nav-label"><?= h($label) ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
             <?php endforeach; ?>
         </div>
         <div class="sidenav-mobile-only sidenav-account">
@@ -220,6 +293,11 @@ if (!homologation_active()) {
             <a href="/parametres" class="sidenav-account-link <?= $currentPath === '/parametres' ? 'active' : '' ?>">
                 <span class="nav-icon"><?= icon('settings') ?></span> <?= __h('Paramètres') ?>
             </a>
+            <?php foreach (parametres_onglets() as $ongletId => [$ongletLabel, $ongletIcone]): ?>
+                <a href="/parametres#<?= h($ongletId) ?>" class="sidenav-account-link sidenav-account-sub">
+                    <span class="nav-icon"><?= icon($ongletIcone) ?></span> <?= h($ongletLabel) ?>
+                </a>
+            <?php endforeach; ?>
             <?php if ($updateAvailable): ?>
                 <a href="/parametres#maj" class="sidenav-account-link update-badge">
                     <span class="nav-icon"><?= icon('arrow-up-circle') ?></span> <?= __h('MAJ disponible') ?>
@@ -243,6 +321,17 @@ if (!homologation_active()) {
             </label>
             <button type="button" class="sidenav-version" data-open-popover="changelog-popover" title="<?= __h('Voir le journal des modifications') ?>">v<?= h(APP_VERSION) ?></button>
         </div>
+    </nav>
+
+    <nav class="tabbar" aria-label="<?= __h('Menu') ?>">
+        <?php foreach ($tabbarPaths as $tabPath): if (!isset($navItems[$tabPath])) continue; [$tabLabel, $tabIcon] = $navItems[$tabPath]; ?>
+            <a href="<?= h($tabPath) ?>" class="tabbar-item <?= $currentPath === $tabPath ? 'active' : '' ?>" title="<?= h($tabLabel) ?>">
+                <?= icon($tabIcon) ?><span class="sr-only"><?= h($tabLabel) ?></span>
+            </a>
+        <?php endforeach; ?>
+        <button type="button" class="tabbar-item" data-open-drawer aria-controls="main-nav" title="<?= __h('Menu') ?>">
+            <?= icon('menu') ?><span class="sr-only"><?= __h('Menu') ?></span>
+        </button>
     </nav>
 
     <dialog id="changelog-popover" class="popover">

@@ -36,12 +36,16 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
     <?php endif; ?>
 </div>
 
-<details class="card ajout-carte">
-    <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> <?= __h('Ajouter des photos') ?></summary>
-    <div class="ajout-carte-form">
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-photos', 'label' => __('Ajouter des photos')]); ?>
+<dialog id="ajouter-photos" class="popover">
+    <div class="popover-header">
+        <h3><?= __h('Ajouter des photos') ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
         <?php View::partial('galerie/_upload', ['phases' => $phases, 'tasks' => $tasks]); ?>
     </div>
-</details>
+</dialog>
 
 <?php if (empty($groupes)): ?>
     <div class="card empty-state galerie-empty">

@@ -36,12 +36,16 @@
     </form>
 </div>
 
-<details class="card ajout-carte">
-    <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> <?= __h('Ajouter un scénario') ?></summary>
-    <div class="ajout-carte-form">
-        <?php View::partial('roi/_scenario_form', ['scenario' => null, 'action' => '/roi/scenarios']); ?>
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-scenario', 'label' => __('Ajouter un scénario')]); ?>
+<dialog id="ajouter-scenario" class="popover">
+    <div class="popover-header">
+        <h3><?= __h('Ajouter un scénario') ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
     </div>
-</details>
+    <div class="popover-body">
+        <?php View::partial('roi/_scenario_form', ['scenario' => null, 'action' => '/roi/scenarios', 'cancelPopover' => true]); ?>
+    </div>
+</dialog>
 
 <div class="card">
     <div class="table-scroll">

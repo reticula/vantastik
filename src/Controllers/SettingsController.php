@@ -272,7 +272,9 @@ function personnalisation_update(array $params): void
 
     write_env_value('THEME_PRIMARY', $primary);
     write_env_value('THEME_BG', $bg);
-    write_env_value('THEME_DARK_PRIMARY', $darkPrimary);
+    // Couleur sombre égale à celle que la règle déduirait de la couleur principale : on n'enregistre rien (valeur vide),
+    // elle continuera de suivre la couleur principale ; sinon c'est un choix manuel, conservé tel quel.
+    write_env_value('THEME_DARK_PRIMARY', strcasecmp($darkPrimary, hex_dark_variant($primary)) === 0 ? '' : $darkPrimary);
     write_env_value('THEME_DARK_BG', $darkBg);
 
     Flash::success(__('Couleurs mises à jour.'));
@@ -285,7 +287,7 @@ function personnalisation_reset(array $params): void
 
     write_env_value('THEME_PRIMARY', THEME_DEFAULTS['primary']);
     write_env_value('THEME_BG', THEME_DEFAULTS['bg']);
-    write_env_value('THEME_DARK_PRIMARY', hex_complementary(THEME_DEFAULTS['primary']));
+    write_env_value('THEME_DARK_PRIMARY', '');
     write_env_value('THEME_DARK_BG', THEME_DEFAULTS['dark_bg']);
 
     Flash::success(__('Couleurs réinitialisées.'));

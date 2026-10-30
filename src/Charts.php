@@ -8,20 +8,21 @@ final class Charts
     /**
      * @param array<int, array{label:string, value:float, color:string}> $segments
      */
-    public static function donut(array $segments, int $size = 200, ?string $centerValue = null, ?string $centerLabel = null): string
+    public static function donut(array $segments, int $size = 200, ?string $centerValue = null, ?string $centerLabel = null, int $epaisseur = 22): string
     {
         $centerLabel ??= __('au total');
         $total = array_sum(array_column($segments, 'value'));
-        $r = $size / 2 - 18;
+        $r = $size / 2 - max(18, $epaisseur / 2 + 7);
         $cx = $size / 2;
         $cy = $size / 2;
 
-        $svg = sprintf('<svg class="chart-svg" viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg" role="img">', $size, $size + 10);
+        $svg = sprintf('<svg class="chart-svg" viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg" role="img" style="--ep:%dpx">', $size, $size + 10, $epaisseur);
         $svg .= sprintf(
-            '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="#e2e8f0" stroke-width="22" />',
+            '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="#e2e8f0" stroke-width="%d" />',
             $cx,
             $cy,
-            $r
+            $r,
+            $epaisseur
         );
 
         if ($total <= 0) {
@@ -45,11 +46,12 @@ final class Charts
             $tooltip = h($seg['tooltip'] ?? __f('%s : %s %%', $seg['label'], round($fraction * 100, 1)));
             if ($fraction >= 0.9999) {
                 $svg .= sprintf(
-                    '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="%s" stroke-width="22" class="donut-slice" data-tooltip="%s" />',
+                    '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="%s" stroke-width="%d" class="donut-slice" data-tooltip="%s" />',
                     $cx,
                     $cy,
                     $r,
                     h($seg['color']),
+                    $epaisseur,
                     $tooltip
                 );
                 continue;
@@ -57,7 +59,7 @@ final class Charts
             $a1 = 2 * M_PI * $debut - M_PI / 2;
             $a2 = 2 * M_PI * ($debut + $fraction) - M_PI / 2;
             $svg .= sprintf(
-                '<path d="M %.3f %.3f A %d %d 0 %d 1 %.3f %.3f" fill="none" stroke="%s" stroke-width="22" class="donut-slice" data-tooltip="%s" />',
+                '<path d="M %.3f %.3f A %d %d 0 %d 1 %.3f %.3f" fill="none" stroke="%s" stroke-width="%d" class="donut-slice" data-tooltip="%s" />',
                 $cx + $r * cos($a1),
                 $cy + $r * sin($a1),
                 $r,
@@ -66,6 +68,7 @@ final class Charts
                 $cx + $r * cos($a2),
                 $cy + $r * sin($a2),
                 h($seg['color']),
+                $epaisseur,
                 $tooltip
             );
             $debut += $fraction;
@@ -88,68 +91,27 @@ final class Charts
     }
 
     /**
-     * Jauge d'avancement façon compteur de combiné d'instruments (type Volkswagen T6) : cadran noir
-     * à bague chromée, balayage de 270° gradué de 0 à 100 avec chiffres, aiguille rouge lumineuse
-     * qui sort d'un moyeu central affichant le pourcentage. Un liseré coloré (dégradé rouge →
-     * orange → vert, vert uni avec halo à 100 %) s'allume le long du cadran jusqu'à la valeur.
-     * Arc et aiguille s'animent au chargement (voir .progress-gauge dans style.css — angle et
-     * remplissage pilotés par la variable CSS --pct).
+     * Jauge d'avancement en demi-cercle : un arc épais aux extrémités arrondies, rempli jusqu'à la
+     * valeur, avec le pourcentage au centre (vert uni à 100 %). L'arc s'anime au chargement (voir
+     * .progress-gauge dans style.css — remplissage piloté par la variable CSS --pct).
      */
     public static function progressGauge(int $pct, string $label): string
     {
         $pct = max(0, min(100, $pct));
-        // Valeur 0..100 -> point du cadran : 0 en bas à gauche (225°), 100 en bas à droite (-45°).
-        $pt = static function (float $r, float $v): array {
-            $a = deg2rad(225 - 2.7 * $v);
-            return [100 + $r * cos($a), 100 - $r * sin($a)];
-        };
-        [$x0, $y0] = $pt(88, 0);
-        [$x1, $y1] = $pt(88, 100);
-        $arc = sprintf('M%.2f %.2f A88 88 0 1 1 %.2f %.2f', $x0, $y0, $x1, $y1);
+        $arc = 'M16 70 A54 54 0 0 1 124 70';
 
         $svg = sprintf(
-            '<svg class="progress-gauge%s" viewBox="0 0 200 200" role="img" aria-label="%s" style="--pct:%d">',
+            '<svg class="progress-gauge%s" viewBox="0 0 140 80" role="img" aria-label="%s" style="--pct:%d">',
             $pct >= 100 ? ' is-full' : '',
             h($label),
             $pct
         );
-        $svg .= '<defs>' .
-            sprintf('<linearGradient id="progress-gauge-grad" gradientUnits="userSpaceOnUse" x1="%.1f" y1="0" x2="%.1f" y2="0">', $x0, $x1) .
-            '<stop offset="0" style="stop-color:var(--danger)" />' .
-            '<stop offset="0.5" style="stop-color:var(--warning)" />' .
-            '<stop offset="1" style="stop-color:var(--success)" />' .
-            '</linearGradient>' .
-            '<radialGradient id="progress-gauge-face" cx="50%" cy="45%" r="60%">' .
-            '<stop offset="0" stop-color="#2b2d32" /><stop offset="1" stop-color="#08090a" />' .
-            '</radialGradient></defs>';
-        $svg .= '<circle class="progress-gauge-bezel" cx="100" cy="100" r="97" fill="url(#progress-gauge-face)" />';
-        $svg .= '<circle class="progress-gauge-ring" cx="100" cy="100" r="92.5" />';
         $svg .= sprintf('<path class="progress-gauge-track" d="%s" pathLength="100" />', $arc);
         if ($pct > 0) {
             $svg .= sprintf('<path class="progress-gauge-arc" d="%s" pathLength="100" />', $arc);
         }
-        // Graduations tous les 5 (longues et numérotées tous les 10).
-        for ($v = 0; $v <= 100; $v += 5) {
-            $major = $v % 10 === 0;
-            [$ax, $ay] = $pt(80, $v);
-            [$bx, $by] = $pt($major ? 71 : 75.5, $v);
-            $svg .= sprintf(
-                '<line class="progress-gauge-tick%s" x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" />',
-                $major ? ' is-major' : '',
-                $ax, $ay, $bx, $by
-            );
-            if ($major) {
-                [$tx, $ty] = $pt(60, $v);
-                $svg .= sprintf('<text class="progress-gauge-num" x="%.1f" y="%.1f">%d</text>', $tx, $ty, $v);
-            }
-        }
-        $svg .= '<text class="progress-gauge-unit" x="100" y="172">' . __h('AVANCEMENT') . '</text>';
-        // Aiguille : dessinée vers la gauche (axe -x), puis tournée par CSS depuis la position 0.
-        $svg .= '<g class="progress-gauge-needle"><polygon points="112,97.4 16,99.4 16,100.6 112,102.6" /></g>';
-        $svg .= '<circle class="progress-gauge-hub" cx="100" cy="100" r="27" />';
-        $svg .= '<circle class="progress-gauge-hub-ring" cx="100" cy="100" r="23" />';
         $svg .= sprintf(
-            '<text class="progress-gauge-value" x="100" y="101"><tspan data-count-up="%1$d">%1$d</tspan><tspan class="progress-gauge-pct" dx="1.5">%%</tspan></text>',
+            '<text class="progress-gauge-value" x="70" y="68"><tspan data-count-up="%1$d">%1$d</tspan><tspan class="progress-gauge-pct" dx="1.5">%%</tspan></text>',
             $pct
         );
 
@@ -223,7 +185,7 @@ final class Charts
         ?array $projection,
         ?string $dateAchat = null,
         int $width = 640,
-        int $height = 160
+        int $height = 200
     ): string {
         if (count($historique) < 2) {
             return sprintf(
@@ -236,8 +198,8 @@ final class Charts
 
         $padLeft = 6;
         $padRight = 6;
-        $padTop = 16;
-        $padBottom = 16;
+        $padTop = 26;
+        $padBottom = 24;
         $plotWidth = $width - $padLeft - $padRight;
         $plotHeight = $height - $padTop - $padBottom;
 
@@ -265,12 +227,15 @@ final class Charts
         $posY = fn (float $km): float => $padTop + $plotHeight - (($km - $kmMin) / $kmSpan) * $plotHeight;
 
         $svg = sprintf('<svg class="chart-svg" viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg" role="img">', $width, $height);
+        // Abscisses déjà occupées par une légende sous l'axe (achat, aujourd'hui, années) : on n'y
+        // pose pas une légende de plus pour éviter que les textes se chevauchent.
+        $legendesX = [];
 
         // Repères horizontaux tous les 10 000 km, en arrière-plan.
         $premierRepere = (int)(ceil($kmMin / 10000) * 10000);
         for ($kmRepere = $premierRepere; $kmRepere <= $kmMax; $kmRepere += 10000) {
             $svg .= sprintf(
-                '<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#e2e8f0" stroke-width=".5" />',
+                '<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="var(--chart-muted)" stroke-width=".5" />',
                 $padLeft,
                 $posY((float)$kmRepere),
                 $width - $padRight,
@@ -292,7 +257,7 @@ final class Charts
             if ($estDebutAnnee || $afficherMois) {
                 $x = $posX($curseur);
                 $svg .= sprintf(
-                    '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#e2e8f0" stroke-width=".5"%s />',
+                    '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="var(--chart-muted)" stroke-width=".5"%s />',
                     $x,
                     $padTop,
                     $x,
@@ -309,22 +274,23 @@ final class Charts
             $dtAchat = new DateTime($dateAchat);
             if ($dtAchat > $dateDebut && $dtAchat <= $dateFin) {
                 $xAchat = $posX($dtAchat);
+                $legendesX[] = $xAchat;
                 $svg .= sprintf(
-                    '<rect x="%.1f" y="%d" width="%.1f" height="%d" fill="#2563eb" opacity=".06" />',
+                    '<rect x="%.1f" y="%d" width="%.1f" height="%d" fill="var(--chart-1)" opacity=".06" />',
                     $padLeft,
                     $padTop,
                     $xAchat - $padLeft,
                     $plotHeight
                 );
                 $svg .= sprintf(
-                    '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#93c5fd" stroke-width="1" stroke-dasharray="2 3" />',
+                    '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="var(--chart-1)" stroke-width="1" stroke-dasharray="2 3" />',
                     $xAchat,
                     $padTop,
                     $xAchat,
                     $padTop + $plotHeight
                 );
                 $svg .= sprintf(
-                    '<text x="%.1f" y="%d" font-size="6" text-anchor="middle" fill="#60a5fa">%s</text>',
+                    '<text x="%.1f" y="%d" font-size="10" text-anchor="middle" fill="var(--chart-1)">%s</text>',
                     $xAchat,
                     $height - 3,
                     __h('achat')
@@ -337,9 +303,24 @@ final class Charts
             fn ($p) => [$posX(new DateTime($p['date_releve'])), $posY((float)$p['kilometrage'])],
             $historique
         );
+        $traceHistorique = self::smoothPath($pointsHistorique);
+        $basePlot = $padTop + $plotHeight;
+        $premierPoint = $pointsHistorique[0];
+        $dernierPoint = $pointsHistorique[count($pointsHistorique) - 1];
+        $svg .= '<defs><linearGradient id="km-fade" x1="0" y1="0" x2="0" y2="1">' .
+            '<stop offset="0" style="stop-color:var(--chart-1);stop-opacity:.24" />' .
+            '<stop offset="1" style="stop-color:var(--chart-1);stop-opacity:0" /></linearGradient></defs>';
         $svg .= sprintf(
-            '<path d="%s" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />',
-            self::smoothPath($pointsHistorique)
+            '<path d="%s L%.1f,%.1f L%.1f,%.1f Z" fill="url(#km-fade)" stroke="none" />',
+            $traceHistorique,
+            $dernierPoint[0],
+            $basePlot,
+            $premierPoint[0],
+            $basePlot
+        );
+        $svg .= sprintf(
+            '<path d="%s" fill="none" stroke="var(--chart-1)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />',
+            $traceHistorique
         );
 
         // Points cliquables (voir .chart-point dans assets/app.js) : la valeur ne s'affiche en
@@ -349,7 +330,7 @@ final class Charts
         foreach ($pointsHistorique as $i => [$x, $y]) {
             $kmFormate = unit_fmt('distance', (float)$historique[$i]['kilometrage'], 0);
             $svg .= sprintf(
-                '<circle cx="%.1f" cy="%.1f" r="2.5" fill="#fff" stroke="#2563eb" stroke-width="1.5" class="chart-point"' .
+                '<circle cx="%.1f" cy="%.1f" r="2.5" fill="#fff" stroke="var(--chart-1)" stroke-width="1.5" class="chart-point"' .
                 ' data-date="%s" data-km="%s" tabindex="0" />' .
                 '<circle cx="%.1f" cy="%.1f" r="9" fill="transparent" class="chart-point" data-date="%s" data-km="%s" />',
                 $x,
@@ -366,7 +347,7 @@ final class Charts
             if ($estAchat || $i === $dernierIndex) {
                 $ancre = $i === 0 ? 'start' : ($i === $dernierIndex ? 'end' : 'middle');
                 $svg .= sprintf(
-                    '<text x="%.1f" y="%.1f" font-size="5" text-anchor="%s" font-weight="700" class="chart-text">%s</text>',
+                    '<text x="%.1f" y="%.1f" font-size="10" text-anchor="%s" font-weight="700" class="chart-text">%s</text>',
                     $x,
                     max((float)($padTop - 4), $y - 9),
                     $ancre,
@@ -383,7 +364,7 @@ final class Charts
             $xCible = $posX(new DateTime($projection['cible']['date']));
             $yCible = $posY((float)$projection['cible']['km']);
             $svg .= sprintf(
-                '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5" opacity=".6" />',
+                '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="var(--chart-1)" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5" opacity=".6" />',
                 $xDepart,
                 $yDepart,
                 $xCible,
@@ -392,7 +373,7 @@ final class Charts
             $kmCibleFormate = unit_fmt('distance', $projection['cible']['km'], 0);
             $noteProjection = __h('(projection)');
             $svg .= sprintf(
-                '<circle cx="%.1f" cy="%.1f" r="2.5" fill="#fff" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="2 2" class="chart-point"' .
+                '<circle cx="%.1f" cy="%.1f" r="2.5" fill="#fff" stroke="var(--chart-1)" stroke-width="1.5" stroke-dasharray="2 2" class="chart-point"' .
                 ' data-date="%s" data-km="%s" data-note="%s" tabindex="0" />' .
                 '<circle cx="%.1f" cy="%.1f" r="9" fill="transparent" class="chart-point" data-date="%s" data-km="%s" data-note="%s" />',
                 $xCible,
@@ -407,7 +388,7 @@ final class Charts
                 $noteProjection
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" font-size="5" text-anchor="end" font-weight="700" class="chart-text">%s</text>',
+                '<text x="%.1f" y="%.1f" font-size="10" text-anchor="end" font-weight="700" class="chart-text">%s</text>',
                 min((float)($width - $padRight), $xCible),
                 max((float)($padTop - 4), $yCible - 9),
                 h($kmCibleFormate)
@@ -418,15 +399,16 @@ final class Charts
         $aujourdhui = new DateTime('today');
         if ($aujourdhui >= $dateDebut && $aujourdhui <= $dateFin) {
             $xAujourdhui = $posX($aujourdhui);
+            $legendesX[] = $xAujourdhui;
             $svg .= sprintf(
-                '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 3" />',
+                '<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="2 3" />',
                 $xAujourdhui,
                 $padTop,
                 $xAujourdhui,
                 $padTop + $plotHeight
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%d" font-size="6" text-anchor="middle" fill="#94a3b8">%s</text>',
+                '<text x="%.1f" y="%d" font-size="10" text-anchor="middle" fill="var(--text-muted)">%s</text>',
                 $xAujourdhui,
                 $height - 3,
                 htmlspecialchars(__("aujourd'hui"), ENT_NOQUOTES, 'UTF-8')
@@ -442,8 +424,14 @@ final class Charts
             $dateRepere = max($dateDebut, new DateTime($annee . '-01-01'));
             $x = $posX($dateRepere);
             $ancre = $i === 0 ? 'start' : ($i === $nbAnnees - 1 ? 'end' : 'middle');
+            foreach ($legendesX as $occupe) {
+                if (abs($x - $occupe) < 46) {
+                    continue 2;
+                }
+            }
+            $legendesX[] = $x;
             $svg .= sprintf(
-                '<text x="%.1f" y="%d" font-size="6" text-anchor="%s" class="chart-text-muted">%d</text>',
+                '<text x="%.1f" y="%d" font-size="10" text-anchor="%s" class="chart-text-muted">%d</text>',
                 $x,
                 $height - 3,
                 $ancre,
@@ -545,8 +533,8 @@ final class Charts
         $maxPoids = max(1.0, ...array_values($repartitionZones));
         $vanLargeur = 332;
         $vanLongueur = 620;
-        $leftMargin = $pivote ? 112 : 100;
-        $bottomMargin = 100;
+        $leftMargin = $pivote ? 112 : 128;
+        $bottomMargin = $pivote ? 100 : 112;
         $width = ($pivote ? $vanLongueur : $vanLargeur) + $leftMargin;
         $height = ($pivote ? $vanLargeur : $vanLongueur) + $bottomMargin;
 
@@ -565,9 +553,11 @@ final class Charts
         foreach (ZONES_MASSE as $zone) {
             $poids = $repartitionZones[$zone['id']] ?? 0.0;
             $intensite = min(1, $poids / $maxPoids);
+            $melange = (int)round(15 + $intensite * 62);
             $fill = $poids > 0
-                ? sprintf('rgba(37, 99, 235, %.2f)', 0.15 + $intensite * 0.55)
-                : '#f5f5f5';
+                ? sprintf('color-mix(in srgb, var(--primary) %d%%, var(--surface))', $melange)
+                : 'color-mix(in srgb, var(--text) 5%, var(--surface))';
+            $surFonce = $poids > 0 && $melange >= 52;
             $selectionnee = in_array($zone['id'], $selectedZoneIds, true);
             $lien = $zoneLinks[$zone['id']] ?? null;
 
@@ -581,20 +571,21 @@ final class Charts
                 ? sprintf('<a href="%s" class="van-schema-zone-link%s" aria-label="%s">', h($lien), $selectionnee ? ' is-selected' : '', h(__f('Filtrer sur %s', __($zone['label']))))
                 : '<g>';
             $svg .= sprintf(
-                '<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="%s" />',
+                '<rect x="%d" y="%d" width="%d" height="%d" rx="10" style="fill:%s;stroke:%s" stroke-width="%s" />',
                 $rx,
                 $ry,
                 $rw,
                 $rh,
                 $fill,
-                $selectionnee ? '#2563eb' : '#cbd5e1',
+                $selectionnee ? 'var(--primary)' : 'color-mix(in srgb, var(--text) 18%, var(--surface))',
                 $selectionnee ? '3' : '1'
             );
             $svg .= sprintf(
-                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" font-weight="700" fill="#1e293b">%s</text>',
+                '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" font-weight="700" style="fill:%s">%s</text>',
                 $rx + $rw / 2,
                 $ry + $rh / 2 + 8,
                 $pivote ? 23 : 22,
+                $surFonce ? 'var(--primary-text)' : 'var(--text)',
                 $poids > 0 ? unit_fmt('mass', $poids, 1) : '—'
             );
             if ($selectionnee) {
@@ -602,9 +593,9 @@ final class Charts
                 // se distinguait trop peu du remplissage, lui aussi bleu, une fois la zone chargée.
                 $cx = $rx + $rw / 2;
                 $cy = $ry + ($pivote ? 20 : 24);
-                $svg .= sprintf('<circle cx="%.1f" cy="%.1f" r="11" fill="#2563eb" />', $cx, $cy);
+                $svg .= sprintf('<circle cx="%.1f" cy="%.1f" r="11" style="fill:var(--primary)" />', $cx, $cy);
                 $svg .= sprintf(
-                    '<path d="M%.1f,%.1f L%.1f,%.1f L%.1f,%.1f" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />',
+                    '<path d="M%.1f,%.1f L%.1f,%.1f L%.1f,%.1f" fill="none" style="stroke:var(--primary-text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />',
                     $cx - 5, $cy, $cx - 1.5, $cy + 3.5, $cx + 5.5, $cy - 4.5
                 );
             }
@@ -620,7 +611,7 @@ final class Charts
         // fois pivoté, le schéma paysage étant réduit plus fortement dans sa carte.
         $t = $pivote
             ? ['label' => 17, 'valeur' => 21, 'pct' => 16, 'dy' => [-17, 6, 28], 'dyBas' => [24, 48, 70]]
-            : ['label' => 14, 'valeur' => 16, 'pct' => 13, 'dy' => [-15, 5, 22], 'dyBas' => [20, 38, 54]];
+            : ['label' => 17, 'valeur' => 20, 'pct' => 16, 'dy' => [-19, 6, 27], 'dyBas' => [24, 46, 67]];
 
         // Totaux le long de l'axe vertical du schéma, accolade verticale dans la marge de gauche —
         // texte horizontal empilé (label / valeur / pourcentage), même traitement que les totaux
@@ -638,7 +629,7 @@ final class Charts
             ];
         $bracketX = $leftMargin - 15;
         $tick = 8;
-        $rowTextX = $bracketX - ($pivote ? 48 : 35);
+        $rowTextX = $bracketX - ($pivote ? 48 : 50);
         foreach ($rowGroups as $group) {
             $svg .= sprintf(
                 '<path d="M%.1f,%.1f h%.1f M%.1f,%.1f v%.1f M%.1f,%.1f h%.1f" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round" />',
@@ -1253,7 +1244,8 @@ final class Charts
                         $couleur = $statutColors[$p['statut']] ?? '#64748b';
                         $total = (int)$p['nb_taches'];
                         $done = (int)$p['nb_terminees'];
-                        $avancement = $total > 0 ? (int)round($done / $total * 100) : 0;
+                        // Moyenne de l'avancement des tâches (terminée = 100 %), comme la vue liste (voir phase_index()).
+                        $avancement = isset($p['pct_moyen']) ? (int)round((float)$p['pct_moyen']) : ($total > 0 ? (int)round($done / $total * 100) : 0);
                         // Même pastille que le parcours de la vue liste (numéro, coche, point d'exclamation).
                         $pastille = match (Vocab::key($p['statut'])) {
                             'done' => '✓',

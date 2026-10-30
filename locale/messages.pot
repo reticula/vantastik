@@ -7316,7 +7316,7 @@ msgid "La vue planning : tâches groupées par phase."
 msgstr ""
 
 #: views/aide/index.php:226
-msgid "Disponibles dans <a href=\"/taches?vue=gantt\">Tâches</a> (vue timeline) et <a href=\"/phases?vue=gantt\">Phases</a> (vue timeline)."
+msgid "Disponibles dans <a href=\"/taches?vue=timeline\">Tâches</a> (vue timeline) et <a href=\"/phases?vue=timeline\">Phases</a> (vue timeline)."
 msgstr ""
 
 #: views/aide/index.php:228

@@ -68,7 +68,7 @@ function signet_index(array $params): void
         }
     }
 
-    $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
+    $categoriesStmt = db()->query('SELECT id, nom, couleur FROM categories ORDER BY ordre');
 
     // Compteurs des puces de filtre : toujours sur l'ensemble des signets du véhicule, pour que le
     // nombre affiché ne bouge pas quand on filtre (sinon il serait toujours égal à la sélection).

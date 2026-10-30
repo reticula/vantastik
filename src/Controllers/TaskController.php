@@ -15,9 +15,13 @@ const TASK_SORT_COLUMNS = [
 function task_index(array $params): void
 {
     $vehiculeId = current_vehicule_id();
-    // Vue timeline (Gantt) par défaut.
-    $vueDemandee = (string)($_GET['vue'] ?? 'gantt');
-    $vue = in_array($vueDemandee, ['liste', 'planning'], true) ? $vueDemandee : 'gantt';
+    // Synthèse (mini tableau de bord) par défaut.
+    $vueDemandee = (string)($_GET['vue'] ?? 'synthese');
+    // « gantt » : ancien nom de la valeur d'URL, toujours accepté (favoris, filtres mémorisés).
+    if ($vueDemandee === 'gantt') {
+        $vueDemandee = 'timeline';
+    }
+    $vue = in_array($vueDemandee, ['liste', 'planning', 'timeline'], true) ? $vueDemandee : 'synthese';
     $filtreStatuts = get_filter_values('statut');
     $filtrePriorites = get_filter_values('priorite');
     $filtrePhases = get_filter_int_values('phase_id');
@@ -43,7 +47,13 @@ function task_index(array $params): void
     }
     $whereSql = 'WHERE ' . implode(' AND ', $where);
 
-    if ($vue === 'planning' || $vue === 'gantt') {
+    if ($vue === 'synthese') {
+        // La synthèse ignore les filtres : elle ne garde que les tâches (pour leurs fenêtres de modification).
+        $tasksStmt = db()->prepare('SELECT t.* FROM tasks t WHERE t.vehicule_id = ? ORDER BY (t.echeance IS NULL), t.echeance, t.ordre');
+        $tasksStmt->execute([$vehiculeId]);
+        $tasks = $tasksStmt->fetchAll();
+        $groups = [];
+    } elseif ($vue === 'planning' || $vue === 'timeline') {
         // Le regroupement par phase reste la clé de tri principale (une phase ne doit jamais se
         // retrouver éclatée) ; $tri ne s'applique qu'à l'ordre des tâches à l'intérieur de chaque
         // groupe, et seulement en vue planning — la vue Gantt garde un ordre fixe (date de
@@ -100,7 +110,13 @@ function task_index(array $params): void
     $phasesStmt->execute([$vehiculeId]);
     $categoriesStmt = db()->query('SELECT id, nom FROM categories ORDER BY ordre');
 
+    // Bilan de toutes les tâches du véhicule, hors filtres (tuiles du haut de page : à traiter, semaine, statuts).
+    $bilanStmt = db()->prepare('SELECT id, numero, titre, statut, priorite, echeance, pct_termine, phase_id FROM tasks
+        WHERE vehicule_id = ? ORDER BY (echeance IS NULL), echeance, ordre');
+    $bilanStmt->execute([$vehiculeId]);
+
     View::render('taches/index', [
+        'bilan' => $bilanStmt->fetchAll(),
         'pageTitle' => __('Tâches'),
         'vue' => $vue,
         'zoom' => in_array($_GET['zoom'] ?? '', ['semaine', 'mois', 'trimestre', 'annee'], true) ? $_GET['zoom'] : 'mois',
@@ -253,7 +269,7 @@ function task_update_dates(array $params): void
     }
     // Lu avant d'écraser $_POST ci-dessous (safe_retour() lirait sinon la reconstitution de
     // l'enregistrement plutôt que la vraie page d'origine).
-    $retour = safe_retour('/taches', '/taches?vue=gantt');
+    $retour = safe_retour('/taches', '/taches?vue=timeline');
 
     $_POST = [
         'titre' => $existing['titre'],

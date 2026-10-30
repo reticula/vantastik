@@ -18,15 +18,16 @@ function dashboard_index(array $params): void
     $budgetPrevu = (float)$budget['prevu'];
     $depenseReelle = (float)$budget['reel'];
 
+    // Avancement du chantier = moyenne de l'avancement des tâches rattachées à une phase (une tâche terminée
+    // compte pour 100 %, voir aussi phase_index()).
     $avancementStmt = $pdo->prepare("SELECT
             COUNT(*) AS total,
-            SUM(" . Vocab::sqlIn('statut', ['done']) . ") AS termine
+            SUM(" . Vocab::sqlIn('statut', ['done']) . ") AS termine,
+            COALESCE(AVG(CASE WHEN " . Vocab::sqlIn('statut', ['done']) . " THEN 100 ELSE LEAST(100, GREATEST(0, pct_termine)) END), 0) AS pct_moyen
         FROM tasks WHERE vehicule_id = ? AND phase_id IS NOT NULL");
     $avancementStmt->execute([$vehiculeId]);
     $avancement = $avancementStmt->fetch();
-    $avancementChantier = $avancement['total'] > 0
-        ? (float)$avancement['termine'] / (float)$avancement['total'] * 100
-        : 0.0;
+    $avancementChantier = $avancement['total'] > 0 ? (float)$avancement['pct_moyen'] : 0.0;
 
     $tachesStmt = $pdo->prepare('SELECT COUNT(*) AS c FROM tasks WHERE vehicule_id = ? AND ' . Vocab::sqlIn('statut', ['done'], true));
     $tachesStmt->execute([$vehiculeId]);
@@ -152,12 +153,13 @@ function dashboard_index(array $params): void
     $phaseTachesProgressParPhase = [];
     if ($phasesEnCours) {
         $placeholders = implode(',', array_fill(0, count($phasesEnCours), '?'));
-        $ptStmt = $pdo->prepare('SELECT phase_id, COUNT(*) AS total, SUM(' . Vocab::sqlIn('statut', ['done']) . ") AS termine
+        $ptStmt = $pdo->prepare('SELECT phase_id, COUNT(*) AS total, SUM(' . Vocab::sqlIn('statut', ['done']) . ') AS termine,
+                AVG(CASE WHEN ' . Vocab::sqlIn('statut', ['done']) . " THEN 100 ELSE LEAST(100, GREATEST(0, pct_termine)) END) AS pct_moyen
             FROM tasks WHERE phase_id IN ($placeholders) GROUP BY phase_id");
         $ptStmt->execute(array_column($phasesEnCours, 'id'));
         foreach ($ptStmt->fetchAll() as $pt) {
             if ((int)$pt['total'] > 0) {
-                $phaseTachesProgressParPhase[(int)$pt['phase_id']] = ['total' => (int)$pt['total'], 'termine' => (int)$pt['termine']];
+                $phaseTachesProgressParPhase[(int)$pt['phase_id']] = ['total' => (int)$pt['total'], 'termine' => (int)$pt['termine'], 'pct' => (int)round((float)$pt['pct_moyen'])];
             }
         }
     }
@@ -236,8 +238,6 @@ function dashboard_index(array $params): void
     $phasesStmt = $pdo->prepare('SELECT id, nom FROM phases WHERE vehicule_id = ? ORDER BY ordre');
     $phasesStmt->execute([$vehiculeId]);
     $categoriesStmt = $pdo->query('SELECT id, nom FROM categories ORDER BY ordre');
-    $piecesStmt = $pdo->prepare('SELECT id, nom, fournisseur, cout_unit_reel FROM pieces WHERE vehicule_id = ? ORDER BY nom');
-    $piecesStmt->execute([$vehiculeId]);
 
     View::render('dashboard', [
         'pageTitle' => __('Tableau de bord'),
@@ -272,7 +272,7 @@ function dashboard_index(array $params): void
         'phases' => $phasesStmt->fetchAll(),
         'categories' => $categoriesStmt->fetchAll(),
         'statutsLivraison' => listes_valeurs('statut_livraison'),
-        'pieces' => $piecesStmt->fetchAll(),
+        'pieces' => livraison_pieces_proposees($vehiculeId),
         'pieceLieesParLivraison' => livraisons_pieces_map($echeanceLivraisonIds),
         'kilometrages' => $kilometrages,
         'kilometragesGraphique' => $kilometragesGraphique,

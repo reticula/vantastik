@@ -3,11 +3,9 @@
 </div>
 
 <div class="tabs settings-tabs">
-    <a href="#personnalisation" data-tab="personnalisation"><?= __h('Personnalisation') ?></a>
-    <a href="#categories" data-tab="categories"><?= __h('Catégories et listes') ?></a>
-    <a href="#securite" data-tab="securite"><?= h(_x('Sécurité', 'onglet des paramètres')) ?></a>
-    <a href="#donnees" data-tab="donnees"><?= __h('Données d\'exemple') ?></a>
-    <a href="#maj" data-tab="maj"><?= __h('Mise à jour') ?><?= $updateInfo ? ' <span class="tab-badge"></span>' : '' ?></a>
+    <?php foreach (parametres_onglets() as $ongletId => [$ongletLabel, $ongletIcone]): ?>
+        <a href="#<?= h($ongletId) ?>" data-tab="<?= h($ongletId) ?>" title="<?= h($ongletLabel) ?>"><?= icon($ongletIcone) ?> <span class="tab-label"><?= h($ongletLabel) ?></span><?= $ongletId === 'maj' && $updateInfo ? ' <span class="tab-badge"></span>' : '' ?></a>
+    <?php endforeach; ?>
 </div>
 
 <div data-tab-panel="categories">

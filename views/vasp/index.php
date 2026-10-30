@@ -13,8 +13,8 @@
 
 <div class="vasp-layout">
     <div class="vasp-list-col">
-        <div class="vasp-haut">
-        <p class="text-muted vasp-intro"><?= h(__f('Liste indicative des points couramment vérifiés pour une réception VASP « autocaravane ». Les exigences précises (dimensions, documents à fournir) varient d\'une DREAL à l\'autre : renseignez-vous auprès de la vôtre et ajoutez vos propres points si besoin. L\'avancement est enregistré pour %s et retrouvé sur tous vos appareils.', $vehiculeNom)) ?></p>
+        <p class="vasp-intro"><?= h(__f('Liste indicative des points couramment vérifiés pour une réception VASP « autocaravane ». Les exigences précises (dimensions, documents à fournir) varient d\'une DREAL à l\'autre : renseignez-vous auprès de la vôtre et ajoutez vos propres points si besoin. L\'avancement est enregistré pour %s et retrouvé sur tous vos appareils.', $vehiculeNom)) ?></p>
+
         <div class="card vasp-dreal">
             <span class="vasp-dreal-pastille"><?= icon('map-pin') ?></span>
             <div class="vasp-dreal-corps">
@@ -32,60 +32,90 @@
             <a class="btn btn-sm btn-primary vasp-dreal-lien" data-vasp-dreal-lien target="_blank" rel="noopener noreferrer" hidden><?= icon('external-link') ?> <?= __h('Site de la DREAL') ?></a>
         </div>
 
-        </div>
         <div class="vasp-liste" data-vasp-liste></div>
 
-        <div class="card vasp-ajout">
-            <h3 class="mt-0"><?= __h('Ajouter un point') ?></h3>
-            <div class="form-grid cols-3">
-                <div class="field">
-                    <label for="vasp-ajout-cat"><?= __h('Catégorie') ?></label>
-                    <select id="vasp-ajout-cat">
-                        <?php foreach (vasp_checklist() as $cle => [$libelle]): ?>
-                            <option value="<?= h($cle) ?>"><?= h($libelle) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <span class="field-hint"><?= __h('La réception se demande auprès de la DREAL de votre région (DEAL en outre-mer).') ?></span>
-                </div>
-                <div class="field span-2">
-                    <label for="vasp-ajout-libelle"><?= __h('Libellé') ?></label>
-                    <input type="text" id="vasp-ajout-libelle" maxlength="200" placeholder="<?= __h('Ex. Attestation de l\'installateur du chauffage') ?>">
-                </div>
-            </div>
-            <div class="form-actions">
-                <button type="button" class="btn btn-sm btn-primary" data-vasp-ajouter><?= icon('plus') ?> <?= __h('Ajouter le point') ?></button>
-            </div>
-        </div>
     </div>
 
-    <div class="card vasp-side">
-        <h3 class="mt-0"><?= __h('Avancement') ?></h3>
-        <div class="vasp-avancement">
-            <div class="vasp-anneau" aria-hidden="true">
-                <svg viewBox="0 0 120 120">
-                    <circle class="vasp-anneau-fond" cx="60" cy="60" r="52"/>
-                    <circle class="vasp-anneau-val" data-vasp-anneau cx="60" cy="60" r="52" transform="rotate(-90 60 60)"/>
-                </svg>
-                <span class="vasp-pct" data-out="vasp-pct">—</span>
-            </div>
-            <span class="field-hint" data-out="vasp-compte"></span>
-            <p class="vasp-humeur" data-out="vasp-humeur" aria-live="polite"></p>
-            <div class="vasp-tampon" data-vasp-tampon hidden aria-hidden="true"><?= __('Homologué&nbsp;!') ?></div>
-        </div>
+    <aside class="vasp-side-col">
+            <section class="card vasp-side">
+                <div class="card-head"><h3><?= __h('Avancement') ?></h3></div>
+                <div class="vasp-avancement">
+                    <div class="vasp-anneau" aria-hidden="true">
+                        <svg viewBox="0 0 120 120">
+                            <circle class="vasp-anneau-fond" cx="60" cy="60" r="52"/>
+                            <circle class="vasp-anneau-val" data-vasp-anneau cx="60" cy="60" r="52" transform="rotate(-90 60 60)"/>
+                        </svg>
+                        <span class="vasp-pct" data-out="vasp-pct">—</span>
+                    </div>
+                    <div class="vasp-avancement-texte">
+                        <span class="vasp-compte" data-out="vasp-compte"></span>
+                        <p class="vasp-humeur" data-out="vasp-humeur" aria-live="polite"></p>
+                        <div class="vasp-tampon" data-vasp-tampon hidden aria-hidden="true"><?= __('Homologué&nbsp;!') ?></div>
+                    </div>
+                </div>
+                <div class="vasp-pied">
+                    <span class="field-hint" data-out="vasp-etat"></span>
+                    <button type="button" class="btn btn-primary vasp-imprimer" data-vasp-imprimer title="<?= __h('Ouvre une version de la liste prête à imprimer ou à enregistrer en PDF') ?>"><?= icon('printer') ?> <?= __h('Imprimer la check-list') ?></button>
+                </div>
+            </section>
 
-        <ul class="vasp-cats" data-vasp-cats></ul>
+            <section class="card vasp-prochaine">
+                <div class="vasp-reste" data-vasp-reste-bloc>
+                    <h3><?= __h('Prochaine étape') ?> <span class="vasp-reste-nb" data-out="vasp-reste-nb"></span></h3>
+                    <ul data-vasp-reste></ul>
+                </div>
+            </section>
 
-        <div class="vasp-reste" data-vasp-reste-bloc>
-            <h4><?= __h('Prochaine étape') ?> <span class="vasp-reste-nb" data-out="vasp-reste-nb"></span></h4>
-            <ul data-vasp-reste></ul>
-        </div>
+            <section class="card vasp-cats-carte">
+                <div class="card-head"><h3><?= __h('Par catégorie') ?></h3></div>
+                <ul class="vasp-cats" data-vasp-cats></ul>
+            </section>
+    </aside>
 
-        <div class="vasp-pied">
-            <span class="field-hint" data-out="vasp-etat"></span>
-            <button type="button" class="btn btn-primary vasp-imprimer" data-vasp-imprimer title="<?= __h('Ouvre une version de la liste prête à imprimer ou à enregistrer en PDF') ?>"><?= icon('printer') ?> <?= __h('Imprimer la check-list') ?></button>
-        </div>
-    </div>
+
+
+
 </div>
+
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-point', 'label' => __('Ajouter un point')]); ?>
+<dialog id="ajouter-point" class="popover">
+    <div class="popover-header">
+        <h3><?= __h('Ajouter un point') ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
+        <?php /* Mêmes briques que la fenêtre de livraison (.tache-form : titre en grand, panneaux, pastilles) ; jamais soumis :
+                 assets/vasp.js ajoute le point et l'enregistre (Entrée dans le libellé incluse). Le <select> catégorie reste la source
+                 de vérité, piloté par les pastilles (data-tf-chips, assets/app.js). */ ?>
+        <form class="tache-form vasp-point-form" data-tache-form onsubmit="return false" style="--statut-couleur: var(--primary)">
+            <div class="tf-titre">
+                <label class="sr-only" for="vasp-ajout-libelle"><?= __h('Libellé') ?></label>
+                <input type="text" id="vasp-ajout-libelle" class="tf-titre-input" maxlength="200" autocomplete="off" autofocus placeholder="<?= __h('Libellé') ?>">
+            </div>
+            <p class="field-hint tf-aide-titre"><?= __h('Ex. Attestation de l\'installateur du chauffage') ?></p>
+
+            <section class="tf-panneau tf-avancement">
+                <div class="tf-etiquette"><?= __h('Catégorie') ?></div>
+                <?php $categoriesVasp = vasp_checklist(); $premiereCat = array_key_first($categoriesVasp); ?>
+                <select id="vasp-ajout-cat" name="categorie" hidden>
+                    <?php foreach ($categoriesVasp as $cle => [$libelle]): ?>
+                        <option value="<?= h($cle) ?>"><?= h($libelle) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <div class="tf-chips" role="group" aria-label="<?= __h('Catégorie') ?>" data-tf-chips="categorie">
+                    <?php foreach ($categoriesVasp as $cle => [$libelle]): ?>
+                        <button type="button" class="tf-chip" data-tf-valeur="<?= h($cle) ?>" aria-pressed="<?= $cle === $premiereCat ? 'true' : 'false' ?>" style="--chip-couleur: var(--primary)"><span class="tf-chip-point"></span><?= h($libelle) ?></button>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+
+            <div class="tf-actions">
+                <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
+                <button type="button" class="btn btn-primary" data-vasp-ajouter><?= __h('Ajouter le point') ?></button>
+            </div>
+        </form>
+    </div>
+</dialog>
 
 <div class="vasp-impression" data-vasp-impression aria-hidden="true"></div>
 
