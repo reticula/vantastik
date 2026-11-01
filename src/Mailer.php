@@ -16,11 +16,16 @@ final class Mailer
      */
     public static function isAvailable(): bool
     {
+        // Mémorisé pour la requête : Paramètres > Sécurité l'interroge plusieurs fois, et la détection peut coûter une connexion réseau.
+        static $memo = null;
+        if ($memo !== null) {
+            return $memo;
+        }
         $flag = getenv('MAIL_ENABLED');
         if ($flag === '0' || $flag === '1') {
-            return $flag === '1';
+            return $memo = ($flag === '1');
         }
-        return self::detect();
+        return $memo = self::detect();
     }
 
     public static function detect(): bool
@@ -34,12 +39,18 @@ final class Mailer
             if ($host === '') {
                 return false;
             }
-            $sock = @fsockopen($host, $port, $errno, $errstr, 2);
-            if (!$sock) {
-                return false;
+            // Résultat gardé 5 minutes : un serveur SMTP absent ferait attendre 2 s à chaque page qui pose la question.
+            $cache = sys_get_temp_dir() . '/vantastik-smtp-' . md5($host . ':' . $port) . '.txt';
+            if (is_file($cache) && filemtime($cache) > time() - 300) {
+                return trim((string)file_get_contents($cache)) === '1';
             }
-            fclose($sock);
-            return true;
+            $sock = @fsockopen($host, $port, $errno, $errstr, 2);
+            $disponible = (bool)$sock;
+            if ($sock) {
+                fclose($sock);
+            }
+            @file_put_contents($cache, $disponible ? '1' : '0');
+            return $disponible;
         }
         // Premier mot de sendmail_path (ex. "/usr/sbin/sendmail -t -i") : binaire présent et exécutable.
         $bin = strtok(trim((string)ini_get('sendmail_path')), ' ');

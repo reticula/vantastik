@@ -3,7 +3,7 @@
 require_once __DIR__ . '/I18n.php';
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.20.0';
+const APP_VERSION = '0.20.1';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -375,7 +375,11 @@ function fournisseur_groupe(?string $value): array
 function icon(string $name, string $class = ''): string
 {
     static $paths = [
+        'locate' => '<line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="3" />',
+        'ellipsis' => '<circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /><circle cx="5" cy="12" r="1.6" />',
         'heart' => '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />',
+        'mail' => '<rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />',
+        'globe' => '<circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />',
         'users' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />',
         'columns-2' => '<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M12 3v18" />',
         'shuffle' => '<path d="m18 14 4 4-4 4" /><path d="m18 2 4 4-4 4" /><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" /><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" /><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" />',
@@ -742,7 +746,7 @@ function base_path(): string
 }
 
 /**
- * Réécrit les attributs href/action/src/data-reorder-url commençant par "/" dans un bloc
+ * Réécrit les attributs href/action/src/data-reorder-url/data-photo commençant par "/" dans un bloc
  * HTML rendu, pour tenir compte d'une installation dans un sous-dossier (voir base_path()).
  * Ne fait rien si l'appli est installée à la racine du domaine (cas le plus courant).
  */
@@ -753,7 +757,7 @@ function rewrite_base_path(string $html): string
         return $html;
     }
     return preg_replace(
-        '#((?:href|action|src|data-reorder-url)=")/(?!/)#',
+        '#((?:href|action|src|data-reorder-url|data-photo)=")/(?!/)#',
         '$1' . $base . '/',
         $html
     );

@@ -304,7 +304,9 @@ function vehicule_activer(array $params): void
     if (vehicule_find($id)) {
         $_SESSION['vehicule_id'] = $id;
     }
-    redirect('/');
+    // ?vers= : page de destination après activation (liste fermée, pas de redirection ouverte).
+    $vers = (string)($_GET['vers'] ?? '/');
+    redirect(in_array($vers, ['/phases', '/taches', '/pieces', '/livraisons', '/galerie', '/signets'], true) ? $vers : '/');
 }
 
 function vehicule_find(int $id): array|false

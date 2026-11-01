@@ -423,7 +423,7 @@ foreach ($segmentsStatut as $seg) {
                 </div>
             </div>
             <span class="gantt-flottant-sep"></span>
-            <button type="button" class="gantt-flottant-btn" data-gantt-today aria-keyshortcuts="T" title="<?= __("Revenir à aujourd'hui (T)") ?>"><kbd aria-hidden="true">T</kbd> <?= __("Aujourd'hui") ?></button>
+            <button type="button" class="gantt-flottant-btn" data-gantt-today aria-keyshortcuts="T" title="<?= __("Revenir à aujourd'hui (T)") ?>"><kbd aria-hidden="true">T</kbd><span class="gantt-flottant-pictos"><?= icon('locate') ?></span> <span class="gantt-flottant-lib"><?= __("Aujourd'hui") ?></span></button>
             <span class="sr-only" role="status" aria-live="polite" data-gantt-statut></span>
         </div>
         <?php /* Clic sur un espace vide de la frise : ouvre cette popover, phase et période préremplies (assets/app.js). */ ?>

@@ -166,7 +166,7 @@
 
     /** Aide d'un onglet : bouton flottant en bas à droite (comme la barre de la timeline des Tâches), le texte s'ouvre au-dessus. */
     function introHtml(detail) {
-        return '<div class="gantt-flottant cal-flottant cal-noprint" role="toolbar" aria-label="' + esc(__('Aide')) + '" data-bulle="' + esc(__('Un doute ? « Comment ça marche ? » explique cet écran')) + '" data-bulle-cote="droite">'
+        return '<div class="gantt-flottant cal-flottant cal-flottant-aide cal-noprint" role="toolbar" aria-label="' + esc(__('Aide')) + '" data-bulle="' + esc(__('Un doute ? « Comment ça marche ? » explique cet écran')) + '" data-bulle-cote="droite">'
             + '<button type="button" class="gantt-flottant-btn" data-cal-aide aria-expanded="false">' + ICON['help-circle'] + ' <span>' + __('Comment ça marche ?') + '</span></button>'
             + '<div class="cal-aide-panneau" hidden>' + detail + '</div></div>';
     }
@@ -1090,33 +1090,35 @@
     }
 
     function toolbarHtml() {
-        function tb(act, icon, label) {
-            return '<button type="button" class="cal-tb" data-act="' + act + '" title="' + esc(label) + '" aria-label="' + esc(label) + '" disabled>' + ICON[icon] + '</button>';
+        function tb(act, icon, label, prio) {
+            return '<button type="button" class="cal-tb" data-act="' + act + '"' + (prio ? ' data-prio="' + prio + '"' : '') + ' title="' + esc(label) + '" aria-label="' + esc(label) + '" disabled>' + ICON[icon] + '</button>';
         }
         var sep = '<span class="cal-tb-sep" role="separator"></span>';
         return '<div class="cal-editbar gantt-flottant cal-flottant cal-noprint" id="cal-editbar" data-bulle="' + esc(__('Nouveau, enregistrer, annuler, calculer… : les outils du calepinage sont ici')) + '" data-bulle-cote="centre"><div class="cal-toolbar" role="toolbar" aria-label="' + esc(__('Outils du calepinage')) + '">'
-            + tb('new', 'file-plus', __('Nouveau calepinage'))
             + '<div class="cal-combo">' + tb('combo', 'folder-open', __('Ouvrir un calepinage enregistré')).replace('<button ', '<button aria-haspopup="listbox" aria-expanded="false" aria-controls="cal-combo-menu" ')
-            + '<div class="cal-combo-menu" id="cal-combo-menu" role="listbox" hidden></div></div>'
-            + '<span class="cal-nom" id="cal-nom" title="' + esc(__('Nom du calepinage en cours')) + '"></span>'
+            + '<div class="cal-combo-menu" id="cal-combo-menu" hidden></div>'
+            + '<span class="cal-nom" id="cal-nom" data-act="combo" title="' + esc(__('Nom du calepinage en cours')) + '"></span>'
+            + '<span class="cal-nom-chev" data-act="combo" aria-hidden="true">' + ICON['chevron-down'] + '</span></div>'
+            + tb('new', 'file-plus', __('Nouveau calepinage'), 15)
             + sep
-            + tb('save', 'save', __('Enregistrer le calepinage (demande un nom la première fois)'))
-            + tb('save-copy', 'save-as', __('Enregistrer une copie sous un nouveau nom'))
-            + tb('delete', 'trash-2', __('Supprimer le calepinage enregistré'))
+            + tb('save', 'save', __('Enregistrer le calepinage (demande un nom la première fois)'), 1)
+            + tb('save-copy', 'save-as', __('Enregistrer une copie sous un nouveau nom'), 6)
+            + tb('delete', 'trash-2', __('Supprimer le calepinage enregistré'), 2)
             + sep
-            + tb('undo', 'undo-2', __('Annuler (Ctrl+Z)'))
-            + tb('redo', 'redo-2', __('Rétablir (Ctrl+Maj+Z ou Ctrl+Y)'))
+            + tb('undo', 'undo-2', __('Annuler (Ctrl+Z)'), 3)
+            + tb('redo', 'redo-2', __('Rétablir (Ctrl+Maj+Z ou Ctrl+Y)'), 4)
             + sep
-            + tb('reopt', 'refresh-cw', __('Réoptimiser le reste : replace les pièces non verrouillées au mieux, en gardant les pièces verrouillées en place'))
-            + tb('autre', 'shuffle', __('Chercher autre chose : une autre disposition de même qualité (même nombre de panneaux), pour comparer'))
-            + tb('seq', 'scissors', __('Afficher ou masquer la séquence de coupe numérotée sur les plans (scie circulaire)'))
+            + tb('reopt', 'refresh-cw', __('Réoptimiser le reste : replace les pièces non verrouillées au mieux, en gardant les pièces verrouillées en place'), 7)
+            + tb('autre', 'shuffle', __('Chercher autre chose : une autre disposition de même qualité (même nombre de panneaux), pour comparer'), 8)
+            + tb('seq', 'scissors', __('Afficher ou masquer la séquence de coupe numérotée sur les plans (scie circulaire)'), 9)
             + sep
-            + tb('task', 'list-checks', __('Créer la tâche de découpe'))
-            + tb('tags', 'tag', __('Imprimer les étiquettes des pièces (une par pièce, avec ses chants)'))
-            + tb('print', 'printer', __('Imprimer la feuille de découpe'))
+            + tb('task', 'list-checks', __('Créer la tâche de découpe'), 10)
+            + tb('tags', 'tag', __('Imprimer les étiquettes des pièces (une par pièce, avec ses chants)'), 11)
+            + tb('print', 'printer', __('Imprimer la feuille de découpe'), 12)
             + '<span class="cal-tb-spacer"></span>'
-            + tb('help', 'help-circle', __('Aide : manipuler les pièces'))
-            + '</div><div class="cal-help-pop" id="cal-help-pop" role="dialog" aria-label="' + esc(__('Aide : manipuler les pièces')) + '" hidden>' + hintHtml() + '</div>'
+            + tb('help', 'help-circle', __('Aide : manipuler les pièces'), 5)
+            + '<button type="button" class="cal-tb cal-tb-more" data-more aria-haspopup="menu" aria-expanded="false" title="' + esc(__('Toutes les commandes')) + '" aria-label="' + esc(__('Toutes les commandes')) + '" hidden>' + ICON.ellipsis + '</button>'
+            + '</div><div class="cal-more-menu" id="cal-more-menu" role="menu" hidden></div><div class="cal-help-pop" id="cal-help-pop" role="dialog" aria-label="' + esc(__('Aide : manipuler les pièces')) + '" hidden>' + hintHtml() + '</div>'
             + '<div class="cal-selbar" id="cal-selbar"></div></div>';
     }
 
@@ -1141,6 +1143,51 @@
         if (sb) sb.classList.toggle('is-on', V.showSeq);
         var pop = paneCal.querySelector('#cal-help-pop');
         if (pop) pop.hidden = !V.helpOpen;
+        var eb = paneCal.querySelector('#cal-editbar');
+        if (eb) eb.classList.toggle('is-named', !!V.nom);
+        ajusterBarre();
+    }
+
+    /**
+     * Sur téléphone, la barre d'outils tient sur une seule ligne : les commandes qui ne rentrent pas sont masquées
+     * (les moins prioritaires d'abord, voir data-prio) et reprises dans le menu « … » avec toutes les autres.
+     * Toujours visibles : le nom du calepinage (ou le bouton Ouvrir s'il n'en a pas), puis Enregistrer, Supprimer, Annuler, Rétablir.
+     */
+    var mobileBarre = window.matchMedia('(max-width: 899px)');
+    function ajusterBarre() {
+        var bar = paneCal.querySelector('#cal-editbar .cal-toolbar');
+        if (!bar) return;
+        var plus = bar.querySelector('.cal-tb-more');
+        var items = Array.prototype.slice.call(bar.querySelectorAll('[data-prio]'));
+        items.forEach(function (b) { b.classList.remove('is-cache'); });
+        if (!mobileBarre.matches || !bar.clientWidth) { plus.hidden = true; return; }
+        plus.hidden = false;
+        items.sort(function (a, b) { return b.getAttribute('data-prio') - a.getAttribute('data-prio'); });
+        var cache = false;
+        placerSeparateurs(bar);
+        while (bar.scrollWidth > bar.clientWidth + 1 && items.length) {
+            items.shift().classList.add('is-cache');
+            cache = true;
+            placerSeparateurs(bar);
+        }
+        plus.hidden = !cache;
+    }
+    /** Garde les séparateurs entre familles d'outils, mais jamais en tête, en queue ni deux à la suite. */
+    function placerSeparateurs(bar) {
+        var kids = Array.prototype.slice.call(bar.children).filter(function (k) { return !k.classList.contains('cal-tb-spacer') && !k.classList.contains('cal-tb-more') && !k.classList.contains('is-cache'); });
+        kids.forEach(function (k, i) {
+            if (!k.classList.contains('cal-tb-sep')) return;
+            var prev = kids[i - 1], next = kids[i + 1];
+            k.classList.toggle('is-cache', !prev || prev.classList.contains('cal-tb-sep') || !next);
+        });
+    }
+    function remplirMenuPlus(menu) {
+        var h = '';
+        Array.prototype.forEach.call(paneCal.querySelectorAll('#cal-editbar .cal-tb[data-prio]'), function (b) {
+            h += '<button type="button" class="cal-more-item" role="menuitem" data-act="' + b.getAttribute('data-act') + '"' + (b.disabled ? ' disabled' : '') + ' title="' + esc(b.getAttribute('title') || '') + '">'
+                + b.innerHTML + '<span>' + esc((b.getAttribute('title') || '').split(' : ')[0].replace(/ \(.*$/, '')) + '</span></button>';
+        });
+        menu.innerHTML = h;
     }
     function initCalepinage() {
         paneCal.innerHTML =
@@ -1190,25 +1237,29 @@
         if (btn) btn.setAttribute('aria-expanded', V.comboOpen ? 'true' : 'false');
     }
 
-    /** Menu « Ouvrir » : chaque calepinage enregistré avec sa chute et sa date. */
+    /** Une ligne de calepinage enregistré, au même style que les « Calculs enregistrés » des Outils : le nom (avec chute et date) ouvre le calepinage, puis Renommer / Supprimer. */
+    function savedRowHtml(c) {
+        return '<div class="outil-save-item' + (V.cid === c.id ? ' is-active' : '') + '">'
+            + '<button type="button" class="outil-save-item-label" data-act="combo-pick" data-id="' + c.id + '" title="' + esc(__('Ouvrir ce calepinage')) + '">' + esc(c.nom)
+            + '<span class="outil-save-item-date">' + (c.taux_chute != null ? esc(__('chute %s', pc(c.taux_chute))) + ' · ' : '') + esc(c.maj) + '</span></button>'
+            + '<div class="outil-save-item-actions">'
+            + '<button type="button" class="outil-save-item-btn" data-act="rename-saved" data-id="' + c.id + '" title="' + esc(__('Renommer ce calepinage')) + '" aria-label="' + esc(__('Renommer le calepinage « %s »', c.nom)) + '">' + ICON.pencil + '</button>'
+            + '<button type="button" class="outil-save-item-btn" data-act="delete-saved" data-id="' + c.id + '" title="' + esc(__('Supprimer ce calepinage')) + '" aria-label="' + esc(__('Supprimer le calepinage « %s »', c.nom)) + '">' + ICON['trash-2'] + '</button>'
+            + '</div></div>';
+    }
+    /** Menu déroulant sur le nom : les calepinages enregistrés. */
     function refreshSaved() {
         var menu = paneCal.querySelector('#cal-combo-menu');
-        var h = '';
-        S.calepinages.forEach(function (c) {
-            h += '<button type="button" class="cal-combo-item' + (V.cid === c.id ? ' is-active' : '') + '" role="option" data-act="combo-pick" data-id="' + c.id + '"><span>' + esc(c.nom) + '</span>'
-                + '<small>' + (c.taux_chute != null ? esc(__('chute %s', pc(c.taux_chute))) + ' · ' : '') + esc(c.maj) + '</small></button>';
-        });
+        var h = '<div class="cal-combo-titre">' + __('Calepinages enregistrés') + '</div><div class="outil-save-items">'
+            + S.calepinages.map(savedRowHtml).join('') + '</div>';
         if (!S.calepinages.length) h += '<p class="cal-combo-empty">' + __('Aucun calepinage enregistré pour l\'instant.') + '</p>';
         menu.innerHTML = h;
         updateToolbar();
     }
-    /** Liste des calepinages enregistrés (écran vide de l'onglet Calepinage) : un clic en ouvre un. */
+    /** Liste des calepinages enregistrés (écran vide de l'onglet Calepinage). */
     function savedListHtml() {
         if (!S.calepinages.length) return '<p class="cal-vide-rien">' + __('Aucun calepinage enregistré pour l\'instant. Calculez un calepinage puis enregistrez-le : il apparaîtra ici.') + '</p>';
-        return '<ul class="cal-vide-liste">' + S.calepinages.map(function (c) {
-            return '<li><button type="button" class="cal-vide-item" data-act="combo-pick" data-id="' + c.id + '"><span class="cal-vide-nom">' + esc(c.nom) + '</span>'
-                + '<span class="cal-vide-meta">' + (c.taux_chute != null ? '<b>' + esc(__('chute %s', pc(c.taux_chute))) + '</b>' : '') + '<span>' + esc(c.maj) + '</span></span></button></li>';
-        }).join('') + '</ul>';
+        return '<div class="outil-save-items">' + S.calepinages.map(savedRowHtml).join('') + '</div>';
     }
     function cleanInputs() {
         var strip = function (r) { var o = {}; Object.keys(r).forEach(function (k) { if (k !== '_k') o[k] = r[k]; }); return o; };
@@ -1372,16 +1423,32 @@
             }).catch(function () { toast('error', __('Impossible de charger ce calepinage.')); });
     }
 
-    function deleteCalepinage() {
-        if (!V.cid || !window.confirm(__('Supprimer ce calepinage enregistré ?'))) return;
-        var id = V.cid;
+    /** Supprime un calepinage enregistré : celui en cours si aucun id n'est donné. */
+    function deleteCalepinage(id) {
+        id = id || V.cid;
+        if (!id || !window.confirm(__('Supprimer ce calepinage enregistré ?'))) return;
         post('/menuiserie/calepinages/' + id + '/supprimer', {}).then(function () {
             S.calepinages = S.calepinages.filter(function (c) { return c.id !== id; });
-            V.cid = null;
-            V.nom = '';
+            if (V.cid === id) { V.cid = null; V.nom = ''; }
             refreshSaved();
             renderResult();
             toast('success', __('Calepinage supprimé.'));
+        });
+    }
+
+    /** Renomme un calepinage enregistré (sans l'ouvrir). */
+    function renameCalepinage(id) {
+        var c = S.calepinages.find(function (x) { return x.id === id; });
+        if (!c) return;
+        askNom(c.nom, __('Renommer le calepinage'), function (nom) {
+            post('/menuiserie/calepinages/' + id + '/renommer', { nom: nom }).then(function (res) {
+                if (!res || !res.ok) throw new Error('refus');
+                c.nom = res.nom;
+                if (V.cid === id) V.nom = res.nom;
+                refreshSaved();
+                renderResult();
+                toast('success', __('Calepinage renommé en « %s ».', res.nom));
+            }).catch(function () { toast('error', __('Le renommage du calepinage a échoué.')); });
         });
     }
 
@@ -2291,10 +2358,23 @@
         host.addEventListener('pointerup', function (e) { if (drag) endDrag(e, false); });
         host.addEventListener('pointercancel', function (e) { if (drag) endDrag(e, true); });
 
+        window.addEventListener('resize', ajusterBarre);
+        if (window.ResizeObserver) new ResizeObserver(ajusterBarre).observe(paneCal.querySelector('#cal-editbar'));
+
         paneCal.addEventListener('click', function (e) {
             if (V.helpOpen && !e.target.closest('.cal-help-pop, [data-act="help"]')) setHelp(false);
             if (V.comboOpen && !e.target.closest('.cal-combo')) setCombo(false);
             if (V.moveOpen && !e.target.closest('.cal-move-menu, [data-act="move"]')) { V.moveOpen = false; renderSelBar(); }
+            var plusBtn = e.target.closest('[data-more]');
+            var plusMenu = paneCal.querySelector('#cal-more-menu');
+            if (plusMenu) {
+                var ouvrirPlus = !!plusBtn && plusMenu.hidden;
+                if (ouvrirPlus) remplirMenuPlus(plusMenu);
+                plusMenu.hidden = !ouvrirPlus;
+                var pb = paneCal.querySelector('[data-more]');
+                if (pb) pb.setAttribute('aria-expanded', ouvrirPlus ? 'true' : 'false');
+            }
+            if (plusBtn) return;
             var b = e.target.closest('[data-act]');
             if (!b) {
                 if (host.contains(e.target) && !e.target.closest('.cal-piece, .cal-chip, input, label, kbd, .cal-selbar, .cal-help-pop, .cal-move-menu') && V.sel != null) select(null);
@@ -2304,6 +2384,8 @@
             if (act === 'save') saveCalepinage(false);
             else if (act === 'save-copy') saveCalepinage(true);
             else if (act === 'delete') deleteCalepinage();
+            else if (act === 'delete-saved') deleteCalepinage(+b.getAttribute('data-id'));
+            else if (act === 'rename-saved') renameCalepinage(+b.getAttribute('data-id'));
             else if (act === 'help') setHelp(!V.helpOpen);
             else if (act === 'combo') setCombo(!V.comboOpen);
             else if (act === 'combo-pick') { setCombo(false); if (confirmAbandon()) loadCalepinage(b.getAttribute('data-id')); }
@@ -2967,6 +3049,21 @@
         b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermerAides(null); });
+    // Sur téléphone, la barre « Comment ça marche ? » s'efface dès qu'on fait défiler la page et revient en haut de l'écran
+    // (elle ne reste jamais masquée tant que son texte est ouvert).
+    (function () {
+        var mobile = window.matchMedia('(max-width: 899px)');
+        function majAide() {
+            var masque = mobile.matches && (window.scrollY || document.documentElement.scrollTop) > 24;
+            Array.prototype.forEach.call(app.querySelectorAll('.cal-flottant-aide'), function (b) {
+                var ouverte = !!b.querySelector('.cal-aide-panneau:not([hidden])');
+                b.classList.toggle('is-masque', masque && !ouverte);
+            });
+        }
+        window.addEventListener('scroll', majAide, { passive: true });
+        window.addEventListener('resize', majAide);
+        majAide();
+    })();
     app.addEventListener('click', function (e) {
         var a = e.target.closest('a[data-goto]');
         if (!a) return;

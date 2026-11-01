@@ -115,6 +115,7 @@ $router->post('/menuiserie/taches', 'menuiserie_tache_create');
 $router->post('/menuiserie/calepinages', 'menuiserie_calepinage_save');
 $router->get('/menuiserie/calepinages/{id}', 'menuiserie_calepinage_get');
 $router->post('/menuiserie/calepinages/{id}/supprimer', 'menuiserie_calepinage_delete');
+$router->post('/menuiserie/calepinages/{id}/renommer', 'menuiserie_calepinage_rename');
 
 $router->get('/galerie', 'galerie_index');
 $router->post('/galerie', 'galerie_upload');
@@ -157,6 +158,7 @@ $router->post('/parametres/listes/{id}', 'liste_valeur_update');
 $router->post('/parametres/listes/{id}/delete', 'liste_valeur_delete');
 $router->post('/parametres/demo/charger', 'demo_data_load_action');
 $router->post('/parametres/demo/supprimer', 'demo_data_clear_action');
+$router->post('/parametres/demo/recharger', 'demo_data_reload_action');
 $router->post('/parametres/regional', 'regional_update');
 $router->post('/parametres/personnalisation', 'personnalisation_update');
 $router->post('/parametres/personnalisation/reinitialiser', 'personnalisation_reset');

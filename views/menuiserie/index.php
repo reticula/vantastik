@@ -8,7 +8,7 @@
 // liens (?onglet=…) : le script les intercepte pour changer d'onglet sans recharger la page.
 
 $icones = [];
-foreach (['save-as', 'help-circle', 'x-circle', 'tag', 'pencil-ruler', 'scissors', 'shuffle', 'chevron-down', 'lock', 'lock-open', 'rotate-cw', 'undo-2', 'redo-2', 'list-checks', 'plus', 'trash-2', 'save', 'refresh-cw', 'link', 'printer', 'upload', 'check', 'x', 'external-link', 'alert-triangle', 'copy', 'play', 'file-plus', 'folder-open'] as $nom) {
+foreach (['save-as', 'help-circle', 'x-circle', 'tag', 'pencil-ruler', 'scissors', 'shuffle', 'chevron-down', 'lock', 'lock-open', 'rotate-cw', 'undo-2', 'redo-2', 'list-checks', 'plus', 'trash-2', 'save', 'refresh-cw', 'link', 'printer', 'upload', 'check', 'x', 'external-link', 'alert-triangle', 'copy', 'play', 'file-plus', 'folder-open', 'ellipsis', 'pencil'] as $nom) {
     $icones[$nom] = icon($nom);
 }
 $etat['icones'] = $icones;

@@ -2,16 +2,16 @@
     <h1><?= icon('settings') ?> <?= __h('Paramètres') ?></h1>
 </div>
 
-<div class="tabs settings-tabs">
+<div class="tabs">
     <?php foreach (parametres_onglets() as $ongletId => [$ongletLabel, $ongletIcone]): ?>
-        <a href="#<?= h($ongletId) ?>" data-tab="<?= h($ongletId) ?>" title="<?= h($ongletLabel) ?>"><?= icon($ongletIcone) ?> <span class="tab-label"><?= h($ongletLabel) ?></span><?= $ongletId === 'maj' && $updateInfo ? ' <span class="tab-badge"></span>' : '' ?></a>
+    <a href="#<?= h($ongletId) ?>" data-tab="<?= h($ongletId) ?>"><?= icon($ongletIcone) ?> <span class="tab-label"><?= h($ongletLabel) ?></span><?= $ongletId === 'maj' && $updateInfo ? ' <span class="tab-badge"></span>' : '' ?></a>
     <?php endforeach; ?>
 </div>
 
 <div data-tab-panel="categories">
   <div class="parametres-cols">
     <div class="card parametres-cats">
-        <h3 class="mt-0"><?= __h('Postes / catégories budgétaires') ?></h3>
+        <h3 class="mt-0 sec-titre"><span class="sec-titre-icone"><?= icon('tag') ?></span> <?= __h('Postes / catégories budgétaires') ?></h3>
         <p class="text-muted"><?= __h('Utilisées à la fois par « Pièces & coûts » et pour classer les tâches dans la vue liste. Communes à tous les véhicules.') ?></p>
 
         <div class="table-scroll">
@@ -68,7 +68,7 @@
     <div class="cards-grid-2 listes-grid">
     <?php foreach ($listeTypes as $type => $label): ?>
     <div class="card">
-        <h3 class="mt-0"><?= __h($label) ?></h3>
+        <h3 class="mt-0 sec-titre"><span class="sec-titre-icone"><?= icon(['priorite' => 'list-checks', 'statut_piece' => 'shopping-cart', 'statut_livraison' => 'package'][$type] ?? 'list') ?></span> <?= __h($label) ?></h3>
         <div class="table-scroll">
         <table>
             <thead><tr><th class="drag-col"></th><th><?= __h('Valeur') ?></th><th><?= __h('Couleur') ?></th><th></th></tr></thead>
@@ -121,10 +121,9 @@
   </div>
 </div>
 
-<div data-tab-panel="personnalisation">
-    <div class="card">
-        <h3 class="mt-0"><?= __h('Langue et formats') ?></h3>
-        <p class="text-muted"><?= __h('S\'applique à toute l\'application. Les données restent enregistrées en unités métriques : seuls l\'affichage et la saisie changent.') ?></p>
+<div data-tab-panel="personnalisation" class="perso">
+  <div class="perso-bloc perso-langue">
+    <div class="card perso-carte">
         <form method="post" action="/parametres/regional" class="form-grid cols-2 regional-grid" data-regional-form>
             <?= Csrf::field() ?>
             <?php
@@ -181,15 +180,33 @@
             </div>
         </form>
     </div>
+    <div class="demo-tuile perso-tuile">
+        <span class="demo-etiq"><?= icon('globe') ?> <?= __h('Langue et formats') ?></span>
+        <strong class="demo-nom perso-nom"><?= h(I18n::LANGS[I18n::lang()] ?? '') ?></strong>
+        <div class="perso-puces">
+            <?php foreach ($groupes as [$nomGroupe, $titreGroupe, $actuelGroupe, $optionsGroupe]): ?>
+                <span class="demo-statut"><?= h(preg_replace('/\s*\(.*$/', '', (string)($optionsGroupe[$actuelGroupe] ?? ''))) ?></span>
+            <?php endforeach; ?>
+        </div>
+        <p class="demo-texte"><?= __h('S\'applique à toute l\'application. Les données restent enregistrées en unités métriques : seuls l\'affichage et la saisie changent.') ?></p>
+    </div>
+  </div>
 
-    <div class="card">
-        <h3 class="mt-0"><?= __h('Couleurs du site') ?></h3>
-        <p class="text-muted"><?= __h('S\'applique à toute l\'application (boutons, liens actifs, fond de page…).') ?></p>
-        <form method="post" action="/parametres/personnalisation" class="form-grid">
+  <div class="perso-bloc perso-couleurs">
+        <form method="post" action="/parametres/personnalisation" class="perso-form">
             <?= Csrf::field() ?>
+            <div class="demo-tuile perso-tuile perso-tuile-couleurs">
+                <span class="demo-etiq"><?= icon('paint-roller') ?> <?= __h('Couleurs du site') ?></span>
+                <p class="perso-intro"><?= __h('S\'applique à toute l\'application (boutons, liens actifs, fond de page…).') ?></p>
+                <p class="demo-texte perso-aide"><?= __h('Aperçu en direct de chaque palette — rien n\'est enregistré tant que vous n\'avez pas cliqué sur « Enregistrer ». Passez la souris sur le bouton principal pour voir sa couleur sombre, et le fond des lignes de tableau : tous deux sont dérivés automatiquement des couleurs principale et de fond.') ?></p>
+                <div class="perso-actions">
+                    <button type="submit" class="btn btn-primary"><?= __h('Enregistrer') ?></button>
+                    <button type="submit" formaction="/parametres/personnalisation/reinitialiser" class="btn"><?= __h('Réinitialiser les couleurs par défaut') ?></button>
+                </div>
+            </div>
             <div class="theme-palette-columns">
                 <div class="theme-palette-col">
-                    <h4 class="mt-0"><?= __h('Palette claire') ?></h4>
+                    <h4 class="mt-0 sec-titre"><span class="sec-titre-icone"><?= icon('sun') ?></span> <?= __h('Palette claire') ?></h4>
                     <div class="theme-palette-body">
                         <div class="theme-palette-fields">
                             <div class="field">
@@ -207,33 +224,12 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="theme-preview-card" data-preview-mode="light">
-                            <div class="theme-preview-topbar">
-                                <span class="brand"><?= app_logo('horizontal') ?></span>
-                            </div>
-                            <div class="card mb-0">
-                                <div class="theme-preview-row">
-                                    <button type="button" class="btn btn-primary"><?= __h('Bouton principal') ?></button>
-                                    <button type="button" class="btn"><?= __h('Bouton secondaire') ?></button>
-                                    <button type="button" class="btn btn-danger"><?= __h('Bouton danger') ?></button>
-                                    <span class="badge" style="--badge-color:#2563eb"><?= __h('Exemple de badge') ?></span>
-                                </div>
-                                <div class="table-scroll">
-                                <table>
-                                    <thead><tr><th><?= __h('Colonne') ?></th><th><?= __h('Valeur') ?></th></tr></thead>
-                                    <tbody>
-                                        <tr><td><?= __h('Ligne 1') ?></td><td><?= __h('Impaire') ?></td></tr>
-                                        <tr><td><?= __h('Ligne 2') ?></td><td><?= __h('Paire') ?></td></tr>
-                                    </tbody>
-                                </table>
-                                </div>
-                            </div>
-                        </div>
+                        <?php $previewMode = 'light'; include __DIR__ . '/_theme_preview.php'; ?>
                     </div>
                 </div>
 
                 <div class="theme-palette-col">
-                    <h4 class="mt-0"><?= __h('Palette sombre') ?></h4>
+                    <h4 class="mt-0 sec-titre"><span class="sec-titre-icone"><?= icon('moon') ?></span> <?= __h('Palette sombre') ?></h4>
                     <div class="theme-palette-body">
                         <div class="theme-palette-fields">
                             <div class="field">
@@ -251,130 +247,141 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="theme-preview-card" data-preview-mode="dark">
-                            <div class="theme-preview-topbar">
-                                <span class="brand"><?= app_logo('horizontal') ?></span>
-                            </div>
-                            <div class="card mb-0">
-                                <div class="theme-preview-row">
-                                    <button type="button" class="btn btn-primary"><?= __h('Bouton principal') ?></button>
-                                    <button type="button" class="btn"><?= __h('Bouton secondaire') ?></button>
-                                    <button type="button" class="btn btn-danger"><?= __h('Bouton danger') ?></button>
-                                    <span class="badge" style="--badge-color:#2563eb"><?= __h('Exemple de badge') ?></span>
-                                </div>
-                                <div class="table-scroll">
-                                <table>
-                                    <thead><tr><th><?= __h('Colonne') ?></th><th><?= __h('Valeur') ?></th></tr></thead>
-                                    <tbody>
-                                        <tr><td><?= __h('Ligne 1') ?></td><td><?= __h('Impaire') ?></td></tr>
-                                        <tr><td><?= __h('Ligne 2') ?></td><td><?= __h('Paire') ?></td></tr>
-                                    </tbody>
-                                </table>
-                                </div>
-                            </div>
-                        </div>
+                        <?php $previewMode = 'dark'; include __DIR__ . '/_theme_preview.php'; ?>
                     </div>
                 </div>
             </div>
-            <p class="field-hint"><?= __h('Aperçu en direct de chaque palette — rien n\'est enregistré tant que vous n\'avez pas cliqué sur « Enregistrer ». Passez la souris sur le bouton principal pour voir sa couleur sombre, et le fond des lignes de tableau : tous deux sont dérivés automatiquement des couleurs principale et de fond.') ?></p>
-
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary"><?= __h('Enregistrer') ?></button>
-                <button type="submit" formaction="/parametres/personnalisation/reinitialiser" class="btn"><?= __h('Réinitialiser les couleurs par défaut') ?></button>
-            </div>
         </form>
-    </div>
+  </div>
 </div>
 
-<div data-tab-panel="maj">
-    <div class="card">
-        <h3 class="mt-0"><?= __h('Mise à jour de l\'application') ?></h3>
-        <p class="text-muted"><?= __f('Version installée : <strong>v%s</strong>', h(APP_VERSION)) ?></p>
-
+<div data-tab-panel="maj" class="maj">
+  <div class="maj-gauche">
+    <div class="maj-tuile">
+        <div class="maj-bloc">
+            <span class="maj-tuile-etiq"><?= icon('package') ?> <?= __h('Version installée') ?></span>
+            <strong class="maj-tuile-val">v<?= h(APP_VERSION) ?></strong>
+        </div>
         <?php if ($updateInfo): ?>
-            <div class="update-banner">
-                <?= icon('arrow-up-circle') ?>
-                <div>
-                    <strong><?= h(__f('Mise à jour disponible : v%s', $updateInfo['version'])) ?></strong>
-                    <p class="mb-0"><?= __f('Archive détectée à la racine du site : <code>%s</code>', h($updateInfo['filename'])) ?></p>
-                    <?php if ($updateInfo['changelog']): ?>
-                        <div class="update-banner-changelog"><?= changelog_html($updateInfo['changelog']) ?></div>
-                    <?php endif; ?>
-                </div>
+            <div class="maj-bloc maj-bloc-etat">
+                <span class="maj-tuile-etiq"><?= icon('arrow-up-circle') ?> <?= h(__f('Mise à jour disponible : v%s', $updateInfo['version'])) ?></span>
+                <span class="maj-tuile-sous"><?= __f('Archive détectée à la racine du site : <code>%s</code>', h($updateInfo['filename'])) ?></span>
             </div>
-            <p class="text-muted">
+        <?php else: ?>
+            <div class="maj-bloc maj-bloc-etat">
+                <span class="maj-tuile-etiq"><?= icon('check-circle') ?> <?= __h('Aucune mise à jour en attente') ?></span>
+                <span class="maj-tuile-sous"><?= __h('Aucune archive de mise à jour valide n\'a été détectée à la racine du site.') ?></span>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($updateInfo): ?>
+        <div class="card maj-carte">
+            <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('refresh-cw') ?></span> <?= __h('Mise à jour de l\'application') ?></h3>
+            <p class="maj-note">
                 <?= __h('Cette opération remplace les fichiers de l\'application et applique les éventuels ajustements de structure de base de données. Les mises à jour sont conçues pour ne jamais supprimer ni modifier vos données existantes (véhicules, tâches, pièces, livraisons, photos…) — mais en cas d\'incompatibilité imprévue avec une version très différente, une sauvegarde de votre base de données avant mise à jour reste recommandée par précaution. Seules les données d\'exemple (« Bertha »), si elles sont chargées, sont régénérées automatiquement pour rester à jour.') ?>
             </p>
-            <form method="post" action="/parametres/maj/appliquer"
+            <form method="post" action="/parametres/maj/appliquer" class="maj-actions"
                   data-confirm="<?= h(__f('Lancer la mise à jour vers la v%s ? L\'application sera brièvement indisponible pendant l\'opération.', $updateInfo['version'])) ?>">
                 <?= Csrf::field() ?>
                 <button type="submit" class="btn btn-primary"><?= icon('arrow-up-circle') ?> <?= h(__f('Mettre à jour vers la v%s', $updateInfo['version'])) ?></button>
             </form>
-        <?php else: ?>
-            <p class="text-muted">
-                <?= __h('Aucune archive de mise à jour valide n\'a été détectée à la racine du site.') ?>
-                <?= __h('Dépose ici le fichier .zip fourni pour la nouvelle version.') ?>
-            </p>
-            <form method="post" action="/parametres/maj/uploader" enctype="multipart/form-data" class="form-grid cols-2">
+        </div>
+    <?php else: ?>
+        <div class="card maj-carte">
+            <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('upload') ?></span> <?= __h('Archive de mise à jour (.zip)') ?></h3>
+            <form method="post" action="/parametres/maj/uploader" enctype="multipart/form-data" class="maj-envoi">
                 <?= Csrf::field() ?>
-                <div class="field span-2">
-                    <label for="maj_zip"><?= __h('Archive de mise à jour (.zip)') ?></label>
+                <label class="maj-depot" for="maj_zip">
+                    <span class="maj-depot-icone"><?= icon('upload') ?></span>
+                    <span class="maj-depot-texte"><?= __h('Déposez ici le fichier .zip fourni pour la nouvelle version.') ?></span>
+                    <span class="maj-depot-fichier" data-maj-fichier data-vide="<?= __h('Aucun fichier choisi') ?>"><?= __h('Aucun fichier choisi') ?></span>
                     <input type="file" id="maj_zip" name="zip" accept=".zip,application/zip" required>
-                </div>
-                <div class="form-actions span-2">
-                    <button type="submit" class="btn btn-primary"><?= icon('upload') ?> <?= __h('Envoyer') ?></button>
-                </div>
+                </label>
+                <button type="submit" class="btn btn-primary maj-envoyer"><?= icon('upload') ?> <?= __h('Envoyer') ?></button>
             </form>
+        </div>
+    <?php endif; ?>
+  </div>
 
-            <h3><?= __h('Journal des modifications') ?></h3>
-            <?= changelog_html($changelog) ?>
-        <?php endif; ?>
+    <div class="card maj-carte maj-droite">
+        <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('list-checks') ?></span> <?= __h('Journal des modifications') ?></h3>
+        <div class="maj-journal"><?= changelog_html($updateInfo && $updateInfo['changelog'] ? $updateInfo['changelog'] : $changelog) ?></div>
     </div>
 </div>
 
-<div data-tab-panel="donnees">
-    <div class="card">
-        <h3 class="mt-0"><?= __h('Van d\'exemple') ?></h3>
-        <p class="text-muted">
-            <?= __h('Un van d\'exemple « Bertha » peut être chargé pour découvrir l\'application. Il reste totalement séparé de vos propres véhicules.') ?>
-        </p>
-        <p class="text-muted">
+<div data-tab-panel="donnees" class="demo">
+    <?php $demoActif = $demoDataExists && current_vehicule_id() === $demoDataId; ?>
+    <div class="demo-gauche">
+        <div class="demo-tuile">
+            <span class="demo-etiq"><?= icon('van') ?> <?= __h('Van d\'exemple') ?></span>
+            <strong class="demo-nom">Bertha</strong>
+            <span class="demo-statut<?= $demoDataExists ? ' est-charge' : '' ?>"><?= $demoDataExists ? h(__f('Chargé le %s', format_date($demoDataCreeLe))) : __h('Non chargé') ?></span>
+            <p class="demo-texte"><?= __h('Un van d\'exemple « Bertha » peut être chargé pour découvrir l\'application. Il reste totalement séparé de vos propres véhicules.') ?></p>
             <?php if ($demoDataExists): ?>
-                <?= h(__f('Actuellement chargé : %1$s, %2$s, %3$s, %4$s, %5$s, %6$s.',
-                    _nf('%d phase', '%d phases', (int)$demoDataCounts['phases']),
-                    _nf('%d tâche', '%d tâches', (int)$demoDataCounts['tasks']),
-                    _nf('%d pièce', '%d pièces', (int)$demoDataCounts['pieces']),
-                    _nf('%d livraison', '%d livraisons', (int)$demoDataCounts['livraisons']),
-                    _nf('%d photo', '%d photos', (int)($demoDataCounts['photos'] ?? 0)),
-                    _nf('%d signet', '%d signets', (int)($demoDataCounts['signets'] ?? 0)))) ?>
+                <a href="/vehicule/activer/<?= (int)$demoDataId ?>" class="btn demo-btn-clair demo-actions"><?= icon('van') ?> <?= $demoActif ? __h('Tableau de bord de Bertha') : __h('Voir Bertha') ?></a>
             <?php else: ?>
-                <?= __h('Le van d\'exemple n\'est pas chargé actuellement.') ?>
-            <?php endif; ?>
-        </p>
-        <div class="form-actions">
-            <?php if (!$demoDataExists): ?>
-                <form method="post" action="/parametres/demo/charger">
+                <form method="post" action="/parametres/demo/charger" class="demo-actions" data-chargement="<?= __h("Chargement du van d'exemple…") ?>">
                     <?= Csrf::field() ?>
                     <input type="hidden" name="retour" value="/parametres">
-                    <button type="submit" class="btn btn-primary"><?= __h('Charger le van d\'exemple') ?></button>
-                </form>
-            <?php else: ?>
-                <form method="post" action="/parametres/demo/supprimer"
-                      data-confirm="<?= __h('Supprimer le van d\'exemple et tout son chantier ? Cette action est irréversible.') ?>">
-                    <?= Csrf::field() ?>
-                    <input type="hidden" name="retour" value="/parametres">
-                    <button type="submit" class="btn btn-danger"><?= __h('Supprimer le van d\'exemple') ?></button>
+                    <button type="submit" class="btn demo-btn-clair"><?= icon('sparkles') ?> <?= __h('Charger le van d\'exemple') ?></button>
                 </form>
             <?php endif; ?>
         </div>
+        <?php if ($demoDataExists): ?>
+            <div class="card demo-danger">
+                <form method="post" action="/parametres/demo/recharger" class="demo-gestion" data-chargement="<?= __h("Rechargement du van d'exemple…") ?>"
+                      data-confirm="<?= __h('Recharger le van d\'exemple ? Les modifications faites dans Bertha seront perdues.') ?>">
+                    <?= Csrf::field() ?>
+                    <p class="demo-danger-texte"><?= __h('Remet Bertha dans son état d\'origine : vos modifications dessus sont perdues.') ?></p>
+                    <button type="submit" class="btn"><?= icon('refresh-cw') ?> <?= __h('Recharger le van d\'exemple') ?></button>
+                </form>
+                <form method="post" action="/parametres/demo/supprimer" class="demo-gestion demo-gestion-danger" data-chargement="<?= __h("Suppression du van d'exemple…") ?>"
+                      data-confirm="<?= __h('Supprimer le van d\'exemple et tout son chantier ? Cette action est irréversible.') ?>">
+                    <?= Csrf::field() ?>
+                    <input type="hidden" name="retour" value="/parametres">
+                    <p class="demo-danger-texte"><?= __h('Supprimer le van d\'exemple et tout son chantier ? Cette action est irréversible.') ?></p>
+                    <button type="submit" class="btn btn-danger"><?= __h('Supprimer le van d\'exemple') ?></button>
+                </form>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <div class="card demo-contenu<?= $demoDataExists ? '' : ' est-apercu' ?>">
+        <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('package') ?></span> <?= $demoDataExists ? __h('Contenu du van d\'exemple') : __h('Ce que contiendra le van d\'exemple') ?></h3>
+        <div class="demo-compteurs">
+            <?php foreach ([
+                ['phases', 'layers', 'Phases', '/phases'],
+                ['tasks', 'list-checks', 'Tâches', '/taches'],
+                ['pieces', 'shopping-cart', 'Pièces', '/pieces'],
+                ['livraisons', 'package', 'Livraisons', '/livraisons'],
+                ['photos', 'image', 'Photos', '/galerie'],
+                ['signets', 'bookmark', 'Signets', '/signets'],
+            ] as [$cle, $pictogramme, $libelle, $page]):
+                $valeur = $demoDataExists ? (int)($demoDataCounts[$cle] ?? 0) : (isset($demoDataPrevus[$cle]) ? (int)$demoDataPrevus[$cle] : '–');
+                $contenu = '<span class="demo-compteur-etiq">' . icon($pictogramme) . ' ' . __h($libelle) . '</span>'
+                    . '<strong class="demo-compteur-val">' . $valeur . '</strong>'; ?>
+                <?php if ($demoDataExists): ?>
+                    <a class="demo-compteur est-lien" href="/vehicule/activer/<?= (int)$demoDataId ?>?vers=<?= h($page) ?>" title="<?= __h('Ouvrir dans Bertha') ?>"><?= $contenu ?><span class="demo-compteur-ouvrir"><?= __h('Ouvrir') ?> &rarr;</span></a>
+                <?php else: ?>
+                    <div class="demo-compteur"><?= $contenu ?></div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+        <p class="demo-vide"><?= $demoDataExists ? __h('Un clic sur une tuile ouvre la page correspondante, avec Bertha comme véhicule actif.') : __h('Aperçu des volumes créés au chargement. Le van d\'exemple n\'est pas chargé actuellement.') ?></p>
     </div>
 </div>
 
-<div data-tab-panel="securite">
-    <div class="cards-grid-2">
-    <div class="card">
-        <h3 class="mt-0"><?= __h('Changez votre adresse e-mail') ?></h3>
-        <p class="text-muted"><?= __f('Compte de connexion actuel : <strong>%s</strong>', h($adminEmail)) ?></p>
+<div data-tab-panel="securite" class="sec">
+    <div class="demo-tuile sec-tuile">
+        <div class="maj-bloc">
+            <span class="demo-etiq"><?= icon('shield-check') ?> <?= __h('Compte de connexion') ?></span>
+            <strong class="sec-email"><?= h($adminEmail) ?></strong>
+        </div>
+    </div>
+    <div class="sec-colonne">
+    <div class="card sec-carte sec-carte-email">
+        <h3 class="sec-titre"><span class="sec-titre-icone"><?= icon('mail') ?></span> <?= __h('Changez votre adresse e-mail') ?></h3>
         <?php $emailEnAttente = $_SESSION['email_change'] ?? null; if ($emailEnAttente && $emailEnAttente['expires'] < time()) { $emailEnAttente = null; } ?>
         <?php if ($emailEnAttente): ?>
         <form method="post" action="/parametres/email/confirmer" class="form-grid cols-2">
@@ -390,9 +397,6 @@
             </div>
         </form>
         <?php else: ?>
-        <?php if (!Mailer::isAvailable()): ?>
-        <p class="field-hint"><?= __h('Aucun serveur d\'e-mails n\'est disponible : le changement d\'adresse est appliqué directement, sans code de validation.') ?></p>
-        <?php endif; ?>
         <form method="post" action="/parametres/email" class="form-grid cols-2">
             <?= Csrf::field() ?>
             <div class="field span-2">
@@ -411,10 +415,17 @@
             </div>
         </form>
         <?php endif; ?>
+        <div class="sec-validation">
+            <span class="sec-validation-etiq"><?= icon(Mailer::isAvailable() ? 'mail' : 'alert-triangle') ?> <?= Mailer::isAvailable() ? __h('Validation par code e-mail active') : __h('Validation par code e-mail indisponible') ?></span>
+            <span class="sec-validation-sous"><?= Mailer::isAvailable()
+                ? __h('Un code à 6 chiffres est envoyé à la nouvelle adresse pour valider tout changement d\'e-mail.')
+                : __h('Aucun serveur d\'e-mails n\'est disponible : le changement d\'adresse est appliqué directement, sans code de validation.') ?></span>
+        </div>
+    </div>
     </div>
 
-    <div class="card">
-        <h3 class="mt-0"><?= __h('Changez votre mot de passe') ?></h3>
+    <div class="card sec-carte sec-carte-mdp">
+        <h3 class="sec-titre"><span class="sec-titre-icone"><?= icon('lock') ?></span> <?= __h('Changez votre mot de passe') ?></h3>
         <form method="post" action="/parametres/mot-de-passe" class="form-grid cols-2">
             <?= Csrf::field() ?>
             <div class="field span-2">
@@ -443,6 +454,5 @@
                 <button type="submit" class="btn btn-primary"><?= __h('Changer le mot de passe') ?></button>
             </div>
         </form>
-    </div>
     </div>
 </div>

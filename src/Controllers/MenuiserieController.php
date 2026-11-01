@@ -398,6 +398,19 @@ function menuiserie_calepinage_delete(array $params): void
     menuiserie_json(['ok' => true]);
 }
 
+function menuiserie_calepinage_rename(array $params): void
+{
+    Csrf::verifyOrFail();
+    $id = (int)$params['id'];
+    $nom = mb_substr(trim((string)($_POST['nom'] ?? '')), 0, 80);
+    if ($nom === '' || !find_owned('calepinages', $id)) {
+        menuiserie_json(['ok' => false], 400);
+        return;
+    }
+    db()->prepare('UPDATE calepinages SET nom = ? WHERE id = ?')->execute([$nom, $id]);
+    menuiserie_json(['ok' => true, 'id' => $id, 'nom' => $nom]);
+}
+
 /**
  * Renvoie le calepinage vers Pièces & coûts pour un panneau du stock : met la quantité de la pièce
  * liée au nombre de panneaux nécessaires, ou crée la pièce (et la lie) s'il n'y en a pas encore.

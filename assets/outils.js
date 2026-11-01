@@ -2857,8 +2857,10 @@
             savedList.forEach(function (entry) {
                 var row = document.createElement('div');
                 row.className = 'outil-save-item';
-                var label = document.createElement('span');
+                var label = document.createElement('button');
+                label.type = 'button';
                 label.className = 'outil-save-item-label';
+                label.title = __('Charger ce calcul');
                 label.textContent = entry.nom;
                 var date = document.createElement('span');
                 date.className = 'outil-save-item-date';
@@ -2866,11 +2868,7 @@
                 label.appendChild(date);
                 var actions = document.createElement('div');
                 actions.className = 'outil-save-item-actions';
-                var loadBtn = document.createElement('button');
-                loadBtn.type = 'button';
-                loadBtn.className = 'btn btn-sm';
-                loadBtn.textContent = __('Charger');
-                loadBtn.addEventListener('click', function () {
+                label.addEventListener('click', function () {
                     applyFields(entry.fields);
                     resyncToolUi();
                     if (entry.rows) {
@@ -2886,7 +2884,7 @@
                 });
                 var delBtn = document.createElement('button');
                 delBtn.type = 'button';
-                delBtn.className = 'btn btn-sm btn-icon';
+                delBtn.className = 'outil-save-item-btn';
                 delBtn.title = __('Supprimer');
                 delBtn.setAttribute('aria-label', __('Supprimer « %s »', entry.nom));
                 delBtn.innerHTML = ICON_TRASH;
@@ -2900,7 +2898,7 @@
                 // champ, annulé par Échap (ou si le nom est vide ou inchangé).
                 var renBtn = document.createElement('button');
                 renBtn.type = 'button';
-                renBtn.className = 'btn btn-sm btn-icon';
+                renBtn.className = 'outil-save-item-btn';
                 renBtn.title = __('Renommer');
                 renBtn.setAttribute('aria-label', __('Renommer « %s »', entry.nom));
                 renBtn.innerHTML = ICON_PENCIL;
@@ -2936,7 +2934,6 @@
                     });
                     champ.addEventListener('blur', function () { terminer(true); });
                 });
-                actions.appendChild(loadBtn);
                 actions.appendChild(renBtn);
                 actions.appendChild(delBtn);
                 row.appendChild(label);

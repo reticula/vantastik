@@ -40,6 +40,9 @@ function demo_date(?int $offsetDays): ?string
  */
 function demo_asset_copy(string $sousDossier, string $fichier): void
 {
+    if (demo_simulation()) {
+        return;
+    }
     $source = project_root() . "/demo-assets/{$sousDossier}/{$fichier}";
     $destinationDir = project_root() . "/uploads/{$sousDossier}";
     if (!is_dir($destinationDir)) {
@@ -131,6 +134,52 @@ function demo_vehicule_counts(PDO $pdo): array
     ];
 }
 
+/** Date de chargement du van d'exemple (création de son véhicule), ou null s'il n'est pas chargé. */
+function demo_vehicule_cree_le(PDO $pdo): ?string
+{
+    $row = $pdo->query('SELECT created_at FROM vehicules WHERE est_exemple = 1 LIMIT 1')->fetch();
+    return $row ? (string)$row['created_at'] : null;
+}
+
+/** Vrai pendant un chargement « à blanc » (voir demo_volumes_prevus()) : aucune image n'est copiée. */
+function demo_simulation(?bool $actif = null): bool
+{
+    static $enCours = false;
+    if ($actif !== null) {
+        $enCours = $actif;
+    }
+    return $enCours;
+}
+
+/**
+ * Volumes que créerait le chargement du van d'exemple (phases, tâches, pièces…), pour l'aperçu de
+ * l'onglet « Données d'exemple » quand il n'est pas encore chargé. Le chargement est joué à blanc
+ * (transaction annulée), puis le résultat est gardé en cache jusqu'à la prochaine mise à jour du code.
+ *
+ * @return array<string,int>|null null si le calcul est impossible (l'aperçu affiche alors des tirets)
+ */
+function demo_volumes_prevus(PDO $pdo): ?array
+{
+    if (demo_vehicule_exists($pdo)) {
+        return null;
+    }
+    $cache = sys_get_temp_dir() . '/vantastik-demo-volumes-' . md5(filemtime(__FILE__) . '|' . I18n::lang()) . '.json';
+    $enCache = is_file($cache) ? json_decode((string)file_get_contents($cache), true) : null;
+    if (is_array($enCache)) {
+        return $enCache;
+    }
+    try {
+        demo_simulation(true);
+        $volumes = load_demo_data($pdo, true);
+    } catch (Throwable $e) {
+        return null;
+    } finally {
+        demo_simulation(false);
+    }
+    @file_put_contents($cache, json_encode($volumes));
+    return $volumes;
+}
+
 /**
  * Supprime le véhicule d'exemple et tout son chantier (cascade en base).
  * N'affecte aucun autre véhicule.
@@ -153,10 +202,12 @@ function clear_demo_data(PDO $pdo): void
  * Crée le véhicule d'exemple et charge son chantier complet.
  * Échoue si un véhicule d'exemple existe déjà (utiliser clear_demo_data() avant).
  *
+ * Avec $simulation, le chargement est annulé à la fin (rien n'est conservé) : il sert à compter les lignes.
+ *
  * @return array<string,int> compte des lignes insérées, par type
  * @throws RuntimeException si un véhicule d'exemple est déjà présent
  */
-function load_demo_data(PDO $pdo): array
+function load_demo_data(PDO $pdo, bool $simulation = false): array
 {
     if (demo_vehicule_exists($pdo)) {
         throw new RuntimeException(
@@ -533,10 +584,16 @@ function load_demo_data(PDO $pdo): array
             $stmt->execute([$vehiculeId, $nom, $mv, $mc, $i + 1]);
         }
 
-        $pdo->commit();
-
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION['vehicule_id'] = $vehiculeId;
+        if ($simulation) {
+            // Comptage en base (les pièces et livraisons liées s'ajoutent aux listes ci-dessus), avant l'annulation.
+            $enBase = demo_vehicule_counts($pdo);
+            $pdo->rollBack();
+            return $enBase;
+        } else {
+            $pdo->commit();
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                $_SESSION['vehicule_id'] = $vehiculeId;
+            }
         }
 
         return [

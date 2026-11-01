@@ -1144,6 +1144,16 @@
         var domainEnd = chart.getAttribute('data-domain-end');
         if (!nav || !body || !domainStart || !domainEnd) return;
 
+        // Sur téléphone la barre s'efface dès qu'on fait défiler la page et revient en haut de l'écran (jamais pendant qu'un menu est ouvert).
+        var mobileNav = window.matchMedia('(max-width: 899px)');
+        function majMasqueNav() {
+            var masque = mobileNav.matches && (window.scrollY || document.documentElement.scrollTop) > 24;
+            nav.classList.toggle('is-masque', masque && !nav.querySelector('[aria-expanded="true"]'));
+        }
+        window.addEventListener('scroll', majMasqueNav, { passive: true });
+        window.addEventListener('resize', majMasqueNav);
+        majMasqueNav();
+
         var MOIS = [], MOIS_LONGS = [];
         for (var mi = 1; mi <= 12; mi++) {
             MOIS.push(ucfirst(I18N.monthName(mi, true)));
@@ -2855,6 +2865,23 @@
         });
     });
 
+    // Formulaire long (rechargement du van d'exemple…) : une fois réellement envoyé (après la confirmation éventuelle), un voile avec un
+    // indicateur de chargement bloque la page et le bouton se désactive jusqu'à ce que la page suivante s'affiche.
+    document.querySelectorAll('form[data-chargement]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (event.defaultPrevented) return;
+            var voile = document.createElement('div');
+            voile.className = 'voile-chargement';
+            voile.setAttribute('role', 'status');
+            voile.innerHTML = '<div class="voile-chargement-boite"><span class="voile-spinner" aria-hidden="true"></span><span></span></div>';
+            voile.querySelector('span:last-child').textContent = form.getAttribute('data-chargement');
+            document.body.appendChild(voile);
+            setTimeout(function () {
+                form.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+            }, 0);
+        });
+    });
+
     // Remplissage visuel des curseurs (input range) jusqu'à la position du curseur : voir la piste
     // en pilule dans assets/style.css, qui lit la variable --range-progress posée ici. Calculé après
     // DOMContentLoaded (et non immédiatement, contrairement au reste de ce fichier) : sur Outils,
@@ -4309,7 +4336,9 @@
             toast.classList.add('toast-hide');
             toast.addEventListener('animationend', function () { toast.remove(); });
         };
-        var timer = setTimeout(dismiss, 4000);
+        // Message plus court qu'avant (2,5 s) ; encore plus pour une suppression (1,2 s).
+        var texteToast = (toast.querySelector('.toast-message') || toast).textContent || '';
+        var timer = setTimeout(dismiss, /supprim|delet|remov|retir/i.test(texteToast) ? 1200 : 2500);
         var closeBtn = toast.querySelector('.toast-close');
         if (closeBtn) {
             closeBtn.addEventListener('click', function () {
@@ -6222,4 +6251,78 @@
             lien.click();
         });
     });
+})();
+
+// Paramètres > Mise à jour : la zone de dépôt affiche le nom de l'archive choisie et se met en avant au survol d'un fichier glissé.
+(function () {
+    'use strict';
+    var nom = document.querySelector('[data-maj-fichier]');
+    if (!nom) return;
+    var depot = nom.closest('.maj-depot');
+    var champ = depot.querySelector('input[type=file]');
+    champ.addEventListener('change', function () {
+        var f = champ.files && champ.files[0];
+        nom.textContent = f ? f.name : nom.getAttribute('data-vide');
+        depot.classList.toggle('a-fichier', !!f);
+    });
+    ['dragenter', 'dragover'].forEach(function (t) { depot.addEventListener(t, function () { depot.classList.add('is-dragover'); }); });
+    ['dragleave', 'drop'].forEach(function (t) { depot.addEventListener(t, function () { depot.classList.remove('is-dragover'); }); });
+})();
+
+// Page Aide : les blocs apparaissent en douceur à mesure qu'on lit, et le sommaire met en avant la rubrique en cours.
+(function () {
+    'use strict';
+    var sections = document.querySelectorAll('[data-aide-section]');
+    if (!sections.length || !('IntersectionObserver' in window)) return;
+    var reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!reduit) {
+        var apparition = new IntersectionObserver(function (entrees) {
+            entrees.forEach(function (e) {
+                if (!e.isIntersecting) return;
+                e.target.classList.add('is-vu');
+                apparition.unobserve(e.target);
+            });
+        }, { rootMargin: '0px 0px -8% 0px' });
+        document.querySelectorAll('.aide-bloc').forEach(function (bloc) {
+            bloc.classList.add('aide-attend');
+            apparition.observe(bloc);
+        });
+    }
+
+    var sommaire = document.querySelector('.aide-sommaire');
+    var liens = {};
+    document.querySelectorAll('[data-aide-link]').forEach(function (a) { liens[a.getAttribute('data-aide-link')] = a; });
+    var courant = null;
+    function activer(id) {
+        if (id === courant || !liens[id]) return;
+        if (courant && liens[courant]) liens[courant].classList.remove('is-active');
+        courant = id;
+        var lien = liens[id];
+        lien.classList.add('is-active');
+        // Garde l'entrée visible dans le sommaire (qui défile seul quand il est plus haut que l'écran).
+        if (sommaire && sommaire.scrollHeight > sommaire.clientHeight) {
+            var haut = lien.offsetTop - sommaire.offsetTop;
+            if (haut < sommaire.scrollTop + 60 || haut > sommaire.scrollTop + sommaire.clientHeight - 60) {
+                sommaire.scrollTop = Math.max(0, haut - sommaire.clientHeight / 2);
+            }
+        }
+    }
+    // Rubrique en cours : la dernière dont le haut a passé le quart supérieur de l'écran.
+    var enAttente = false;
+    function majRubrique() {
+        enAttente = false;
+        var seuil = window.innerHeight * 0.25, choix = null;
+        sections.forEach(function (s) {
+            if (!s.hidden && s.getBoundingClientRect().top <= seuil) choix = s.id;
+        });
+        if (!choix) {
+            for (var i = 0; i < sections.length; i++) { if (!sections[i].hidden) { choix = sections[i].id; break; } }
+        }
+        if (choix) activer(choix);
+    }
+    window.addEventListener('scroll', function () {
+        if (!enAttente) { enAttente = true; requestAnimationFrame(majRubrique); }
+    }, { passive: true });
+    majRubrique();
 })();

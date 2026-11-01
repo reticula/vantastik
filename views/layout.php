@@ -287,17 +287,6 @@ $tabbarPaths = ['/', '/taches', '/pieces', '/livraisons'];
             <?php endforeach; ?>
         </div>
         <div class="sidenav-mobile-only sidenav-account">
-            <a href="/aide" class="sidenav-account-link <?= $currentPath === '/aide' ? 'active' : '' ?>">
-                <span class="nav-icon"><?= icon('help-circle') ?></span> <?= __h('Aide') ?>
-            </a>
-            <a href="/parametres" class="sidenav-account-link <?= $currentPath === '/parametres' ? 'active' : '' ?>">
-                <span class="nav-icon"><?= icon('settings') ?></span> <?= __h('Paramètres') ?>
-            </a>
-            <?php foreach (parametres_onglets() as $ongletId => [$ongletLabel, $ongletIcone]): ?>
-                <a href="/parametres#<?= h($ongletId) ?>" class="sidenav-account-link sidenav-account-sub">
-                    <span class="nav-icon"><?= icon($ongletIcone) ?></span> <?= h($ongletLabel) ?>
-                </a>
-            <?php endforeach; ?>
             <?php if ($updateAvailable): ?>
                 <a href="/parametres#maj" class="sidenav-account-link update-badge">
                     <span class="nav-icon"><?= icon('arrow-up-circle') ?></span> <?= __h('MAJ disponible') ?>

@@ -1,5 +1,11 @@
 # Vantastik — Journal des modifications
 
+## 0.20.1 (2026-11-03)
+- Nouveau : Aide refondue — chaque rubrique est illustrée de captures d'écran.
+- Nouveau : Paramètres — onglet "Données d'exemple" : volumes prévus, date de chargement et bouton pour recharger le van d'exemple dans son état d'origine ; aperçu du thème en direct.
+- Amélioration : Menuiserie — renommer un calepinage enregistré.
+- Correctif : Paramètres > Sécurité — détection du serveur mail mise en cache (pages plus rapides sans serveur SMTP).
+
 ## 0.20.0 (2026-11-01)
 - Nouveau : refonte graphique — tableau de bord, Pièces & coûts, Livraisons, Masses, Phases, Tâches, Outils, Homologation, Galerie, Signets et fiche véhicule repensés ; tuiles de synthèse avec jauge en tête de page ; boutons d'ajout flottants avec bulles d'accueil à la première visite.
 - Nouveau : Pièces & coûts — la page Coûts par poste y est intégrée (répartition et écarts par poste).

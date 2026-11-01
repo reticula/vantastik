@@ -29,6 +29,9 @@ function settings_index(array $params): void
         'listesParType' => $listesParType,
         'demoDataExists' => demo_vehicule_exists($pdo),
         'demoDataCounts' => demo_vehicule_counts($pdo),
+        'demoDataId' => demo_vehicule_id($pdo),
+        'demoDataCreeLe' => demo_vehicule_cree_le($pdo),
+        'demoDataPrevus' => demo_volumes_prevus($pdo),
         'adminEmail' => (string)getenv('ADMIN_EMAIL'),
         'themeColors' => theme_colors(),
         'updateInfo' => update_available(),
@@ -67,6 +70,27 @@ function demo_data_clear_action(array $params): void
     clear_demo_data(db());
     Flash::success(__('Le van d\'exemple et tout son chantier ont été supprimés.'));
     redirect(demo_data_retour_path());
+}
+
+/** Remet le van d'exemple dans son état d'origine (suppression puis rechargement), sans changer le véhicule actif. */
+function demo_data_reload_action(array $params): void
+{
+    Csrf::verifyOrFail();
+    $pdo = db();
+    $ancienId = demo_vehicule_id($pdo);
+    $actifAvant = $_SESSION['vehicule_id'] ?? null;
+    try {
+        clear_demo_data($pdo);
+        load_demo_data($pdo);
+        // Le chargement active Bertha : on ne bascule que si l'utilisateur était déjà dessus.
+        if ($actifAvant !== null && $actifAvant != $ancienId) {
+            $_SESSION['vehicule_id'] = $actifAvant;
+        }
+        Flash::success(__('Le van d\'exemple a été rechargé dans son état d\'origine.'));
+    } catch (Throwable $e) {
+        Flash::error($e->getMessage());
+    }
+    redirect('/parametres#donnees');
 }
 
 /** Autorise uniquement les pages qui proposent réellement l'action, pour éviter une redirection ouverte. */
