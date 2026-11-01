@@ -27,6 +27,8 @@ $ExcludePatterns = @(
     'locale/messages.pot',
     'src/i18n-declare/*',
     'README.md',
+    'FONCTIONNALITES.md',
+    'PRODUCT.md',
     'vantastik-v*.zip'
 )
 

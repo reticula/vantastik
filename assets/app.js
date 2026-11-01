@@ -2412,6 +2412,8 @@
         function fermer(rendreLeFocus) {
             if (menu.hidden) return;
             menu.hidden = true;
+            window.removeEventListener('resize', placer);
+            document.removeEventListener('scroll', placer, true);
             btn.setAttribute('aria-expanded', 'false');
             if (rendreLeFocus) btn.focus({ preventScroll: true });
         }
@@ -2985,6 +2987,11 @@
         // Le curseur recale le statut en silence (couplage ci-dessus) : on rafraîchit les pastilles après lui.
         if (pctInput) pctInput.addEventListener('input', syncChips);
         if (statutSelect) statutSelect.addEventListener('change', syncChips);
+        // Un <select> rempli en JS (ex. catégorie d'un signet) recale aussi ses pastilles.
+        form.querySelectorAll('[data-tf-chips]').forEach(function (groupe) {
+            var cible = form.querySelector('select[name="' + groupe.getAttribute('data-tf-chips') + '"]');
+            if (cible && cible !== statutSelect) cible.addEventListener('change', syncChips);
+        });
         [start, end].forEach(function (champ) { if (champ) { champ.addEventListener('change', majDelai); champ.addEventListener('input', majDelai); } });
         form.addEventListener('reset', function () { setTimeout(syncChips, 0); });
         // Ctrl/Cmd + Entrée enregistre sans quitter le clavier.
@@ -3001,6 +3008,7 @@
     // dès que la place manque en bas de l'écran. Ce remplaçant s'ouvre toujours vers le bas, dans la fenêtre (qui défile
     // si besoin) ; le <select> reste la source de vérité (valeur envoyée, remplie en JS par la frise du Gantt).
     document.querySelectorAll('form[data-tache-form] .tf-panneau select:not([hidden])').forEach(function (select) {
+        if (select.closest('[data-autocomplete-field]')) return; // déjà remplacé par le champ de recherche (initAutocompleteField)
         var wrap = document.createElement('div');
         wrap.className = 'tf-select';
         select.parentNode.insertBefore(wrap, select);
@@ -3064,14 +3072,30 @@
             menu.setAttribute('aria-activedescendant', items[actif].id);
             items[actif].scrollIntoView({ block: 'nearest' });
         }
+        // La liste est en position fixe (comme le calendrier des périodes et la recherche de tâche) pour
+        // pouvoir dépasser de la fenêtre au lieu d'être rognée par son défilement : elle s'ouvre vers le bas,
+        // et seulement vers le haut quand l'écran n'a pas la place en dessous.
+        function placer() {
+            var r = btn.getBoundingClientRect();
+            var dessous = window.innerHeight - r.bottom - 12;
+            var dessus = r.top - 12;
+            var voulu = Math.min(240, menu.scrollHeight + 2);
+            var versHaut = dessous < voulu && dessus > dessous;
+            menu.style.position = 'fixed';
+            menu.style.left = r.left + 'px';
+            menu.style.width = r.width + 'px';
+            menu.style.minWidth = r.width + 'px';
+            menu.style.maxHeight = Math.max(96, Math.min(240, versHaut ? dessus : dessous)) + 'px';
+            menu.style.top = (versHaut ? Math.max(8, r.top - 4 - menu.offsetHeight) : r.bottom + 4) + 'px';
+        }
         function ouvrir() {
             if (!menu.hidden) return;
             menu.hidden = false;
             btn.setAttribute('aria-expanded', 'true');
+            placer();
+            window.addEventListener('resize', placer);
+            document.addEventListener('scroll', placer, true);
             activer(select.selectedIndex);
-            // La liste s'ouvre toujours vers le bas : si la fenêtre n'a pas la place, c'est elle qui défile.
-            menu.scrollIntoView({ block: 'nearest' });
-            items[actif].scrollIntoView({ block: 'nearest' });
             menu.focus({ preventScroll: true });
         }
         function fermer(rendreLeFocus) {
@@ -4726,6 +4750,25 @@
             renderUploadItems(Array.prototype.slice.call(galeriePhotosInput.files));
         });
 
+        // Zone de dépôt : glisser-déposer des photos (JPEG, PNG, WebP) ou clic pour ouvrir le sélecteur de fichiers.
+        var galerieDepot = document.getElementById('galerie-depot');
+        if (galerieDepot) {
+            ['dragenter', 'dragover'].forEach(function (nom) {
+                galerieDepot.addEventListener(nom, function (event) { event.preventDefault(); galerieDepot.classList.add('is-over'); });
+            });
+            galerieDepot.addEventListener('dragleave', function (event) {
+                if (!galerieDepot.contains(event.relatedTarget)) galerieDepot.classList.remove('is-over');
+            });
+            galerieDepot.addEventListener('drop', function (event) {
+                event.preventDefault();
+                galerieDepot.classList.remove('is-over');
+                var images = Array.prototype.filter.call(event.dataTransfer.files, function (file) { return /^image\/(jpeg|png|webp)$/.test(file.type); });
+                if (!images.length) return;
+                syncPhotosInput(images);
+                renderUploadItems(images);
+            });
+        }
+
         if (galerieApplyBtn) {
             galerieApplyBtn.addEventListener('click', function () {
                 var phaseSelect = document.getElementById('galerie-apply-phase');
@@ -5216,16 +5259,16 @@
     }
 })();
 
-// Signets : barre d'ajout (analyse automatique d'un lien collé ou déposé, extraction côté serveur
-// du titre/description/prix/illustrations), aperçu à confirmer, fenêtre d'édition partagée, copie du
+// Signets : fenêtre d'ajout (analyse automatique d'un lien collé ou déposé, extraction côté serveur
+// du titre/description/prix/illustrations), fiche à confirmer, fenêtre d'édition partagée, copie du
 // lien, reclassement par glisser-déposer et sections repliables. IIFE séparée (plutôt que rattachée
 // à celle au-dessus) car elle ne concerne que la page /signets et relit elle-même le jeton CSRF,
 // exactement comme le glisser-déposer de réordonnancement plus haut dans ce fichier.
 (function () {
     'use strict';
 
-    var zone = document.getElementById('signet-dropzone');
-    if (!zone) return;
+    var preview = document.getElementById('signet-preview');
+    if (!preview) return;
 
     var csrfMeta = document.querySelector('meta[name="csrf-token"]');
     var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
@@ -5235,8 +5278,8 @@
     var analyseBtn = document.getElementById('signet-url-analyser');
     var statusEl = document.getElementById('signet-status');
     var loadingEl = document.getElementById('signet-loading');
-    var preview = document.getElementById('signet-preview');
-    var previewForm = document.getElementById('signet-form');
+    var fiche = document.getElementById('signet-fiche');
+    var ouvreur = document.querySelector('[data-open-popover="signet-preview"]');
     var urlHidden = document.getElementById('signet-url-hidden');
     var titreInput = document.getElementById('signet-titre');
     var prixInput = document.getElementById('signet-prix');
@@ -5249,12 +5292,33 @@
     var siteEl = document.getElementById('signet-site');
     var openLink = document.getElementById('signet-open-link');
     var cancelBtn = document.getElementById('signet-cancel');
+    var categorieSelect = document.getElementById('signet-categorie');
     var moreDetails = preview.querySelector('.signet-more');
     var bookmarkletBox = document.querySelector('.signet-bookmarklet-box');
 
-    // Id de la carte en cours de glissement (reclassement) : permet à la zone d'ajout, qui écoute
-    // aussi les glissés de liens, d'ignorer les cartes.
+    // Id de la carte en cours de glissement (reclassement) : permet à la zone de dépôt d'un lien, qui
+    // écoute toute la page, d'ignorer les cartes.
     var draggingCardId = null;
+
+    // La fenêtre s'ouvre sur le seul champ d'adresse ; la fiche à confirmer n'apparaît qu'une fois le lien analysé.
+    function reinitialiser() {
+        urlInput.value = '';
+        urlHidden.value = '';
+        fiche.hidden = true;
+        setStatus('');
+        setLoading(false);
+    }
+    preview.addEventListener('close', reinitialiser);
+    // Le bouton rond ouvre la fenêtre (gestionnaire générique plus haut) : le curseur va dans le champ d'adresse.
+    if (ouvreur) ouvreur.addEventListener('click', function () { urlInput.focus(); });
+
+    // Pose la valeur d'un <select> caché et prévient le formulaire (change) : les pastilles
+    // statut/catégorie (voir form[data-tache-form] plus haut) se recalent dessus.
+    function poserValeur(select, valeur) {
+        select.value = valeur;
+        if (select.value !== valeur) select.value = '';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
 
     function setStatus(text, isError) {
         statusEl.textContent = text || '';
@@ -5349,19 +5413,18 @@
         titreInput.value = data.titre || '';
         var prix = prixDepuis(data.prix);
         prixInput.value = prix !== null ? prix : '';
-        statutSelect.value = 'a_voir';
+        poserValeur(statutSelect, 'a_voir');
         descriptionInput.value = data.description || '';
         notesInput.value = '';
-        var categorie = previewForm.querySelector('input[name="categorie_id"][value="' + (data.categorie_id || '') + '"]')
-            || previewForm.querySelector('input[name="categorie_id"][value=""]');
-        categorie.checked = true;
+        urlInput.value = data.url || '';
+        poserValeur(categorieSelect, String(data.categorie_id || ''));
         if (moreDetails) moreDetails.open = false;
         siteEl.textContent = data.site_nom || '—';
         openLink.href = data.url || '#';
         renderImages(data.images);
-        preview.hidden = false;
-        preview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        titreInput.focus({ preventScroll: true });
+        fiche.hidden = false;
+        if (!preview.open) preview.showModal();
+        titreInput.focus();
     }
 
     var analyseEnCours = null;
@@ -5369,7 +5432,9 @@
         if (!url) return;
         if (analyseEnCours === url) return;
         analyseEnCours = url;
-        preview.hidden = true;
+        urlInput.value = url;
+        fiche.hidden = true;
+        if (!preview.open) preview.showModal();
         setStatus(__('Analyse de la page en cours…'));
         setLoading(true);
 
@@ -5411,7 +5476,7 @@
     });
 
     // Collage (Ctrl+V) n'importe où sur la page, hors champ de saisie et fenêtre ouverte : un lien
-    // complet colle dans la barre d'ajout et lance l'analyse.
+    // complet ouvre la fenêtre d'ajout et lance l'analyse.
     document.addEventListener('paste', function (event) {
         var t = event.target;
         if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
@@ -5420,43 +5485,46 @@
         var text = data ? String(data.getData('text') || '').trim() : '';
         if (!/^https?:\/\/\S+$/i.test(text)) return;
         event.preventDefault();
-        urlInput.value = text;
         extraireUrl(text);
     });
 
-    ['dragenter', 'dragover'].forEach(function (evt) {
-        zone.addEventListener(evt, function (event) {
-            if (draggingCardId !== null) return;
-            event.preventDefault();
-            zone.classList.add('is-dragover');
-        });
-    });
-    ['dragleave', 'dragend'].forEach(function (evt) {
-        zone.addEventListener(evt, function (event) {
-            if (event.relatedTarget && zone.contains(event.relatedTarget)) return;
-            zone.classList.remove('is-dragover');
-        });
-    });
-    zone.addEventListener('drop', function (event) {
-        if (draggingCardId !== null) return;
+    // Dépôt d'un lien (barre d'adresse, autre onglet) n'importe où sur la page : ouvre la fenêtre d'ajout
+    // et lance l'analyse. Les cartes qu'on reclasse et les fichiers (illustration) ne sont pas concernés.
+    function lienGlisse(event) {
+        if (draggingCardId !== null || !event.dataTransfer) return false;
+        var types = Array.prototype.slice.call(event.dataTransfer.types || []);
+        if (types.indexOf('Files') !== -1) return false;
+        if (/^(INPUT|TEXTAREA)$/.test((event.target && event.target.tagName) || '')) return false;
+        if (document.querySelector('dialog[open]:not(#signet-preview)')) return false;
+        return types.indexOf('text/uri-list') !== -1 || types.indexOf('text/plain') !== -1;
+    }
+    document.addEventListener('dragover', function (event) {
+        if (!lienGlisse(event)) return;
         event.preventDefault();
-        zone.classList.remove('is-dragover');
+        if (ouvreur) ouvreur.classList.add('is-dragover');
+    });
+    document.addEventListener('dragleave', function (event) {
+        if (!event.relatedTarget && ouvreur) ouvreur.classList.remove('is-dragover');
+    });
+    document.addEventListener('drop', function (event) {
+        if (ouvreur) ouvreur.classList.remove('is-dragover');
+        if (!lienGlisse(event)) return;
+        event.preventDefault();
         var dt = event.dataTransfer;
         var raw = (dt.getData('text/uri-list') || dt.getData('text/plain') || '').trim();
         // text/uri-list peut contenir plusieurs lignes et des commentaires (préfixés "#") :
         // ne garder que la première URL exploitable.
         var url = raw.split(/\r?\n/).map(function (l) { return l.trim(); })
             .filter(function (l) { return l && l[0] !== '#'; })[0];
-        if (!url) { setStatus(__('Déposez un lien (URL), pas un fichier.'), true); return; }
-        urlInput.value = url;
+        if (!url) {
+            if (!preview.open) preview.showModal();
+            setStatus(__('Déposez un lien (URL), pas un fichier.'), true);
+            return;
+        }
         extraireUrl(url);
     });
 
-    cancelBtn.addEventListener('click', function () {
-        preview.hidden = true;
-        urlInput.value = '';
-        setStatus('');
-    });
+    cancelBtn.addEventListener('click', function () { preview.close(); });
 
     // Retour du bookmarklet (voir signet_bookmarklet_href()) : les infos lues dans la vraie page
     // du site tiers arrivent via le fragment d'URL (jamais envoyé au serveur), dans la même
@@ -5491,10 +5559,18 @@
         editForm.action = base + '/signets/' + d.id;
         f['titre'].value = d.titre || '';
         f['url'].value = d.url || '';
-        f['categorie_id'].value = d.categorie_id === null ? '' : String(d.categorie_id);
-        f['statut'].value = d.statut || 'a_voir';
+        poserValeur(f['categorie_id'], d.categorie_id === null ? '' : String(d.categorie_id));
+        poserValeur(f['statut'], d.statut || 'a_voir');
         f['prix'].value = d.prix === null ? '' : d.prix;
-        f['task_id'].value = d.task_id === null ? '' : String(d.task_id);
+        poserValeur(f['task_id'], d.task_id === null ? '' : String(d.task_id));
+        // Le champ de recherche de tâche (initAutocompleteField) ne relit pas le <select> : on recopie son libellé.
+        var tacheSaisie = editForm.querySelector('[data-autocomplete-field] .autocomplete-input');
+        if (tacheSaisie) {
+            var tacheOption = f['task_id'].options[f['task_id'].selectedIndex];
+            tacheSaisie.value = tacheOption && tacheOption.value !== '' ? tacheOption.textContent : '';
+        }
+        var suppression = document.getElementById('signet-delete-form');
+        if (suppression) suppression.action = base + '/signets/' + d.id + '/delete';
         f['epingle'].checked = !!d.epingle;
         f['description'].value = d.description || '';
         f['notes'].value = d.notes || '';

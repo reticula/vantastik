@@ -3,7 +3,7 @@
 require_once __DIR__ . '/I18n.php';
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.19.3';
+const APP_VERSION = '0.20.0';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -1885,4 +1885,50 @@ function password_strength_block(string $inputId): string
         $html .= '<li data-rule="' . $cle . '">' . h($texte) . '</li>';
     }
     return $html . '</ul></div>';
+}
+
+/**
+ * Équilibre du poids dans le van (Répartition des masses, tableau de bord) : verdict par axe, verdict d'ensemble et position du
+ * centre de gravité sur la cible (échelle ±15 points autour du centre, bornée au bord).
+ * @param array<string, float> $zones poids par zone (G1…D4)
+ * @return array{axes: array, niveau: string, etat: string, detail: ?string, cx: float, cy: float}
+ */
+function masses_equilibre(array $zones): array
+{
+    $somme = fn(array $ids) => array_sum(array_map(fn($id) => $zones[$id] ?? 0.0, $ids));
+    $total = array_sum($zones);
+    $axe = function (string $titre, array $a, ?array $milieu, array $b, array $cotes) use ($somme, $total): array {
+        $va = $somme($a[1]);
+        $vm = $milieu ? $somme($milieu[1]) : 0.0;
+        $vb = $somme($b[1]);
+        $pos = $total > 0 ? ($vb + $vm / 2) / $total * 100 : 50.0;
+        $ecart = abs($pos - 50);
+        $cote = $pos > 50 ? $cotes[1] : $cotes[0];
+        if ($total <= 0) {
+            [$verdict, $niveau] = [__('Aucun poids renseigné'), 'neutre'];
+        } elseif ($ecart < 3) {
+            [$verdict, $niveau] = [__('Bien équilibré'), 'ok'];
+        } elseif ($ecart < 8) {
+            [$verdict, $niveau] = [__f('Légèrement plus chargé %s', $cote), 'attention'];
+        } else {
+            [$verdict, $niveau] = [__f('Nettement plus chargé %s', $cote), 'alerte'];
+        }
+        return ['titre' => $titre, 'pos' => $pos, 'verdict' => $verdict, 'niveau' => $niveau];
+    };
+    $axes = [
+        $axe(__('Avant / arrière'), [_x('Avant', 'zone du van'), ['G1', 'C1', 'D1', 'G2', 'C2', 'D2']], null, [__('Arrière'), ['G3', 'C3', 'D3', 'G4', 'C4', 'D4']], [__("à l'avant"), __("à l'arrière")]),
+        $axe(__('Gauche / droite'), [__('Gauche'), ['G1', 'G2', 'G3', 'G4']], [__('Centre'), ['C1', 'C2', 'C3', 'C4']], [__('Droite'), ['D1', 'D2', 'D3', 'D4']], [__('à gauche'), __('à droite')]),
+    ];
+    $rang = ['neutre' => 0, 'ok' => 1, 'attention' => 2, 'alerte' => 3];
+    $pire = array_reduce($axes, fn($c, $x) => $c === null || $rang[$x['niveau']] > $rang[$c['niveau']] ? $x : $c);
+    $etats = ['neutre' => __('Pas encore de poids'), 'ok' => __('Bien équilibré'), 'attention' => __('À surveiller'), 'alerte' => __('À rééquilibrer')];
+    $sur = fn(float $pos) => (max(35.0, min(65.0, $pos)) - 35.0) / 30.0;
+    return [
+        'axes' => $axes,
+        'niveau' => $pire['niveau'],
+        'etat' => $etats[$pire['niveau']],
+        'detail' => in_array($pire['niveau'], ['attention', 'alerte'], true) ? $pire['verdict'] : null,
+        'cx' => 10 + $sur($axes[1]['pos']) * 80,
+        'cy' => 10 + $sur($axes[0]['pos']) * 80,
+    ];
 }

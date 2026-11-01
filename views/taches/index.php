@@ -54,7 +54,7 @@ $comptesStatut = [];
 foreach ($bilan as $t) {
     $comptesStatut[$t['statut']] = ($comptesStatut[$t['statut']] ?? 0) + 1;
 }
-$rond = 2 * M_PI * 38;
+$rond = 2 * M_PI * 39;
 $cumul = 0.0;
 $arcs = '';
 $segmentsStatut = [];
@@ -66,79 +66,15 @@ foreach ($statuts as $valeur => $couleur) {
 foreach ($segmentsStatut as $seg) {
     $longueur = $seg['value'] / max(1, $totalBilan) * $rond;
     $trou = count($segmentsStatut) > 1 ? 2.2 : 0;
-    $arcs .= sprintf('<circle cx="50" cy="50" r="38" fill="none" stroke="%s" stroke-width="10" stroke-dasharray="%.2f %.2f" stroke-dashoffset="%.2f" />', h($seg['color']), max(0.4, $longueur - $trou), $rond, -$cumul);
+    $arcs .= sprintf('<circle cx="50" cy="50" r="39" fill="none" stroke="%s" stroke-width="20" stroke-dasharray="%.2f %.2f" stroke-dashoffset="%.2f" />', h($seg['color']), max(0.4, $longueur - $trou), $rond, -$cumul);
     $cumul += $longueur;
 }
 ?>
 <?php if ($vue === 'synthese' && $totalBilan > 0): ?>
-<div class="taches-top">
+<div class="syn-top">
 
-    <section class="card taches-semaine">
-        <div class="card-head"><h3><?= __h('Cette semaine') ?></h3></div>
-        <ul class="semaine-liste">
-            <?php for ($i = 0; $i < 7; $i++):
-                $ts = strtotime("+$i day", strtotime($aujourdhui));
-                $jour = date('Y-m-d', $ts);
-                $duJour = array_values(array_filter($ouvertes, fn($t) => $t['echeance'] === $jour));
-            ?>
-                <li class="semaine-jour<?= $i === 0 ? ' is-today' : '' ?><?= $duJour ? ' has-taches' : '' ?>">
-                    <span class="semaine-date"><?= $i === 0 ? __h('Aujourd\'hui') : h(weekday_name((int)date('N', $ts), true) . ' ' . date('j', $ts)) ?></span>
-                    <span class="semaine-taches">
-                        <?php if ($duJour): ?>
-                            <?= $ouvrirTache($duJour[0], h($duJour[0]['titre'])) ?>
-                            <?php if (count($duJour) > 1): ?><span class="semaine-plus">+<?= count($duJour) - 1 ?></span><?php endif; ?>
-                        <?php else: ?>
-                            <span class="semaine-vide">—</span>
-                        <?php endif; ?>
-                    </span>
-                </li>
-            <?php endfor; ?>
-        </ul>
-    </section>
 
-    <section class="card taches-atraiter">
-        <div class="card-head"><h3><?= __h('À traiter') ?></h3></div>
-        <?php if ($aTraiter): ?>
-            <ul class="upcoming-list">
-                <?php foreach (array_slice($aTraiter, 0, 6) as $t):
-                    $j = $t['echeance'] !== null ? $joursJusqua($t['echeance']) : null;
-                    $ton = $t['rang'] === 0 ? 'late' : ($t['rang'] === 1 ? 'late' : ($t['rang'] === 2 && $j <= 2 ? 'soon' : 'ok'));
-                    $pastille = $t['rang'] === 1 ? __($t['statut']) : ($j !== null && $j <= 7 ? $relatifJours($j) : __($t['statut']));
-                ?>
-                    <li class="upcoming-item upcoming-item-<?= $ton ?>">
-                        <?= $ouvrirTache($t, '<span class="upcoming-icon">' . icon('list-checks') . '</span><span class="upcoming-label">' . h($t['titre']) . '</span>') ?>
-                        <span class="upcoming-when">
-                            <span class="upcoming-pill"><?= h($pastille) ?></span>
-                            <span class="upcoming-date"><?= $t['echeance'] !== null ? format_date($t['echeance']) : '—' ?></span>
-                        </span>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-            <?php if (count($aTraiter) > 6): ?>
-                <a href="/taches?vue=liste" class="card-link"><?= h(_nf('+ %d autre échéance', '+ %d autres échéances', count($aTraiter) - 6)) ?> <?= icon('chevron-right') ?></a>
-            <?php endif; ?>
-        <?php else: ?>
-            <p class="text-muted"><?= __h('Aucune échéance à venir.') ?></p>
-        <?php endif; ?>
-    </section>
 
-    <section class="card taches-statuts">
-        <div class="card-head"><h3><?= __h('Répartition des statuts (tâches)') ?></h3></div>
-        <div class="statut-donut-wrap">
-            <div class="statut-donut" role="img" aria-label="<?= h(__f('%d/%d tâches terminées', $termineesBilan, $totalBilan)) ?>">
-                <svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-90 50 50)"><?= $arcs ?></g></svg>
-                <div class="statut-donut-center"><span class="statut-hero-count"><?= $termineesBilan ?><small> / <?= $totalBilan ?></small></span></div>
-            </div>
-            <ul class="statut-bars">
-                <?php foreach ($segmentsStatut as $seg): ?>
-                    <li>
-                        <span class="statut-bars-label"><span class="color-dot" style="background:<?= h($seg['color']) ?>"></span><?= h(__($seg['label'])) ?></span>
-                        <span class="statut-bars-count"><strong><?= (int)$seg['value'] ?></strong> <small><?= pct(round($seg['value'] / $totalBilan * 100)) ?></small></span>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    </section>
 
     <?php
     // Avancement par phase (moyenne de l'avancement des tâches, terminée = 100 %) et priorités des tâches ouvertes.
@@ -164,36 +100,110 @@ foreach ($segmentsStatut as $seg) {
     }
     $maxPriorite = max(1, ...array_values($comptesPriorite ?: [0]));
     ?>
-    <section class="card taches-phases">
-        <div class="card-head"><h3><?= __h('Avancement par phase') ?></h3></div>
-        <ul class="phase-avancements">
-            <?php foreach ($lignesPhase as $l): $pct = (int)round($l['somme'] / max(1, $l['total'])); ?>
-                <li>
-                    <span class="phase-avancements-nom"><?= h($l['nom']) ?></span>
-                    <span class="phase-avancements-piste" role="img" aria-label="<?= h(pct($pct)) ?>"><span style="width:<?= $pct ?>%"></span></span>
-                    <span class="phase-avancements-chiffres"><strong><?= (int)$l['faites'] ?></strong> / <?= (int)$l['total'] ?> <small><?= pct($pct) ?></small></span>
+    <?php View::partial('_syn_jauge', [
+        'titre' => __('Avancement des tâches'), 'pct' => $totalBilan > 0 ? (int)round($termineesBilan / $totalBilan * 100) : 0, 'label' => __f('%d/%d tâches terminées', $termineesBilan, $totalBilan), 'classe' => 'syn-3',
+        'chiffre' => $termineesBilan . ' / ' . $totalBilan, 'sous' => __('tâches terminées'),
+        'reperes' => array_map(function ($l) {
+            $p = (int)round($l['somme'] / max(1, $l['total']));
+            return ['valeur' => (int)$l['faites'] . ' / ' . (int)$l['total'], 'texte' => $l['nom'], 'pct' => $p];
+        }, array_slice(array_values(array_filter($lignesPhase, fn($l) => $l['faites'] < $l['total'])), 0, 4)),
+    ]); ?>
+
+
+    <div class="syn-col syn-5">
+        <section class="card taches-atraiter syn-teinte">
+                <div class="card-head"><h3><?= __h('À traiter') ?></h3></div>
+                <?php if ($aTraiter): ?>
+                    <ul class="upcoming-list">
+                        <?php foreach (array_slice($aTraiter, 0, 6) as $t):
+                            $j = $t['echeance'] !== null ? $joursJusqua($t['echeance']) : null;
+                            $ton = $t['rang'] === 0 ? 'late' : ($t['rang'] === 1 ? 'late' : ($t['rang'] === 2 && $j <= 2 ? 'soon' : 'ok'));
+                            $pastille = $t['rang'] === 1 ? __($t['statut']) : ($j !== null && $j <= 7 ? $relatifJours($j) : __($t['statut']));
+                        ?>
+                            <li class="upcoming-item upcoming-item-<?= $ton ?>">
+                                <?= $ouvrirTache($t, '<span class="upcoming-icon">' . icon('list-checks') . '</span><span class="upcoming-label">' . h($t['titre']) . '</span>') ?>
+                                <span class="upcoming-when">
+                                    <span class="upcoming-pill"><?= h($pastille) ?></span>
+                                    <span class="upcoming-date"><?= $t['echeance'] !== null ? format_date($t['echeance']) : '—' ?></span>
+                                </span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <?php if (count($aTraiter) > 6): ?>
+                        <a href="/taches?vue=liste" class="card-link"><?= h(_nf('+ %d autre échéance', '+ %d autres échéances', count($aTraiter) - 6)) ?> <?= icon('chevron-right') ?></a>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <p class="text-muted"><?= __h('Aucune échéance à venir.') ?></p>
+                <?php endif; ?>
+            </section>
+        <section class="card taches-statuts">
+            <div class="card-head"><h3><?= __h('Statuts des tâches') ?></h3></div>
+            <div class="ps-corps">
+                <div class="ps-anneau" role="img" aria-label="<?= h(__f('%d/%d tâches terminées', $termineesBilan, $totalBilan)) ?>">
+                    <svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-90 50 50)"><circle cx="50" cy="50" r="39" fill="none" stroke="color-mix(in srgb, currentColor 10%, transparent)" stroke-width="20" /><?= $arcs ?></g></svg>
+                    <div class="ps-anneau-centre"><strong><?= $termineesBilan ?><small> / <?= $totalBilan ?></small></strong><span><?= __h('terminées') ?></span></div>
+                </div>
+                <ul class="ps-legende">
+                    <?php foreach ($segmentsStatut as $seg): ?>
+                        <li>
+                            <a href="/taches?<?= h(http_build_query(['vue' => 'liste', 'statut' => [$seg['label']]])) ?>" title="<?= h(__f('Voir les tâches « %s »', __($seg['label']))) ?>">
+                                <span class="color-dot" style="background:<?= h($seg['color']) ?>"></span>
+                                <span class="ps-legende-nom"><?= h(__($seg['label'])) ?></span>
+                                <strong><?= (int)$seg['value'] ?></strong>
+                                <small><?= pct(round($seg['value'] / max(1, $totalBilan) * 100)) ?></small>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        </section>
+    </div>
+
+    <?php
+    // Les sept prochains jours : tâches ouvertes à échéance ce jour-là, avec de quoi voir d'un coup d'œil les jours chargés.
+    $semaine = [];
+    for ($i = 0; $i < 7; $i++) {
+        $ts = strtotime("+$i day", strtotime($aujourdhui));
+        $jour = date('Y-m-d', $ts);
+        $semaine[] = ['ts' => $ts, 'taches' => array_values(array_filter($ouvertes, fn($t) => $t['echeance'] === $jour))];
+    }
+    $totalSemaine = array_sum(array_map(fn($j) => count($j['taches']), $semaine));
+    $maxJour = max(1, ...array_map(fn($j) => count($j['taches']), $semaine));
+    ?>
+    <section class="card taches-semaine syn-4">
+        <div class="card-head"><h3><?= __h('Cette semaine') ?></h3></div>
+        <div class="semaine-bilan">
+            <div class="semaine-bilan-texte">
+                <span class="semaine-bilan-chiffre"><?= $totalSemaine ?></span>
+                <span class="semaine-bilan-sous"><?= h(_nf('tâche à échéance dans les 7 jours', 'tâches à échéance dans les 7 jours', $totalSemaine)) ?></span>
+            </div>
+            <div class="semaine-barres" aria-hidden="true">
+                <?php foreach ($semaine as $i => $j): ?>
+                    <span class="semaine-barre<?= $i === 0 ? ' is-today' : '' ?>"><i style="height:<?= $j['taches'] ? max(14, round(count($j['taches']) / $maxJour * 100)) : 6 ?>%"></i></span>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <ul class="semaine-liste">
+            <?php foreach ($semaine as $i => $j):
+                $ts = $j['ts'];
+                $duJour = $j['taches'];
+            ?>
+                <li class="semaine-jour<?= $i === 0 ? ' is-today' : '' ?><?= $duJour ? ' has-taches' : '' ?>">
+                    <span class="semaine-date"><b><?= date('j', $ts) ?></b><small><?= $i === 0 ? __h('Aujourd\'hui') : h(weekday_name((int)date('N', $ts), true)) ?></small></span>
+                    <span class="semaine-taches">
+                        <?php if ($duJour): ?>
+                            <?php foreach (array_slice($duJour, 0, 2) as $t): ?>
+                                <span class="semaine-tache"><span class="color-dot" style="background:<?= h($priorites[$t['priorite']] ?? 'var(--text-muted)') ?>" title="<?= h(__($t['priorite'])) ?>"></span><?= $ouvrirTache($t, h($t['titre'])) ?></span>
+                            <?php endforeach; ?>
+                            <?php if (count($duJour) > 2): ?><span class="semaine-plus">+<?= count($duJour) - 2 ?></span><?php endif; ?>
+                        <?php else: ?>
+                            <span class="semaine-vide"><?= __h('Rien de prévu') ?></span>
+                        <?php endif; ?>
+                    </span>
                 </li>
             <?php endforeach; ?>
         </ul>
     </section>
-
-    <section class="card taches-priorites">
-        <div class="card-head"><h3><?= __h('Priorités des tâches à faire') ?></h3></div>
-        <?php if ($comptesPriorite): ?>
-            <ul class="phase-avancements phase-avancements-priorites">
-                <?php foreach ($priorites as $valeur => $couleur): if (empty($comptesPriorite[$valeur])) { continue; } ?>
-                    <li>
-                        <span class="phase-avancements-nom"><span class="color-dot" style="background:<?= h($couleur) ?>"></span> <?= h(__($valeur)) ?></span>
-                        <span class="phase-avancements-piste"><span style="width:<?= round($comptesPriorite[$valeur] / $maxPriorite * 100) ?>%;background:<?= h($couleur) ?>"></span></span>
-                        <span class="phase-avancements-chiffres"><strong><?= (int)$comptesPriorite[$valeur] ?></strong></span>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-        <?php else: ?>
-            <p class="text-muted"><?= __h('Aucune tâche à faire.') ?></p>
-        <?php endif; ?>
-    </section>
-
 </div>
 <?php endif; ?>
 
@@ -216,7 +226,7 @@ foreach ($segmentsStatut as $seg) {
 <?php endif; ?>
 
 <?php /* Bouton flottant en bas à gauche, sur toutes les vues : ouvre la fenêtre d'ajout. */ ?>
-<?php View::partial('_ajout_flottant', ['id' => 'ajouter-tache', 'label' => __('Ajouter une tâche')]); ?>
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-tache', 'label' => __('Ajouter une tâche'), 'bulle' => __("Ajoutez une tâche d'un clic, ici")]); ?>
 <dialog id="ajouter-tache" class="popover">
     <div class="popover-header">
         <h3><?= __h('Ajouter une tâche') ?></h3>
@@ -387,7 +397,7 @@ foreach ($segmentsStatut as $seg) {
             <?= Charts::gantt($groups, $statuts, $priorites, $zoom) ?>
         </div>
         <?php /* Barre flottante en bas à droite : zoom (W/M/Q/A), sélecteur de mois, retour à aujourd'hui (T) — assets/app.js, initGanttNavigation(). */ ?>
-        <div class="gantt-flottant" data-gantt-nav role="toolbar" aria-label="<?= __h('Navigation de la frise') ?>">
+        <div class="gantt-flottant" data-gantt-nav role="toolbar" aria-label="<?= __h('Navigation de la frise') ?>" data-bulle="<?= __h("Zoom, mois et retour à aujourd'hui : la navigation de la frise est ici") ?>" data-bulle-cote="droite">
             <button type="button" class="gantt-flottant-btn" data-gantt-terminees title="<?= __h('Masquer les phases terminées') ?>" aria-pressed="false" data-label-masquer="<?= __h('Masquer les phases terminées') ?>" data-label-afficher="<?= __h('Afficher les phases terminées') ?>"><span class="gantt-terminees-icone is-masquer"><?= icon('eye-off') ?></span><span class="gantt-terminees-icone is-afficher"><?= icon('eye') ?></span><span class="sr-only" data-gantt-terminees-texte><?= __h('Masquer les phases terminées') ?></span></button>
             <span class="gantt-flottant-sep"></span>
             <div class="gantt-flottant-item">

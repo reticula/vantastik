@@ -394,6 +394,7 @@ $tabbarPaths = ['/', '/taches', '/pieces', '/livraisons'];
 </div>
 
 <script>window.APP_BASE = <?= json_encode(base_path()) ?>;</script>
+<script src="/assets/bulles.js?v=<?= @filemtime(dirname(__DIR__) . '/assets/bulles.js') ?: time() ?>" defer></script>
 <script src="/assets/app.js?v=<?= @filemtime(dirname(__DIR__) . '/assets/app.js') ?: time() ?>"></script>
 </body>
 </html>

@@ -1,5 +1,14 @@
 # Vantastik — Journal des modifications
 
+## 0.20.0 (2026-11-01)
+- Nouveau : refonte graphique — tableau de bord, Pièces & coûts, Livraisons, Masses, Phases, Tâches, Outils, Homologation, Galerie, Signets et fiche véhicule repensés ; tuiles de synthèse avec jauge en tête de page ; boutons d'ajout flottants avec bulles d'accueil à la première visite.
+- Nouveau : Pièces & coûts — la page Coûts par poste y est intégrée (répartition et écarts par poste).
+- Nouveau : tableau de bord — compteurs d'alerte (tâches et livraisons en retard, pièces à commander), huit prochaines échéances et indicateur d'équilibre du poids.
+- Nouveau : Masses — verdict d'équilibre du van (avant / arrière, gauche / droite) avec le centre de gravité sur une cible.
+- Nouveau : Galerie — résumé en tuiles (Favoris en filtre, "Revivre le chantier" avec diaporama et photo au hasard).
+- Amélioration : Menuiserie — Panneaux et Découpes réunis en un seul onglet, en deux étapes.
+- Amélioration : fiche véhicule — logos des marques.
+
 ## 0.19.3 (2026-10-27)
 - Nouveau : Pièces — lien « Voir la livraison » dans la fiche d'une pièce, qui ouvre la livraison associée.
 - Amélioration : Livraisons — bloc « Pièces liées » mis en valeur dans le formulaire.

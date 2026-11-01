@@ -40,6 +40,17 @@ function dashboard_index(array $params): void
     $livraisonsStmt->execute([$vehiculeId]);
     $livraisonsEnAttente = (int)$livraisonsStmt->fetch()['c'];
 
+    // Compteurs d'alerte du tableau de bord : tâches et livraisons en retard, pièces pas encore commandées.
+    $tachesRetardStmt = $pdo->prepare('SELECT COUNT(*) FROM tasks WHERE vehicule_id = ? AND echeance IS NOT NULL AND echeance < CURDATE() AND ' . Vocab::sqlIn('statut', ['done'], true));
+    $tachesRetardStmt->execute([$vehiculeId]);
+    $tachesEnRetard = (int)$tachesRetardStmt->fetchColumn();
+    $livraisonsRetardStmt = $pdo->prepare('SELECT COUNT(*) FROM livraisons WHERE vehicule_id = ? AND date_livraison_prevue IS NOT NULL AND date_livraison_prevue < CURDATE() AND ' . Vocab::sqlIn('statut', ['delivered', 'refunded', 'refund_pending'], true));
+    $livraisonsRetardStmt->execute([$vehiculeId]);
+    $livraisonsEnRetard = (int)$livraisonsRetardStmt->fetchColumn();
+    $aCommanderStmt = $pdo->prepare('SELECT COUNT(*) FROM pieces WHERE vehicule_id = ? AND paye = 0 AND ' . Vocab::sqlIn('statut', ['to_plan']));
+    $aCommanderStmt->execute([$vehiculeId]);
+    $piecesACommander = (int)$aCommanderStmt->fetchColumn();
+
     $depassementStmt = $pdo->prepare("SELECT COUNT(*) AS c FROM (
             SELECT p.categorie_id, SUM(p.quantite * p.cout_unit_reel) AS reel, SUM(p.quantite * p.cout_unit_prevu) AS prevu
             FROM pieces p WHERE p.vehicule_id = ? GROUP BY p.categorie_id HAVING reel > prevu
@@ -170,14 +181,14 @@ function dashboard_index(array $params): void
     // les autres, donc en tête de liste, pas un cas à part.
     $prochainesTachesStmt = $pdo->prepare('SELECT id, titre, echeance, statut FROM tasks
         WHERE vehicule_id = ? AND echeance IS NOT NULL AND ' . Vocab::sqlIn('statut', ['done'], true) . '
-        ORDER BY echeance ASC LIMIT 6');
+        ORDER BY echeance ASC LIMIT 8');
     $prochainesTachesStmt->execute([$vehiculeId]);
 
     // Une livraison remboursée (en cours ou effectuée) n'a plus d'échéance active à surveiller.
     $prochainesLivraisonsStmt = $pdo->prepare('SELECT id, article, date_livraison_prevue, statut FROM livraisons
         WHERE vehicule_id = ? AND date_livraison_prevue IS NOT NULL
             AND ' . Vocab::sqlIn('statut', ['delivered', 'refunded', 'refund_pending'], true) . '
-        ORDER BY date_livraison_prevue ASC LIMIT 6');
+        ORDER BY date_livraison_prevue ASC LIMIT 8');
     $prochainesLivraisonsStmt->execute([$vehiculeId]);
 
     $prochainesEcheances = [];
@@ -194,7 +205,7 @@ function dashboard_index(array $params): void
         ];
     }
     usort($prochainesEcheances, fn($a, $b) => $a['date'] <=> $b['date']);
-    $prochainesEcheances = array_slice($prochainesEcheances, 0, 6);
+    $prochainesEcheances = array_slice($prochainesEcheances, 0, 8);
 
     // Chaque échéance s'édite dans une popover au clic (voir taches/index.php et
     // livraisons/index.php pour le même principe) : on prépare ici les mêmes données que ces
@@ -248,6 +259,9 @@ function dashboard_index(array $params): void
         'avancementChantier' => $avancementChantier,
         'tachesOuvertes' => $tachesOuvertes,
         'livraisonsEnAttente' => $livraisonsEnAttente,
+        'tachesEnRetard' => $tachesEnRetard,
+        'livraisonsEnRetard' => $livraisonsEnRetard,
+        'piecesACommander' => $piecesACommander,
         'postesEnDepassement' => $postesEnDepassement,
         'statutSegments' => $statutSegments,
         'dernieresPhotos' => $dernieresPhotos,

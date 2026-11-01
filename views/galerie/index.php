@@ -26,17 +26,35 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
 ?>
 <div class="toolbar">
     <h1><?= icon('image') ?> <?= __h('Galerie photos') ?></h1>
-    <?php if ($nbPhotos > 0): ?>
-        <div class="galerie-fun-actions">
-            <span class="galerie-stat"><?= _nf('<strong>%d</strong> photo', '<strong>%d</strong> photos', $nbPhotos) ?> · <?= _nf('<strong>%d</strong> phase', '<strong>%d</strong> phases', $nbPhases) ?></span>
-            <button type="button" class="btn btn-sm" id="galerie-fav-filter" aria-pressed="false" title="<?= __h('Afficher uniquement les favoris') ?>"><?= icon('heart') ?> <?= __h('Favoris') ?> <span class="galerie-fav-count"><?= $nbFavoris ?></span></button>
-            <button type="button" class="btn btn-sm" id="galerie-random" title="<?= __h('Ouvrir une photo au hasard') ?>"><?= icon('shuffle') ?> <?= __h('Au hasard') ?></button>
-            <button type="button" class="btn btn-sm" id="galerie-slideshow" title="<?= __h('Lancer le diaporama') ?>"><?= icon('play') ?> <?= __h('Diaporama') ?></button>
-        </div>
-    <?php endif; ?>
 </div>
 
-<?php View::partial('_ajout_flottant', ['id' => 'ajouter-photos', 'label' => __('Ajouter des photos')]); ?>
+<?php if ($nbPhotos > 0):
+    $datesToutes = array_column($toutes, 'date_prise');
+    sort($datesToutes);
+    $periodeToutes = format_date($datesToutes[0]) . (end($datesToutes) !== $datesToutes[0] ? ' → ' . format_date(end($datesToutes)) : '');
+?>
+<?php /* Résumé du chantier en images : total (violet), favoris (filtre), actions ludiques (photo au hasard, diaporama). Les boutons gardent leurs identifiants (voir assets/app.js). */ ?>
+<div class="galerie-resume">
+    <div class="galerie-tuile galerie-tuile-total">
+        <span class="galerie-tuile-nb"><?= _nf('<strong>%d</strong> photo', '<strong>%d</strong> photos', $nbPhotos) ?></span>
+        <span class="galerie-tuile-sous"><?= _nf('<strong>%d</strong> phase', '<strong>%d</strong> phases', $nbPhases) ?> · <?= h($periodeToutes) ?></span>
+    </div>
+    <button type="button" class="galerie-tuile galerie-tuile-fav" id="galerie-fav-filter" aria-pressed="false" title="<?= __h('Afficher uniquement les favoris') ?>">
+        <span class="galerie-tuile-coeur"><?= icon('heart') ?></span>
+        <span class="galerie-tuile-nb"><span class="galerie-fav-count"><?= $nbFavoris ?></span> <?= __h('Favoris') ?></span>
+        <span class="galerie-tuile-sous"><?= __h('Afficher uniquement les favoris') ?></span>
+    </button>
+    <div class="galerie-tuile galerie-tuile-fun">
+        <span class="galerie-tuile-nb"><?= __h('Revivre le chantier') ?></span>
+        <div class="galerie-tuile-actions">
+            <button type="button" class="btn btn-sm" id="galerie-slideshow" title="<?= __h('Lancer le diaporama') ?>"><?= icon('play') ?> <?= __h('Diaporama') ?></button>
+            <button type="button" class="btn btn-sm" id="galerie-random" title="<?= __h('Ouvrir une photo au hasard') ?>"><?= icon('shuffle') ?> <?= __h('Au hasard') ?></button>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-photos', 'label' => __('Ajouter des photos'), 'bulle' => __("Ajoutez vos photos d'un clic, ici")]); ?>
 <dialog id="ajouter-photos" class="popover">
     <div class="popover-header">
         <h3><?= __h('Ajouter des photos') ?></h3>
@@ -81,9 +99,11 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
     </div>
     <div class="galerie-bulk-bar" id="galerie-bulk-bar">
         <span id="galerie-bulk-count"><?= _nf('%d photo sélectionnée', '%d photos sélectionnées', 0) ?></span>
+        <span class="gantt-flottant-sep"></span>
         <button type="button" class="btn btn-sm" id="galerie-compare-open" hidden><?= icon('columns-2') ?> <?= __h('Comparer avant / après') ?></button>
         <button type="button" class="btn btn-sm" id="galerie-bulk-edit-open"><?= icon('pencil') ?> <?= __h('Modifier la sélection') ?></button>
         <button type="submit" form="galerie-bulk-form" class="btn btn-sm btn-danger"><?= icon('trash-2') ?> <?= __h('Supprimer la sélection') ?></button>
+        <span class="gantt-flottant-sep"></span>
         <button type="button" class="btn btn-sm" id="galerie-bulk-clear"><?= __h('Annuler la sélection') ?></button>
     </div>
 
@@ -188,35 +208,38 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
             <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
         </div>
         <div class="popover-body">
-            <form id="galerie-bulk-edit-form" method="post" action="/galerie/modifier-selection" class="form-grid cols-2">
+            <?php /* Mêmes briques que les autres fenêtres (.tache-form) ; les <select> deviennent la liste déroulante des formulaires (assets/app.js). */ ?>
+            <form id="galerie-bulk-edit-form" method="post" action="/galerie/modifier-selection" class="tache-form galerie-form" data-tache-form>
                 <?= Csrf::field() ?>
                 <div id="galerie-bulk-edit-ids"></div>
-                <div class="field span-2">
-                    <span class="field-hint"><?= __h('Seuls les champs modifiés ci-dessous seront appliqués à toutes les photos sélectionnées ; laissez « Ne pas modifier » pour conserver la valeur actuelle de chaque photo.') ?></span>
+                <p class="field-hint tf-aide-titre"><?= __h('Seuls les champs modifiés ci-dessous seront appliqués à toutes les photos sélectionnées ; laissez « Ne pas modifier » pour conserver la valeur actuelle de chaque photo.') ?></p>
+                <div class="tf-panneaux">
+                    <section class="tf-panneau">
+                        <label class="tf-etiquette" for="galerie-bulk-phase"><?= __h('Phase') ?></label>
+                        <select id="galerie-bulk-phase" name="phase_id">
+                            <option value="" selected><?= __h('Ne pas modifier') ?></option>
+                            <option value="0"><?= __h('— Aucune —') ?></option>
+                            <?php foreach ($phases as $p): ?>
+                                <option value="<?= $p['id'] ?>"><?= h($p['nom']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </section>
+                    <section class="tf-panneau">
+                        <div class="field" data-autocomplete-field>
+                            <label class="tf-etiquette" for="galerie-bulk-task"><?= __h('Tâche') ?></label>
+                            <select id="galerie-bulk-task" name="task_id" data-placeholder="<?= __h('Rechercher une tâche…') ?>">
+                                <option value="" selected><?= __h('Ne pas modifier') ?></option>
+                                <option value="0"><?= __h('— Aucune —') ?></option>
+                                <?php foreach ($tasks as $t): ?>
+                                    <option value="<?= $t['id'] ?>"><?= h(($t['phase_nom'] ? $t['phase_nom'] . ' · ' : '') . $t['titre']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </section>
                 </div>
-                <div class="field">
-                    <label for="galerie-bulk-phase"><?= __h('Phase') ?></label>
-                    <select id="galerie-bulk-phase" name="phase_id">
-                        <option value="" selected><?= __h('Ne pas modifier') ?></option>
-                        <option value="0"><?= __h('— Aucune —') ?></option>
-                        <?php foreach ($phases as $p): ?>
-                            <option value="<?= $p['id'] ?>"><?= h($p['nom']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="field" data-autocomplete-field>
-                    <label for="galerie-bulk-task"><?= __h('Tâche') ?></label>
-                    <select id="galerie-bulk-task" name="task_id" data-placeholder="<?= __h('Rechercher une tâche…') ?>">
-                        <option value="" selected><?= __h('Ne pas modifier') ?></option>
-                        <option value="0"><?= __h('— Aucune —') ?></option>
-                        <?php foreach ($tasks as $t): ?>
-                            <option value="<?= $t['id'] ?>"><?= h(($t['phase_nom'] ? $t['phase_nom'] . ' · ' : '') . $t['titre']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="form-actions span-2">
-                    <button type="submit" class="btn btn-primary"><?= __h('Appliquer') ?></button>
+                <div class="tf-actions">
                     <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= __h('Appliquer') ?></button>
                 </div>
             </form>
         </div>

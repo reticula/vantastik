@@ -3005,9 +3005,92 @@
         }
     }
 
+    // ---------------------------------------------------------------- Curseurs à échelle progressive
+
+    // Les curseurs à grande plage dont les petites valeurs sont les plus courantes dans un van (puissances, courants, capacités)
+    // reçoivent un curseur visible à échelle progressive : sa position (0-1000) vaut la racine cubique de la valeur rapportée au
+    // maximum, si bien que les petites valeurs occupent la plus grande part de la piste. Le champ d'origine (même id), masqué,
+    // reste la source du calcul, de la mémorisation et du catalogue ; le curseur visible le pilote, et compute() le replace
+    // d'après lui (chargement, catalogue, calcul enregistré, saisie dans le champ). Repères : valeurs marquées sous la piste.
+    var PAS_PROGRESSIFS = {
+        w: function (v) { return v < 100 ? 1 : (v < 1000 ? 5 : 10); },
+        a: function (v) { return v < 10 ? 0.1 : (v < 100 ? 0.5 : 1); }
+    };
+    var PROGRESSIFS = {
+        'wva-p': { unite: 'W', pas: 'w', reperes: [0, 100, 1000, 5000] },
+        'wva-i': { unite: 'A', pas: 'a', reperes: [0, 10, 100, 500] },
+        'cable-i': { unite: 'A', pas: 'a', reperes: [0, 10, 50, 300] },
+        'cable-w': { unite: 'W', pas: 'w', reperes: [0, 100, 1000, 5000] },
+        'fus-i': { unite: 'A', pas: 'a', reperes: [0, 10, 50, 300] },
+        'dif-autres': { unite: 'W', pas: 'w', reperes: [0, 100, 500, 3000] },
+        'batt-wh': { unite: 'Wh', pas: 'w', reperes: [0, 500, 2000, 10000] },
+        'sol-wh': { unite: 'Wh', pas: 'w', reperes: [0, 500, 2000, 10000] },
+        'sol-wc': { unite: 'Wc', pas: 'w', reperes: [0, 100, 400, 2000] },
+        'rech-ah': { unite: 'Ah', pas: 'w', reperes: [0, 100, 300, 1000] },
+        'rech-sol-wc': { unite: 'Wc', pas: 'w', reperes: [0, 100, 400, 1500] }
+    };
+    var curseursProgressifs = [];
+    function maxProgressif(p) {
+        var m = parseFloat(p.reel.max);
+        return isFinite(m) && m > 0 ? m : p.max0;
+    }
+    function progressifVersValeur(p, pos) {
+        var v = maxProgressif(p) * Math.pow(pos / 1000, 3);
+        var pas = PAS_PROGRESSIFS[p.pas](v);
+        return Math.min(maxProgressif(p), round(Math.round(v / pas) * pas, 1));
+    }
+    function valeurVersProgressif(p, v) {
+        var max = maxProgressif(p);
+        return Math.round(1000 * Math.cbrt(Math.max(0, Math.min(max, v)) / max));
+    }
+    function syncCurseursProgressifs() {
+        curseursProgressifs.forEach(function (p) {
+            var v = parseFloat(p.reel.value);
+            if (!isFinite(v)) return;
+            p.prox.setAttribute('aria-valuetext', fmt(v, 1) + ' ' + p.unite);
+            if (Math.abs(progressifVersValeur(p, parseFloat(p.prox.value)) - v) < 0.05) return;
+            p.prox.value = valeurVersProgressif(p, v);
+            updateRangeFill(p.prox);
+        });
+    }
+    Object.keys(PROGRESSIFS).forEach(function (id) {
+        var reel = $(id);
+        if (!reel || reel.type !== 'range') return;
+        var def = PROGRESSIFS[id];
+        var p = { reel: reel, unite: def.unite, pas: def.pas, max0: parseFloat(reel.max) || 100 };
+        var bloc = reel.closest('.wva-block');
+        var titre = bloc && bloc.querySelector('.wva-block-title');
+        var prox = document.createElement('input');
+        prox.type = 'range';
+        prox.className = 'wva-slider';
+        prox.min = 0; prox.max = 1000; prox.step = 1; prox.value = 0;
+        prox.setAttribute('data-cb-curseur', id);
+        if (titre) prox.setAttribute('aria-label', titre.textContent.trim());
+        reel.step = 'any';
+        reel.classList.add('cb-reel');
+        reel.hidden = true;
+        reel.parentNode.insertBefore(prox, reel.nextSibling);
+        var echelle = prox.nextElementSibling;
+        if (echelle && echelle.classList.contains('wva-slider-scale')) {
+            echelle.classList.add('cb-echelle');
+            echelle.innerHTML = def.reperes.map(function (r, i) {
+                var fin = i === def.reperes.length - 1;
+                var x = Math.round(1000 * Math.cbrt(r / def.reperes[def.reperes.length - 1])) / 10;
+                return '<span class="' + (i === 0 ? 'is-debut' : (fin ? 'is-fin' : '')) + '" style="--x: ' + x + '%">' +
+                    esc(fmt(r, 0)) + (i === 0 || fin ? ' ' + esc(def.unite) : '') + '</span>';
+            }).join('');
+        }
+        p.prox = prox;
+        prox.addEventListener('input', function () {
+            setSliderValue(reel, progressifVersValeur(p, parseFloat(prox.value)));
+        });
+        curseursProgressifs.push(p);
+    });
+
     // ---------------------------------------------------------------- Orchestration
 
     function compute() {
+        syncCurseursProgressifs();
         computeWva();
         computeCable();
         computeBilan();

@@ -8,7 +8,7 @@
     <a href="/livraisons?vue=liste" class="<?= $vue === 'liste' ? 'active' : '' ?>"><?= icon('list') ?> <span class="tab-label"><?= __h('Liste') ?></span></a>
 </div>
 
-<?php View::partial('_ajout_flottant', ['id' => 'ajouter-livraison', 'label' => __('Ajouter une livraison')]); ?>
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-livraison', 'label' => __('Ajouter une livraison'), 'bulle' => __("Ajoutez une livraison d'un clic, ici")]); ?>
 <dialog id="ajouter-livraison" class="popover">
     <div class="popover-header">
         <h3><?= __h('Ajouter une livraison') ?></h3>

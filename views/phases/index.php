@@ -166,7 +166,7 @@ $toutTermine = $nbPhases > 0 && !$phasesEnCours && $phaseSuivante === null;
 <?php endif; ?>
 
 <?php /* Bouton flottant en bas à gauche, sur toutes les vues : ouvre la fenêtre d'ajout d'une phase. */ ?>
-<?php View::partial('_ajout_flottant', ['id' => 'ajouter-phase', 'label' => __('Ajouter une phase')]); ?>
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-phase', 'label' => __('Ajouter une phase'), 'bulle' => __("Ajoutez une phase d'un clic, ici")]); ?>
 <dialog id="ajouter-phase" class="popover">
     <div class="popover-header">
         <h3><?= __h('Ajouter une phase') ?></h3>

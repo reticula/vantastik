@@ -36,7 +36,7 @@
     </form>
 </div>
 
-<?php View::partial('_ajout_flottant', ['id' => 'ajouter-scenario', 'label' => __('Ajouter un scénario')]); ?>
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-scenario', 'label' => __('Ajouter un scénario'), 'bulle' => __("Ajoutez un scénario d'un clic, ici")]); ?>
 <dialog id="ajouter-scenario" class="popover">
     <div class="popover-header">
         <h3><?= __h('Ajouter un scénario') ?></h3>

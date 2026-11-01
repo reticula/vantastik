@@ -210,7 +210,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
     </div>
 
     <?php /* Actions : pilule flottante en bas à droite, comme la barre de navigation de la frise des tâches (.gantt-flottant). */ ?>
-    <div class="form-actions pf-flottant" role="toolbar" aria-label="<?= __h('Actions') ?>">
+    <div class="form-actions pf-flottant" role="toolbar" aria-label="<?= __h('Actions') ?>" data-bulle="<?= __h("Enregistrez ou annulez vos modifications ici") ?>" data-bulle-cote="droite" data-bulle-cle="vehicule-fiche">
         <button type="submit" class="pf-flottant-btn is-principal"><?= icon('save') ?> <span><?= __('Enregistrer') ?></span></button>
         <?php if (!empty($vehicule)): ?>
             <?php if ($peutSupprimer): ?>

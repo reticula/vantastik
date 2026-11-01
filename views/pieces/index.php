@@ -10,7 +10,7 @@
     <a href="/pieces?vue=couts" class="<?= $vue === 'couts' ? 'active' : '' ?>"><?= icon('euro') ?> <span class="tab-label"><?= __h('Coûts par poste') ?></span></a>
 </div>
 
-<?php View::partial('_ajout_flottant', ['id' => 'ajouter-piece', 'label' => __('Ajouter une pièce')]); ?>
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-piece', 'label' => __('Ajouter une pièce'), 'bulle' => __("Ajoutez une pièce d'un clic, ici")]); ?>
 <dialog id="ajouter-piece" class="popover">
     <div class="popover-header">
         <h3><?= __h('Ajouter une pièce') ?></h3>

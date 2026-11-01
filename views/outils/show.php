@@ -2188,7 +2188,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 endswitch; ?>
 
 <?php /* Barre flottante en bas à droite (même principe que celle de la frise des tâches) : sauvegarder, calculs enregistrés, sélecteur de tous les outils. */ ?>
-<nav class="outil-flottant"<?= $outil['id'] !== 'wva' ? ' data-outil-save="' . h($outil['id']) . '"' : '' ?> aria-label="<?= __h('Actions') ?>">
+<nav class="outil-flottant"<?= $outil['id'] !== 'wva' ? ' data-outil-save="' . h($outil['id']) . '"' : '' ?> aria-label="<?= __h('Actions') ?>" data-bulle="<?= __h("Sauvegardez ce calcul, retrouvez vos calculs ou changez d'outil ici") ?>" data-bulle-cote="droite" data-bulle-cle="outils-calcul">
     <?php if ($outil['id'] !== 'wva'): ?>
         <?php /* Sauvegarder / calculs enregistrés : panneaux au-dessus de la barre, branchés par assets/outils.js (ids outil-save-*). */ ?>
         <div class="outil-flottant-item">

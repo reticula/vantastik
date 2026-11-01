@@ -8,13 +8,12 @@
 // liens (?onglet=…) : le script les intercepte pour changer d'onglet sans recharger la page.
 
 $icones = [];
-foreach (['save-as', 'help-circle', 'tag', 'pencil-ruler', 'scissors', 'shuffle', 'chevron-down', 'lock', 'lock-open', 'rotate-cw', 'undo-2', 'redo-2', 'list-checks', 'plus', 'trash-2', 'save', 'refresh-cw', 'link', 'printer', 'upload', 'check', 'x', 'external-link', 'alert-triangle', 'copy', 'play', 'file-plus', 'folder-open'] as $nom) {
+foreach (['save-as', 'help-circle', 'x-circle', 'tag', 'pencil-ruler', 'scissors', 'shuffle', 'chevron-down', 'lock', 'lock-open', 'rotate-cw', 'undo-2', 'redo-2', 'list-checks', 'plus', 'trash-2', 'save', 'refresh-cw', 'link', 'printer', 'upload', 'check', 'x', 'external-link', 'alert-triangle', 'copy', 'play', 'file-plus', 'folder-open'] as $nom) {
     $icones[$nom] = icon($nom);
 }
 $etat['icones'] = $icones;
 $onglets = [
-    'panneaux' => [__('Panneaux'), 'layers'],
-    'decoupes' => [__('Découpes'), 'list'],
+    'preparation' => [__('Panneaux et découpes'), 'layers'],
     'calepinage' => [__('Calepinage'), 'layout-grid'],
 ];
 ?>
@@ -22,15 +21,29 @@ $onglets = [
     <h1><?= icon('pencil-ruler') ?> <?= __h('Menuiserie') ?></h1>
 </div>
 
-<div class="tabs" id="cal-tabs">
+<div class="tabs">
     <?php foreach ($onglets as $cle => [$libelle, $pictogramme]): ?>
         <a href="/menuiserie?onglet=<?= h($cle) ?>" data-onglet="<?= h($cle) ?>" class="<?= $onglet === $cle ? 'active' : '' ?>"><?= icon($pictogramme) ?> <?= h($libelle) ?></a>
     <?php endforeach; ?>
 </div>
 
 <div id="cal-app" data-onglet="<?= h($onglet) ?>">
-    <section class="cal-pane" data-pane="panneaux"<?= $onglet === 'panneaux' ? '' : ' hidden' ?>></section>
-    <section class="cal-pane" data-pane="decoupes"<?= $onglet === 'decoupes' ? '' : ' hidden' ?>></section>
+    <section class="cal-pane" data-pane="preparation"<?= $onglet === 'preparation' ? '' : ' hidden' ?>>
+        <section class="cal-etape" id="cal-etape-panneaux">
+            <header class="cal-etape-tete">
+                <span class="cal-etape-num" aria-hidden="true">1</span>
+                <div><h2><?= __h('Vos panneaux') ?></h2><p><?= __h('Les panneaux dont vous disposez ou que vous comptez acheter : matière, épaisseur et dimensions.') ?></p></div>
+            </header>
+            <div class="cal-etape-corps" data-pane="panneaux"></div>
+        </section>
+        <section class="cal-etape" id="cal-etape-decoupes">
+            <header class="cal-etape-tete">
+                <span class="cal-etape-num" aria-hidden="true">2</span>
+                <div><h2><?= __h('Les pièces à débiter') ?></h2><p><?= __h('Une ligne par pièce de vos meubles : ses dimensions, sa quantité et le panneau dans lequel elle sera découpée.') ?></p></div>
+            </header>
+            <div class="cal-etape-corps" data-pane="decoupes"></div>
+        </section>
+    </section>
     <section class="cal-pane" data-pane="calepinage"<?= $onglet === 'calepinage' ? '' : ' hidden' ?>></section>
 </div>
 

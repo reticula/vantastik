@@ -100,9 +100,13 @@ function menuiserie_index(array $params): void
     if (!$vehiculeId) {
         redirect('/vehicule/nouveau');
     }
-    $onglet = (string)($_GET['onglet'] ?? 'panneaux');
-    if (!in_array($onglet, ['panneaux', 'decoupes', 'calepinage'], true)) {
-        $onglet = 'panneaux';
+    $onglet = (string)($_GET['onglet'] ?? 'preparation');
+    // Panneaux et Découpes forment un seul onglet (« preparation ») : les anciens liens y mènent.
+    if (in_array($onglet, ['panneaux', 'decoupes'], true)) {
+        $onglet = 'preparation';
+    }
+    if (!in_array($onglet, ['preparation', 'calepinage'], true)) {
+        $onglet = 'preparation';
     }
 
     // Pièces proposées à la reprise (onglet Panneaux) : le navigateur filtre et lit les dimensions

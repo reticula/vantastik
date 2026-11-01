@@ -14,7 +14,7 @@
 </div>
 <div class="filters outils-recherche">
     <div class="search-field">
-        <input type="search" placeholder="<?= __h('Rechercher un outil…') ?>" autocomplete="off" data-outils-filtre=".outils-page-liste" aria-label="<?= __h('Rechercher un outil…') ?>">
+        <input type="search" name="recherche" placeholder="<?= __h('Rechercher un outil…') ?>" autocomplete="off" data-outils-filtre=".outils-page-liste" aria-label="<?= __h('Rechercher un outil…') ?>">
         <span class="search-field-btn" aria-hidden="true"><?= icon('search') ?></span>
     </div>
 </div>

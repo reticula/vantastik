@@ -77,7 +77,7 @@
 
 </div>
 
-<?php View::partial('_ajout_flottant', ['id' => 'ajouter-point', 'label' => __('Ajouter un point')]); ?>
+<?php View::partial('_ajout_flottant', ['id' => 'ajouter-point', 'label' => __('Ajouter un point'), 'bulle' => __("Ajoutez un point d'un clic, ici")]); ?>
 <dialog id="ajouter-point" class="popover">
     <div class="popover-header">
         <h3><?= __h('Ajouter un point') ?></h3>
