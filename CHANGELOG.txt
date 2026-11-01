@@ -1,5 +1,8 @@
 # Vantastik — Journal des modifications
 
+## 0.20.2 (2026-11-03)
+- Correctif : logos des marques de véhicules invisibles sur certains hébergements (type MIME des SVG déclaré dans .htaccess).
+
 ## 0.20.1 (2026-11-03)
 - Nouveau : Aide refondue — chaque rubrique est illustrée de captures d'écran.
 - Nouveau : Paramètres — onglet "Données d'exemple" : volumes prévus, date de chargement et bouton pour recharger le van d'exemple dans son état d'origine ; aperçu du thème en direct.

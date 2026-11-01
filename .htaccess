@@ -11,6 +11,12 @@
     </IfModule>
 </FilesMatch>
 
+# Certains hébergements mutualisés ne déclarent pas le type MIME des SVG : sans « image/svg+xml »,
+# le navigateur refuse de s'en servir comme masque CSS (logos des marques de véhicules).
+<IfModule mod_mime.c>
+    AddType image/svg+xml .svg .svgz
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 

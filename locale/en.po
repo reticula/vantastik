@@ -11,726 +11,730 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Correctif : logos des marques de véhicules invisibles sur certains hébergements (type MIME des SVG déclaré dans .htaccess)."
+msgstr "Fix: vehicle brand logos not showing on some hosts (SVG MIME type declared in .htaccess)."
+
+#: CHANGELOG.txt:7
 msgid "Nouveau : Aide refondue — chaque rubrique est illustrée de captures d'écran."
 msgstr "New: Help rebuilt — every section is illustrated with screenshots."
 
-#: CHANGELOG.txt:5
+#: CHANGELOG.txt:8
 msgid "Nouveau : Paramètres — onglet \"Données d'exemple\" : volumes prévus, date de chargement et bouton pour recharger le van d'exemple dans son état d'origine ; aperçu du thème en direct."
 msgstr "New: Settings — \"Sample data\" tab: expected volumes, load date and a button to reload the sample van to its original state; live theme preview."
 
-#: CHANGELOG.txt:6
+#: CHANGELOG.txt:9
 msgid "Amélioration : Menuiserie — renommer un calepinage enregistré."
 msgstr "Improvement: Carpentry — rename a saved layout."
 
-#: CHANGELOG.txt:7
+#: CHANGELOG.txt:10
 msgid "Correctif : Paramètres > Sécurité — détection du serveur mail mise en cache (pages plus rapides sans serveur SMTP)."
 msgstr "Fix: Settings > Security — mail server detection is cached (faster pages without an SMTP server)."
 
-#: CHANGELOG.txt:10
+#: CHANGELOG.txt:13
 msgid "Nouveau : refonte graphique — tableau de bord, Pièces & coûts, Livraisons, Masses, Phases, Tâches, Outils, Homologation, Galerie, Signets et fiche véhicule repensés ; tuiles de synthèse avec jauge en tête de page ; boutons d'ajout flottants avec bulles d'accueil à la première visite."
 msgstr "New: visual redesign — dashboard, Parts & costs, Deliveries, Weights, Phases, Tasks, Tools, Homologation, Gallery, Bookmarks and vehicle sheet reworked; summary tiles with a gauge at the top of the page; floating add buttons with welcome bubbles on the first visit."
 
-#: CHANGELOG.txt:11
+#: CHANGELOG.txt:14
 msgid "Nouveau : Pièces & coûts — la page Coûts par poste y est intégrée (répartition et écarts par poste)."
 msgstr "New: Parts & costs — the Costs by category page is now part of it (breakdown and variances by category)."
 
-#: CHANGELOG.txt:12
+#: CHANGELOG.txt:15
 msgid "Nouveau : tableau de bord — compteurs d'alerte (tâches et livraisons en retard, pièces à commander), huit prochaines échéances et indicateur d'équilibre du poids."
 msgstr "New: dashboard — alert counters (late tasks and deliveries, parts to order), next eight deadlines and a weight balance indicator."
 
-#: CHANGELOG.txt:13
+#: CHANGELOG.txt:16
 msgid "Nouveau : Masses — verdict d'équilibre du van (avant / arrière, gauche / droite) avec le centre de gravité sur une cible."
 msgstr "New: Weights — van balance verdict (front / rear, left / right) with the centre of gravity on a target."
 
-#: CHANGELOG.txt:14
+#: CHANGELOG.txt:17
 msgid "Nouveau : Galerie — résumé en tuiles (Favoris en filtre, \"Revivre le chantier\" avec diaporama et photo au hasard)."
 msgstr "New: Photo gallery — summary tiles (Favorites as a filter, \"Relive the build\" with slideshow and random photo)."
 
-#: CHANGELOG.txt:15
+#: CHANGELOG.txt:18
 msgid "Amélioration : Menuiserie — Panneaux et Découpes réunis en un seul onglet, en deux étapes."
 msgstr "Improvement: Carpentry — Panels and Cut pieces merged into a single tab, in two steps."
 
-#: CHANGELOG.txt:16
+#: CHANGELOG.txt:19
 msgid "Amélioration : fiche véhicule — logos des marques."
 msgstr "Improvement: vehicle sheet — brand logos."
 
-#: CHANGELOG.txt:19
+#: CHANGELOG.txt:22
 msgid "Nouveau : Pièces — lien « Voir la livraison » dans la fiche d'une pièce, qui ouvre la livraison associée."
 msgstr "New: Parts — \"View delivery\" link in a part's form, which opens the associated delivery."
 
-#: CHANGELOG.txt:20
+#: CHANGELOG.txt:23
 msgid "Amélioration : Livraisons — bloc « Pièces liées » mis en valeur dans le formulaire."
 msgstr "Improvement: Deliveries — the \"Linked parts\" block is highlighted in the form."
 
-#: CHANGELOG.txt:23
+#: CHANGELOG.txt:26
 msgid "Correctif : Livraisons — le statut déduit des dates n'est plus modifié à chaque frappe, seulement une fois la date validée."
 msgstr "Fix: Deliveries — the status inferred from dates is no longer changed on every keystroke, only once the date is confirmed."
 
-#: CHANGELOG.txt:26
+#: CHANGELOG.txt:29
 msgid "Nouveau : timeline des tâches — phases repliables (flèche dans la gélule ; les phases passées et soldées sont repliées d'office) et bouton pour masquer les phases terminées."
 msgstr "New: tasks timeline — collapsible phases (arrow in the pill; past, completed phases are collapsed by default) and a button to hide completed phases."
 
-#: CHANGELOG.txt:27
+#: CHANGELOG.txt:30
 msgid "Amélioration : Pièces — les cartes se rangent en colonnes sans trou."
 msgstr "Improvement: Parts — cards are arranged in columns with no gaps."
 
-#: CHANGELOG.txt:30
+#: CHANGELOG.txt:33
 msgid "Nouveau : application bilingue français / anglais — langue, unités (métriques ou impériales), format de l'heure et de la date réglables dans Paramètres > Personnalisation > \"Langue et formats\" ; l'installeur propose la langue."
 msgstr "New: bilingual French / English application — language, units (metric or imperial), time format and date format can be set in Settings > Customization > \"Language and formats\"; the installer offers the language."
 
-#: CHANGELOG.txt:31
+#: CHANGELOG.txt:34
 msgid "Nouveau : Livraisons — vue par statuts (une colonne par statut, cartes avec frise commande → livraison, glisser-déposer pour changer de statut)."
 msgstr "New: Deliveries — status view (one column per status, cards with an order → delivery timeline, drag and drop to change status)."
 
-#: CHANGELOG.txt:32
+#: CHANGELOG.txt:35
 msgid "Nouveau : Paramètres — changement de l'email administrateur confirmé par un code envoyé à la nouvelle adresse, avec alerte sur l'ancienne ; fonctionne aussi sans serveur mail."
 msgstr "New: Settings — changing the administrator email is confirmed by a code sent to the new address, with an alert on the old one; also works without a mail server."
 
-#: CHANGELOG.txt:33
+#: CHANGELOG.txt:36
 msgid "Amélioration : Pièces — le statut \"En cours\" est retiré (fusionné avec \"Commandé\", la livraison étant suivie dans Livraisons)."
 msgstr "Improvement: Parts — the \"In progress\" status is removed (merged with \"Ordered\", delivery being tracked in Deliveries)."
 
-#: CHANGELOG.txt:36
+#: CHANGELOG.txt:39
 msgid "Amélioration : Tâches et Phases — la vue timeline devient la vue par défaut ; barre flottante de zoom (semaine, mois, trimestre, année ; raccourcis W M Q A T), sélecteur de mois et retour à aujourd'hui."
 msgstr "Improvement: Tasks and Phases — the timeline view is now the default view; floating zoom bar (week, month, quarter, year; shortcuts W M Q A T), month picker and back-to-today button."
 
-#: CHANGELOG.txt:37
+#: CHANGELOG.txt:40
 msgid "Nouveau : timeline des tâches — glisser une barre verticalement pour la ranger sur une autre ligne ou la rattacher à une autre phase ; tâches sans date à déposer sur la frise ; clic droit pour changer statut ou priorité, ou supprimer."
 msgstr "New: task timeline — drag a bar vertically to move it to another row or attach it to another phase; drop undated tasks onto the timeline; right-click to change status or priority, or to delete."
 
-#: CHANGELOG.txt:38
+#: CHANGELOG.txt:41
 msgid "Nouveau : timeline — annuler / rétablir les déplacements (Ctrl+Z, Ctrl+Maj+Z) ; phases réordonnables ; dates des phases recalculées après chaque glissé."
 msgstr "New: timeline — undo / redo moves (Ctrl+Z, Ctrl+Shift+Z); phases can be reordered; phase dates are recalculated after every drag."
 
-#: CHANGELOG.txt:39
+#: CHANGELOG.txt:42
 msgid "Amélioration : priorités en badges pleins sur une nouvelle échelle de violets ; listes de statuts et priorités à menu stylé ; priorité modifiable depuis les listes de tâches."
 msgstr "Improvement: priorities as solid badges on a new purple scale; status and priority lists use a styled menu; priority can be edited from the task lists."
 
-#: CHANGELOG.txt:40
+#: CHANGELOG.txt:43
 msgid "Nouveau : catégories colorées (Paramètres) — pastille dans Pièces & coûts, couleurs reprises par le camembert et le tableau des coûts par poste."
 msgstr "New: colored categories (Settings) — color dot in Parts & costs, colors reused by the pie chart and the Costs by category table."
 
-#: CHANGELOG.txt:41
+#: CHANGELOG.txt:44
 msgid "Amélioration : Pièces & coûts — groupes repliables avec nombre de pièces, montants et avancement des livraisons."
 msgstr "Improvement: Parts & costs — collapsible groups showing part count, amounts and delivery progress."
 
-#: CHANGELOG.txt:42
+#: CHANGELOG.txt:45
 msgid "Amélioration : boutons \"Ajouter…\" en cartes (Phases, Livraisons, Galerie, Paramètres) ; suppression d'une tâche depuis son formulaire ; statut d'une tâche modifiable depuis la fenêtre de sa phase sans quitter la page."
 msgstr "Improvement: \"Add…\" buttons as cards (Phases, Deliveries, Gallery, Settings); delete a task from its form; a task's status can be changed from its phase window without leaving the page."
 
-#: CHANGELOG.txt:43
+#: CHANGELOG.txt:46
 msgid "Amélioration : Paramètres — Ctrl+Z / Ctrl+Maj+Z sur les couleurs de personnalisation."
 msgstr "Improvement: Settings — Ctrl+Z / Ctrl+Shift+Z on the customization colors."
 
-#: CHANGELOG.txt:46
+#: CHANGELOG.txt:49
 msgid "Amélioration : Tâches — \"Vue Gantt\" devient \"Vue timeline\" : les tâches d'une phase qui ne se chevauchent pas partagent la même ligne ; déplacer ou redimensionner une barre réorganise les lignes en direct."
 msgstr "Improvement: Tasks — \"Gantt view\" becomes \"Timeline view\": tasks of a phase that don't overlap share the same row; moving or resizing a bar rearranges the rows live."
 
-#: CHANGELOG.txt:49
+#: CHANGELOG.txt:52
 msgid "Amélioration : Gantt des tâches et des phases redessinés — frise des phases à zoom automatique, barres façon carte (rouges si échues), en-tête jour/semaine, fiche d'infos au survol d'une barre."
 msgstr "Improvement: Gantt charts for tasks and phases redesigned — phase timeline with automatic zoom, card-style bars (red when overdue), day/week header, info card on bar hover."
 
-#: CHANGELOG.txt:50
+#: CHANGELOG.txt:53
 msgid "Correctif : une tâche échue non terminée garde son alerte (bannière \"Échéance dépassée\", cloche rouge dans les listes)."
 msgstr "Fix: an overdue task that isn't done keeps its alert (\"Due date passed\" banner, red bell in the lists)."
 
-#: CHANGELOG.txt:51
+#: CHANGELOG.txt:54
 msgid "Amélioration : Pièces & coûts — une pièce ajoutée ou passée directement à \"Livré\" crée sa livraison, déjà reçue, avec un lien pour la consulter."
 msgstr "Improvement: Parts & costs — a part added directly as, or switched to, \"Delivered\" creates its delivery, already received, with a link to view it."
 
-#: CHANGELOG.txt:52
+#: CHANGELOG.txt:55
 msgid "Amélioration : tableau de bord — boutons \"Voir le détail par zone\" et \"Gérer les relevés\" alignés sur les autres cartes, pastille de couleur retirée des barres de statuts."
 msgstr "Improvement: dashboard — \"View details by zone\" and \"Manage readings\" buttons aligned with the other cards, color dot removed from the status bars."
 
-#: CHANGELOG.txt:55
+#: CHANGELOG.txt:58
 msgid "Nouveau : page Menuiserie (calepinage de meubles, détaillée en 0.17.5 et 0.17.6) ajoutée au menu, avec son chapitre dans l'Aide."
 msgstr "New: Carpentry page (furniture cutting layout, detailed in 0.17.5 and 0.17.6) added to the menu, with its chapter in Help."
 
-#: CHANGELOG.txt:56
+#: CHANGELOG.txt:59
 msgid "Amélioration : van d'exemple — panneau de contreplaqué et découpes de deux meubles (cuisine, lit) pour essayer le calepinage."
 msgstr "Improvement: sample van — a plywood panel and cut pieces for two furniture pieces (kitchen, bed) to try out the cutting layout."
 
-#: CHANGELOG.txt:59
+#: CHANGELOG.txt:62
 msgid "Nouveau : Menuiserie — modification manuelle du calepinage : glisser-déposer des pièces (aimantation, détection des chevauchements), pivotement, verrouillage, retrait, pivotement manuel d'une pièce pivotable (petit bouton sur la pièce, double-clic ou touche R, y compris dans le bac des pièces non placées), ajout de panneaux, annuler/rétablir, \"Réoptimiser le reste\"."
 msgstr "New: Carpentry — manual editing of the cutting layout: drag and drop pieces (snapping, overlap detection), rotation, locking, removal, manual rotation of a rotatable piece (small button on the piece, double-click or R key, including in the tray of unplaced pieces), adding panels, undo/redo, \"Re-optimize the rest\"."
 
-#: CHANGELOG.txt:60
+#: CHANGELOG.txt:63
 msgid "Nouveau : Menuiserie — import des découpes depuis un fichier CSV, Excel ou LibreOffice, avec correspondance des colonnes devinée et aperçu."
 msgstr "New: Carpentry — import cut pieces from a CSV, Excel or LibreOffice file, with guessed column mapping and a preview."
 
-#: CHANGELOG.txt:61
+#: CHANGELOG.txt:64
 msgid "Nouveau : Menuiserie — mise à jour de Pièces & coûts (quantité, création de la pièce, poids estimé), création d'une tâche de découpe, impression de la feuille de découpe."
 msgstr "New: Carpentry — update Parts & costs (quantity, part creation, estimated weight), create a cutting task, print the cutting sheet."
 
-#: CHANGELOG.txt:62
+#: CHANGELOG.txt:65
 msgid "Nouveau : Menuiserie — séquence de coupe numérotée (scie circulaire) sous chaque panneau, affichable sur le plan et reprise à l'impression."
 msgstr "New: Carpentry — numbered cutting sequence (circular saw) under each panel, viewable on the layout and carried over to the printout."
 
-#: CHANGELOG.txt:63
+#: CHANGELOG.txt:66
 msgid "Nouveau : Menuiserie — import d'un dessin DXF (rectangles regroupés par calque, unité du dessin) et lecture des exports CSV d'OpenCutList (colonnes, cotes avec unité) — non validée sur un vrai fichier OpenCutList."
 msgstr "New: Carpentry — import a DXF drawing (rectangles grouped by layer, drawing unit) and read OpenCutList CSV exports (columns, dimensions with units) — not validated on a real OpenCutList file."
 
-#: CHANGELOG.txt:64
+#: CHANGELOG.txt:67
 msgid "Nouveau : Menuiserie — poids estimé de chaque meuble envoyé vers Pièces & coûts, avec sa zone du van, pour la Répartition des masses."
 msgstr "New: Carpentry — estimated weight of each furniture piece sent to Parts & costs, with its van zone, for the Weight distribution."
 
-#: CHANGELOG.txt:65
+#: CHANGELOG.txt:68
 msgid "Nouveau : Menuiserie — chants par pièce (long, large, pourtour) avec total en mètres dans Découpes et sur la feuille imprimée."
 msgstr "New: Carpentry — edge banding per piece (long, short, all around) with a total in meters in Cut pieces and on the printed sheet."
 
-#: CHANGELOG.txt:66
+#: CHANGELOG.txt:69
 msgid "Nouveau : Menuiserie — étiquettes autocollantes imprimables (une par pièce : meuble, cotes, panneau, schéma des chants)."
 msgstr "New: Carpentry — printable adhesive labels (one per piece: furniture piece, dimensions, panel, edge diagram)."
 
-#: CHANGELOG.txt:67
+#: CHANGELOG.txt:70
 msgid "Nouveau : Menuiserie — générateur de meubles (caisson avec côtés, dessus, étagères, fond, portes) et contrôle de passage du meuble monté par les ouvertures du véhicule."
 msgstr "New: Carpentry — furniture generator (cabinet with sides, top, shelves, back, doors) and a check that the assembled piece fits through the vehicle's openings."
 
-#: CHANGELOG.txt:68
+#: CHANGELOG.txt:71
 msgid "Nouveau : Menuiserie — pièces non rectangulaires (angle coupé ou arrondi, pièce en L, trapèze, contour importé d'un DXF) : la forme est dessinée sur le plan et sa vraie surface compte dans le poids ; la place réservée dans le panneau reste le rectangle englobant."
 msgstr "New: Carpentry — non-rectangular pieces (cut or rounded corner, L-shaped piece, trapezoid, outline imported from a DXF): the shape is drawn on the layout and its true area counts in the weight; the space reserved in the panel remains the bounding rectangle."
 
-#: CHANGELOG.txt:71
+#: CHANGELOG.txt:74
 msgid "Nouveau : Menuiserie — calepinage des découpes de meubles : liste des pièces à débiter (saisie ou collage depuis un tableur), stock de panneaux (repris depuis Pièces & coûts), calcul de la disposition qui perd le moins de matière (scie circulaire ou coupe libre, trait de scie, rognage), chutes réutilisables, panneaux à acheter, calepinages enregistrés."
 msgstr "New: Carpentry — cutting layout for furniture cut pieces: list of pieces to cut (typed or pasted from a spreadsheet), panel stock (taken from Parts & costs), calculation of the layout that wastes the least material (circular saw or free-form cut, kerf, edge trim), reusable offcuts, panels to buy, saved layouts."
 
-#: CHANGELOG.txt:74
+#: CHANGELOG.txt:77
 msgid "Nouveau : Pièces & coûts — vue par fournisseur (pièces regroupées par site ou nom de fournisseur, avec totaux par groupe)."
 msgstr "New: Parts & costs — supplier view (parts grouped by site or supplier name, with totals per group)."
 
-#: CHANGELOG.txt:75
+#: CHANGELOG.txt:78
 msgid "Amélioration : Outils — renommer un calcul enregistré."
 msgstr "Improvement: Tools — rename a saved calculation."
 
-#: CHANGELOG.txt:78
+#: CHANGELOG.txt:81
 msgid "Nouveau : tableau de bord — clic sur la phase en cours pour voir ses tâches, clic sur une pièce à payer pour la modifier, sans quitter la page."
 msgstr "New: dashboard — click the current phase to see its tasks, click a part to pay to edit it, without leaving the page."
 
-#: CHANGELOG.txt:79
+#: CHANGELOG.txt:82
 msgid "Amélioration : Phases — carte \"Ajouter une phase\" compacte, alignée avec la carte d'avancement."
 msgstr "Improvement: Phases — compact \"Add a phase\" card, aligned with the progress card."
 
-#: CHANGELOG.txt:82
+#: CHANGELOG.txt:85
 msgid "Nouveau : Signets refondus — statut (À voir / Retenu / Commandé / Écarté), prix, épinglage, tâche liée, vue grille ou liste, tri, filtres par statut, budget retenu, reclassement par glisser-déposer, collage d'un lien n'importe où ; prix et catégorie repérés à l'analyse."
 msgstr "New: Bookmarks redesigned — status (To view / Shortlisted / Ordered / Rejected), price, pinning, linked task, grid or list view, sorting, status filters, shortlisted budget, reordering by drag and drop, pasting a link anywhere; price and category detected on analysis."
 
-#: CHANGELOG.txt:83
+#: CHANGELOG.txt:86
 msgid "Nouveau : tableau de bord — cartes \"Pièces à payer\" (avancement des achats) et \"Répartition des statuts\" des tâches."
 msgstr "New: dashboard — \"Parts to pay\" (purchase progress) and \"Status breakdown\" cards for tasks."
 
-#: CHANGELOG.txt:84
+#: CHANGELOG.txt:87
 msgid "Amélioration : onglets de vues (Phases, Tâches, Pièces) avec pictogrammes."
 msgstr "Improvement: view tabs (Phases, Tasks, Parts) with icons."
 
-#: CHANGELOG.txt:85
+#: CHANGELOG.txt:88
 msgid "Amélioration : van d'exemple — signets avec statuts, prix et un signet épinglé."
 msgstr "Improvement: sample van — bookmarks with statuses, prices and a pinned bookmark."
 
-#: CHANGELOG.txt:88
+#: CHANGELOG.txt:91
 msgid "Nouveau : Homologation VASP optionnelle par véhicule (réglage dans la fiche véhicule et à la création) ; page, menu et tableau de bord masqués si désactivée."
 msgstr "New: VASP homologation is now optional per vehicle (setting in the vehicle form and at creation); page, menu and dashboard hidden when disabled."
 
-#: CHANGELOG.txt:89
+#: CHANGELOG.txt:92
 msgid "Nouveau : Outils — vignettes cliquables colorées par thématique, badge \"Nouveau\", indicateurs (consommateurs, charge utile, calculs enregistrés) et aperçu du dernier résultat."
 msgstr "New: Tools — clickable tiles colored by theme, \"New\" badge, indicators (consumers, payload, saved calculations) and preview of the latest result."
 
-#: CHANGELOG.txt:90
+#: CHANGELOG.txt:93
 msgid "Amélioration : Galerie — comparateur avant/après avec choix des deux photos et barre déplaçable ; bandeau \"photo du jour\" retiré."
 msgstr "Improvement: Gallery — before/after comparison with a choice of the two photos and a draggable slider; \"photo of the day\" banner removed."
 
-#: CHANGELOG.txt:93
+#: CHANGELOG.txt:96
 msgid "Nouveau : Galerie — photo du jour, favoris (cœur), filtres par phase, tri, vues \"par phase\" / \"par date\", comparateur avant/après, diaporama, photo au hasard, visionneuse avec miniatures et balayage tactile."
 msgstr "New: Gallery — photo of the day, favorites (heart), filters by phase, sorting, \"by phase\" / \"by date\" views, before/after comparison, slideshow, random photo, viewer with thumbnails and swipe support."
 
-#: CHANGELOG.txt:94
+#: CHANGELOG.txt:97
 msgid "Nouveau : Phases — parcours vertical (une étape par phase le long d'une route) à la place du tableau."
 msgstr "New: Phases — vertical journey (one stop per phase along a road) replacing the table."
 
-#: CHANGELOG.txt:95
+#: CHANGELOG.txt:98
 msgid "Nouveau : Homologation — choix de la DREAL de sa région (lien vers son site), anneau d'avancement, \"prochaine étape\", impression de la check-list."
 msgstr "New: Homologation — pick your region's DREAL (link to its website), progress ring, \"next step\", printing of the checklist."
 
-#: CHANGELOG.txt:96
+#: CHANGELOG.txt:99
 msgid "Amélioration : Pièces & coûts — nouvelle présentation (indicateurs, tableau avec jauges par poste, camembert du budget prévu avec infobulles)."
 msgstr "Improvement: Parts & costs — new layout (indicators, table with gauges per category, planned budget pie chart with tooltips)."
 
-#: CHANGELOG.txt:97
+#: CHANGELOG.txt:100
 msgid "Amélioration : schéma de répartition des masses pivoté sur le tableau de bord ; consigne de filtrage par zones sur la page Masses."
 msgstr "Improvement: weight distribution diagram rotated on the dashboard; zone filtering hint on the Weight page."
 
-#: CHANGELOG.txt:98
+#: CHANGELOG.txt:101
 msgid "Amélioration : van d'exemple — 7 photos et favoris supplémentaires dans la galerie."
 msgstr "Improvement: sample van — 7 more photos and favorites in the gallery."
 
-#: CHANGELOG.txt:101
+#: CHANGELOG.txt:104
 msgid "Nouveau : tableau de bord — carte d'identité du véhicule (photo, plaque), dernières photos et avancement de l'homologation."
 msgstr "New: dashboard — vehicle ID card (photo, plate), latest photos and homologation progress."
 
-#: CHANGELOG.txt:102
+#: CHANGELOG.txt:105
 msgid "Amélioration : tableau de bord redessiné (indicateurs, phase en cours, échéances, statuts, coûts par poste)."
 msgstr "Improvement: dashboard redesigned (indicators, current phase, due dates, statuses, costs by category)."
 
-#: CHANGELOG.txt:103
+#: CHANGELOG.txt:106
 msgid "Amélioration : Phases — jauge d'avancement façon compteur de tableau de bord, pourcentage animé."
 msgstr "Improvement: Phases — progress gauge styled like a dashboard meter, animated percentage."
 
-#: CHANGELOG.txt:106
+#: CHANGELOG.txt:109
 msgid "Nouveau : Outils — \"Éclairage\", \"Chauffage\", \"Ventilation et condensation\", \"Disjoncteur différentiel\" et \"Réserve d'eau\" (nouvelle thématique Eau), avec ajout du matériel aux pièces."
 msgstr "New: Tools — \"Lighting\", \"Heating\", \"Ventilation and condensation\", \"Residual current device\" and \"Water reserve\" (new Water theme), with the option to add the equipment to parts."
 
-#: CHANGELOG.txt:109
+#: CHANGELOG.txt:112
 msgid "Amélioration : Prévision ROI masquée du menu, du tableau de bord et de l'aide."
 msgstr "Improvement: ROI forecast hidden from the menu, the dashboard and Help."
 
-#: CHANGELOG.txt:110
+#: CHANGELOG.txt:113
 msgid "Amélioration : Livraisons — à statut égal, les plus récentes en premier dans le tri par statut."
 msgstr "Improvement: Deliveries — with equal status, the most recent come first when sorting by status."
 
-#: CHANGELOG.txt:113
+#: CHANGELOG.txt:116
 msgid "Amélioration : Outils — \"Autonomie gaz\" propose les cartouches et bouteilles Campingaz courantes."
 msgstr "Improvement: Tools — \"Gas autonomy\" offers common Campingaz cartridges and cylinders."
 
-#: CHANGELOG.txt:114
+#: CHANGELOG.txt:117
 msgid "Amélioration : dates modifiables en ligne validées dès le choix dans le calendrier."
 msgstr "Improvement: inline editable dates are saved as soon as a date is picked in the calendar."
 
-#: CHANGELOG.txt:115
+#: CHANGELOG.txt:118
 msgid "Correctif : Livraisons — une livraison peut être reçue avant la date prévue."
 msgstr "Fix: Deliveries — a delivery can be received before its expected date."
 
-#: CHANGELOG.txt:118
+#: CHANGELOG.txt:121
 msgid "Nouveau : Outils — \"Autonomie gaz\" et \"Revêtement isolant\" (Armaflex, liège, laine de mouton, XPS), avec ajout du matériel aux pièces."
 msgstr "New: Tools — \"Gas autonomy\" and \"Insulating lining\" (Armaflex, cork, sheep wool, XPS), with the option to add the equipment to parts."
 
-#: CHANGELOG.txt:119
+#: CHANGELOG.txt:122
 msgid "Amélioration : Outils — calculs nommés enregistrés côté serveur, par véhicule (ceux du navigateur sont repris automatiquement)."
 msgstr "Improvement: Tools — named calculations saved on the server, per vehicle (those from the browser are imported automatically)."
 
-#: CHANGELOG.txt:122
+#: CHANGELOG.txt:125
 msgid "Amélioration : page 404 illustrée (van animé, message et bouton de retour)."
 msgstr "Improvement: illustrated 404 page (animated van, message and back button)."
 
-#: CHANGELOG.txt:123
+#: CHANGELOG.txt:126
 msgid "Amélioration : logo vertical allégé."
 msgstr "Improvement: lighter vertical logo."
 
-#: CHANGELOG.txt:126
+#: CHANGELOG.txt:129
 msgid "Nouveau : page Homologation — check-list VASP (réception en autocaravane) par véhicule : statut et note par point, points personnalisés, enregistrée côté serveur. L'ancien outil VASP renvoie vers cette page."
 msgstr "New: Homologation page — VASP checklist (motorhome approval) per vehicle: status and note per item, custom items, saved on the server. The old VASP tool now links to this page."
 
-#: CHANGELOG.txt:127
+#: CHANGELOG.txt:130
 msgid "Nouveau : Outils — \"Temps de recharge\", \"Convertisseur 12 V → 230 V\" et \"Calibre de fusible\", avec ajout du matériel aux pièces."
 msgstr "New: Tools — \"Charging time\", \"12 V → 230 V inverter\" and \"Fuse rating\", with the option to add the equipment to parts."
 
-#: CHANGELOG.txt:128
+#: CHANGELOG.txt:131
 msgid "Nouveau : Phases — jauge d'avancement global (tâches et phases terminées)."
 msgstr "New: Phases — overall progress gauge (completed tasks and phases)."
 
-#: CHANGELOG.txt:129
+#: CHANGELOG.txt:132
 msgid "Amélioration : Tâches — icône de cloche sur les tâches dont l'alerte est activée (listes et Gantt)."
 msgstr "Improvement: Tasks — bell icon on tasks with an active alert (lists and Gantt)."
 
-#: CHANGELOG.txt:130
+#: CHANGELOG.txt:133
 msgid "Amélioration : filtres mémorisés oubliés après 2 h d'inactivité."
 msgstr "Improvement: remembered filters are forgotten after 2 hours of inactivity."
 
-#: CHANGELOG.txt:133
+#: CHANGELOG.txt:136
 msgid "Nouveau : Pièces & coûts — champ \"Consommation (W)\" pour les catégories électriques (Électricité, Electronique, Électroménager)."
 msgstr "New: Parts & costs — \"Consumption (W)\" field for electrical categories (Electrical, Electronics, Appliances)."
 
-#: CHANGELOG.txt:134
+#: CHANGELOG.txt:137
 msgid "Nouveau : Outils — le bilan énergétique reprend automatiquement les appareils de Pièces & coûts, et leurs puissances sont proposées en tête du catalogue (W ↔ A, section de câble)."
 msgstr "New: Tools — the energy balance automatically picks up the appliances from Parts & costs, and their power ratings are offered at the top of the catalog (W ↔ A, cable cross-section)."
 
-#: CHANGELOG.txt:135
+#: CHANGELOG.txt:138
 msgid "Nouveau : Outils — \"Capacité de batterie\" et \"Panneaux solaires\" : bouton \"Ajouter aux pièces\" (batterie, panneaux, régulateur) ; curseurs d'énergie au pas de 1 Wh."
 msgstr "New: Tools — \"Battery capacity\" and \"Solar panels\": \"Add to parts\" button (battery, panels, charge controller); energy sliders in 1 Wh steps."
 
-#: CHANGELOG.txt:136
+#: CHANGELOG.txt:139
 msgid "Amélioration : van d'exemple — consommations renseignées sur le réfrigérateur et la multiprise 12 V."
 msgstr "Improvement: sample van — consumption values filled in for the refrigerator and the 12 V power strip."
 
-#: CHANGELOG.txt:139
+#: CHANGELOG.txt:142
 msgid "Nouveau : base de dimensions véhicule étendue (hauteur hors tout, utilitaires Iveco) et utilisée par les calculateurs Outils."
 msgstr "New: extended vehicle dimensions database (overall height, Iveco commercial vehicles) used by the Tools calculators."
 
-#: CHANGELOG.txt:140
+#: CHANGELOG.txt:143
 msgid "Nouveau : Outils — \"Surface ↔ diamètre\" se règle au choix par la surface ou le diamètre, avec les tailles de scies cloches courantes ; \"Aérations\" liste les ouvertures sous forme de cartes."
 msgstr "New: Tools — \"Area ↔ diameter\" can be set by either area or diameter, with common hole saw sizes; \"Vents\" lists the openings as cards."
 
-#: CHANGELOG.txt:141
+#: CHANGELOG.txt:144
 msgid "Amélioration : dates modifiables en ligne (Phases, Tâches, Livraisons) — champ en erreur surligné en rouge, chronologie commande → prévue → reçue contrôlée ; une date de réception marque la livraison comme livrée."
 msgstr "Improvement: inline editable dates (Phases, Tasks, Deliveries) — field with an error highlighted in red, order → expected → received timeline checked; a received date marks the delivery as delivered."
 
-#: CHANGELOG.txt:142
+#: CHANGELOG.txt:145
 msgid "Amélioration : van d'exemple — signets fictifs avec illustrations dédiées."
 msgstr "Improvement: sample van — fictional bookmarks with dedicated illustrations."
 
-#: CHANGELOG.txt:143
+#: CHANGELOG.txt:146
 msgid "Correctif : supprimer un véhicule ou le van d'exemple efface aussi ses photos et illustrations du disque."
 msgstr "Fix: deleting a vehicle or the sample van also deletes its photos and illustrations from disk."
 
-#: CHANGELOG.txt:146
+#: CHANGELOG.txt:149
 msgid "Nouveau : les dimensions extérieures du véhicule (longueur/largeur) sont déduites automatiquement de la marque/modèle/gabarit, et réutilisées par le calculateur \"Aérations\" ; caractéristiques intérieures affichées sur la fiche véhicule quand disponibles."
 msgstr "New: the vehicle's exterior dimensions (length/width) are deduced automatically from the make/model/size, and reused by the \"Vents\" calculator; interior specifications shown on the vehicle page when available."
 
-#: CHANGELOG.txt:147
+#: CHANGELOG.txt:150
 msgid "Correctif : quelques gabarits erronés corrigés dans le catalogue véhicule (Scudo, Vivaro C, Transit Custom…)."
 msgstr "Fix: a few wrong sizes corrected in the vehicle catalog (Scudo, Vivaro C, Transit Custom…)."
 
-#: CHANGELOG.txt:148
+#: CHANGELOG.txt:151
 msgid "Amélioration : le favicon suit désormais la couleur principale personnalisée du site, avec une variante sombre automatique."
 msgstr "Improvement: the favicon now follows the site's customized main color, with an automatic dark variant."
 
-#: CHANGELOG.txt:151
+#: CHANGELOG.txt:154
 msgid "Amélioration : le site s'adresse désormais au vouvoiement partout (formulaires, aide, alertes, email de réinitialisation)."
 msgstr "Improvement: the site now uses the formal \"vous\" form of address everywhere (forms, help, alerts, password reset email)."
 
-#: CHANGELOG.txt:152
+#: CHANGELOG.txt:155
 msgid "Amélioration : Outils — mise en page du calculateur \"Aérations\" réorganisée."
 msgstr "Improvement: Tools — layout of the \"Vents\" calculator reorganized."
 
-#: CHANGELOG.txt:155
+#: CHANGELOG.txt:158
 msgid "Amélioration : Outils — chaque calculateur s'ouvre sur sa propre page plutôt qu'en popover."
 msgstr "Improvement: Tools — each calculator opens on its own page instead of in a popover."
 
-#: CHANGELOG.txt:156
+#: CHANGELOG.txt:159
 msgid "Nouveau : calculateur \"Section de câble\" — ajoute directement le câble et le fusible calculés à Pièces & coûts."
 msgstr "New: \"Cable cross-section\" calculator — directly adds the calculated cable and fuse to Parts & costs."
 
-#: CHANGELOG.txt:159
+#: CHANGELOG.txt:162
 msgid "Nouveau : page \"Aide\" — documentation illustrée du fonctionnement de chaque page de l'application."
 msgstr "New: \"Help\" page — illustrated documentation of how each page of the application works."
 
-#: CHANGELOG.txt:160
+#: CHANGELOG.txt:163
 msgid "Nouveau : Répartition des masses — simulation \"2 passagers à l'avant\" (indicative, sans enregistrer)."
 msgstr "New: Weight distribution — \"2 passengers in the front\" simulation (indicative, not saved)."
 
-#: CHANGELOG.txt:161
+#: CHANGELOG.txt:164
 msgid "Amélioration : alerte d'échéance — le titre de la tâche est désormais un lien direct vers celle-ci."
 msgstr "Improvement: due date alert — the task title is now a direct link to the task."
 
-#: CHANGELOG.txt:164
+#: CHANGELOG.txt:167
 msgid "Amélioration : Phases — fusion des popovers \"Modifier\" et \"Tâches liées\" en une seule."
 msgstr "Improvement: Phases — the \"Edit\" and \"Linked tasks\" popovers merged into one."
 
-#: CHANGELOG.txt:165
+#: CHANGELOG.txt:168
 msgid "Correctif : Tâches (vue liste) — une tâche terminée est désormais grisée/barrée et sa date figée, comme dans la vue planning."
 msgstr "Fix: Tasks (list view) — a completed task is now grayed out/struck through and its date frozen, as in the schedule view."
 
-#: CHANGELOG.txt:168
+#: CHANGELOG.txt:171
 msgid "Nouveau : Gantt (Tâches et Phases) — glisser une barre déplace sa période, tirer une extrémité la redimensionne ; enregistré directement, sans recharger la page."
 msgstr "New: Gantt (Tasks and Phases) — drag a bar to move its period, drag an end to resize it; saved immediately, without reloading the page."
 
-#: CHANGELOG.txt:169
+#: CHANGELOG.txt:172
 msgid "Nouveau : les dates d'une phase se calculent désormais automatiquement à partir de ses tâches liées (début le plus tôt, fin le plus tard) dès qu'au moins une a une date ; elles ne sont alors plus modifiables à la main."
 msgstr "New: a phase's dates are now calculated automatically from its linked tasks (earliest start, latest end) as soon as at least one has a date; they can then no longer be edited by hand."
 
-#: CHANGELOG.txt:170
+#: CHANGELOG.txt:173
 msgid "Amélioration : Gantt — en-tête (mois/jours) fixé au défilement, synchronisé avec le corps du diagramme."
 msgstr "Improvement: Gantt — header (months/days) pinned while scrolling, synchronized with the chart body."
 
-#: CHANGELOG.txt:173
+#: CHANGELOG.txt:176
 msgid "Nouveau : les filtres/recherche/tri sont mémorisés en revenant sur une page (Tâches, Pièces, Livraisons, Signets, Répartition des masses), jusqu'au clic sur \"Réinitialiser\"."
 msgstr "New: filters/search/sorting are remembered when you come back to a page (Tasks, Parts, Deliveries, Bookmarks, Weight distribution), until you click \"Reset\"."
 
-#: CHANGELOG.txt:174
+#: CHANGELOG.txt:177
 msgid "Répartition des masses : la colonne \"Zone(s)\" affiche un mini-schéma du van plutôt qu'une liste de noms ; ajustements de largeur de colonnes."
 msgstr "Weight distribution: the \"Zone(s)\" column shows a mini diagram of the van instead of a list of names; column width adjustments."
 
-#: CHANGELOG.txt:175
+#: CHANGELOG.txt:178
 msgid "Tableau de bord : bloc \"Navigation\" retiré (redondant avec le menu)."
 msgstr "Dashboard: \"Navigation\" block removed (redundant with the menu)."
 
-#: CHANGELOG.txt:176
+#: CHANGELOG.txt:179
 msgid "Signets : les actions reviennent désormais sur la vue filtrée plutôt que la liste complète."
 msgstr "Bookmarks: actions now return to the filtered view rather than the full list."
 
-#: CHANGELOG.txt:179
+#: CHANGELOG.txt:182
 msgid "Nouveau : Tâches — alerte d'échéance proche (bannière avec \"Me rappeler plus tard\" / \"Désactiver l'alerte\"), activable par tâche."
 msgstr "New: Tasks — upcoming due date alert (banner with \"Remind me later\" / \"Turn off alert\"), can be enabled per task."
 
-#: CHANGELOG.txt:180
+#: CHANGELOG.txt:183
 msgid "Amélioration : Tâches — lignes en retard mises en évidence en rouge (vues planning et liste), comme Livraisons."
 msgstr "Improvement: Tasks — overdue rows highlighted in red (schedule and list views), like Deliveries."
 
-#: CHANGELOG.txt:181
+#: CHANGELOG.txt:184
 msgid "Amélioration : fiche véhicule — regroupement des champs sous \"Caractéristiques\", VIN affiché en plus grand."
 msgstr "Improvement: vehicle page — fields grouped under \"Specifications\", VIN displayed larger."
 
-#: CHANGELOG.txt:182
+#: CHANGELOG.txt:185
 msgid "Correctif : tableau de bord — les livraisons remboursées n'apparaissent plus dans \"Prochaines échéances\" ni dans le compteur \"Livraisons en attente\"."
 msgstr "Fix: dashboard — refunded deliveries no longer appear in \"Upcoming due dates\" or in the \"Pending deliveries\" counter."
 
-#: CHANGELOG.txt:183
+#: CHANGELOG.txt:186
 msgid "Correctif : van d'exemple — statut de la phase \"Planification\" et nombre d'échéances en retard ajustés pour un scénario de démonstration cohérent."
 msgstr "Fix: sample van — \"Planning\" phase status and number of overdue due dates adjusted for a consistent demo scenario."
 
-#: CHANGELOG.txt:186
+#: CHANGELOG.txt:189
 msgid "Nouveau : page Outils — 8 calculateurs d'aide à l'aménagement, groupés par thématique : Électricité (W ↔ A, section de câble + fusible, bilan énergétique, capacité de batterie, panneaux solaires), Masses (charge utile restante), Gaz & aération (aérations VASP NF EN 721, surface ↔ diamètre). Résultats calculés en direct, saisies mémorisées sur l'appareil. Résultats indicatifs, à vérifier avec les notices fabricants et la réglementation."
 msgstr "New: Tools page — 8 calculators to help with the conversion, grouped by theme: Electrical (W ↔ A, cable cross-section + fuse, energy balance, battery capacity, solar panels), Weight (remaining payload), Gas & ventilation (VASP NF EN 721 vents, area ↔ diameter). Results calculated live, inputs remembered on the device. Results are indicative; check them against manufacturers' manuals and regulations."
 
-#: CHANGELOG.txt:189
+#: CHANGELOG.txt:192
 msgid "Nouveau : Répartition des masses — tri par catégorie ou poids (unitaire/total) sur les tableaux, en plus du tri par poids par défaut."
 msgstr "New: Weight distribution — sorting by category or weight (unit/total) on the tables, in addition to the default sorting by weight."
 
-#: CHANGELOG.txt:190
+#: CHANGELOG.txt:193
 msgid "Nouveau : Répartition des masses — filtres par catégorie et par zone disponibles en multi-select (comme les autres pages), avec un champ de recherche par nom/fournisseur/note ; le schéma du van reste cliquable et filtre exactement la même chose."
 msgstr "New: Weight distribution — category and zone filters available as multi-select (like the other pages), with a search field by name/supplier/note; the van diagram remains clickable and filters exactly the same thing."
 
-#: CHANGELOG.txt:191
+#: CHANGELOG.txt:194
 msgid "Nouveau : Répartition des masses — poids total affiché quand plusieurs emplacements sont sélectionnés dans le filtre."
 msgstr "New: Weight distribution — total weight displayed when several locations are selected in the filter."
 
-#: CHANGELOG.txt:192
+#: CHANGELOG.txt:195
 msgid "Correctif : Répartition des masses — la position de défilement n'était plus conservée lors d'une modification rapide du poids ou de l'exclusion directement dans un tableau."
 msgstr "Fix: Weight distribution — the scroll position was no longer preserved after a quick edit of the weight or exclusion directly in a table."
 
-#: CHANGELOG.txt:193
+#: CHANGELOG.txt:196
 msgid "Correctif : Répartition des masses — espacement entre les blocs aligné sur le reste de l'application (doublé par erreur) ; colonnes des tableaux désormais alignées entre elles en mode filtré par emplacement ; la flèche de tri de \"Poids total\" débordait sur la colonne \"Zone(s)\"."
 msgstr "Fix: Weight distribution — spacing between blocks aligned with the rest of the application (doubled by mistake); table columns now aligned with each other in location-filtered mode; the sort arrow of \"Total weight\" overflowed onto the \"Zone(s)\" column."
 
-#: CHANGELOG.txt:194
+#: CHANGELOG.txt:197
 msgid "Correctif : Répartition des masses — zones sélectionnées dans le schéma du van plus visibles (contour et halo dans la couleur d'accent du thème plutôt qu'un bleu proche de celui du remplissage)."
 msgstr "Fix: Weight distribution — zones selected in the van diagram are more visible (outline and halo in the theme's accent color rather than a blue close to the fill color)."
 
-#: CHANGELOG.txt:195
+#: CHANGELOG.txt:198
 msgid "Correctif : Pièces & coûts — colonnes désormais alignées entre les catégories (vue par catégorie) ; icônes de suppression harmonisées (Livraisons, Véhicule)."
 msgstr "Fix: Parts & costs — columns now aligned across categories (category view); delete icons harmonized (Deliveries, Vehicle)."
 
-#: CHANGELOG.txt:198
+#: CHANGELOG.txt:201
 msgid "Nouveau : page \"Répartition des masses\" — détail du poids par zone, tri par poids, pièces à compléter (poids/zone manquant) ou exclues du calcul."
 msgstr "New: \"Weight distribution\" page — weight breakdown by zone, sorting by weight, parts to complete (missing weight/zone) or excluded from the calculation."
 
-#: CHANGELOG.txt:201
+#: CHANGELOG.txt:204
 msgid "Nouveau : la position de défilement est conservée après une modification rapide (statut, date...) sur un tableau."
 msgstr "New: the scroll position is preserved after a quick edit (status, date...) on a table."
 
-#: CHANGELOG.txt:202
+#: CHANGELOG.txt:205
 msgid "Fiche véhicule : plaque d'immatriculation stylée, photo affichée sans recadrage, mise en page retouchée."
 msgstr "Vehicle page: styled license plate, photo displayed without cropping, layout touched up."
 
-#: CHANGELOG.txt:205
+#: CHANGELOG.txt:208
 msgid "Nouveau : l'application s'appelle désormais Vantastik — nouveau logo (variantes horizontale et verticale, couleurs suivant le thème), nom mis à jour partout (titres de page, emails)."
 msgstr "New: the application is now called Vantastik — new logo (horizontal and vertical variants, colors following the theme), name updated everywhere (page titles, emails)."
 
-#: CHANGELOG.txt:206
+#: CHANGELOG.txt:209
 msgid "Correctif : fiche véhicule (mobile) — titre \"Suivi du kilométrage\" repositionné juste au-dessus de son formulaire au lieu de rester collé en haut de page."
 msgstr "Fix: vehicle page (mobile) — \"Mileage tracking\" title repositioned right above its form instead of sticking to the top of the page."
 
-#: CHANGELOG.txt:207
+#: CHANGELOG.txt:210
 msgid "Correctif : boutons d'action (Enregistrer / Retour / Supprimer) — un bouton passe à la ligne suivante plutôt que de voir son texte se couper quand la largeur manque."
 msgstr "Fix: action buttons (Save / Back / Delete) — a button now wraps to the next line instead of having its text cut off when there isn't enough width."
 
-#: CHANGELOG.txt:210
+#: CHANGELOG.txt:213
 msgid "Livraisons : le coût réel d'une pièce reprend le coût prévu à la création ; colonne \"Article\" sur une ligne (infobulle si tronqué)."
 msgstr "Deliveries: a part's actual cost takes the planned cost at creation; \"Item\" column on a single line (tooltip if truncated)."
 
-#: CHANGELOG.txt:211
+#: CHANGELOG.txt:214
 msgid "Véhicule : titre de la page mis à jour avec le nom du van."
 msgstr "Vehicle: page title updated with the van's name."
 
-#: CHANGELOG.txt:214
+#: CHANGELOG.txt:217
 msgid "Correctif : courbe de kilométrage — lissage revu (interpolation monotone) pour ne plus déformer la courbe sur des relevés très inégalement espacés."
 msgstr "Fix: mileage curve — smoothing revised (monotone interpolation) so it no longer distorts the curve with very unevenly spaced readings."
 
-#: CHANGELOG.txt:217
+#: CHANGELOG.txt:220
 msgid "Nouveau : tableau de bord — plusieurs phases en cours affichées en parallèle (au lieu d'une seule)."
 msgstr "New: dashboard — several current phases displayed side by side (instead of just one)."
 
-#: CHANGELOG.txt:218
+#: CHANGELOG.txt:221
 msgid "Nouveau : Véhicule — notes optionnelles sur les relevés de kilométrage."
 msgstr "New: Vehicle — optional notes on mileage readings."
 
-#: CHANGELOG.txt:219
+#: CHANGELOG.txt:222
 msgid "Amélioration : charge utile (PTAC) — alerte progressive (orange puis rouge) avant le dépassement."
 msgstr "Improvement: payload (GVWR) — progressive alert (orange then red) before the limit is exceeded."
 
-#: CHANGELOG.txt:220
+#: CHANGELOG.txt:223
 msgid "Correctif : courbe de kilométrage — tracé qui pouvait rebrousser chemin avec des relevés espacés de façon inégale."
 msgstr "Fix: mileage curve — the line could backtrack with unevenly spaced readings."
 
-#: CHANGELOG.txt:223
+#: CHANGELOG.txt:226
 msgid "Nouveau : Véhicule — suivi du kilométrage (relevés datés, courbe et projection à un an sur le tableau de bord)."
 msgstr "New: Vehicle — mileage tracking (dated readings, curve and one-year projection on the dashboard)."
 
-#: CHANGELOG.txt:224
+#: CHANGELOG.txt:227
 msgid "Nouveau : Livraisons — une livraison peut regrouper plusieurs pièces, avec coûts et dates éditables dans le tableau."
 msgstr "New: Deliveries — a delivery can group several parts, with editable costs and dates in the table."
 
-#: CHANGELOG.txt:225
+#: CHANGELOG.txt:228
 msgid "Nouveau : statuts Pièces/Livraisons et Phases/Tâches désormais synchronisés automatiquement."
 msgstr "New: Parts/Deliveries and Phases/Tasks statuses are now synchronized automatically."
 
-#: CHANGELOG.txt:226
+#: CHANGELOG.txt:229
 msgid "Nouveau : ajout rapide d'une tâche ou d'une pièce depuis les vues groupées ; échéances du tableau de bord éditables en popover."
 msgstr "New: quick add of a task or a part from the grouped views; dashboard due dates editable in a popover."
 
-#: CHANGELOG.txt:227
+#: CHANGELOG.txt:230
 msgid "Nouveau : Gantt — repères jour par jour et week-ends ; Signets — illustrations SVG acceptées."
 msgstr "New: Gantt — day-by-day markers and weekends; Bookmarks — SVG illustrations accepted."
 
-#: CHANGELOG.txt:228
+#: CHANGELOG.txt:231
 msgid "Correctif : message d'erreur de mise à jour plus clair (archive invalide vs. pas plus récente)."
 msgstr "Fix: clearer update error message (invalid archive vs. not newer)."
 
-#: CHANGELOG.txt:229
+#: CHANGELOG.txt:232
 msgid "Correctif : photos du van d'exemple qui pouvaient devenir cassées après une mise à jour."
 msgstr "Fix: sample van photos that could become broken after an update."
 
-#: CHANGELOG.txt:230
+#: CHANGELOG.txt:233
 msgid "Correctif : fichiers utiles au développement local (config d'IDE, scripts de démarrage, README) exclus du paquet livré."
 msgstr "Fix: files useful for local development (IDE config, startup scripts, README) excluded from the delivered package."
 
-#: CHANGELOG.txt:233
+#: CHANGELOG.txt:236
 msgid "Correctif : débordement de colonnes sur la vue par catégorie de Pièces & coûts."
 msgstr "Fix: column overflow in the category view of Parts & costs."
 
-#: CHANGELOG.txt:236
+#: CHANGELOG.txt:239
 msgid "Tâches : tri par colonne dans la vue planning."
 msgstr "Tasks: column sorting in the schedule view."
 
-#: CHANGELOG.txt:239
+#: CHANGELOG.txt:242
 msgid "Pièces & coûts : totaux par catégorie, libellés de coûts clarifiés."
 msgstr "Parts & costs: totals per category, clarified cost labels."
 
-#: CHANGELOG.txt:242
+#: CHANGELOG.txt:245
 msgid "Nouveau : logo de l'application."
 msgstr "New: application logo."
 
-#: CHANGELOG.txt:243
+#: CHANGELOG.txt:246
 msgid "Pièces & coûts : tri par colonne dans la vue par catégorie."
 msgstr "Parts & costs: column sorting in the category view."
 
-#: CHANGELOG.txt:244
+#: CHANGELOG.txt:247
 msgid "Correctif : le tri de la vue liste des pièces repassait sur l'autre vue."
 msgstr "Fix: sorting in the parts list view switched back to the other view."
 
-#: CHANGELOG.txt:247
+#: CHANGELOG.txt:250
 msgid "Nouveau : édition rapide (clic sur le nom) pour Pièces, Tâches et Livraisons."
 msgstr "New: quick edit (click the name) for Parts, Tasks and Deliveries."
 
-#: CHANGELOG.txt:248
+#: CHANGELOG.txt:251
 msgid "Pièces & coûts : remplissage automatique du coût réel, présentation améliorée."
 msgstr "Parts & costs: automatic filling of the actual cost, improved layout."
 
-#: CHANGELOG.txt:249
+#: CHANGELOG.txt:252
 msgid "Phases : réordonnancement simplifié au glisser-déposer."
 msgstr "Phases: reordering simplified with drag and drop."
 
-#: CHANGELOG.txt:252
+#: CHANGELOG.txt:255
 msgid "Nouveau : Sécurité — mot de passe oublié par email, connexion mémorisée."
 msgstr "New: Security — password reset by email, remembered login."
 
-#: CHANGELOG.txt:253
+#: CHANGELOG.txt:256
 msgid "Nouveau : édition du statut directement depuis les tableaux (Tâches, Pièces, Livraisons, Phases)."
 msgstr "New: edit the status directly from the tables (Tasks, Parts, Deliveries, Phases)."
 
-#: CHANGELOG.txt:254
+#: CHANGELOG.txt:257
 msgid "Nouveau : Pièces & coûts — vue par catégorie."
 msgstr "New: Parts & costs — category view."
 
-#: CHANGELOG.txt:255
+#: CHANGELOG.txt:258
 msgid "Nouveau : Livraisons — suivi des retours et remboursements."
 msgstr "New: Deliveries — tracking of returns and refunds."
 
-#: CHANGELOG.txt:256
+#: CHANGELOG.txt:259
 msgid "Tâches : vue Planning par défaut ; Gantt centré sur aujourd'hui."
 msgstr "Tasks: Schedule view by default; Gantt centered on today."
 
-#: CHANGELOG.txt:257
+#: CHANGELOG.txt:260
 msgid "Correctifs d'affichage divers (tableau de bord, Signets, popovers)."
 msgstr "Various display fixes (dashboard, Bookmarks, popovers)."
 
-#: CHANGELOG.txt:260
+#: CHANGELOG.txt:263
 msgid "Nouveau : Pièces & coûts — extraction automatique des infos depuis une fiche produit."
 msgstr "New: Parts & costs — automatic extraction of information from a product page."
 
-#: CHANGELOG.txt:263
+#: CHANGELOG.txt:266
 msgid "Correctifs d'affichage (Coûts par poste, tableau de bord)."
 msgstr "Display fixes (Costs by category, dashboard)."
 
-#: CHANGELOG.txt:266
+#: CHANGELOG.txt:269
 msgid "Correctif : Signets — remplacement de l'illustration."
 msgstr "Fix: Bookmarks — illustration replaced."
 
-#: CHANGELOG.txt:269
+#: CHANGELOG.txt:272
 msgid "Nouveau : page Signets pour sauvegarder des liens web."
 msgstr "New: Bookmarks page to save web links."
 
-#: CHANGELOG.txt:272
+#: CHANGELOG.txt:275
 msgid "Nouveau : favicon de l'application."
 msgstr "New: application favicon."
 
-#: CHANGELOG.txt:275
+#: CHANGELOG.txt:278
 msgid "Nouveau : conversion automatique des photos en WebP (chargement plus rapide)."
 msgstr "New: automatic conversion of photos to WebP (faster loading)."
 
-#: CHANGELOG.txt:276
+#: CHANGELOG.txt:279
 msgid "Correctifs d'affichage (filtres)."
 msgstr "Display fixes (filters)."
 
-#: CHANGELOG.txt:279
+#: CHANGELOG.txt:282
 msgid "Correctif : mise en cache du navigateur empêchant les filtres de s'ouvrir après une mise à jour."
 msgstr "Fix: browser caching that prevented filters from opening after an update."
 
-#: CHANGELOG.txt:282
+#: CHANGELOG.txt:285
 msgid "Nouveau : filtres multi-sélection et filtre de période (Tâches, Pièces, Livraisons)."
 msgstr "New: multi-select filters and date range filter (Tasks, Parts, Deliveries)."
 
-#: CHANGELOG.txt:283
+#: CHANGELOG.txt:286
 msgid "Correctifs mineurs."
 msgstr "Minor fixes."
 
-#: CHANGELOG.txt:286
+#: CHANGELOG.txt:289
 msgid "Pièces & coûts et Livraisons : nombreuses améliorations d'ergonomie et correctifs."
 msgstr "Parts & costs and Deliveries: many usability improvements and fixes."
 
-#: CHANGELOG.txt:287
+#: CHANGELOG.txt:290
 msgid "Nouvelle couleur principale par défaut."
 msgstr "New default main color."
 
-#: CHANGELOG.txt:290
+#: CHANGELOG.txt:293
 msgid "Correctifs d'affichage mobile."
 msgstr "Mobile display fixes."
 
-#: CHANGELOG.txt:293
+#: CHANGELOG.txt:296
 msgid "Nouveau : le tableau de bord affiche la phase en cours et les prochaines échéances."
 msgstr "New: the dashboard shows the current phase and the upcoming due dates."
 
-#: CHANGELOG.txt:294
+#: CHANGELOG.txt:297
 msgid "Nouveau : Tâches — vue planning filtrable par phase."
 msgstr "New: Tasks — schedule view filterable by phase."
 
-#: CHANGELOG.txt:297
+#: CHANGELOG.txt:300
 msgid "Correctif : contraste des couleurs."
 msgstr "Fix: color contrast."
 
-#: CHANGELOG.txt:300
+#: CHANGELOG.txt:303
 msgid "Correctifs sur le thème et la mise à jour."
 msgstr "Theme and update fixes."
 
-#: CHANGELOG.txt:303
+#: CHANGELOG.txt:306
 msgid "Nouveau : thème sombre et personnalisation des couleurs."
 msgstr "New: dark theme and color customization."
 
-#: CHANGELOG.txt:306
+#: CHANGELOG.txt:309
 msgid "Nouveau : mise à jour de l'application depuis Paramètres, journal des modifications, personnalisation des couleurs."
 msgstr "New: application update from Settings, release notes, color customization."
 
-#: CHANGELOG.txt:309
+#: CHANGELOG.txt:312
 msgid "Nouveau : vue Gantt et sélecteur de période pour les tâches et phases."
 msgstr "New: Gantt view and period picker for tasks and phases."
 
-#: CHANGELOG.txt:310
+#: CHANGELOG.txt:313
 msgid "Nombreux correctifs (galerie, mobile)."
 msgstr "Many fixes (gallery, mobile)."
 
-#: CHANGELOG.txt:313
+#: CHANGELOG.txt:316
 msgid "Nouveau : auto-complétion Marque/Modèle sur la fiche véhicule."
 msgstr "New: Make/Model autocomplete on the vehicle form."
 
-#: CHANGELOG.txt:316
+#: CHANGELOG.txt:319
 msgid "Version de référence."
 msgstr "Baseline version."
 

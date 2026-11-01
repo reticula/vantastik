@@ -289,7 +289,7 @@
         </div>
     <?php else: ?>
         <div class="card maj-carte">
-            <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('upload') ?></span> <?= __h('Archive de mise à jour (.zip)') ?></h3>
+            <h3 class="maj-titre"><?= __h('Archive de mise à jour (.zip)') ?></h3>
             <form method="post" action="/parametres/maj/uploader" enctype="multipart/form-data" class="maj-envoi">
                 <?= Csrf::field() ?>
                 <label class="maj-depot" for="maj_zip">
