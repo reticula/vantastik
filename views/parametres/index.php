@@ -286,6 +286,11 @@
                 <?= Csrf::field() ?>
                 <button type="submit" class="btn btn-primary"><?= icon('arrow-up-circle') ?> <?= h(__f('Mettre à jour vers la v%s', $updateInfo['version'])) ?></button>
             </form>
+            <form method="post" action="/parametres/maj/supprimer" class="maj-actions maj-supprimer"
+                  data-confirm="<?= h(__f('Supprimer l\'archive de la v%s sans l\'appliquer ?', $updateInfo['version'])) ?>">
+                <?= Csrf::field() ?>
+                <button type="submit" class="btn btn-danger"><?= icon('trash-2') ?> <?= __h('Supprimer la mise à jour') ?></button>
+            </form>
         </div>
     <?php else: ?>
         <div class="card maj-carte">

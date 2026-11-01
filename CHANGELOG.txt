@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.20.3 (2026-11-03)
+- Nouveau : Paramètres > Mise à jour — bouton pour supprimer l'archive envoyée sans l'appliquer.
+- Amélioration : badge de mise à jour en pastille aux couleurs du thème ; en-tête qui ne se coupe plus (actions au-dessus du titre si l'espace manque).
+
 ## 0.20.2 (2026-11-03)
 - Correctif : logos des marques de véhicules invisibles sur certains hébergements (type MIME des SVG déclaré dans .htaccess).
 

@@ -361,6 +361,24 @@ function maj_uploader(array $params): void
     redirect('/parametres#maj');
 }
 
+/** Supprime l'archive de mise à jour envoyée mais pas encore appliquée. */
+function maj_supprimer(array $params): void
+{
+    Csrf::verifyOrFail();
+    $info = update_available();
+    if (!$info) {
+        Flash::error(__('Aucune mise à jour valide disponible à la racine du site.'));
+        redirect('/parametres#maj');
+    }
+    // update_available() ne renvoie qu'un .zip situé à la racine du site (voir update_zip_path()).
+    if (!@unlink($info['path'])) {
+        Flash::error(__('Impossible de supprimer l\'archive de mise à jour.'));
+        redirect('/parametres#maj');
+    }
+    Flash::success(__f('Archive v%s supprimée.', $info['version']));
+    redirect('/parametres#maj');
+}
+
 /** Applique la mise à jour trouvée à la racine du site. */
 function maj_appliquer(array $params): void
 {

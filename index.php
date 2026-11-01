@@ -164,6 +164,7 @@ $router->post('/parametres/personnalisation', 'personnalisation_update');
 $router->post('/parametres/personnalisation/reinitialiser', 'personnalisation_reset');
 $router->post('/parametres/maj/uploader', 'maj_uploader');
 $router->post('/parametres/maj/appliquer', 'maj_appliquer');
+$router->post('/parametres/maj/supprimer', 'maj_supprimer');
 
 $router->get('/vehicule/nouveau', 'vehicule_new_show');
 $router->post('/vehicule/nouveau', 'vehicule_new_create');

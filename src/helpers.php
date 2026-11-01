@@ -3,7 +3,7 @@
 require_once __DIR__ . '/I18n.php';
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.20.2';
+const APP_VERSION = '0.20.3';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)

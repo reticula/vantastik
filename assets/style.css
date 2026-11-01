@@ -634,17 +634,18 @@ button.link-button:hover { color: var(--danger); }
     display: inline-flex;
     align-items: center;
     gap: .35rem;
-    background: var(--signal);
-    color: #fff;
-    min-height: 2rem;
-    padding: .3rem .7rem;
-    border-radius: var(--radius-sm);
-    font-size: var(--fs-xs);
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+    color: var(--primary-accent);
+    border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--surface));
+    min-height: 2.25rem;
+    padding: .3rem .9rem .3rem .7rem;
+    border-radius: var(--pill);
+    font-size: var(--fs-sm);
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
 }
-.update-badge:hover { background: color-mix(in srgb, var(--signal) 82%, black); color: #fff; }
+.update-badge:hover { background: color-mix(in srgb, var(--primary) 20%, var(--surface)); color: var(--primary-accent); }
 .update-badge .icon { font-size: 1rem; }
 
 .update-banner {
@@ -10035,3 +10036,10 @@ table[data-cartes] thead th.sortable.active a, .single-select .multi-select-opti
 /* Captures : jamais plus grandes que leur taille réelle (la largeur est posée en ligne par la vue), réduites si la colonne est trop étroite. */
 .aide-capture > a { display: block; width: fit-content; max-width: 100%; }
 .aide-capture > a img { width: auto; max-width: 100%; height: auto; }
+.maj-supprimer { margin-top: var(--sp-2); }
+/* En-tête desktop : le titre et les actions (véhicule, aide, réglages, badge de mise à jour) tiennent sur une seule ligne ; s'ils ne tiennent pas ensemble,
+   le bloc d'actions passe en entier sur une ligne au-dessus du titre (wrap-reverse) au lieu de se couper en deux. */
+@media (min-width: 900px) {
+    .topbar { flex-wrap: wrap-reverse; align-content: center; padding-bottom: .6rem; }
+    .topbar-actions { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
+}
