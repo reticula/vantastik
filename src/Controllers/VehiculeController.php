@@ -243,6 +243,8 @@ function vehicule_edit(array $params): void
         }
     }
 
+    $kilometrages = kilometrage_avec_achat(kilometrage_liste((int)$vehicule['id']), $vehicule);
+
     View::render('vehicule/index', [
         'contenuSuppression' => $contenuSuppression,
         'pageTitle' => __f('Le profil de %s', $vehicule['nom_van'] ?: $vehicule['marque'] ?: __('ce véhicule')),
@@ -254,8 +256,26 @@ function vehicule_edit(array $params): void
         'marques' => vehicule_marques_options($vehicule['marque'] ?? null),
         'vehiculeCatalog' => VEHICULE_CATALOG,
         'vehiculeDimensions' => VEHICULE_DIMENSIONS,
-        'kilometrages' => kilometrage_avec_achat(kilometrage_liste((int)$vehicule['id']), $vehicule),
+        'galeriePhotos' => vehicule_galerie_photos((int)$vehicule['id']),
+        'kilometrages' => $kilometrages,
+        'projectionKilometrage' => kilometrage_projection(
+            !empty($vehicule['date_achat'])
+                ? array_values(array_filter($kilometrages, fn($k) => $k['date_releve'] >= $vehicule['date_achat']))
+                : $kilometrages
+        ),
     ]);
+}
+
+/** Photos de la galerie du chantier (plus récentes d'abord), pour le sélecteur de photo du profil. */
+function vehicule_galerie_photos(int $vehiculeId): array
+{
+    $stmt = db()->prepare('SELECT id, chemin, legende FROM galerie_photos WHERE vehicule_id = ? ORDER BY date_prise DESC, id DESC');
+    $stmt->execute([$vehiculeId]);
+    $photos = $stmt->fetchAll();
+    foreach ($photos as &$p) {
+        $p['miniature'] = galerie_thumb_chemin($p['chemin']);
+    }
+    return $photos;
 }
 
 function vehicule_update(array $params): void
@@ -485,6 +505,30 @@ function vehicule_photo_delete(?string $webPath): void
  */
 function vehicule_photo_handle(int $vehiculeId, ?string $currentPhoto): ?string
 {
+    // Photo choisie dans la galerie du chantier (sans téléversement) : copiée pour que la suppression
+    // ultérieure de l'une ne casse pas l'autre.
+    $galerieId = (int)($_POST['photo_galerie'] ?? 0);
+    if ($galerieId > 0 && (empty($_FILES['photo']['name']) || ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE)) {
+        $stmt = db()->prepare('SELECT chemin FROM galerie_photos WHERE id = ? AND vehicule_id = ?');
+        $stmt->execute([$galerieId, $vehiculeId]);
+        $chemin = $stmt->fetchColumn();
+        $source = $chemin ? dirname(__DIR__, 2) . $chemin : '';
+        if ($source !== '' && is_file($source)) {
+            $dir = vehicule_photo_dir();
+            if (!is_dir($dir)) {
+                mkdir($dir, 0775, true);
+            }
+            uploads_dir_protect($dir);
+            $filename = 'vehicule-' . $vehiculeId . '-' . bin2hex(random_bytes(4)) . '.' . strtolower(pathinfo($source, PATHINFO_EXTENSION));
+            if (copy($source, $dir . '/' . $filename)) {
+                vehicule_photo_delete($currentPhoto);
+                return '/uploads/vehicules/' . $filename;
+            }
+        }
+        Flash::error(__('Impossible d\'enregistrer la photo.'));
+        return $currentPhoto;
+    }
+
     if (empty($_FILES['photo']['name']) || ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return $currentPhoto;
     }
@@ -603,15 +647,9 @@ function kilometrage_avec_achat(array $kilometrages, array $vehicule): array
     return $kilometrages;
 }
 
-function kilometrage_create(array $params): void
+/** Champs d'un relevé saisi (date, kilométrage en km, notes) ; redirige vers $retour avec un message s'ils sont invalides. */
+function kilometrage_lire_post(string $retour): array
 {
-    Csrf::verifyOrFail();
-    $vehiculeId = (int)$params['id'];
-    if (!vehicule_find($vehiculeId)) {
-        redirect('/');
-    }
-
-    $retour = '/vehicule/' . $vehiculeId . '/edit';
     $dateReleve = post_str('date_releve');
     // Saisi dans l'unité d'affichage (mi en impérial) ; stocké en km.
     $kilometrage = Units::imperial() ? (int)round(unit_parse('distance', post_float('kilometrage', -1.0))) : post_int('kilometrage', -1);
@@ -630,15 +668,39 @@ function kilometrage_create(array $params): void
         redirect($retour);
     }
 
+    return ['date_releve' => $dateReleve, 'kilometrage' => $kilometrage, 'notes' => post_str('notes')];
+}
+
+function kilometrage_create(array $params): void
+{
+    Csrf::verifyOrFail();
+    $vehiculeId = (int)$params['id'];
+    if (!vehicule_find($vehiculeId)) {
+        redirect('/');
+    }
+
+    $retour = '/vehicule/' . $vehiculeId . '/edit';
+    $champs = kilometrage_lire_post($retour);
+
     db()->prepare('INSERT INTO kilometrages (vehicule_id, date_releve, kilometrage, notes)
         VALUES (:vehicule_id, :date_releve, :kilometrage, :notes)')
-        ->execute([
-            'vehicule_id' => $vehiculeId,
-            'date_releve' => $dateReleve,
-            'kilometrage' => $kilometrage,
-            'notes' => post_str('notes'),
-        ]);
+        ->execute(['vehicule_id' => $vehiculeId] + $champs);
     Flash::success(__('Relevé ajouté.'));
+    redirect($retour);
+}
+
+function kilometrage_update(array $params): void
+{
+    Csrf::verifyOrFail();
+    $releve = kilometrage_find((int)$params['id']);
+    if (!$releve) {
+        redirect('/');
+    }
+    $retour = '/vehicule/' . $releve['vehicule_id'] . '/edit';
+    $champs = kilometrage_lire_post($retour);
+    db()->prepare('UPDATE kilometrages SET date_releve = :date_releve, kilometrage = :kilometrage, notes = :notes WHERE id = :id')
+        ->execute($champs + ['id' => $releve['id']]);
+    Flash::success(__('Relevé modifié.'));
     redirect($retour);
 }
 

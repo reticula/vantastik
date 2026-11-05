@@ -349,6 +349,9 @@
         var dreal = payload.dreal || {};
         var drealSel = $('vasp-dreal-region');
         var drealLien = document.querySelector('[data-vasp-dreal-lien]');
+        var drealCarte = document.querySelector('[data-vasp-dreal]');
+        // Région choisie : la carte affiche le nom, les coordonnées et le gros lien vers le site, et la liste
+        // déroulante disparaît (lien « Changer de DREAL » pour revenir au formulaire d'origine).
         function drealAfficher(code) {
             var r = dreal[code];
             if (drealSel) drealSel.value = r ? code : '';
@@ -356,7 +359,37 @@
                 drealLien.hidden = !r;
                 if (r) drealLien.href = r[1];
             }
+            if (!drealCarte) return;
+            var titre = drealCarte.querySelector('[data-vasp-dreal-titre]');
+            var fiche = drealCarte.querySelector('[data-vasp-dreal-fiche]');
+            var choix = drealCarte.querySelector('[data-vasp-dreal-choix]');
+            if (titre) titre.textContent = r ? __('Votre DREAL') + ' : ' + r[0] : __('Votre DREAL');
+            drealCarte.classList.toggle('is-choisie', !!r);
+            if (fiche) fiche.hidden = !r;
+            var infos = drealCarte.querySelector('[data-vasp-dreal-infos]');
+            if (infos) infos.hidden = !r;
+            if (choix) choix.hidden = !!r;
+            var adr = drealCarte.querySelector('[data-dreal-adresse]');
+            if (adr && !r) adr.hidden = true;
+            if (!r) return;
+            function ligne(sel, valeur, remplir) {
+                var li = drealCarte.querySelector(sel);
+                if (!li) return;
+                li.hidden = !valeur;
+                if (valeur) remplir(li);
+            }
+            ligne('[data-dreal-adresse]', r[2], function (li) { li.querySelector('span').textContent = r[2]; });
+            ligne('[data-dreal-tel]', r[3], function (li) { var a = li.querySelector('a'); a.textContent = r[3]; a.href = 'tel:' + String(r[3]).replace(/[^+\d]/g, ''); });
+            ligne('[data-dreal-email]', r[5], function (li) { var a = li.querySelector('a'); a.textContent = r[5]; a.href = 'mailto:' + r[5]; });
+            ligne('[data-dreal-contact]', r[4], function (li) { li.querySelector('a').href = r[4]; });
         }
+        var drealChanger = document.querySelector('[data-vasp-dreal-changer]');
+        if (drealChanger) drealChanger.addEventListener('click', function () {
+            d.dreal = '';
+            drealAfficher('');
+            envoyer({ op: 'dreal', valeur: '' });
+            if (drealSel) drealSel.focus();
+        });
         if (drealSel) {
             drealAfficher(typeof d.dreal === 'string' ? d.dreal : '');
             drealSel.addEventListener('change', function () {

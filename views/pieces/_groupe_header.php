@@ -11,9 +11,6 @@ $totalPrevu = array_sum(array_column($pieces, 'total_prevu'));
 $totalReel = array_sum(array_map(fn($p) => (float)($p['total_reel'] ?? 0), $pieces));
 ?>
 <div class="piece-groupe-header">
-    <button type="button" class="piece-groupe-toggle" aria-expanded="true" aria-label="<?= h(__f('Replier ou déplier « %s »', $titre)) ?>" data-groupe-cle="<?= h($cle) ?>">
-        <?= icon('chevron-down') ?>
-    </button>
     <div class="piece-groupe-id">
         <?= $couleur !== null ? categorie_pastille($couleur) : '' ?>
         <h3 class="mt-0"><?= h($titre) ?></h3>

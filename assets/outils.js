@@ -34,14 +34,6 @@
     });
 })();
 
-// Page d'un outil : la liste des outils voisins défile horizontalement ; l'outil courant est amené au centre.
-(function () {
-    'use strict';
-    var liste = document.querySelector('.outil-nav-voisins');
-    var actif = liste && liste.querySelector('a.active');
-    if (actif) liste.scrollLeft = actif.offsetLeft - (liste.clientWidth - actif.offsetWidth) / 2;
-})();
-
 // Barre flottante d'un outil : les boutons [data-flottant-menu="<id>"] ouvrent / ferment leur panneau ; un seul est ouvert à la fois,
 // Échap ou un clic ailleurs le referment.
 (function () {

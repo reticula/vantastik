@@ -15,11 +15,14 @@
     <div class="vasp-list-col">
         <p class="vasp-intro"><?= h(__f('Liste indicative des points couramment vérifiés pour une réception VASP « autocaravane ». Les exigences précises (dimensions, documents à fournir) varient d\'une DREAL à l\'autre : renseignez-vous auprès de la vôtre et ajoutez vos propres points si besoin. L\'avancement est enregistré pour %s et retrouvé sur tous vos appareils.', $vehiculeNom)) ?></p>
 
-        <div class="card vasp-dreal">
-            <span class="vasp-dreal-pastille"><?= icon('map-pin') ?></span>
+        <div class="card vasp-dreal" data-vasp-dreal>
             <div class="vasp-dreal-corps">
-                <h3 class="mt-0"><?= __h('Votre DREAL') ?></h3>
-                <div class="vasp-dreal-choix">
+                <h3 class="mt-0" data-vasp-dreal-titre><?= __h('Votre DREAL') ?></h3>
+                <p class="vasp-dreal-adresse" data-dreal-adresse hidden><?= icon("map-pin") ?> <span></span></p>
+                <div class="vasp-dreal-fiche" data-vasp-dreal-fiche hidden>
+                    <button type="button" class="vasp-dreal-changer" data-vasp-dreal-changer><?= __h('Changer de DREAL') ?></button>
+                </div>
+                <div class="vasp-dreal-choix" data-vasp-dreal-choix>
                     <select id="vasp-dreal-region" aria-label="<?= __h('Région') ?>">
                         <option value=""><?= __h('Choisir ma région…') ?></option>
                         <?php foreach (vasp_dreal() as $code => [$region]): ?>
@@ -29,7 +32,12 @@
                     <span class="field-hint"><?= __h('La réception se demande auprès de la DREAL de votre région (DEAL en outre-mer).') ?></span>
                 </div>
             </div>
-            <a class="btn btn-sm btn-primary vasp-dreal-lien" data-vasp-dreal-lien target="_blank" rel="noopener noreferrer" hidden><?= icon('external-link') ?> <?= __h('Site de la DREAL') ?></a>
+            <ul class="vasp-dreal-infos" data-vasp-dreal-infos hidden>
+                <li data-dreal-tel><?= icon('phone') ?> <a></a></li>
+                <li data-dreal-email><?= icon('mail') ?> <a></a></li>
+                <li data-dreal-contact><?= icon('globe') ?> <a target="_blank" rel="noopener noreferrer"><?= __h('Page de contact') ?></a></li>
+            </ul>
+            <a class="btn btn-primary vasp-dreal-lien" data-vasp-dreal-lien target="_blank" rel="noopener noreferrer" hidden><?= icon('external-link') ?> <?= __h('Site de la DREAL') ?></a>
         </div>
 
         <div class="vasp-liste" data-vasp-liste></div>

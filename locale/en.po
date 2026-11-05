@@ -4938,8 +4938,8 @@ msgid "Livraison mise à jour."
 msgstr "Delivery updated."
 
 #: src/Controllers/LivraisonController.php:524
-msgid "La ou les pièces liées ont été repassées en « À prévoir » suite au remboursement (en cours ou effectué)."
-msgstr "The linked part(s) were set back to “To plan” following the refund (pending or completed)."
+msgid "La ou les pièces liées ont été repassées en « À prévoir » suite au remboursement en cours."
+msgstr "The linked part(s) were set back to “To plan” following the pending refund."
 
 #: src/Controllers/MenuiserieController.php:157 views/aide/index.php:21 views/aide/index.php:650 views/layout.php:39 views/menuiserie/index.php:21
 msgid "Menuiserie"
@@ -7943,8 +7943,8 @@ msgid "<strong>Remb. en cours</strong> : ligne colorée, encore suivie. <strong>
 msgstr "<strong>Refund pending</strong>: colored row, still tracked. <strong>Refunded</strong>: grayed-out, struck-through row."
 
 #: views/aide/index.php:567
-msgid "Passer une livraison en remboursement (en cours ou effectué) repasse ses pièces à « À prévoir », puisqu'il faudra les racheter."
-msgstr "Setting a delivery to refund (pending or completed) sets its parts back to “To plan”, since they will need to be bought again."
+msgid "Une livraison « Remboursé » compte comme livrée (ses pièces passent à « Livré ») ; en « Remb. en cours », ses pièces repassent à « À prévoir », puisqu'il faudra peut-être les racheter."
+msgstr "A “Refunded” delivery counts as delivered (its parts become “Delivered”); while “Refund pending”, its parts go back to “To plan”, since they may need to be bought again."
 
 #: views/aide/index.php:570
 msgid "Les statuts de livraison et leurs couleurs : en retard, livré, remboursé."
@@ -7995,8 +7995,11 @@ msgid "ses pièces liées passent à « Commandé »"
 msgstr "its linked parts are set to “Ordered”"
 
 #: views/aide/index.php:587
-msgid "une livraison passe en remboursement"
-msgstr "a delivery is set to refund"
+msgid "une livraison est « Remboursé »"
+msgstr "a delivery is “Refunded”"
+
+msgid "une livraison est en « Remb. en cours »"
+msgstr "a delivery is “Refund pending”"
 
 #: views/aide/index.php:587
 msgid "ses pièces liées repassent à « À prévoir »"
@@ -13096,3 +13099,7 @@ msgstr "Next"
 #: views/vehicule/onboarding.php:207
 msgid "Enregistrer et continuer"
 msgstr "Save and continue"
+
+#: views/livraisons/_form.php
+msgid "Voir la pièce"
+msgstr "View the part"

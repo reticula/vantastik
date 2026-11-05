@@ -90,7 +90,7 @@ $statutCourant = $livraison['statut'] ?? Vocab::stored(db(), 'statut_livraison',
         <div class="livraison-pieces-list" data-livraison-pieces-list>
             <?php foreach ($pieceLiees as $p): ?>
                 <div class="livraison-piece-row" data-livraison-piece-row data-piece-id="<?= $p['id'] ?>">
-                    <span class="livraison-piece-nom"><?= h($p['nom']) ?></span>
+                    <a class="livraison-piece-nom" href="/pieces#piece-<?= (int)$p['id'] ?>" title="<?= __h('Voir la pièce') ?>"><?= h($p['nom']) ?></a>
                     <label class="livraison-piece-cout"><?= __h('Coût réel') ?>
 
                         <input type="number" step="0.01" min="0" name="cout_reel[<?= $p['id'] ?>]" placeholder="—" value="<?= $p['cout_unit_reel'] !== null ? h((string)$p['cout_unit_reel']) : '' ?>">€

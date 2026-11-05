@@ -61,11 +61,10 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
 
 <div class="aide-hero">
     <div class="demo-tuile aide-hero-tuile">
-        <span class="demo-etiq"><?= icon('help-circle') ?> <?= __h('Aide') ?></span>
         <p class="aide-hero-texte"><?= __f('Le fonctionnement de chaque page de %s, avec les automatismes qui relient les pages entre elles. Utilisez le sommaire ou la recherche pour aller directement à ce qui vous intéresse.', h(APP_NAME)) ?></p>
     </div>
     <div class="card aide-hero-acces">
-        <span class="aide-hero-acces-titre"><?= __h('Accès rapide') ?></span>
+        <span class="demo-etiq"><?= __h('Accès rapide') ?></span>
         <div class="aide-hero-puces">
             <?php foreach ($accesRapide as $ancre): [$titreRapide, $iconeRapide] = $sections[$ancre]; ?>
                 <a href="#<?= h($ancre) ?>" class="aide-puce"><?= icon($iconeRapide) ?> <?= h($titreRapide) ?></a>
@@ -564,7 +563,7 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
                     <li><?= __('Une livraison dont la date prévue est dépassée sans réception passe <strong>automatiquement « En retard »</strong> (ligne rouge).') ?></li>
                     <li><?= __('<strong>Livré</strong> : ligne verte, dates figées.') ?></li>
                     <li><?= __('<strong>Remb. en cours</strong> : ligne colorée, encore suivie. <strong>Remboursé</strong> : ligne grisée et barrée.') ?></li>
-                    <li><?= __('Passer une livraison en remboursement (en cours ou effectué) repasse ses pièces à « À prévoir », puisqu\'il faudra les racheter.') ?></li>
+                    <li><?= __('Une livraison « Remboursé » compte comme livrée (ses pièces passent à « Livré ») ; en « Remb. en cours », ses pièces repassent à « À prévoir », puisqu\'il faudra peut-être les racheter.') ?></li>
                     </ul>
                 </div>
                 <?php $capture('livraisons-statuts', __('Les statuts de livraison et leurs couleurs : en retard, livré, remboursé.')); ?>
@@ -584,7 +583,8 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
                     <tr><td><?= __('une pièce passe à « Livré »') ?></td><td><?= __('ses livraisons sont marquées « Livré », avec la date du jour si aucune date de réception n\'est saisie') ?></td></tr>
                     <tr><td><?= __('une livraison est « Livré »') ?></td><td><?= __('ses pièces liées passent à « Livré »') ?></td></tr>
                     <tr><td><?= __('une livraison est en cours (Commandé, En transit, En attente, En retard)') ?></td><td><?= __('ses pièces liées passent à « Commandé »') ?></td></tr>
-                    <tr><td><?= __('une livraison passe en remboursement') ?></td><td><?= __('ses pièces liées repassent à « À prévoir »') ?></td></tr>
+                    <tr><td><?= __('une livraison est « Remboursé »') ?></td><td><?= __('ses pièces liées passent à « Livré »') ?></td></tr>
+                    <tr><td><?= __('une livraison est en « Remb. en cours »') ?></td><td><?= __('ses pièces liées repassent à « À prévoir »') ?></td></tr>
                     <tr><td><?= __('une livraison est supprimée ou une pièce en est retirée') ?></td><td><?= __('le statut de la pièce est recalculé d\'après ses autres livraisons') ?></td></tr>
                     <tr><td><?= __('la date prévue d\'une livraison est dépassée sans réception') ?></td><td><?= __('la livraison passe à « En retard »') ?></td></tr>
                     <tr><td><?= __('une tâche passe à « Terminé » / « Non commencé »') ?></td><td><?= __('son avancement passe à 100 % / 0 %') ?></td></tr>

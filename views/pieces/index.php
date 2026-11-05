@@ -123,18 +123,8 @@
     <?php
         // Vue par fournisseur : une carte par fournisseur (ce qu'on lui doit, ce qui est payé) ; chaque pièce se paie et change
         // de statut sur place. Le montant d'une ligne est le coût réel, sinon le prévu (précédé de « ~ » et atténué).
-        $nbFournisseurs = count($groupesFournisseur);
-        $totalGlobal = array_sum(array_column($groupesFournisseur, 'montant'));
-        $resteGlobal = array_sum(array_column($groupesFournisseur, 'a_payer'));
     ?>
     <div class="four-grille">
-        <?php $pctGlobal = $totalGlobal > 0 ? (int)round(($totalGlobal - $resteGlobal) / $totalGlobal * 100) : 0; ?>
-        <section class="card four-resume">
-            <p class="four-resume-nb"><?= h(_nf('%d fournisseur', '%d fournisseurs', $nbFournisseurs)) ?></p>
-            <div class="four-resume-total"><span><?= __h('Total') ?></span><strong><?= euros($totalGlobal) ?></strong></div>
-            <div class="four-resume-barre" role="img" aria-label="<?= h(pct($pctGlobal)) ?>"><span style="width:<?= $pctGlobal ?>%"></span></div>
-            <p class="four-resume-reste"><span><?= __h('Reste à payer') ?></span><strong><?= euros($resteGlobal) ?></strong></p>
-        </section>
     <?php foreach ($groupesFournisseur as $cleFournisseur => $groupe): ?>
         <?php
             $piecesFournisseur = $groupe['pieces'];

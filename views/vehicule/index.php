@@ -37,13 +37,17 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
         <section class="card pf-photo">
             <div class="pf-photo-cadre" id="pf-photo-cadre">
                 <?php if (!empty($vehicule['photo'])): ?>
-                    <img src="<?= h($vehicule['photo']) ?>" alt="<?= __h('Photo du véhicule') ?>">
+                    <button type="button" class="pf-photo-zoom" data-open-popover="photo-vehicule-zoom" title="<?= __h('Agrandir la photo') ?>"><img src="<?= h($vehicule['photo']) ?>" alt="<?= __h('Photo du véhicule') ?>"></button>
                 <?php else: ?>
                     <span class="pf-photo-vide"><?= icon('image') ?> <span><?= __h('Ajoutez une photo de votre van') ?></span></span>
                 <?php endif; ?>
-                <label class="pf-photo-bouton" for="photo"><?= icon('upload') ?> <span><?= !empty($vehicule['photo']) ? __h('Changer la photo') : __h('Ajouter une photo') ?></span></label>
+                <div class="pf-photo-actions"><label class="pf-photo-bouton" for="photo"><?= icon('upload') ?> <span><?= !empty($vehicule['photo']) ? __h('Changer la photo') : __h('Ajouter une photo') ?></span></label>
+                <?php if ($enEdition && !empty($galeriePhotos)): ?><button type="button" class="pf-photo-bouton" data-open-popover="photo-vehicule-galerie"><?= icon('image') ?> <span><?= __h('Choisir dans la galerie') ?></span></button><?php endif; ?></div>
             </div>
             <input type="file" id="photo" name="photo" accept="image/png,image/jpeg,image/webp" class="pf-photo-input">
+            <?php if ($enEdition && !empty($galeriePhotos)): ?>
+                <input type="hidden" name="photo_galerie" id="photo_galerie" value="">
+            <?php endif; ?>
             <div class="pf-photo-pied">
                 <span class="field-hint"><?= __('JPEG, PNG ou WebP, 5 Mo maximum.') ?></span>
                 <?php if (!empty($vehicule['photo'])): ?>
@@ -53,7 +57,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
         </section>
 
         <section class="card pf-identite">
-            <h3 class="pf-titre"><?= icon('van') ?> <?= __('Caractéristiques') ?></h3>
+            <h3 class="pf-titre sec-titre"><span class="sec-titre-icone"><?= icon('van') ?></span> <?= __('Caractéristiques') ?></h3>
             <div class="pf-grille">
                 <div class="field pf-c3">
                     <label for="nom_van"><?= __('Nom du van') ?> <span class="field-hint"><?= __('(le petit nom que vous lui donnez)') ?></span></label>
@@ -101,11 +105,12 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
                     <label for="motorisation"><?= __('Motorisation') ?></label>
                     <input type="text" id="motorisation" name="motorisation" placeholder="<?= __h('ex. 2.0 TDI 150 ch') ?>" value="<?= h($vehicule['motorisation'] ?? '') ?>">
                 </div>
-                <div class="field pf-c6">
-                    <label for="notes"><?= __('Notes') ?></label>
-                    <textarea id="notes" name="notes" rows="3"><?= h($vehicule['notes'] ?? '') ?></textarea>
-                </div>
             </div>
+        </section>
+
+        <section class="card pf-notes">
+            <h3 class="pf-titre sec-titre"><span class="sec-titre-icone"><?= icon('pencil') ?></span> <?= __('Notes') ?></h3>
+            <textarea id="notes" name="notes" aria-label="<?= __h('Notes') ?>"><?= h($vehicule['notes'] ?? '') ?></textarea>
         </section>
     </div>
 
@@ -141,7 +146,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
 
     <div class="pf-bas">
         <section class="card pf-ident">
-            <h3 class="pf-titre"><?= icon('shield-check') ?> <?= __('Identification') ?></h3>
+            <h3 class="pf-titre sec-titre"><span class="sec-titre-icone"><?= icon('shield-check') ?></span> <?= __('Identification') ?></h3>
             <div class="field">
                 <label for="numero_chassis"><?= __('Numéro de châssis (VIN)') ?></label>
                 <input type="text" id="numero_chassis" name="numero_chassis" maxlength="17" class="input-mono" style="text-transform:uppercase"
@@ -167,7 +172,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
         </section>
 
         <section class="card pf-achat">
-            <h3 class="pf-titre"><?= icon('euro') ?> <?= __('Achat') ?></h3>
+            <h3 class="pf-titre sec-titre"><span class="sec-titre-icone"><?= icon('euro') ?></span> <?= __('Achat') ?></h3>
             <div class="field">
                 <label for="date_achat"><?= __('Date d\'achat') ?></label>
                 <input type="date" id="date_achat" name="date_achat"
@@ -184,7 +189,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
         </section>
 
         <section class="card pf-poids">
-            <h3 class="pf-titre"><?= icon('weight') ?> <?= __('Poids & charge utile') ?></h3>
+            <h3 class="pf-titre sec-titre"><span class="sec-titre-icone"><?= icon('weight') ?></span> <?= __('Poids & charge utile') ?></h3>
             <div class="pf-poids-corps">
                 <div class="pf-jauge" aria-live="polite">
                     <svg class="progress-gauge pf-gauge" id="charge-utile-gauge" viewBox="0 0 140 80" role="img" aria-label="<?= __h('Charge utile disponible') ?>" style="--pct:0">
@@ -265,6 +270,49 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
     $lignes = array_reverse($lignes);
 ?>
 <div class="vk-panneau" data-tab-panel="kilometrage">
+    <?php View::partial('_ajout_flottant', ['id' => 'ajouter-releve', 'label' => __('Ajouter un relevé'), 'bulle' => __("Ajoutez un relevé d'un clic, ici")]); ?>
+
+    <div class="vk-corps">
+        <section class="card vk-historique">
+            <div class="card-head"><h3><?= __h('Historique des relevés') ?> <span class="tab-n"><?= count($releves) ?></span></h3></div>
+            <?php if (!$lignes): ?>
+                <p class="text-muted"><?= __("Aucun relevé pour l'instant.") ?></p>
+            <?php else: ?>
+                <div class="table-scroll">
+                <table class="vk-table" id="vk-table">
+                    <thead><tr><th class="date-col"><?= __h('Date') ?></th><th class="num"><?= h(ucfirst(unit_label('distance'))) ?></th><th class="num"><?= __h('Écart') ?></th><th><?= __h('Notes') ?></th><th></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($lignes as $k): ?>
+                        <?php $estAchat = ($k['id'] ?? null) === null; ?>
+                        <tr<?= $estAchat ? ' class="text-muted"' : '' ?>>
+                            <td><?= french_date($k['date_releve']) ?></td>
+                            <td class="num"><strong><?= format_number(unit_val('distance', $k['kilometrage']), 0) ?></strong></td>
+                            <td class="num text-muted"><?= $k['ecart'] !== null ? '+' . format_number(unit_val('distance', $k['ecart']), 0) : '—' ?></td>
+                            <td class="text-muted"><?= $estAchat ? __h('Achat') : h($k['notes'] ?? '') ?></td>
+                            <td class="row-actions">
+                                <?php if (!$estAchat): ?>
+                                <div class="kebab">
+                                    <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="<?= __h('Actions') ?>"><?= icon('more-vertical') ?></button>
+                                    <div class="kebab-menu">
+                                        <button type="button" class="kebab-item" data-open-popover="edit-releve-<?= (int)$k['id'] ?>"><?= icon('pencil') ?> <?= __h('Modifier') ?></button>
+                                        <form method="post" action="/kilometrage/<?= $k['id'] ?>/delete" data-confirm="<?= __f('Supprimer ce relevé du %s ?', french_date($k['date_releve'])) ?>">
+                                            <?= Csrf::field() ?>
+                                            <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
+                                        </form>
+                                    </div>
+                                </div>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+                </div>
+                <button type="button" class="btn vk-plus" id="vk-plus" hidden><?= __h('Afficher plus') ?></button>
+            <?php endif; ?>
+        </section>
+
+        <div class="vk-droite">
     <div class="vk-top">
         <section class="card vk-actuel">
             <div class="card-head"><h3><?= __h('Kilométrage actuel') ?></h3></div>
@@ -283,12 +331,70 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
         </section>
     </div>
 
-    <div class="vk-corps">
-        <section class="card vk-ajout">
-            <div class="card-head"><h3><?= icon('plus') ?> <?= __h('Nouveau relevé') ?></h3></div>
+        <section class="card vk-courbe">
+            <div class="card-head"><h3><?= __h('Évolution du kilométrage') ?></h3></div>
+            <?= str_replace('<svg class="chart-svg"', '<svg preserveAspectRatio="xMidYMin meet" class="chart-svg"', Charts::mileageLine($kilometrages ?? [], $projectionKilometrage ?? null, $vehicule['date_achat'] ?? null, 640, 300)) ?>
+            <?php if (!empty($projectionKilometrage)): ?>
+                <?php
+                    $kmParAn = __f('%s/an', unit_fmt('distance', $projectionKilometrage['km_par_an'], 0));
+                    $kmCible = unit_fmt('distance', $projectionKilometrage['cible']['km'], 0);
+                    $dateCible = format_date($projectionKilometrage['cible']['date']);
+                ?>
+                <p class="field-hint">
+                    <?= !empty($vehicule['date_achat'])
+                        ? __f('Projection à un an (%1$s en moyenne depuis l\'achat) : environ <strong>%2$s</strong> au %3$s.', h($kmParAn), h($kmCible), h($dateCible))
+                        : __f('Projection à un an (%1$s en moyenne depuis le premier relevé) : environ <strong>%2$s</strong> au %3$s.', h($kmParAn), h($kmCible), h($dateCible)) ?>
+                </p>
+            <?php elseif (count($kilometrages ?? []) >= 2): ?>
+                <p class="field-hint"><?= __h('Pas assez de relevés après la date d\'achat pour calculer une projection fiable.') ?></p>
+            <?php endif; ?>
+        </section>
+        </div>
+    </div>
+</div>
+
+<?php foreach ($lignes as $k): if (($k['id'] ?? null) === null) continue; ?>
+<dialog id="edit-releve-<?= (int)$k['id'] ?>" class="popover">
+    <div class="popover-header">
+        <h3><?= __h('Modifier le relevé') ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
+        <form method="post" action="/kilometrage/<?= (int)$k['id'] ?>" class="vf-col">
+            <?= Csrf::field() ?>
+            <div class="vf-inline-2">
+                <div class="field">
+                    <label for="km-date-<?= (int)$k['id'] ?>"><?= __('Date') ?></label>
+                    <input type="date" id="km-date-<?= (int)$k['id'] ?>" name="date_releve" required max="<?= h(date('Y-m-d')) ?>" value="<?= h($k['date_releve']) ?>">
+                </div>
+                <div class="field">
+                    <label for="km-km-<?= (int)$k['id'] ?>"><?= __('Kilométrage') ?><?= Units::imperial() ? ' (' . unit_label('distance') . ')' : '' ?></label>
+                    <input type="number" id="km-km-<?= (int)$k['id'] ?>" name="kilometrage" min="0"<?= Units::imperial() ? ' step="any"' : '' ?> required value="<?= h(unit_input('distance', $k['kilometrage'], 1)) ?>">
+                </div>
+            </div>
+            <div class="field">
+                <label for="km-notes-<?= (int)$k['id'] ?>"><?= __('Notes') ?> <span class="field-hint"><?= __('(optionnel)') ?></span></label>
+                <input type="text" id="km-notes-<?= (int)$k['id'] ?>" name="notes" maxlength="255" value="<?= h($k['notes'] ?? '') ?>">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><?= __h('Enregistrer') ?></button>
+                <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
+            </div>
+        </form>
+    </div>
+</dialog>
+<?php endforeach; ?>
+
+<dialog id="ajouter-releve" class="popover">
+    <div class="popover-header">
+        <h3><?= __h('Nouveau relevé') ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
             <form method="post" action="/vehicule/<?= $vehicule['id'] ?>/kilometrage" class="vf-col">
                 <?= Csrf::field() ?>
-                <div class="field">
+                <div class="vf-inline-2">
+<div class="field">
                     <label for="km-date_releve"><?= __('Date') ?></label>
                     <input type="date" id="km-date_releve" name="date_releve" required
                            max="<?= h(date('Y-m-d')) ?>" value="<?= h(date('Y-m-d')) ?>">
@@ -297,50 +403,46 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
                     <label for="km-kilometrage"><?= __('Kilométrage') ?><?= Units::imperial() ? ' (' . unit_label('distance') . ')' : '' ?></label>
                     <input type="number" id="km-kilometrage" name="kilometrage" min="0"<?= Units::imperial() ? ' step="any"' : '' ?> required>
                 </div>
+                </div>
                 <div class="field">
                     <label for="km-notes"><?= __('Notes') ?> <span class="field-hint"><?= __('(optionnel)') ?></span></label>
                     <input type="text" id="km-notes" name="notes" maxlength="255">
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary"><?= __('Ajouter le relevé') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= __h('Ajouter') ?></button>
+                    <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
                 </div>
             </form>
-        </section>
-
-        <section class="card vk-historique">
-            <div class="card-head"><h3><?= __h('Historique des relevés') ?> <span class="tab-n"><?= count($releves) ?></span></h3></div>
-            <?php if (!$lignes): ?>
-                <p class="text-muted"><?= __("Aucun relevé pour l'instant.") ?></p>
-            <?php else: ?>
-                <div class="table-scroll">
-                <table class="vk-table">
-                    <thead><tr><th class="date-col"><?= __h('Date') ?></th><th class="num"><?= h(ucfirst(unit_label('distance'))) ?></th><th class="num"><?= __h('Écart') ?></th><th><?= __h('Notes') ?></th><th></th></tr></thead>
-                    <tbody>
-                    <?php foreach ($lignes as $k): ?>
-                        <?php $estAchat = ($k['id'] ?? null) === null; ?>
-                        <tr<?= $estAchat ? ' class="text-muted"' : '' ?>>
-                            <td><?= french_date($k['date_releve']) ?></td>
-                            <td class="num"><strong><?= format_number(unit_val('distance', $k['kilometrage']), 0) ?></strong></td>
-                            <td class="num text-muted"><?= $k['ecart'] !== null ? '+' . format_number(unit_val('distance', $k['ecart']), 0) : '—' ?></td>
-                            <td class="text-muted"><?= $estAchat ? __h('Achat') : h($k['notes'] ?? '') ?></td>
-                            <td class="row-actions">
-                                <?php if (!$estAchat): ?>
-                                <form method="post" action="/kilometrage/<?= $k['id'] ?>/delete" data-confirm="<?= __f('Supprimer ce relevé du %s ?', french_date($k['date_releve'])) ?>">
-                                    <?= Csrf::field() ?>
-                                    <button type="submit" class="btn btn-sm btn-icon" title="<?= __h('Supprimer ce relevé') ?>" aria-label="<?= __h('Supprimer ce relevé') ?>"><?= icon('trash-2') ?></button>
-                                </form>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-                </div>
-            <?php endif; ?>
-        </section>
     </div>
-</div>
-<?php endif; ?>
+</dialog>
+<script>
+(function () {
+    var table = document.getElementById('vk-table'), plus = document.getElementById('vk-plus');
+    if (!table || !plus) return;
+    var rows = Array.prototype.slice.call(table.tBodies[0].rows), shown = 0, lot = 8;
+    function afficher(n) {
+        shown = Math.min(rows.length, shown + n);
+        rows.forEach(function (r, i) { r.hidden = i >= shown; });
+        plus.hidden = shown >= rows.length;
+    }
+    var etendu = false, corps = table.closest('.vk-corps');
+    function init() {
+        if (!table.offsetParent) return;
+        corps.style.minHeight = Math.max(420, window.innerHeight - corps.getBoundingClientRect().top - 24) + 'px';
+        if (etendu) return;
+        var h = rows[0] ? rows[0].getBoundingClientRect().height || 44 : 44;
+        var haut = table.getBoundingClientRect().top;
+        var lotCalcule = Math.max(6, Math.floor((window.innerHeight - haut - 90) / h));
+        if (haut > window.innerHeight) return;
+        lot = lotCalcule; shown = 0; afficher(lot);
+    }
+    plus.addEventListener('click', function () { etendu = true; afficher(lot); });
+    window.addEventListener('hashchange', function () { setTimeout(init, 50); });
+    window.addEventListener('load', function () { setTimeout(init, 100); });
+    window.addEventListener('resize', init);
+    setTimeout(init, 50);
+})();
+</script><?php endif; ?>
 
 <?php if (!empty($vehicule) && $peutSupprimer): ?>
 <form id="delete-vehicule-form" method="post" action="/vehicule/<?= (int)$vehicule['id'] ?>/delete">
@@ -380,4 +482,59 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
       data-confirm="<?= __('Supprimer la photo actuelle ?') ?>">
     <?= Csrf::field() ?>
 </form>
+<?php endif; ?>
+
+<?php if ($enEdition && !empty($vehicule['photo'])): ?>
+<dialog id="photo-vehicule-zoom" class="popover popover-lightbox lightbox-dark">
+    <div class="popover-header">
+        <h3><?= __h('Photo du véhicule') ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="lightbox-body">
+        <div class="lightbox-image-wrap"><img class="lightbox-image" src="<?= h($vehicule['photo']) ?>" alt="<?= __h('Photo du véhicule') ?>"></div>
+    </div>
+</dialog>
+<?php endif; ?>
+
+<?php if ($enEdition && !empty($galeriePhotos)): ?>
+<dialog id="photo-vehicule-galerie" class="popover">
+    <div class="popover-header">
+        <h3><?= __h('Choisir une photo de la galerie') ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="popover-body">
+        <div class="pf-galerie-grille">
+            <?php foreach ($galeriePhotos as $gp): ?>
+                <button type="button" class="pf-galerie-vignette" data-galerie-id="<?= (int)$gp['id'] ?>" data-src="<?= h($gp['chemin']) ?>" title="<?= h($gp['legende'] ?? '') ?>">
+                    <img src="<?= h($gp['miniature']) ?>" alt="<?= h($gp['legende'] ?? '') ?>" loading="lazy">
+                </button>
+            <?php endforeach; ?>
+        </div>
+        <p class="field-hint"><?= __h('La photo choisie sera copiée ; enregistrez le profil pour la valider.') ?></p>
+    </div>
+</dialog>
+<script>
+(function () {
+    var dlg = document.getElementById('photo-vehicule-galerie');
+    var champ = document.getElementById('photo_galerie');
+    var cadre = document.getElementById('pf-photo-cadre');
+    var fichier = document.getElementById('photo');
+    if (!dlg || !champ || !cadre) return;
+    dlg.querySelectorAll('[data-galerie-id]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            champ.value = b.getAttribute('data-galerie-id');
+            if (fichier) fichier.value = '';
+            var img = cadre.querySelector('img');
+            if (!img) {
+                cadre.querySelectorAll('.pf-photo-vide').forEach(function (v) { v.hidden = true; });
+                img = document.createElement('img');
+                cadre.insertBefore(img, cadre.firstChild);
+            }
+            img.src = b.getAttribute('data-src');
+            dlg.close();
+        });
+    });
+    if (fichier) fichier.addEventListener('change', function () { champ.value = ''; });
+})();
+</script>
 <?php endif; ?>

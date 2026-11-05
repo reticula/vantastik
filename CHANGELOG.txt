@@ -1,5 +1,11 @@
 # Vantastik — Journal des modifications
 
+## 0.20.4 (2026-11-05)
+- Nouveau : fiche véhicule — plan illustré (vues de côté, arrière et dessus) avec les cotes hors tout et celles de la zone de chargement.
+- Amélioration : fiche véhicule — mise en page revue (notes, photo agrandissable).
+- Amélioration : Livraisons — les pièces liées ouvrent leur fiche dans Pièces.
+- Amélioration : Pièces — repli des cartes de groupe retiré.
+
 ## 0.20.3 (2026-11-03)
 - Nouveau : Paramètres > Mise à jour — bouton pour supprimer l'archive envoyée sans l'appliquer.
 - Amélioration : badge de mise à jour en pastille aux couleurs du thème ; en-tête qui ne se coupe plus (actions au-dessus du titre si l'espace manque).

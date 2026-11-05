@@ -332,9 +332,8 @@ function livraisons_pieces_map(array $livraisonIds): array
 
 /**
  * Recalcule le statut d'une pièce à partir de ses livraisons restantes (voir livraison_delete()) :
- * "Livré" si au moins une est livrée, "Commandé" si au moins une est encore en cours d'acquisition
- * (voir LIVRAISON_STATUTS_EN_COURS), sinon "À prévoir" (plus aucune livraison, ou seulement des
- * remboursées) — recalculé sur l'ensemble plutôt que rétrogradé inconditionnellement, pour ne pas
+ * "Livré" si au moins une est livrée ou remboursée (une remboursée compte comme livrée), "Commandé" si au moins une est encore en cours d'acquisition
+ * (voir LIVRAISON_STATUTS_EN_COURS), sinon "À prévoir" (plus aucune livraison) — recalculé sur l'ensemble plutôt que rétrogradé inconditionnellement, pour ne pas
  * faire régresser à tort une pièce qui reste liée à une autre livraison plus avancée.
  */
 function piece_resynchroniser_statut_depuis_livraisons(int $pieceId): void
@@ -346,7 +345,7 @@ function piece_resynchroniser_statut_depuis_livraisons(int $pieceId): void
     $statuts = $stmt->fetchAll(PDO::FETCH_COLUMN);
 
     $cles = array_map(fn($st) => Vocab::key((string)$st), $statuts);
-    if (in_array('delivered', $cles, true)) {
+    if (array_intersect($cles, ['delivered', 'refunded'])) {
         piece_marquer_livree($pieceId);
     } elseif (array_intersect($cles, LIVRAISON_STATUTS_EN_COURS)) {
         piece_marquer_commandee($pieceId);
@@ -501,7 +500,8 @@ function livraison_save(?int $id): void
     // Appliqué à chaque enregistrement (pas seulement lors de la transition de statut) pour couvrir
     // aussi une pièce ajoutée après coup à une livraison déjà dans cet état ; les fonctions
     // appelées sont sans effet (donc bon marché) sur une pièce déjà dans le bon statut.
-    if (Vocab::is($data['statut'], 'delivered')) {
+    // Une livraison remboursée compte comme livrée : la pièce a bien été reçue (le remboursement la clôt).
+    if (Vocab::isAny($data['statut'], ['delivered', 'refunded'])) {
         foreach ($pieceIds as $pieceId) {
             piece_marquer_livree($pieceId);
         }
@@ -509,7 +509,7 @@ function livraison_save(?int $id): void
         foreach ($pieceIds as $pieceId) {
             piece_marquer_commandee($pieceId);
         }
-    } elseif ($pieceIds && Vocab::isAny($data['statut'], ['refund_pending', 'refunded'])) {
+    } elseif ($pieceIds && Vocab::is($data['statut'], 'refund_pending')) {
         // Toast séparé (les deux s'empilent, voir Flash::set()) pour que ce changement ne passe
         // pas inaperçu derrière le message de sauvegarde de la livraison elle-même — affiché
         // seulement si une pièce a réellement changé de statut, pas à chaque simple modification
@@ -521,7 +521,7 @@ function livraison_save(?int $id): void
             }
         }
         if ($changed) {
-            Flash::success(__('La ou les pièces liées ont été repassées en « À prévoir » suite au remboursement (en cours ou effectué).'));
+            Flash::success(__('La ou les pièces liées ont été repassées en « À prévoir » suite au remboursement en cours.'));
         }
     }
 }

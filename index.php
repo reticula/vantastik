@@ -175,6 +175,7 @@ $router->post('/vehicule/{id}', 'vehicule_update');
 $router->post('/vehicule/{id}/delete', 'vehicule_delete');
 $router->post('/vehicule/{id}/photo/supprimer', 'vehicule_photo_remove');
 $router->post('/vehicule/{id}/kilometrage', 'kilometrage_create');
+$router->post('/kilometrage/{id}', 'kilometrage_update');
 $router->post('/kilometrage/{id}/delete', 'kilometrage_delete');
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);

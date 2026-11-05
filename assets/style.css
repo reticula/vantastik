@@ -2236,7 +2236,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
     border-radius: var(--radius-sm);
     background: var(--surface);
 }
-.livraison-piece-nom { flex: 1; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.livraison-piece-nom { color: inherit; text-decoration: none; flex: 1; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .livraison-piece-cout {
     display: flex;
     align-items: center;
@@ -2652,6 +2652,9 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
    l'écran (voir plus haut). */
 .masses-zone-card .masses-table { table-layout: fixed; min-width: 551px; }
 .masses-zone-card .categorie-col { width: 150px; max-width: 150px; }
+/* Tableau « Toutes les pièces pesées » : même carte (en-tête au-dessus) que les zones, mais ses
+   colonnes ne sont pas alignées avec d'autres tableaux — on garde la mise en page automatique. */
+@media (min-width: 700px) { .masses-zone-card .masses-table.masses-table-zones { table-layout: auto; min-width: 0; } }
 /* Zones cliquables du schéma (voir Charts::vanSchemaWeights(), $zoneLinks) : contour de sélection
    posé en SVG (stroke inline bleu, voir le PHP) — --primary (couleur du thème) le rendait par
    endroits moins visible qu'un bleu fixe selon le thème actif, donc pas repris ici ; la vraie
@@ -6371,7 +6374,7 @@ a.phase-chip-link .icon { width: .9em; height: .9em; }
 .phases-trophee-cadenas { width: 1.4rem; height: 1.4rem; right: -.2rem; bottom: -.2rem; }
 .phases-trophee-cadenas svg { width: .8rem; height: .8rem; }
 .phases-trophees h4 { font-size: var(--fs-lg); }
-.phases-global .card-head h3 { font-size: var(--fs-lg); }
+.phases-global .card-head h3, .phases-now .card-head h3 { font-size: var(--fs-lg); }
 
 /* Rythme : l'avancement global est la tuile pleine (violet de la marque), les deux autres ont un violet clair. */
 .phases-top > .phases-now,
@@ -8200,12 +8203,23 @@ dialog.popover.dlg-confirm::backdrop, dialog.popover.dlg-suppr::backdrop { backd
 @container (max-width: 520px) { .fc-hero .fc-plan-svg { width: 100%; height: auto; max-height: 22rem; } }
 
 /* ---- Page Véhicule, onglet Profil : photo + caractéristiques, puis identification / achat / poids en trois tuiles ---- */
-.pf-haut { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--sp-4); margin-bottom: var(--sp-4); align-items: stretch; }
+.pf-haut { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 7fr) minmax(0, 2fr); gap: var(--sp-4); margin-bottom: var(--sp-4); align-items: stretch; }
 .pf-bas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-4); align-items: stretch; }
 .pf-haut > .card, .pf-bas > .card { margin: 0; min-width: 0; padding: 20px; }
 .pf-bas > .card { display: flex; flex-direction: column; gap: var(--sp-4); }
-.pf-titre { display: flex; align-items: center; gap: .5rem; margin: 0 0 var(--sp-1); font-size: var(--fs-md); font-weight: 700; }
-.pf-titre .icon { width: 1.1rem; height: 1.1rem; color: var(--primary-accent); }
+/* Titres de tuiles : même style que les pages Paramètres / Homologation (pastille ronde + intitulé, voir .sec-titre). */
+.pf-titre.sec-titre { margin: 0 0 var(--sp-1); font-size: 17px; }
+.pf-poids .sec-titre-icone { background: var(--primary-text); color: var(--primary); }
+.pf-notes { display: flex; flex-direction: column; gap: var(--sp-3); }
+.pf-notes textarea { flex: 1 1 auto; width: 100%; min-height: 8rem; resize: vertical; }
+.pf-photo-zoom { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.pf-photo-actions { position: absolute; left: 8px; right: 8px; bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.pf-photo-actions .pf-photo-bouton { position: static; transform: none; max-width: 100%; border: 0; white-space: normal; text-align: center; font-size: var(--fs-xs); }
+.pf-photo-actions .pf-photo-bouton:hover { transform: translateY(-2px); }
+.pf-galerie-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .5rem; max-height: 60vh; overflow-y: auto; margin-bottom: var(--sp-3); }
+.pf-galerie-vignette { padding: 0; border: 2px solid transparent; border-radius: var(--radius); overflow: hidden; background: none; cursor: pointer; aspect-ratio: 4 / 3; }
+.pf-galerie-vignette:hover, .pf-galerie-vignette:focus-visible { border-color: var(--primary); }
+.pf-galerie-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @container (max-width: 860px) {
     .pf-haut { grid-template-columns: minmax(0, 1fr); }
     .pf-bas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -8215,7 +8229,7 @@ dialog.popover.dlg-confirm::backdrop, dialog.popover.dlg-suppr::backdrop { backd
 
 /* Photo : grand cadre, bouton posé dessus, aperçu immédiat. */
 .pf-photo { display: flex; flex-direction: column; gap: var(--sp-3); padding: 12px; }
-.pf-photo-cadre { position: relative; flex: 1 1 auto; min-height: 15rem; border-radius: var(--radius); overflow: hidden; background: color-mix(in srgb, var(--primary) 7%, var(--surface)); border: 1px dashed color-mix(in srgb, var(--primary) 35%, var(--hairline)); }
+.pf-photo-cadre { position: relative; aspect-ratio: 4 / 3; width: 100%; border-radius: var(--radius); overflow: hidden; background: color-mix(in srgb, var(--primary) 7%, var(--surface)); border: 1px dashed color-mix(in srgb, var(--primary) 35%, var(--hairline)); }
 .pf-photo-cadre:has(img) { border-style: solid; border-color: var(--hairline); }
 .pf-photo-cadre img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .pf-photo-vide { position: absolute; inset: 0 0 3rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; padding: var(--sp-4); text-align: center; color: var(--text-muted); font-size: var(--fs-sm); }
@@ -8249,7 +8263,7 @@ dialog.popover.dlg-confirm::backdrop, dialog.popover.dlg-suppr::backdrop { backd
 .pf-bas .field { margin: 0; }
 .pf-bas label .field-hint { font-weight: 400; }
 .pf-poids { border-color: var(--primary); background: var(--primary); color: var(--primary-text); }
-.pf-poids .pf-titre, .pf-poids .pf-titre .icon, .pf-poids label { color: var(--primary-text); }
+.pf-poids .pf-titre, .pf-poids label { color: var(--primary-text); }
 .pf-poids label .field-hint { color: color-mix(in srgb, var(--primary-text) 78%, transparent); }
 .pf-charge { display: grid; gap: .35rem; padding-bottom: var(--sp-4); border-bottom: 1px solid color-mix(in srgb, var(--primary-text) 28%, transparent); }
 .pf-charge-nom { font-size: var(--fs-xs); font-weight: 600; opacity: .85; }
@@ -8662,19 +8676,7 @@ dialog.popover.dlg-confirm::backdrop, dialog.popover.dlg-suppr::backdrop { backd
 .outil-tile:has([data-outil-utilise]:not([hidden])):is(:hover, :focus-visible) .outil-tile-info, .outil-tile:has([data-outil-utilise]:not([hidden])):is(:hover, :focus-visible) .outil-tile-apercu { background: rgba(255, 255, 255, .2); }
 
 
-/* Outils, navigation : fil d'Ariane + outils voisins + sélecteur de tous les outils sur chaque page d'outil ; recherche sur l'accueil. */
-.outil-nav { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
-.outil-nav-fil { display: flex; align-items: center; gap: .5rem; font-size: var(--fs-sm); font-weight: 600; }
-.outil-nav-fil a { display: inline-flex; align-items: center; gap: .3rem; color: var(--text-muted); text-decoration: none; }
-.outil-nav-fil a:hover { color: var(--primary-accent); }
-.outil-nav-fil .icon { width: 1rem; height: 1rem; }
-.outil-nav-theme { color: var(--text); }
-.outil-nav-sep { color: var(--text-muted); opacity: .6; }
-.outil-nav-voisins { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.outil-nav-voisins::-webkit-scrollbar { display: none; }
-.outil-nav-voisins a { white-space: nowrap; }
-.outil-nav-tous { margin-left: auto; border-radius: var(--pill); }
-@media (max-width: 899px) { .outil-nav-voisins { order: 3; flex: 1 1 100%; } .outil-nav-tous { order: 2; } }
+/* Outils, navigation : sélecteur de tous les outils sur chaque page d'outil ; recherche sur l'accueil. */
 
 dialog.popover.popover-outils { max-width: 640px; }
 .popover-outils .popover-body { display: grid; gap: var(--sp-4); }
@@ -8694,10 +8696,6 @@ dialog.popover.popover-outils { max-width: 640px; }
 .outils-selecteur-vide { margin: var(--sp-4) 0; color: var(--text-muted); text-align: center; }
 .outils-recherche { margin-bottom: var(--sp-3); }
 
-.outil-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3) var(--sp-4); }
-.outil-nav-voisins { grid-column: 1 / -1; grid-row: 2; max-width: 100%; }
-.outil-nav-tous { grid-column: 2; grid-row: 1; margin-left: 0; }
-@media (max-width: 899px) { .outil-nav-voisins { order: 0; flex: none; } .outil-nav-tous { order: 0; } }
 
 /* Outils : barre flottante précédent / tous les outils / suivant (ordre du catalogue), en bas à droite comme la barre de la frise des tâches. */
 .outil-flottant { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 45; display: flex; align-items: center; gap: .15rem; padding: .3rem .4rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--pill); box-shadow: var(--shadow), 0 10px 28px rgba(15, 23, 42, .2); }
@@ -8709,10 +8707,6 @@ a.outil-flottant-btn:hover, button.outil-flottant-btn:hover { background: color-
 .outil-flottant-btn.is-desactive { opacity: .35; cursor: default; }
 .outil-page { padding-bottom: 4.5rem; }
 @media (max-width: 899px) { .outil-flottant { right: .6rem; bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px) + .9rem); } .outil-page { padding-bottom: 7rem; } .outil-flottant-btn { padding-inline: .6rem; } }
-.outil-nav { min-width: 0; max-width: 100%; }
-.outil-nav-voisins { display: flex; width: 100%; min-width: 0; box-sizing: border-box; }
-.outil-nav { overflow-x: clip; }
-.outil-nav-voisins { position: relative; }
 
 
 /* Barre flottante d'un outil : sauvegarder et calculs enregistrés (panneaux au-dessus de la barre, comme les menus de la frise des tâches). */
@@ -9980,7 +9974,6 @@ table[data-cartes] thead th.sortable.active a, .single-select .multi-select-opti
 .aide-hero > .demo-tuile { grid-area: auto; justify-content: center; gap: .8rem; padding: 24px; }
 .aide-hero-texte { margin: 0; font-size: 1.3rem; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; max-width: 46ch; }
 .aide-hero-acces { display: flex; flex-direction: column; justify-content: center; gap: .8rem; margin: 0; padding: 20px; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); border-color: color-mix(in srgb, var(--primary) 20%, var(--hairline)); }
-.aide-hero-acces-titre { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--primary-accent); }
 .aide-hero-puces { display: flex; flex-wrap: wrap; gap: .5rem; }
 .aide-puce { display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .9rem; border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface); color: var(--text); font-size: .88rem; font-weight: 600; text-decoration: none; transition: background .15s, color .15s, border-color .15s, transform .15s; }
 .aide-puce .icon { width: 1rem; height: 1rem; color: var(--primary-accent); }
@@ -10043,3 +10036,227 @@ table[data-cartes] thead th.sortable.active a, .single-select .multi-select-opti
     .topbar { flex-wrap: wrap-reverse; align-content: center; padding-bottom: .6rem; }
     .topbar-actions { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
 }
+
+/* Tablette et mobile : la carte d'identité du camion reste en premier, puis « Prochaines
+   échéances ». Les 7 tuiles de .syn-top sont toujours présentes. */
+@media (max-width: 1179px) {
+    .syn-top > :nth-child(1) { order: 1; }
+    .syn-top > :nth-child(2) { order: 3; }
+    .syn-top > :nth-child(3) { order: 4; }
+    .syn-top > :nth-child(4) { order: 5; }
+    .syn-top > :nth-child(5) { order: 2; }
+    .syn-top.dash-grid > .dash-echeances { grid-column: 1 / -1 !important; }
+    .syn-top > :nth-child(6) { order: 6; }
+    .syn-top > :nth-child(7) { order: 7; }
+}
+
+/* Suivi kilométrique : historique à gauche, tuiles chiffrées + courbe à droite. */
+.vk-droite { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.vk-droite .vk-top { margin-bottom: 0; }
+.vk-droite > .card { margin: 0; padding: 20px; min-width: 0; }
+.vk-courbe .chart-svg { width: 100%; height: auto; }
+.vk-courbe .field-hint { margin: var(--sp-3) 0 0; }
+.vk-plus { align-self: flex-start; margin-top: var(--sp-3); }
+.vk-panneau .vk-top .card-head h3, .vk-panneau .vk-corps .card-head h3, .vk-panneau .vk-corps h3 { font-size: 17px; }
+@media (min-width: 1100px) {
+    .vk-corps { align-items: stretch; }
+    .vk-corps > .vk-historique { display: flex; flex-direction: column; }
+    .vk-droite > .vk-courbe { flex: 1 1 auto; display: flex; flex-direction: column; }
+    .vk-courbe .chart-svg { flex: 1 1 0; height: 0; min-height: 0; width: 100%; margin: 0; }
+    .vk-droite { min-height: 0; }
+}
+.vk-plus[hidden] { display: none; }
+.vk-courbe .card-head { margin-bottom: 0 !important; }
+
+/* Historique des relevés : colonnes à largeur fixe, dimensionnées sur le pire cas (date « 31/12/2026 », « 999 999 » en gras, « +999 999 »). */
+.vk-panneau .vk-table { table-layout: fixed; width: 100%; }
+.vk-panneau .vk-table th:nth-child(1) { width: 6rem; }
+.vk-panneau .vk-table th:nth-child(2) { width: 5.8rem; }
+.vk-panneau .vk-table th:nth-child(3) { width: 4.8rem; }
+.vk-panneau .vk-table th:last-child { width: 2.6rem; }
+.vk-panneau .vk-table td:nth-child(1), .vk-panneau .vk-table td:nth-child(2), .vk-panneau .vk-table td:nth-child(3) { overflow: visible; text-overflow: clip; }
+
+/* Fiche constructeur : plan photographique (assets/vehicule-plan.webp) pleine largeur dans la tuile « Hors tout », cotes hors tout (A–D) et
+   zone de chargement (E–G) en deux groupes dessous ; les jauges de la zone de chargement vivent dans la tuile « Volume utile », sur toute la hauteur. */
+#fiche-technique-grid.fc-grille { grid-template-areas: "hero lat vol" "hero arr vol"; }
+#fiche-technique-grid.fc-grille:not(:has(.fc-porte-laterale, .fc-porte-arriere)) { grid-template-columns: minmax(0, 8fr) minmax(0, 3fr); grid-template-areas: "hero vol"; }
+@container (max-width: 960px) {
+    #fiche-technique-grid.fc-grille { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "hero hero hero hero hero hero hero hero hero hero hero hero" "lat lat lat lat lat lat arr arr arr arr arr arr" "vol vol vol vol vol vol vol vol vol vol vol vol"; }
+    #fiche-technique-grid.fc-grille:not(:has(.fc-porte-laterale, .fc-porte-arriere)) { grid-template-areas: "hero hero hero hero hero hero hero hero hero hero hero hero" "vol vol vol vol vol vol vol vol vol vol vol vol"; }
+}
+@container (max-width: 520px) { #fiche-technique-grid.fc-grille { grid-template-areas: none; grid-template-columns: minmax(0, 1fr); } #fiche-technique-grid.fc-grille > .fc-tuile { grid-area: auto; } }
+.fc-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tete" "plan" "mesures"; justify-content: stretch; }
+.fc-hero > .fc-tete, .fc-hero > .fc-plan, .fc-hero > .fc-mesures-groupes { grid-column: 1; }
+.fc-hero > .fc-plan { grid-area: plan; align-self: stretch; margin: var(--sp-3) 0; padding: 12px; background: #fff; border-radius: var(--radius); }
+.fc-hero .fc-plan .fc-plan-svg { width: 100%; height: auto; max-height: none; }
+.fc-hero > .fc-mesures-groupes { grid-area: mesures; display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); margin: 0; }
+.fc-mesures-groupes .fc-mesures { flex: 1 1 auto; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; margin: 0; }
+.fc-hero .fc-mesures-groupes .fc-mesure { flex: 1 1 8rem; }
+.fc-plan .fc-cote line { stroke: #4b5262; stroke-width: 2; }
+.fc-plan .fc-cote-zone line { stroke: var(--primary); }
+.fc-plan .fc-badge-svg circle { stroke: #fff; }
+.fc-plan .fc-badge-zone circle { fill: #fff; stroke: var(--primary); stroke-width: 5; }
+.fc-plan .fc-badge-zone text { fill: var(--primary); }
+.fc-mesures-zone .fc-badge { background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
+.fc-hero:has(.fc-mesure[data-dim="cL"]:is(:hover, :focus-visible)) .fc-cote[data-dim="cL"] line,
+.fc-hero:has(.fc-mesure[data-dim="cW"]:is(:hover, :focus-visible)) .fc-cote[data-dim="cW"] line,
+.fc-hero:has(.fc-mesure[data-dim="cH"]:is(:hover, :focus-visible)) .fc-cote[data-dim="cH"] line { stroke-width: 5; }
+.fc-hero:has(.fc-badge-svg[data-dim="cL"]:hover) .fc-mesure[data-dim="cL"],
+.fc-hero:has(.fc-badge-svg[data-dim="cW"]:hover) .fc-mesure[data-dim="cW"],
+.fc-hero:has(.fc-badge-svg[data-dim="cH"]:hover) .fc-mesure[data-dim="cH"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); transform: translateY(-2px); }
+.fc-volume { display: flex; flex-direction: column; }
+.fc-volume .fc-aide { margin: var(--sp-5) 0 var(--sp-3); color: color-mix(in srgb, var(--primary-text) 80%, transparent); opacity: 1; }
+.fc-volume .fc-colonnes { grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--sp-4); min-height: 0; flex: 1 1 auto; }
+.fc-volume .fc-col { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .6rem; }
+.fc-volume .fc-vjauge { flex: 1 1 100%; order: 3; margin-top: .15rem; background: linear-gradient(color-mix(in srgb, var(--primary-text) 26%, transparent), color-mix(in srgb, var(--primary-text) 26%, transparent)) center / 100% var(--e) no-repeat; }
+.fc-volume .fc-vjauge > span { background: var(--primary-text); }
+.fc-volume .fc-col-nom, .fc-volume .fc-pct small { color: color-mix(in srgb, var(--primary-text) 80%, transparent); }
+.fc-volume .fc-col .fc-pct, .fc-volume .fc-col-valeur { color: var(--primary-text); }
+.fc-volume .fc-col-nom { flex: 1 1 auto; }
+.fc-tuile h4, .vf-fiche-panneau .fc-entete h3, .vf-fiche-vide h3 { font-size: 17px; }
+
+/* Colonne unique à droite (portes + volume utile) ; les cotes passent à droite du plan, dans l'espace récupéré par le schéma. */
+#fiche-technique-grid.fc-grille { grid-template-columns: minmax(0, 9fr) minmax(0, 3fr); grid-template-rows: auto auto 1fr; grid-template-areas: "hero lat" "hero arr" "hero vol"; }
+#fiche-technique-grid.fc-grille:not(:has(.fc-porte-laterale, .fc-porte-arriere)) { grid-template-rows: auto; grid-template-areas: "hero vol"; }
+.fc-hero { grid-template-columns: minmax(0, 1fr) 11.5rem; grid-template-areas: "tete tete" "plan mesures"; column-gap: var(--sp-4); }
+.fc-hero > .fc-plan { grid-column: 1; }
+.fc-hero > .fc-mesures-groupes { grid-column: 2; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; margin: var(--sp-3) 0; gap: var(--sp-4); }
+.fc-mesures-groupes .fc-mesures { flex-direction: column; flex-wrap: nowrap; gap: .5rem; }
+.fc-hero .fc-mesures-groupes .fc-mesure { flex: 0 0 auto; }
+.fc-mesures-zone { padding-top: var(--sp-3); border-top: 1px dashed var(--hairline); }
+@container (max-width: 960px) {
+    #fiche-technique-grid.fc-grille { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: none; grid-template-areas: "hero hero hero hero hero hero hero hero hero hero hero hero" "lat lat lat lat lat lat arr arr arr arr arr arr" "vol vol vol vol vol vol vol vol vol vol vol vol"; }
+    #fiche-technique-grid.fc-grille:not(:has(.fc-porte-laterale, .fc-porte-arriere)) { grid-template-areas: "hero hero hero hero hero hero hero hero hero hero hero hero" "vol vol vol vol vol vol vol vol vol vol vol vol"; }
+    .fc-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tete" "plan" "mesures"; }
+    .fc-hero > .fc-mesures-groupes { grid-column: 1; flex-direction: row; flex-wrap: wrap; }
+    .fc-mesures-groupes .fc-mesures { flex-direction: row; flex-wrap: wrap; }
+    .fc-hero .fc-mesures-groupes .fc-mesure { flex: 1 1 8rem; }
+    .fc-mesures-zone { padding-top: 0; border-top: 0; }
+}
+.fc-mesures-titre { margin: 0 0 .1rem; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.fc-hero .fc-mesures-groupes .fc-mesure { padding: 12px .9rem; row-gap: 0; min-height: 0; height: auto; }
+.fc-mesures-groupes .fc-mesures { gap: .35rem; }
+.fc-hero:has(.fc-mesure[data-dim="D"]:is(:hover, :focus-visible)) .fc-cote[data-dim="D"] line { stroke-width: 5; }
+.fc-mesures-zone .fc-mesure[data-dim="D"] .fc-badge { background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
+.fc-volume .fc-colonnes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+.fc-volume .fc-col { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: .3rem; }
+.fc-volume .fc-col-valeur { font-size: var(--fs-md); }
+.fc-volume .fc-vjauge { order: 0; flex: 0 0 auto; }
+
+/* Survols de toutes les cotes (A–G) identiques : tuile survolée ↔ cote et pastille du schéma, pastille du schéma ↔ tuile. */
+.fc-hero:has(.fc-mesure[data-dim="L"]:is(:hover, :focus-visible)) .fc-cote[data-dim="L"] line, .fc-hero:has(.fc-badge-svg[data-dim="L"]:hover) .fc-cote[data-dim="L"] line { stroke: var(--primary); stroke-width: 3.2; }
+.fc-hero:has(.fc-mesure[data-dim="L"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="L"] circle, .fc-hero:has(.fc-badge-svg[data-dim="L"]:hover) .fc-badge-svg[data-dim="L"] circle { fill: var(--primary); stroke: color-mix(in srgb, var(--primary) 35%, #fff); stroke-width: 7; }
+.fc-hero:has(.fc-mesure[data-dim="L"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="L"] text, .fc-hero:has(.fc-badge-svg[data-dim="L"]:hover) .fc-badge-svg[data-dim="L"] text { fill: var(--primary-text); }
+.fc-hero:has(.fc-badge-svg[data-dim="L"]:hover) .fc-mesure[data-dim="L"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); transform: translateY(-2px); }
+.fc-hero:has(.fc-badge-svg[data-dim="L"]:hover) .fc-mesure[data-dim="L"] .fc-mesure-nom { color: color-mix(in srgb, var(--primary-text) 82%, transparent); }
+.fc-hero:has(.fc-badge-svg[data-dim="L"]:hover) .fc-mesure[data-dim="L"] .fc-badge { background: var(--primary-text); color: var(--primary); box-shadow: none; }
+.fc-hero:has(.fc-mesure[data-dim="W"]:is(:hover, :focus-visible)) .fc-cote[data-dim="W"] line, .fc-hero:has(.fc-badge-svg[data-dim="W"]:hover) .fc-cote[data-dim="W"] line { stroke: var(--primary); stroke-width: 3.2; }
+.fc-hero:has(.fc-mesure[data-dim="W"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="W"] circle, .fc-hero:has(.fc-badge-svg[data-dim="W"]:hover) .fc-badge-svg[data-dim="W"] circle { fill: var(--primary); stroke: color-mix(in srgb, var(--primary) 35%, #fff); stroke-width: 7; }
+.fc-hero:has(.fc-mesure[data-dim="W"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="W"] text, .fc-hero:has(.fc-badge-svg[data-dim="W"]:hover) .fc-badge-svg[data-dim="W"] text { fill: var(--primary-text); }
+.fc-hero:has(.fc-badge-svg[data-dim="W"]:hover) .fc-mesure[data-dim="W"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); transform: translateY(-2px); }
+.fc-hero:has(.fc-badge-svg[data-dim="W"]:hover) .fc-mesure[data-dim="W"] .fc-mesure-nom { color: color-mix(in srgb, var(--primary-text) 82%, transparent); }
+.fc-hero:has(.fc-badge-svg[data-dim="W"]:hover) .fc-mesure[data-dim="W"] .fc-badge { background: var(--primary-text); color: var(--primary); box-shadow: none; }
+.fc-hero:has(.fc-mesure[data-dim="H"]:is(:hover, :focus-visible)) .fc-cote[data-dim="H"] line, .fc-hero:has(.fc-badge-svg[data-dim="H"]:hover) .fc-cote[data-dim="H"] line { stroke: var(--primary); stroke-width: 3.2; }
+.fc-hero:has(.fc-mesure[data-dim="H"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="H"] circle, .fc-hero:has(.fc-badge-svg[data-dim="H"]:hover) .fc-badge-svg[data-dim="H"] circle { fill: var(--primary); stroke: color-mix(in srgb, var(--primary) 35%, #fff); stroke-width: 7; }
+.fc-hero:has(.fc-mesure[data-dim="H"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="H"] text, .fc-hero:has(.fc-badge-svg[data-dim="H"]:hover) .fc-badge-svg[data-dim="H"] text { fill: var(--primary-text); }
+.fc-hero:has(.fc-badge-svg[data-dim="H"]:hover) .fc-mesure[data-dim="H"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); transform: translateY(-2px); }
+.fc-hero:has(.fc-badge-svg[data-dim="H"]:hover) .fc-mesure[data-dim="H"] .fc-mesure-nom { color: color-mix(in srgb, var(--primary-text) 82%, transparent); }
+.fc-hero:has(.fc-badge-svg[data-dim="H"]:hover) .fc-mesure[data-dim="H"] .fc-badge { background: var(--primary-text); color: var(--primary); box-shadow: none; }
+.fc-hero:has(.fc-mesure[data-dim="D"]:is(:hover, :focus-visible)) .fc-cote[data-dim="D"] line, .fc-hero:has(.fc-badge-svg[data-dim="D"]:hover) .fc-cote[data-dim="D"] line { stroke: var(--primary); stroke-width: 3.2; }
+.fc-hero:has(.fc-mesure[data-dim="D"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="D"] circle, .fc-hero:has(.fc-badge-svg[data-dim="D"]:hover) .fc-badge-svg[data-dim="D"] circle { fill: var(--primary); stroke: color-mix(in srgb, var(--primary) 35%, #fff); stroke-width: 7; }
+.fc-hero:has(.fc-mesure[data-dim="D"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="D"] text, .fc-hero:has(.fc-badge-svg[data-dim="D"]:hover) .fc-badge-svg[data-dim="D"] text { fill: var(--primary-text); }
+.fc-hero:has(.fc-badge-svg[data-dim="D"]:hover) .fc-mesure[data-dim="D"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); transform: translateY(-2px); }
+.fc-hero:has(.fc-badge-svg[data-dim="D"]:hover) .fc-mesure[data-dim="D"] .fc-mesure-nom { color: color-mix(in srgb, var(--primary-text) 82%, transparent); }
+.fc-hero:has(.fc-badge-svg[data-dim="D"]:hover) .fc-mesure[data-dim="D"] .fc-badge { background: var(--primary-text); color: var(--primary); box-shadow: none; }
+.fc-hero:has(.fc-mesure[data-dim="cL"]:is(:hover, :focus-visible)) .fc-cote[data-dim="cL"] line, .fc-hero:has(.fc-badge-svg[data-dim="cL"]:hover) .fc-cote[data-dim="cL"] line { stroke: var(--primary); stroke-width: 3.2; }
+.fc-hero:has(.fc-mesure[data-dim="cL"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="cL"] circle, .fc-hero:has(.fc-badge-svg[data-dim="cL"]:hover) .fc-badge-svg[data-dim="cL"] circle { fill: var(--primary); stroke: color-mix(in srgb, var(--primary) 35%, #fff); stroke-width: 7; }
+.fc-hero:has(.fc-mesure[data-dim="cL"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="cL"] text, .fc-hero:has(.fc-badge-svg[data-dim="cL"]:hover) .fc-badge-svg[data-dim="cL"] text { fill: var(--primary-text); }
+.fc-hero:has(.fc-badge-svg[data-dim="cL"]:hover) .fc-mesure[data-dim="cL"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); transform: translateY(-2px); }
+.fc-hero:has(.fc-badge-svg[data-dim="cL"]:hover) .fc-mesure[data-dim="cL"] .fc-mesure-nom { color: color-mix(in srgb, var(--primary-text) 82%, transparent); }
+.fc-hero:has(.fc-badge-svg[data-dim="cL"]:hover) .fc-mesure[data-dim="cL"] .fc-badge { background: var(--primary-text); color: var(--primary); box-shadow: none; }
+.fc-hero:has(.fc-mesure[data-dim="cW"]:is(:hover, :focus-visible)) .fc-cote[data-dim="cW"] line, .fc-hero:has(.fc-badge-svg[data-dim="cW"]:hover) .fc-cote[data-dim="cW"] line { stroke: var(--primary); stroke-width: 3.2; }
+.fc-hero:has(.fc-mesure[data-dim="cW"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="cW"] circle, .fc-hero:has(.fc-badge-svg[data-dim="cW"]:hover) .fc-badge-svg[data-dim="cW"] circle { fill: var(--primary); stroke: color-mix(in srgb, var(--primary) 35%, #fff); stroke-width: 7; }
+.fc-hero:has(.fc-mesure[data-dim="cW"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="cW"] text, .fc-hero:has(.fc-badge-svg[data-dim="cW"]:hover) .fc-badge-svg[data-dim="cW"] text { fill: var(--primary-text); }
+.fc-hero:has(.fc-badge-svg[data-dim="cW"]:hover) .fc-mesure[data-dim="cW"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); transform: translateY(-2px); }
+.fc-hero:has(.fc-badge-svg[data-dim="cW"]:hover) .fc-mesure[data-dim="cW"] .fc-mesure-nom { color: color-mix(in srgb, var(--primary-text) 82%, transparent); }
+.fc-hero:has(.fc-badge-svg[data-dim="cW"]:hover) .fc-mesure[data-dim="cW"] .fc-badge { background: var(--primary-text); color: var(--primary); box-shadow: none; }
+.fc-hero:has(.fc-mesure[data-dim="cH"]:is(:hover, :focus-visible)) .fc-cote[data-dim="cH"] line, .fc-hero:has(.fc-badge-svg[data-dim="cH"]:hover) .fc-cote[data-dim="cH"] line { stroke: var(--primary); stroke-width: 3.2; }
+.fc-hero:has(.fc-mesure[data-dim="cH"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="cH"] circle, .fc-hero:has(.fc-badge-svg[data-dim="cH"]:hover) .fc-badge-svg[data-dim="cH"] circle { fill: var(--primary); stroke: color-mix(in srgb, var(--primary) 35%, #fff); stroke-width: 7; }
+.fc-hero:has(.fc-mesure[data-dim="cH"]:is(:hover, :focus-visible)) .fc-badge-svg[data-dim="cH"] text, .fc-hero:has(.fc-badge-svg[data-dim="cH"]:hover) .fc-badge-svg[data-dim="cH"] text { fill: var(--primary-text); }
+.fc-hero:has(.fc-badge-svg[data-dim="cH"]:hover) .fc-mesure[data-dim="cH"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); transform: translateY(-2px); }
+.fc-hero:has(.fc-badge-svg[data-dim="cH"]:hover) .fc-mesure[data-dim="cH"] .fc-mesure-nom { color: color-mix(in srgb, var(--primary-text) 82%, transparent); }
+.fc-hero:has(.fc-badge-svg[data-dim="cH"]:hover) .fc-mesure[data-dim="cH"] .fc-badge { background: var(--primary-text); color: var(--primary); box-shadow: none; }
+.fc-hero > .fc-plan { margin-top: var(--sp-2); padding-top: 4px; }
+
+/* Planning (desktop) : le titre de la phase passe dans un panneau à gauche, comme les cartes de la galerie ;
+   le tableau des tâches occupe la colonne de droite. En dessous de 800 px : bandeau en haut (inchangé). */
+@media (min-width: 800px) {
+    .card.card-phase { display: grid; grid-template-columns: 15rem minmax(0, 1fr); overflow: hidden; }
+    .card-phase > .phase-gelule { grid-column: 1; grid-row: 1 / span 3; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; gap: .5rem; padding: 22px; border-radius: 0; }
+    .card-phase .phase-gelule-titre { flex: 0 0 auto; max-width: 100%; font-size: var(--fs-lg); letter-spacing: -.02em; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
+    .card-phase .phase-gelule-compte { margin-left: 0; }
+    .card-phase > .table-scroll, .card-phase > .taches-phase-add { grid-column: 2; }
+}
+
+/* Pièces et coûts, vue par catégorie (desktop) : le titre de la catégorie passe dans un panneau à gauche, comme les cartes
+   de la galerie ; tableau et bouton d'ajout dans la colonne de droite. En dessous de 800 px : en-tête en haut (inchangé). */
+@media (min-width: 800px) {
+    .card.piece-groupe-colore:not(.masses-zone-card) { display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
+    .card.piece-groupe-colore:not(.masses-zone-card) > .piece-groupe-header { grid-column: 1; grid-row: 1; position: relative; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 1rem; padding: 22px; background: color-mix(in srgb, var(--primary) 7%, var(--surface)); border-bottom: 0; border-right: 1px solid color-mix(in srgb, var(--primary) 16%, var(--hairline)); }
+    .card.piece-groupe-colore:not(.masses-zone-card) > .piece-groupe-body { grid-column: 2; grid-row: 1; min-width: 0; }
+    .piece-groupe-colore:not(.masses-zone-card) > .piece-groupe-header .piece-groupe-toggle { position: absolute; top: 14px; right: 14px; }
+    .piece-groupe-colore:not(.masses-zone-card) .piece-groupe-id { flex: none; flex-wrap: wrap; align-items: flex-start; padding-right: 2rem; }
+    .piece-groupe-colore:not(.masses-zone-card) .piece-groupe-id h3 { flex: 1 1 100%; order: 2; font-size: 1.3rem; letter-spacing: -.02em; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
+    .piece-groupe-colore:not(.masses-zone-card) .piece-groupe-id .cat-dot { order: 1; }
+    .piece-groupe-colore:not(.masses-zone-card) .piece-groupe-id .piece-groupe-count { order: 1; }
+    .piece-groupe-colore:not(.masses-zone-card) .piece-groupe-stats { grid-template-columns: 1fr; gap: .7rem; padding: 0; }
+    .piece-groupe-colore:not(.masses-zone-card) .pgs { flex-direction: row; align-items: center; justify-content: space-between; }
+    .piece-groupe-colore:not(.masses-zone-card) .pgs dt { order: 0; }
+}
+.livraison-piece-nom:hover { color: var(--primary-accent); text-decoration: underline; }
+
+/* Homologation, tuile DREAL : même pictogramme rond que les catégories de la liste ; une fois la région choisie, nom +
+   coordonnées + gros bouton vers le site, et lien « Changer de DREAL » à la place de la liste déroulante. */
+.vasp-dreal .vasp-dreal-pastille { width: 2.2rem; height: 2.2rem; background: color-mix(in srgb, var(--primary-accent) 12%, var(--surface)); color: var(--primary-ink); align-self: flex-start; }
+.vasp-dreal-pastille .icon { width: 1.1rem; height: 1.1rem; }
+.vasp-dreal-fiche[hidden], .vasp-dreal-choix[hidden], .vasp-dreal-infos li[hidden] { display: none; }
+.vasp-dreal-infos { list-style: none; margin: .5rem 0 .4rem; padding: 0; display: grid; gap: .35rem; font-size: var(--fs-sm); }
+.vasp-dreal-infos li { display: flex; align-items: baseline; gap: .5rem; }
+.vasp-dreal-infos .icon { width: 1rem; height: 1rem; flex: none; align-self: center; color: var(--text-muted); }
+.vasp-dreal-infos a { color: var(--primary-accent); }
+.vasp-dreal-changer { padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-sm); color: var(--text-muted); text-decoration: underline; cursor: pointer; }
+.vasp-dreal-changer:hover { color: var(--primary-accent); }
+.vasp-dreal .vasp-dreal-lien { padding: .7rem 1.2rem; font-size: var(--fs-md); font-weight: 700; align-self: center; }
+
+/* Tuile DREAL : nom en h3 (17 px, comme les titres de tuile), infos à gauche et bouton « Site de la DREAL » à droite. */
+.vasp-dreal .vasp-dreal-corps h3 { font-size: var(--fs-lg); font-weight: 700; }
+.vasp-dreal-changer { font-size: var(--fs-xs); }
+@media (min-width: 700px) {
+    .vasp-dreal { flex-wrap: nowrap; align-items: center; }
+    .vasp-dreal .vasp-dreal-corps { min-width: 0; }
+    .vasp-dreal .vasp-dreal-lien { flex: none; margin-left: auto; }
+}
+/* Coordonnées : à droite de la tuile, juste avant le bouton « Site de la DREAL ». */
+.vasp-dreal-infos[hidden] { display: none; }
+.vasp-dreal > .vasp-dreal-infos { margin: 0; }
+@media (min-width: 700px) {
+    .vasp-dreal > .vasp-dreal-infos { margin-left: auto; margin-right: .5rem; }
+    .vasp-dreal .vasp-dreal-lien { margin-left: 0; }
+}
+/* Région choisie : plus de pictogramme devant le titre, l'adresse passe sous le nom. */
+.vasp-dreal.is-choisie > .vasp-dreal-pastille { display: none; }
+.vasp-dreal-adresse { margin: .15rem 0 .35rem; font-size: var(--fs-sm); color: var(--text-muted); }
+.vasp-dreal-adresse[hidden] { display: none; }
+/* Adresse collée au nom, avec son pictogramme. */
+.vasp-dreal-corps h3[data-vasp-dreal-titre] { margin-bottom: 0; }
+.vasp-dreal-adresse { display: flex; align-items: center; gap: .45rem; margin: .1rem 0 .3rem; }
+.vasp-dreal-adresse[hidden] { display: none; }
+.vasp-dreal-adresse .icon { width: 1rem; height: 1rem; flex: none; }
+
+/* Titre d'une page d'outil : « Outils » (retour à l'accueil des outils) › picto et nom de l'outil. */
+.outil-titre-lien { display: inline-flex; align-items: center; gap: .5rem; color: var(--text-muted); text-decoration: none; }
+.outil-titre-lien:hover, .outil-titre-lien:focus-visible { color: var(--primary-accent); }
+.outil-titre-lien .icon { width: 1.4rem; height: 1.4rem; flex: 0 0 auto; }
+.outil-titre-sep { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; color: var(--text-muted); opacity: .7; }
+.outil-titre-courant { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; }
+.outil-page .toolbar h1 { flex-wrap: wrap; row-gap: .35rem; }

@@ -121,21 +121,18 @@ $blocMateriel = function (array $groupes, bool $surUneLigne = false) use ($categ
 <?php };
 ?>
 <div class="outil-page outils-theme-<?= h($theme) ?>">
+<?php /* Titre en fil d'Ariane : « Outils » ramène à l'accueil des outils, puis le picto et le nom de l'outil. Sur grand écran, ce titre passe dans l'en-tête (voir layout.php). */ ?>
 <div class="toolbar">
-    <h1><span class="outils-section-icon outil-page-icon"><?= icon($outil['icon']) ?></span> <?= h($outil['nom']) ?></h1>
+    <h1>
+        <a href="/outils" class="outil-titre-lien"><?= icon('wrench') ?> <?= __h('Outils') ?></a>
+        <?= icon('chevron-right', 'outil-titre-sep') ?>
+        <span class="outil-titre-courant"><span class="outils-section-icon outil-page-icon"><?= icon($outil['icon']) ?></span> <?= h($outil['nom']) ?></span>
+    </h1>
 </div>
 <?php
-// Navigation : fil d'Ariane (retour à la liste, puis à la thématique) et sélecteur de tous les outils.
+// Catalogue complet : alimente la fenêtre « Changer d'outil » (bouton de la barre flottante).
 $catalogueNav = outils_catalogue();
-[$themeLibelle, $themeIcone] = $catalogueNav[$theme] ?? ['', 'wrench', []];
 ?>
-<nav class="outil-nav" aria-label="<?= __h('Navigation entre les outils') ?>">
-    <div class="outil-nav-fil">
-        <a href="/outils" class="outil-nav-retour"><?= icon('chevron-left') ?> <?= __h('Outils') ?></a>
-        <span class="outil-nav-sep" aria-hidden="true">/</span>
-        <a href="/outils#<?= h($theme) ?>" class="outil-nav-theme"><?= icon($themeIcone) ?> <?= h($themeLibelle) ?></a>
-    </div>
-</nav>
 <dialog id="changer-outil" class="popover popover-outils">
     <div class="popover-header">
         <h3><?= __h('Changer d\'outil') ?></h3>

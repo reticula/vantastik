@@ -178,7 +178,7 @@ $poidsZero = '0 ' . unit_label('mass');
             <?php endforeach; ?>
         <?php else: ?>
             <?php $pctPesees = $resume['nbActives'] > 0 ? (int)round($resume['nbPesees'] / $resume['nbActives'] * 100) : 0; ?>
-            <div class="card piece-groupe-colore" style="--cat-couleur: var(--primary)">
+            <div class="card piece-groupe-colore masses-zone-card" style="--cat-couleur: var(--primary)">
                 <div class="piece-groupe-header">
                     <div class="piece-groupe-id">
                         <h3><?= __h('Toutes les pièces pesées') ?></h3>

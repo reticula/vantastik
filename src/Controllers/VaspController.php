@@ -9,29 +9,30 @@
  */
 
 /**
- * DREAL par région : code INSEE de la région (celui renvoyé par geo.api.gouv.fr) => [région, site].
+ * DREAL par région : code INSEE de la région (celui renvoyé par geo.api.gouv.fr) => [région, site, adresse, téléphone, page de contact].
+ * Coordonnées relevées sur les sites officiels (à revérifier avant tout courrier : elles changent) ; null = non trouvé.
  * Sites des services régionaux de l'État (DEAL en outre-mer) ; la réception à titre isolé se
  * demande auprès de celui de la région du demandeur.
  */
 const VASP_DREAL = [
-    '84' => ['Auvergne-Rhône-Alpes', 'https://www.auvergne-rhone-alpes.developpement-durable.gouv.fr'],
-    '27' => ['Bourgogne-Franche-Comté', 'https://www.bourgogne-franche-comte.developpement-durable.gouv.fr'],
-    '53' => ['Bretagne', 'https://www.bretagne.developpement-durable.gouv.fr'],
-    '24' => ['Centre-Val de Loire', 'https://www.centre-val-de-loire.developpement-durable.gouv.fr'],
-    '94' => ['Corse', 'https://www.corse.developpement-durable.gouv.fr'],
-    '44' => ['Grand Est', 'https://www.grand-est.developpement-durable.gouv.fr'],
-    '32' => ['Hauts-de-France', 'https://www.hauts-de-france.developpement-durable.gouv.fr'],
-    '11' => ['Île-de-France (DRIEAT)', 'https://www.drieat.ile-de-france.developpement-durable.gouv.fr'],
-    '28' => ['Normandie', 'https://www.normandie.developpement-durable.gouv.fr'],
-    '75' => ['Nouvelle-Aquitaine', 'https://www.nouvelle-aquitaine.developpement-durable.gouv.fr'],
-    '76' => ['Occitanie', 'https://www.occitanie.developpement-durable.gouv.fr'],
-    '52' => ['Pays de la Loire', 'https://www.pays-de-la-loire.developpement-durable.gouv.fr'],
-    '93' => ['Provence-Alpes-Côte d\'Azur', 'https://www.paca.developpement-durable.gouv.fr'],
-    '01' => ['Guadeloupe (DEAL)', 'https://www.guadeloupe.developpement-durable.gouv.fr'],
-    '02' => ['Martinique (DEAL)', 'https://www.martinique.developpement-durable.gouv.fr'],
-    '03' => ['Guyane (DGTM)', 'https://www.guyane.developpement-durable.gouv.fr'],
-    '04' => ['La Réunion (DEAL)', 'https://www.reunion.developpement-durable.gouv.fr'],
-    '06' => ['Mayotte (DEAL)', 'https://www.mayotte.developpement-durable.gouv.fr'],
+    '84' => ['Auvergne-Rhône-Alpes', 'https://www.auvergne-rhone-alpes.developpement-durable.gouv.fr', '5 place Jules Ferry, 69453 Lyon Cedex 06', '04 26 28 60 00', 'https://www.auvergne-rhone-alpes.developpement-durable.gouv.fr/coordonnees-et-plans-d-acces-des-implantations-a9122.html'],
+    '27' => ['Bourgogne-Franche-Comté', 'https://www.bourgogne-franche-comte.developpement-durable.gouv.fr', '17E rue Alain Savary, Temis Center 3, CS 31269, 25005 Besançon Cedex', '03 81 21 67 00', 'https://www.bourgogne-franche-comte.developpement-durable.gouv.fr/contacter-la-dreal-a6092.html?lang=fr'],
+    '53' => ['Bretagne', 'https://www.bretagne.developpement-durable.gouv.fr', 'L\'Armorique, 10 rue Maurice Fabre, CS 96515, 35065 Rennes Cedex', '02 99 33 45 55', 'https://www.bretagne.developpement-durable.gouv.fr/contacts-a5047.html?lang=fr'],
+    '24' => ['Centre-Val de Loire', 'https://www.centre-val-de-loire.developpement-durable.gouv.fr', '5 avenue Buffon, CS 96407, 45064 Orléans Cedex 2', '02 36 17 41 41', 'https://www.centre-val-de-loire.developpement-durable.gouv.fr/contact-a433.html?lang=fr'],
+    '94' => ['Corse', 'https://www.corse.developpement-durable.gouv.fr', 'Centre administratif Paglia Orba, route d\'Alata, 20090 Ajaccio', '04 20 61 96 00', 'https://www.corse.developpement-durable.gouv.fr/contacts-a2155.html?lang=fr'],
+    '44' => ['Grand Est', 'https://www.grand-est.developpement-durable.gouv.fr', 'Le Polygone, bâtiment GH, 5 rue Charles Le Payen, CS 50551, 57009 Metz Cedex', '03 87 62 81 00', 'https://www.grand-est.developpement-durable.gouv.fr/contacts-et-accueil-des-usagers-a18654.html'],
+    '32' => ['Hauts-de-France', 'https://www.hauts-de-france.developpement-durable.gouv.fr', '44 rue de Tournai, CS 40259, 59019 Lille Cedex', '03 20 13 48 48', 'https://www.hauts-de-france.developpement-durable.gouv.fr/coordonnees-contact-a16288.html'],
+    '11' => ['Île-de-France (DRIEAT)', 'https://www.drieat.ile-de-france.developpement-durable.gouv.fr', '21-23 rue Miollis, 75732 Paris Cedex 15', '01 40 61 80 80', null],
+    '28' => ['Normandie', 'https://www.normandie.developpement-durable.gouv.fr', 'Cité administrative Saint-Sever, 2 rue Saint-Sever, BP 86002, 76032 Rouen Cedex', '02 78 26 19 00', null],
+    '75' => ['Nouvelle-Aquitaine', 'https://www.nouvelle-aquitaine.developpement-durable.gouv.fr', '15 rue Arthur Ranc, CS 60539, 86020 Poitiers Cedex', '05 49 55 63 63', 'https://www.nouvelle-aquitaine.developpement-durable.gouv.fr/nous-contacter-a6.html'],
+    '76' => ['Occitanie', 'https://www.occitanie.developpement-durable.gouv.fr', 'Cité administrative, 1 place Émile Blouin, CS 10008, 31952 Toulouse Cedex 9', '05 67 63 23 00', null],
+    '52' => ['Pays de la Loire', 'https://www.pays-de-la-loire.developpement-durable.gouv.fr', '5 rue Françoise Giroud, CS 16326, 44263 Nantes Cedex 2', '02 72 74 73 00', 'https://www.pays-de-la-loire.developpement-durable.gouv.fr/coordonnees-de-la-dreal-a274.html?lang=fr'],
+    '93' => ['Provence-Alpes-Côte d\'Azur', 'https://www.paca.developpement-durable.gouv.fr', '16 rue Zattara, CS 70248, 13331 Marseille Cedex 3', '04 88 22 61 00', 'https://www.paca.developpement-durable.gouv.fr/plans-d-acces-et-coordonnees-a1.html'],
+    '01' => ['Guadeloupe (DEAL)', 'https://www.guadeloupe.developpement-durable.gouv.fr', 'ZAC de Dothémare, 97139 Les Abymes', '0590 98 20 55', 'https://www.guadeloupe.developpement-durable.gouv.fr/adresses-et-implantations-de-la-deal-guadeloupe-a1090.html'],
+    '02' => ['Martinique (DEAL)', 'https://www.martinique.developpement-durable.gouv.fr', 'Pointe de Jaham, BP 7212, 97274 Schœlcher Cedex', '05 96 59 57 00', 'https://www.martinique.developpement-durable.gouv.fr/nous-contacter-par-telephone-a1737.html'],
+    '03' => ['Guyane (DGTM)', 'https://www.guyane.developpement-durable.gouv.fr', 'Route du Vieux-Port, CS 76003, 97306 Cayenne Cedex', '05 94 39 80 00', 'https://www.guyane.developpement-durable.gouv.fr/nous-contacter-a1841.html'],
+    '04' => ['La Réunion (DEAL)', 'https://www.reunion.developpement-durable.gouv.fr', '2 rue Juliette Dodu, CS 41009, 97743 Saint-Denis Cedex 9', '02 62 40 26 26', 'https://www.reunion.developpement-durable.gouv.fr/nous-contacter-a3.html?lang=fr'],
+    '06' => ['Mayotte (DEAL)', 'https://www.mayotte.developpement-durable.gouv.fr', 'Terre-plein de M\'tsapéré, BP 109, 97600 Mamoudzou', '02 69 61 12 54', null],
 ];
 
 /**
@@ -106,8 +107,8 @@ function vasp_checklist(): array
 function vasp_dreal(): array
 {
     $dreal = [];
-    foreach (VASP_DREAL as $code => [$region, $site]) {
-        $dreal[$code] = [__($region), $site];
+    foreach (VASP_DREAL as $code => [$region, $site, $adresse, $tel, $contact]) {
+        $dreal[$code] = [__($region), $site, $adresse, $tel, $contact, null];
     }
     return $dreal;
 }
