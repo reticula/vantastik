@@ -3,7 +3,7 @@
 require_once __DIR__ . '/I18n.php';
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.20.4';
+const APP_VERSION = '0.20.5';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -484,6 +484,7 @@ function icon(string $name, string $class = ''): string
         'file-plus' => '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M9 15h6" /><path d="M12 18v-6" />',
         'folder-open' => '<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />',
         'chart-gantt' => '<path d="M10 6h8" /><path d="M12 16h6" /><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M8 11h7" />',
+        'id-card' => '<path d="M16 10h2" /><path d="M16 14h2" /><path d="M6.17 15a3 3 0 0 1 5.66 0" /><circle cx="9" cy="11" r="2" /><rect x="2" y="5" width="20" height="14" rx="2" />',
         'list' => '<path d="M3 5h.01" /><path d="M3 12h.01" /><path d="M3 19h.01" /><path d="M8 5h13" /><path d="M8 12h13" /><path d="M8 19h13" />',
         'link' => '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />',
     ];
@@ -1678,7 +1679,8 @@ function marque_logos(): array
     $logos = [];
     foreach ($fichiers as $marque => $fichier) {
         if (is_file(__DIR__ . '/../assets/marques/' . $fichier . '.svg')) {
-            $logos[$marque] = '/assets/marques/' . $fichier . '.svg';
+            // Préfixé du chemin de base : en sous-dossier (ex. /van), « /assets/... » pointerait à côté de l'appli.
+            $logos[$marque] = base_path() . '/assets/marques/' . $fichier . '.svg';
         }
     }
     return $logos;

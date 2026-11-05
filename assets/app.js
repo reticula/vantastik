@@ -3804,6 +3804,11 @@
                 coteC += cote('cH', xG, cS.y0, xG, cS.y1, 'fc-cote-zone') + pastille('F', 'cH', xG, (cS.y0 + cS.y1) / 2, 'fc-badge-zone');
             }
             s += coteD + coteC + pastille('A', 'L', (top.x0 + top.x1) / 2, yA, '') + pastille('B', 'W', (rear.x0 + rear.x1) / 2, yB, '') + (H ? pastille('C', 'H', xC, (side.y0 + side.y1) / 2, '') : '');
+            // Légende de la zone de chargement : sous la vue arrière, dans l'espace libre à droite de la vue de dessus.
+            if (cT || cS || cR) {
+                var lx = (rear.x0 + rear.x1) / 2 - 150, ly = 800;
+                s += '<g class="fc-legende-svg"><rect class="fc-cargo" x="' + lx + '" y="' + ly + '" width="64" height="38" rx="8"/><text x="' + (lx + 86) + '" y="' + (ly + 29) + '" style="font-size:32px">' + __('Zone de chargement') + '</text></g>';
+            }
             return s + '</svg>';
         };
 
@@ -3861,8 +3866,7 @@
             var out = '';
             if (ok(d.longueur_m) && ok(d.largeur_m)) {
                 var zone = ok(u.longueur_m) || ok(u.largeur_m) || ok(u.hauteur_m);
-                out += '<section class="fc-tuile fc-hero"><div class="fc-tete"><h4>' + __('Hors tout') + '</h4>' +
-                    (ok(u.longueur_m) ? '<span class="fc-legende"><i></i>' + __('Zone de chargement') + '</span>' : '') + '</div>' +
+                out += '<section class="fc-tuile fc-hero"><div class="fc-tete"><h4>' + __('Dimensions') + '</h4></div>' +
                     '<div class="fc-plan">' + planHorsTout(d, u) + '</div>' +
                     '<div class="fc-mesures-groupes"><div class="fc-mesures"><h5 class="fc-mesures-titre">' + __('Hors tout') + '</h5>' +
                     mesure('L', __('Longueur'), formatM(d.longueur_m)) + mesure('W', __('Largeur'), formatM(d.largeur_m)) +

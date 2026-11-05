@@ -10260,3 +10260,8 @@ table[data-cartes] thead th.sortable.active a, .single-select .multi-select-opti
 .outil-titre-sep { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; color: var(--text-muted); opacity: .7; }
 .outil-titre-courant { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; }
 .outil-page .toolbar h1 { flex-wrap: wrap; row-gap: .35rem; }
+.fc-legende-svg text { fill: var(--text-muted); font-weight: 600; }
+.fc-hero { grid-template-rows: auto minmax(0, 1fr); } .fc-hero > .fc-tete { align-self: start; }
+.fc-tuile { padding: 14px; } .fc-hero > .fc-tete { align-self: start; min-height: 0; }
+/* Évite le décalage de la barre du haut quand la barre de défilement apparaît/disparaît selon l'onglet. */
+html { scrollbar-gutter: stable; }

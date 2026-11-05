@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.20.5 (2026-11-05)
+- Amélioration : fiche véhicule — légende de la zone de chargement intégrée au plan, onglet Profil avec une nouvelle icône.
+- Correctif : logos de marque affichés aussi quand l'application est installée dans un sous-dossier.
+
 ## 0.20.4 (2026-11-05)
 - Nouveau : fiche véhicule — plan illustré (vues de côté, arrière et dessus) avec les cotes hors tout et celles de la zone de chargement.
 - Amélioration : fiche véhicule — mise en page revue (notes, photo agrandissable).

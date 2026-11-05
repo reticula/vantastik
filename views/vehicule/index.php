@@ -21,7 +21,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
 <?php $enEdition = !empty($vehicule); ?>
 <?php if ($enEdition): ?>
 <div class="tabs">
-    <a href="#profil" data-tab="profil" title="<?= __h('Profil') ?>"><?= icon('van') ?> <span class="tab-label"><?= __h('Profil') ?></span></a>
+    <a href="#profil" data-tab="profil" title="<?= __h('Profil') ?>"><?= icon('id-card') ?> <span class="tab-label"><?= __h('Profil') ?></span></a>
     <a href="#fiche" data-tab="fiche" title="<?= __h('Fiche constructeur') ?>"><?= icon('pencil-ruler') ?> <span class="tab-label"><?= __h('Fiche constructeur') ?></span></a>
     <a href="#kilometrage" data-tab="kilometrage" title="<?= __h('Suivi kilométrique') ?>"><?= icon('gauge') ?> <span class="tab-label"><?= __h('Suivi kilométrique') ?></span></a>
 </div>
