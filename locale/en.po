@@ -28,35 +28,35 @@ msgstr "Improvement: vehicle sheet — wheel arches on the loading plan."
 
 #: CHANGELOG.txt:10
 msgid "Amélioration : fiche véhicule — légende de la zone de chargement intégrée au plan, onglet Profil avec une nouvelle icône."
-msgstr ""
+msgstr "Improvement: vehicle sheet — loading-area legend built into the plan, Profile tab with a new icon."
 
 #: CHANGELOG.txt:11
 msgid "Correctif : logos de marque affichés aussi quand l'application est installée dans un sous-dossier."
-msgstr ""
+msgstr "Fix: brand logos now also show when the application is installed in a subfolder."
 
 #: CHANGELOG.txt:12
 msgid "Correctif : suivi kilométrique — le graphique garde une taille minimale et s'adapte à la hauteur de l'écran ; « Afficher plus » ne passe plus sous le bouton d'ajout."
-msgstr ""
+msgstr "Fix: mileage tracking — the chart keeps a minimum size and adapts to the screen height; \"Show more\" no longer slips under the add button."
 
 #: CHANGELOG.txt:13
 msgid "Amélioration : suivi kilométrique — retour sur l'onglet Kilométrage après l'ajout, la modification ou la suppression d'un relevé."
-msgstr ""
+msgstr "Improvement: mileage tracking — returns to the Mileage tab after adding, editing or deleting a reading."
 
 #: CHANGELOG.txt:16
 msgid "Nouveau : fiche véhicule — plan illustré (vues de côté, arrière et dessus) avec les cotes hors tout et celles de la zone de chargement."
-msgstr ""
+msgstr "New: vehicle sheet — illustrated plan (side, rear and top views) with overall dimensions and those of the loading area."
 
 #: CHANGELOG.txt:17
 msgid "Amélioration : fiche véhicule — mise en page revue (notes, photo agrandissable)."
-msgstr ""
+msgstr "Improvement: vehicle sheet — revised layout (notes, enlargeable photo)."
 
 #: CHANGELOG.txt:18
 msgid "Amélioration : Livraisons — les pièces liées ouvrent leur fiche dans Pièces."
-msgstr ""
+msgstr "Improvement: Deliveries — linked parts open their form in Parts."
 
 #: CHANGELOG.txt:19
 msgid "Amélioration : Pièces — repli des cartes de groupe retiré."
-msgstr ""
+msgstr "Improvement: Parts — collapsing of group cards removed."
 
 #: CHANGELOG.txt:22
 msgid "Nouveau : Paramètres > Mise à jour — bouton pour supprimer l'archive envoyée sans l'appliquer."
