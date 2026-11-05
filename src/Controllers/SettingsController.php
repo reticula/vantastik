@@ -126,6 +126,50 @@ function categorie_create(array $params): void
     redirect('/parametres#categories');
 }
 
+/** Enregistre d'un coup toutes les catégories et listes de valeurs modifiées de l'onglet « Catégories et listes ». */
+function parametres_listes_save(array $params): void
+{
+    Csrf::verifyOrFail();
+    $cats = (array)($_POST['cat'] ?? []);
+    $listes = (array)($_POST['liste'] ?? []);
+    $pdo = db();
+
+    foreach ($cats as $row) {
+        if (trim((string)($row['nom'] ?? '')) === '') {
+            Flash::error(__('Le nom de la catégorie est obligatoire.'));
+            redirect('/parametres#categories');
+        }
+    }
+    foreach ($listes as $row) {
+        if (trim((string)($row['valeur'] ?? '')) === '') {
+            Flash::error(__('La valeur est obligatoire.'));
+            redirect('/parametres#categories');
+        }
+    }
+
+    try {
+        $pdo->beginTransaction();
+        // "ordre" n'est pas concerné (voir categorie_reorder / liste_valeur_reorder). Couleur
+        // invalide ou absente d'une catégorie : on garde celle déjà enregistrée.
+        $upCat = $pdo->prepare('UPDATE categories SET nom = ?, couleur = COALESCE(?, couleur) WHERE id = ?');
+        foreach ($cats as $id => $row) {
+            $upCat->execute([trim((string)$row['nom']), couleur_hex_valide((string)($row['couleur'] ?? '')), (int)$id]);
+        }
+        $upListe = $pdo->prepare('UPDATE listes_valeurs SET valeur = ?, couleur = ? WHERE id = ?');
+        foreach ($listes as $id => $row) {
+            $upListe->execute([trim((string)$row['valeur']), couleur_hex_valide((string)($row['couleur'] ?? '')) ?? '#64748b', (int)$id]);
+        }
+        $pdo->commit();
+        Flash::success(__('Modifications enregistrées.'));
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        Flash::error(__('Enregistrement impossible : un nom ou une valeur existe déjà (aucune modification n\'a été appliquée).'));
+    }
+    redirect('/parametres#categories');
+}
+
 function categorie_update(array $params): void
 {
     Csrf::verifyOrFail();

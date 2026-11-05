@@ -149,6 +149,7 @@ $router->post('/parametres/email', 'admin_email_update');
 $router->post('/parametres/email/confirmer', 'admin_email_confirm');
 $router->post('/parametres/email/annuler', 'admin_email_cancel');
 $router->post('/parametres/categories', 'categorie_create');
+$router->post('/parametres/enregistrer-listes', 'parametres_listes_save');
 $router->post('/parametres/categories/reordonner', 'categorie_reorder');
 $router->post('/parametres/categories/{id}', 'categorie_update');
 $router->post('/parametres/categories/{id}/delete', 'categorie_delete');

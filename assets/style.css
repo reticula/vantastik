@@ -10329,3 +10329,5 @@ html { scrollbar-gutter: stable; }
 .cal-grid input[type="text"]:focus-visible, .cal-grid select:focus-visible, .cal-forme-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .cal-grid input[readonly] { background: transparent; border-color: transparent; }
 .cal-card-title { font-size: 17px; margin: 0 0 var(--sp-2); }
+/* Bouton unique « Enregistrer » de l'onglet Catégories et listes : reste visible en bas de fenêtre. */
+.parametres-enregistrer { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: flex-end; padding: .75rem 0; margin-top: 1rem; background: linear-gradient(to top, var(--bg) 70%, transparent); }

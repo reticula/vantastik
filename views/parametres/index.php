@@ -9,6 +9,7 @@
 </div>
 
 <div data-tab-panel="categories">
+  <form id="form-listes" method="post" action="/parametres/enregistrer-listes"><?= Csrf::field() ?></form>
   <div class="parametres-cols">
     <div class="card parametres-cats">
         <h3 class="mt-0 sec-titre"><span class="sec-titre-icone"><?= icon('tag') ?></span> <?= __h('Postes / catégories budgétaires') ?></h3>
@@ -22,20 +23,16 @@
                 <tr data-id="<?= $c['id'] ?>">
                     <td class="drag-handle" title="<?= __h('Glisser pour réordonner') ?>"><?= icon('grip-vertical') ?></td>
                     <?php $couleurCat = couleur_hex_valide($c['couleur'] ?? null) ?? CATEGORIE_COULEUR_NEUTRE; ?>
-                    <td><input type="text" name="nom" form="<?= $fid ?>" value="<?= h($c['nom']) ?>"></td>
+                    <td><input type="text" name="cat[<?= $c['id'] ?>][nom]" form="form-listes" value="<?= h($c['nom']) ?>" required></td>
                     <td class="couleur-col"><div class="color-field">
-                        <input type="color" name="couleur" form="<?= $fid ?>" value="<?= h($couleurCat) ?>" aria-label="<?= h(__f('Couleur de « %s »', $c['nom'])) ?>">
+                        <input type="color" name="cat[<?= $c['id'] ?>][couleur]" form="form-listes" value="<?= h($couleurCat) ?>" aria-label="<?= h(__f('Couleur de « %s »', $c['nom'])) ?>">
                         <input type="text" class="color-hex-input" value="<?= h($couleurCat) ?>" maxlength="7" spellcheck="false" aria-label="<?= h(__f('Code hexadécimal — couleur de « %s »', $c['nom'])) ?>">
                     </div></td>
                     <td class="num"><?= (int)$c['nb_pieces'] ?></td>
                     <td class="row-actions">
-                        <form id="<?= $fid ?>" method="post" action="/parametres/categories/<?= $c['id'] ?>" style="display:contents">
-                            <?= Csrf::field() ?>
-                        </form>
                         <div class="kebab">
                             <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="<?= __h('Actions') ?>"><?= icon('more-vertical') ?></button>
                             <div class="kebab-menu">
-                                <button type="submit" form="<?= $fid ?>" class="kebab-item"><?= icon('save') ?> <?= __h('Enregistrer') ?></button>
                                 <form method="post" action="/parametres/categories/<?= $c['id'] ?>/delete" data-confirm="<?= h(__f('Supprimer la catégorie « %s » ?', $c['nom'])) ?>">
                                     <?= Csrf::field() ?>
                                     <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
@@ -76,19 +73,15 @@
             <?php foreach ($listesParType[$type] as $v): $fid = 'lv-' . $v['id']; ?>
                 <tr data-id="<?= $v['id'] ?>">
                     <td class="drag-handle" title="<?= __h('Glisser pour réordonner') ?>"><?= icon('grip-vertical') ?></td>
-                    <td><input type="text" name="valeur" form="<?= $fid ?>" value="<?= h($v['valeur']) ?>"></td>
+                    <td><input type="text" name="liste[<?= $v['id'] ?>][valeur]" form="form-listes" value="<?= h($v['valeur']) ?>" required></td>
                     <td class="couleur-col"><div class="color-field">
-                        <input type="color" name="couleur" form="<?= $fid ?>" value="<?= h($v['couleur']) ?>" aria-label="<?= h(__f('Couleur de « %s »', $v['valeur'])) ?>">
+                        <input type="color" name="liste[<?= $v['id'] ?>][couleur]" form="form-listes" value="<?= h($v['couleur']) ?>" aria-label="<?= h(__f('Couleur de « %s »', $v['valeur'])) ?>">
                         <input type="text" class="color-hex-input" value="<?= h($v['couleur']) ?>" maxlength="7" spellcheck="false" aria-label="<?= h(__f('Code hexadécimal — couleur de « %s »', $v['valeur'])) ?>">
                     </div></td>
                     <td class="row-actions">
-                        <form id="<?= $fid ?>" method="post" action="/parametres/listes/<?= $v['id'] ?>" style="display:contents">
-                            <?= Csrf::field() ?>
-                        </form>
                         <div class="kebab">
                             <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" title="<?= __h('Actions') ?>"><?= icon('more-vertical') ?></button>
                             <div class="kebab-menu">
-                                <button type="submit" form="<?= $fid ?>" class="kebab-item"><?= icon('save') ?> <?= __h('Enregistrer') ?></button>
                                 <form method="post" action="/parametres/listes/<?= $v['id'] ?>/delete" data-confirm="<?= h(__f('Supprimer « %s » ?', $v['valeur'])) ?>">
                                     <?= Csrf::field() ?>
                                     <button type="submit" class="kebab-item kebab-item-danger"><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
@@ -118,6 +111,9 @@
     <?php endforeach; ?>
     </div>
     </div>
+  </div>
+  <div class="parametres-enregistrer">
+    <button type="submit" form="form-listes" class="btn btn-primary"><?= icon('save') ?> <?= __h('Enregistrer') ?></button>
   </div>
 </div>
 
