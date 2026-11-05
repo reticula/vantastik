@@ -11,790 +11,798 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Amélioration : titres de tuiles uniformisés (17 px) sur toutes les pages, dont Paramètres ; Outils — \"Vos données\" et \"Résultat\" en titres de même gabarit."
+msgstr "Improvement: tile titles unified (17 px) across all pages, including Settings; Tools — \"Your inputs\" and \"Result\" use the same title style."
+
+#: CHANGELOG.txt:5
+msgid "Correctif : Paramètres > Personnalisation — les aperçus clair et sombre ne dépendent plus du thème actif du site."
+msgstr "Fix: Settings > Customization — the light and dark previews no longer depend on the site's active theme."
+
+#: CHANGELOG.txt:8
 msgid "Amélioration : Paramètres > Catégories et listes — un seul bouton \"Enregistrer\", toujours visible en bas de fenêtre, enregistre d'un coup toutes les catégories et valeurs modifiées."
 msgstr "Improvement: Settings > Categories and lists — a single \"Save\" button, always visible at the bottom of the window, saves all edited categories and values at once."
 
-#: CHANGELOG.txt:7
+#: CHANGELOG.txt:11
 msgid "Nouveau : Menuiserie — libellé de 3 caractères par panneau et par pièce (tiré au hasard, modifiable), affiché sur le plan, la feuille de découpe et les étiquettes ; pièces identiques numérotées (HKV-1, HKV-2)."
 msgstr "New: Carpentry — 3-character label for each panel and part (random, editable), shown on the layout, the cutting sheet and the labels; identical parts are numbered (HKV-1, HKV-2)."
 
-#: CHANGELOG.txt:8
+#: CHANGELOG.txt:12
 msgid "Amélioration : Menuiserie — ordre de coupe optimisé (dégagements d'un seul trait, chutes réutilisables préservées), impression A4 portrait et étiquettes 4 × 10, couleurs de meubles plus vives, panneaux renommables sur le plan."
 msgstr "Improvement: Carpentry — optimised cutting order (clearing cuts in a single pass, reusable offcuts preserved), A4 portrait printing and 4 × 10 labels, brighter furniture colours, panels can be renamed on the layout."
 
-#: CHANGELOG.txt:9
+#: CHANGELOG.txt:13
 msgid "Amélioration : Masses — la fenêtre d'une pièce n'affiche que le poids et les zones (bouton \"Modifier la pièce\" pour le reste), miniature de l'emplacement devant le titre de zone, total filtré en pastille."
 msgstr "Improvement: Weights — a part's window shows only the weight and zones (\"Edit part\" button for the rest), location thumbnail in front of the zone title, filtered total as a pill."
 
-#: CHANGELOG.txt:10
+#: CHANGELOG.txt:14
 msgid "Amélioration : fiche véhicule — passages de roues sur le plan de chargement."
 msgstr "Improvement: vehicle sheet — wheel arches on the loading plan."
 
-#: CHANGELOG.txt:13
+#: CHANGELOG.txt:17
 msgid "Amélioration : fiche véhicule — légende de la zone de chargement intégrée au plan, onglet Profil avec une nouvelle icône."
 msgstr "Improvement: vehicle sheet — loading-area legend built into the plan, Profile tab with a new icon."
 
-#: CHANGELOG.txt:14
+#: CHANGELOG.txt:18
 msgid "Correctif : logos de marque affichés aussi quand l'application est installée dans un sous-dossier."
 msgstr "Fix: brand logos now also show when the application is installed in a subfolder."
 
-#: CHANGELOG.txt:15
+#: CHANGELOG.txt:19
 msgid "Correctif : suivi kilométrique — le graphique garde une taille minimale et s'adapte à la hauteur de l'écran ; « Afficher plus » ne passe plus sous le bouton d'ajout."
 msgstr "Fix: mileage tracking — the chart keeps a minimum size and adapts to the screen height; \"Show more\" no longer slips under the add button."
 
-#: CHANGELOG.txt:16
+#: CHANGELOG.txt:20
 msgid "Amélioration : suivi kilométrique — retour sur l'onglet Kilométrage après l'ajout, la modification ou la suppression d'un relevé."
 msgstr "Improvement: mileage tracking — returns to the Mileage tab after adding, editing or deleting a reading."
 
-#: CHANGELOG.txt:19
+#: CHANGELOG.txt:23
 msgid "Nouveau : fiche véhicule — plan illustré (vues de côté, arrière et dessus) avec les cotes hors tout et celles de la zone de chargement."
 msgstr "New: vehicle sheet — illustrated plan (side, rear and top views) with overall dimensions and those of the loading area."
 
-#: CHANGELOG.txt:20
+#: CHANGELOG.txt:24
 msgid "Amélioration : fiche véhicule — mise en page revue (notes, photo agrandissable)."
 msgstr "Improvement: vehicle sheet — revised layout (notes, enlargeable photo)."
 
-#: CHANGELOG.txt:21
+#: CHANGELOG.txt:25
 msgid "Amélioration : Livraisons — les pièces liées ouvrent leur fiche dans Pièces."
 msgstr "Improvement: Deliveries — linked parts open their form in Parts."
 
-#: CHANGELOG.txt:22
+#: CHANGELOG.txt:26
 msgid "Amélioration : Pièces — repli des cartes de groupe retiré."
 msgstr "Improvement: Parts — collapsing of group cards removed."
 
-#: CHANGELOG.txt:25
+#: CHANGELOG.txt:29
 msgid "Nouveau : Paramètres > Mise à jour — bouton pour supprimer l'archive envoyée sans l'appliquer."
 msgstr "New: Settings > Update — button to delete the uploaded archive without applying it."
 
-#: CHANGELOG.txt:26
+#: CHANGELOG.txt:30
 msgid "Amélioration : badge de mise à jour en pastille aux couleurs du thème ; en-tête qui ne se coupe plus (actions au-dessus du titre si l'espace manque)."
 msgstr "Improvement: update badge as a pill in the theme colours; header no longer breaks (actions move above the title when space runs out)."
 
-#: CHANGELOG.txt:29
+#: CHANGELOG.txt:33
 msgid "Correctif : logos des marques de véhicules invisibles sur certains hébergements (type MIME des SVG déclaré dans .htaccess)."
 msgstr "Fix: vehicle brand logos not showing on some hosts (SVG MIME type declared in .htaccess)."
 
-#: CHANGELOG.txt:32
+#: CHANGELOG.txt:36
 msgid "Nouveau : Aide refondue — chaque rubrique est illustrée de captures d'écran."
 msgstr "New: Help rebuilt — every section is illustrated with screenshots."
 
-#: CHANGELOG.txt:33
+#: CHANGELOG.txt:37
 msgid "Nouveau : Paramètres — onglet \"Données d'exemple\" : volumes prévus, date de chargement et bouton pour recharger le van d'exemple dans son état d'origine ; aperçu du thème en direct."
 msgstr "New: Settings — \"Sample data\" tab: expected volumes, load date and a button to reload the sample van to its original state; live theme preview."
 
-#: CHANGELOG.txt:34
+#: CHANGELOG.txt:38
 msgid "Amélioration : Menuiserie — renommer un calepinage enregistré."
 msgstr "Improvement: Carpentry — rename a saved layout."
 
-#: CHANGELOG.txt:35
+#: CHANGELOG.txt:39
 msgid "Correctif : Paramètres > Sécurité — détection du serveur mail mise en cache (pages plus rapides sans serveur SMTP)."
 msgstr "Fix: Settings > Security — mail server detection is cached (faster pages without an SMTP server)."
 
-#: CHANGELOG.txt:38
+#: CHANGELOG.txt:42
 msgid "Nouveau : refonte graphique — tableau de bord, Pièces & coûts, Livraisons, Masses, Phases, Tâches, Outils, Homologation, Galerie, Signets et fiche véhicule repensés ; tuiles de synthèse avec jauge en tête de page ; boutons d'ajout flottants avec bulles d'accueil à la première visite."
 msgstr "New: visual redesign — dashboard, Parts & costs, Deliveries, Weights, Phases, Tasks, Tools, Homologation, Gallery, Bookmarks and vehicle sheet reworked; summary tiles with a gauge at the top of the page; floating add buttons with welcome bubbles on the first visit."
 
-#: CHANGELOG.txt:39
+#: CHANGELOG.txt:43
 msgid "Nouveau : Pièces & coûts — la page Coûts par poste y est intégrée (répartition et écarts par poste)."
 msgstr "New: Parts & costs — the Costs by category page is now part of it (breakdown and variances by category)."
 
-#: CHANGELOG.txt:40
+#: CHANGELOG.txt:44
 msgid "Nouveau : tableau de bord — compteurs d'alerte (tâches et livraisons en retard, pièces à commander), huit prochaines échéances et indicateur d'équilibre du poids."
 msgstr "New: dashboard — alert counters (late tasks and deliveries, parts to order), next eight deadlines and a weight balance indicator."
 
-#: CHANGELOG.txt:41
+#: CHANGELOG.txt:45
 msgid "Nouveau : Masses — verdict d'équilibre du van (avant / arrière, gauche / droite) avec le centre de gravité sur une cible."
 msgstr "New: Weights — van balance verdict (front / rear, left / right) with the centre of gravity on a target."
 
-#: CHANGELOG.txt:42
+#: CHANGELOG.txt:46
 msgid "Nouveau : Galerie — résumé en tuiles (Favoris en filtre, \"Revivre le chantier\" avec diaporama et photo au hasard)."
 msgstr "New: Photo gallery — summary tiles (Favorites as a filter, \"Relive the build\" with slideshow and random photo)."
 
-#: CHANGELOG.txt:43
+#: CHANGELOG.txt:47
 msgid "Amélioration : Menuiserie — Panneaux et Découpes réunis en un seul onglet, en deux étapes."
 msgstr "Improvement: Carpentry — Panels and Cut pieces merged into a single tab, in two steps."
 
-#: CHANGELOG.txt:44
+#: CHANGELOG.txt:48
 msgid "Amélioration : fiche véhicule — logos des marques."
 msgstr "Improvement: vehicle sheet — brand logos."
 
-#: CHANGELOG.txt:47
+#: CHANGELOG.txt:51
 msgid "Nouveau : Pièces — lien « Voir la livraison » dans la fiche d'une pièce, qui ouvre la livraison associée."
 msgstr "New: Parts — \"View delivery\" link in a part's form, which opens the associated delivery."
 
-#: CHANGELOG.txt:48
+#: CHANGELOG.txt:52
 msgid "Amélioration : Livraisons — bloc « Pièces liées » mis en valeur dans le formulaire."
 msgstr "Improvement: Deliveries — the \"Linked parts\" block is highlighted in the form."
 
-#: CHANGELOG.txt:51
+#: CHANGELOG.txt:55
 msgid "Correctif : Livraisons — le statut déduit des dates n'est plus modifié à chaque frappe, seulement une fois la date validée."
 msgstr "Fix: Deliveries — the status inferred from dates is no longer changed on every keystroke, only once the date is confirmed."
 
-#: CHANGELOG.txt:54
+#: CHANGELOG.txt:58
 msgid "Nouveau : timeline des tâches — phases repliables (flèche dans la gélule ; les phases passées et soldées sont repliées d'office) et bouton pour masquer les phases terminées."
 msgstr "New: tasks timeline — collapsible phases (arrow in the pill; past, completed phases are collapsed by default) and a button to hide completed phases."
 
-#: CHANGELOG.txt:55
+#: CHANGELOG.txt:59
 msgid "Amélioration : Pièces — les cartes se rangent en colonnes sans trou."
 msgstr "Improvement: Parts — cards are arranged in columns with no gaps."
 
-#: CHANGELOG.txt:58
+#: CHANGELOG.txt:62
 msgid "Nouveau : application bilingue français / anglais — langue, unités (métriques ou impériales), format de l'heure et de la date réglables dans Paramètres > Personnalisation > \"Langue et formats\" ; l'installeur propose la langue."
 msgstr "New: bilingual French / English application — language, units (metric or imperial), time format and date format can be set in Settings > Customization > \"Language and formats\"; the installer offers the language."
 
-#: CHANGELOG.txt:59
+#: CHANGELOG.txt:63
 msgid "Nouveau : Livraisons — vue par statuts (une colonne par statut, cartes avec frise commande → livraison, glisser-déposer pour changer de statut)."
 msgstr "New: Deliveries — status view (one column per status, cards with an order → delivery timeline, drag and drop to change status)."
 
-#: CHANGELOG.txt:60
+#: CHANGELOG.txt:64
 msgid "Nouveau : Paramètres — changement de l'email administrateur confirmé par un code envoyé à la nouvelle adresse, avec alerte sur l'ancienne ; fonctionne aussi sans serveur mail."
 msgstr "New: Settings — changing the administrator email is confirmed by a code sent to the new address, with an alert on the old one; also works without a mail server."
 
-#: CHANGELOG.txt:61
+#: CHANGELOG.txt:65
 msgid "Amélioration : Pièces — le statut \"En cours\" est retiré (fusionné avec \"Commandé\", la livraison étant suivie dans Livraisons)."
 msgstr "Improvement: Parts — the \"In progress\" status is removed (merged with \"Ordered\", delivery being tracked in Deliveries)."
 
-#: CHANGELOG.txt:64
+#: CHANGELOG.txt:68
 msgid "Amélioration : Tâches et Phases — la vue timeline devient la vue par défaut ; barre flottante de zoom (semaine, mois, trimestre, année ; raccourcis W M Q A T), sélecteur de mois et retour à aujourd'hui."
 msgstr "Improvement: Tasks and Phases — the timeline view is now the default view; floating zoom bar (week, month, quarter, year; shortcuts W M Q A T), month picker and back-to-today button."
 
-#: CHANGELOG.txt:65
+#: CHANGELOG.txt:69
 msgid "Nouveau : timeline des tâches — glisser une barre verticalement pour la ranger sur une autre ligne ou la rattacher à une autre phase ; tâches sans date à déposer sur la frise ; clic droit pour changer statut ou priorité, ou supprimer."
 msgstr "New: task timeline — drag a bar vertically to move it to another row or attach it to another phase; drop undated tasks onto the timeline; right-click to change status or priority, or to delete."
 
-#: CHANGELOG.txt:66
+#: CHANGELOG.txt:70
 msgid "Nouveau : timeline — annuler / rétablir les déplacements (Ctrl+Z, Ctrl+Maj+Z) ; phases réordonnables ; dates des phases recalculées après chaque glissé."
 msgstr "New: timeline — undo / redo moves (Ctrl+Z, Ctrl+Shift+Z); phases can be reordered; phase dates are recalculated after every drag."
 
-#: CHANGELOG.txt:67
+#: CHANGELOG.txt:71
 msgid "Amélioration : priorités en badges pleins sur une nouvelle échelle de violets ; listes de statuts et priorités à menu stylé ; priorité modifiable depuis les listes de tâches."
 msgstr "Improvement: priorities as solid badges on a new purple scale; status and priority lists use a styled menu; priority can be edited from the task lists."
 
-#: CHANGELOG.txt:68
+#: CHANGELOG.txt:72
 msgid "Nouveau : catégories colorées (Paramètres) — pastille dans Pièces & coûts, couleurs reprises par le camembert et le tableau des coûts par poste."
 msgstr "New: colored categories (Settings) — color dot in Parts & costs, colors reused by the pie chart and the Costs by category table."
 
-#: CHANGELOG.txt:69
+#: CHANGELOG.txt:73
 msgid "Amélioration : Pièces & coûts — groupes repliables avec nombre de pièces, montants et avancement des livraisons."
 msgstr "Improvement: Parts & costs — collapsible groups showing part count, amounts and delivery progress."
 
-#: CHANGELOG.txt:70
+#: CHANGELOG.txt:74
 msgid "Amélioration : boutons \"Ajouter…\" en cartes (Phases, Livraisons, Galerie, Paramètres) ; suppression d'une tâche depuis son formulaire ; statut d'une tâche modifiable depuis la fenêtre de sa phase sans quitter la page."
 msgstr "Improvement: \"Add…\" buttons as cards (Phases, Deliveries, Gallery, Settings); delete a task from its form; a task's status can be changed from its phase window without leaving the page."
 
-#: CHANGELOG.txt:71
+#: CHANGELOG.txt:75
 msgid "Amélioration : Paramètres — Ctrl+Z / Ctrl+Maj+Z sur les couleurs de personnalisation."
 msgstr "Improvement: Settings — Ctrl+Z / Ctrl+Shift+Z on the customization colors."
 
-#: CHANGELOG.txt:74
+#: CHANGELOG.txt:78
 msgid "Amélioration : Tâches — \"Vue Gantt\" devient \"Vue timeline\" : les tâches d'une phase qui ne se chevauchent pas partagent la même ligne ; déplacer ou redimensionner une barre réorganise les lignes en direct."
 msgstr "Improvement: Tasks — \"Gantt view\" becomes \"Timeline view\": tasks of a phase that don't overlap share the same row; moving or resizing a bar rearranges the rows live."
 
-#: CHANGELOG.txt:77
+#: CHANGELOG.txt:81
 msgid "Amélioration : Gantt des tâches et des phases redessinés — frise des phases à zoom automatique, barres façon carte (rouges si échues), en-tête jour/semaine, fiche d'infos au survol d'une barre."
 msgstr "Improvement: Gantt charts for tasks and phases redesigned — phase timeline with automatic zoom, card-style bars (red when overdue), day/week header, info card on bar hover."
 
-#: CHANGELOG.txt:78
+#: CHANGELOG.txt:82
 msgid "Correctif : une tâche échue non terminée garde son alerte (bannière \"Échéance dépassée\", cloche rouge dans les listes)."
 msgstr "Fix: an overdue task that isn't done keeps its alert (\"Due date passed\" banner, red bell in the lists)."
 
-#: CHANGELOG.txt:79
+#: CHANGELOG.txt:83
 msgid "Amélioration : Pièces & coûts — une pièce ajoutée ou passée directement à \"Livré\" crée sa livraison, déjà reçue, avec un lien pour la consulter."
 msgstr "Improvement: Parts & costs — a part added directly as, or switched to, \"Delivered\" creates its delivery, already received, with a link to view it."
 
-#: CHANGELOG.txt:80
+#: CHANGELOG.txt:84
 msgid "Amélioration : tableau de bord — boutons \"Voir le détail par zone\" et \"Gérer les relevés\" alignés sur les autres cartes, pastille de couleur retirée des barres de statuts."
 msgstr "Improvement: dashboard — \"View details by zone\" and \"Manage readings\" buttons aligned with the other cards, color dot removed from the status bars."
 
-#: CHANGELOG.txt:83
+#: CHANGELOG.txt:87
 msgid "Nouveau : page Menuiserie (calepinage de meubles, détaillée en 0.17.5 et 0.17.6) ajoutée au menu, avec son chapitre dans l'Aide."
 msgstr "New: Carpentry page (furniture cutting layout, detailed in 0.17.5 and 0.17.6) added to the menu, with its chapter in Help."
 
-#: CHANGELOG.txt:84
+#: CHANGELOG.txt:88
 msgid "Amélioration : van d'exemple — panneau de contreplaqué et découpes de deux meubles (cuisine, lit) pour essayer le calepinage."
 msgstr "Improvement: sample van — a plywood panel and cut pieces for two furniture pieces (kitchen, bed) to try out the cutting layout."
 
-#: CHANGELOG.txt:87
+#: CHANGELOG.txt:91
 msgid "Nouveau : Menuiserie — modification manuelle du calepinage : glisser-déposer des pièces (aimantation, détection des chevauchements), pivotement, verrouillage, retrait, pivotement manuel d'une pièce pivotable (petit bouton sur la pièce, double-clic ou touche R, y compris dans le bac des pièces non placées), ajout de panneaux, annuler/rétablir, \"Réoptimiser le reste\"."
 msgstr "New: Carpentry — manual editing of the cutting layout: drag and drop pieces (snapping, overlap detection), rotation, locking, removal, manual rotation of a rotatable piece (small button on the piece, double-click or R key, including in the tray of unplaced pieces), adding panels, undo/redo, \"Re-optimize the rest\"."
 
-#: CHANGELOG.txt:88
+#: CHANGELOG.txt:92
 msgid "Nouveau : Menuiserie — import des découpes depuis un fichier CSV, Excel ou LibreOffice, avec correspondance des colonnes devinée et aperçu."
 msgstr "New: Carpentry — import cut pieces from a CSV, Excel or LibreOffice file, with guessed column mapping and a preview."
 
-#: CHANGELOG.txt:89
+#: CHANGELOG.txt:93
 msgid "Nouveau : Menuiserie — mise à jour de Pièces & coûts (quantité, création de la pièce, poids estimé), création d'une tâche de découpe, impression de la feuille de découpe."
 msgstr "New: Carpentry — update Parts & costs (quantity, part creation, estimated weight), create a cutting task, print the cutting sheet."
 
-#: CHANGELOG.txt:90
+#: CHANGELOG.txt:94
 msgid "Nouveau : Menuiserie — séquence de coupe numérotée (scie circulaire) sous chaque panneau, affichable sur le plan et reprise à l'impression."
 msgstr "New: Carpentry — numbered cutting sequence (circular saw) under each panel, viewable on the layout and carried over to the printout."
 
-#: CHANGELOG.txt:91
+#: CHANGELOG.txt:95
 msgid "Nouveau : Menuiserie — import d'un dessin DXF (rectangles regroupés par calque, unité du dessin) et lecture des exports CSV d'OpenCutList (colonnes, cotes avec unité) — non validée sur un vrai fichier OpenCutList."
 msgstr "New: Carpentry — import a DXF drawing (rectangles grouped by layer, drawing unit) and read OpenCutList CSV exports (columns, dimensions with units) — not validated on a real OpenCutList file."
 
-#: CHANGELOG.txt:92
+#: CHANGELOG.txt:96
 msgid "Nouveau : Menuiserie — poids estimé de chaque meuble envoyé vers Pièces & coûts, avec sa zone du van, pour la Répartition des masses."
 msgstr "New: Carpentry — estimated weight of each furniture piece sent to Parts & costs, with its van zone, for the Weight distribution."
 
-#: CHANGELOG.txt:93
+#: CHANGELOG.txt:97
 msgid "Nouveau : Menuiserie — chants par pièce (long, large, pourtour) avec total en mètres dans Découpes et sur la feuille imprimée."
 msgstr "New: Carpentry — edge banding per piece (long, short, all around) with a total in meters in Cut pieces and on the printed sheet."
 
-#: CHANGELOG.txt:94
+#: CHANGELOG.txt:98
 msgid "Nouveau : Menuiserie — étiquettes autocollantes imprimables (une par pièce : meuble, cotes, panneau, schéma des chants)."
 msgstr "New: Carpentry — printable adhesive labels (one per piece: furniture piece, dimensions, panel, edge diagram)."
 
-#: CHANGELOG.txt:95
+#: CHANGELOG.txt:99
 msgid "Nouveau : Menuiserie — générateur de meubles (caisson avec côtés, dessus, étagères, fond, portes) et contrôle de passage du meuble monté par les ouvertures du véhicule."
 msgstr "New: Carpentry — furniture generator (cabinet with sides, top, shelves, back, doors) and a check that the assembled piece fits through the vehicle's openings."
 
-#: CHANGELOG.txt:96
+#: CHANGELOG.txt:100
 msgid "Nouveau : Menuiserie — pièces non rectangulaires (angle coupé ou arrondi, pièce en L, trapèze, contour importé d'un DXF) : la forme est dessinée sur le plan et sa vraie surface compte dans le poids ; la place réservée dans le panneau reste le rectangle englobant."
 msgstr "New: Carpentry — non-rectangular pieces (cut or rounded corner, L-shaped piece, trapezoid, outline imported from a DXF): the shape is drawn on the layout and its true area counts in the weight; the space reserved in the panel remains the bounding rectangle."
 
-#: CHANGELOG.txt:99
+#: CHANGELOG.txt:103
 msgid "Nouveau : Menuiserie — calepinage des découpes de meubles : liste des pièces à débiter (saisie ou collage depuis un tableur), stock de panneaux (repris depuis Pièces & coûts), calcul de la disposition qui perd le moins de matière (scie circulaire ou coupe libre, trait de scie, rognage), chutes réutilisables, panneaux à acheter, calepinages enregistrés."
 msgstr "New: Carpentry — cutting layout for furniture cut pieces: list of pieces to cut (typed or pasted from a spreadsheet), panel stock (taken from Parts & costs), calculation of the layout that wastes the least material (circular saw or free-form cut, kerf, edge trim), reusable offcuts, panels to buy, saved layouts."
 
-#: CHANGELOG.txt:102
+#: CHANGELOG.txt:106
 msgid "Nouveau : Pièces & coûts — vue par fournisseur (pièces regroupées par site ou nom de fournisseur, avec totaux par groupe)."
 msgstr "New: Parts & costs — supplier view (parts grouped by site or supplier name, with totals per group)."
 
-#: CHANGELOG.txt:103
+#: CHANGELOG.txt:107
 msgid "Amélioration : Outils — renommer un calcul enregistré."
 msgstr "Improvement: Tools — rename a saved calculation."
 
-#: CHANGELOG.txt:106
+#: CHANGELOG.txt:110
 msgid "Nouveau : tableau de bord — clic sur la phase en cours pour voir ses tâches, clic sur une pièce à payer pour la modifier, sans quitter la page."
 msgstr "New: dashboard — click the current phase to see its tasks, click a part to pay to edit it, without leaving the page."
 
-#: CHANGELOG.txt:107
+#: CHANGELOG.txt:111
 msgid "Amélioration : Phases — carte \"Ajouter une phase\" compacte, alignée avec la carte d'avancement."
 msgstr "Improvement: Phases — compact \"Add a phase\" card, aligned with the progress card."
 
-#: CHANGELOG.txt:110
+#: CHANGELOG.txt:114
 msgid "Nouveau : Signets refondus — statut (À voir / Retenu / Commandé / Écarté), prix, épinglage, tâche liée, vue grille ou liste, tri, filtres par statut, budget retenu, reclassement par glisser-déposer, collage d'un lien n'importe où ; prix et catégorie repérés à l'analyse."
 msgstr "New: Bookmarks redesigned — status (To view / Shortlisted / Ordered / Rejected), price, pinning, linked task, grid or list view, sorting, status filters, shortlisted budget, reordering by drag and drop, pasting a link anywhere; price and category detected on analysis."
 
-#: CHANGELOG.txt:111
+#: CHANGELOG.txt:115
 msgid "Nouveau : tableau de bord — cartes \"Pièces à payer\" (avancement des achats) et \"Répartition des statuts\" des tâches."
 msgstr "New: dashboard — \"Parts to pay\" (purchase progress) and \"Status breakdown\" cards for tasks."
 
-#: CHANGELOG.txt:112
+#: CHANGELOG.txt:116
 msgid "Amélioration : onglets de vues (Phases, Tâches, Pièces) avec pictogrammes."
 msgstr "Improvement: view tabs (Phases, Tasks, Parts) with icons."
 
-#: CHANGELOG.txt:113
+#: CHANGELOG.txt:117
 msgid "Amélioration : van d'exemple — signets avec statuts, prix et un signet épinglé."
 msgstr "Improvement: sample van — bookmarks with statuses, prices and a pinned bookmark."
 
-#: CHANGELOG.txt:116
+#: CHANGELOG.txt:120
 msgid "Nouveau : Homologation VASP optionnelle par véhicule (réglage dans la fiche véhicule et à la création) ; page, menu et tableau de bord masqués si désactivée."
 msgstr "New: VASP homologation is now optional per vehicle (setting in the vehicle form and at creation); page, menu and dashboard hidden when disabled."
 
-#: CHANGELOG.txt:117
+#: CHANGELOG.txt:121
 msgid "Nouveau : Outils — vignettes cliquables colorées par thématique, badge \"Nouveau\", indicateurs (consommateurs, charge utile, calculs enregistrés) et aperçu du dernier résultat."
 msgstr "New: Tools — clickable tiles colored by theme, \"New\" badge, indicators (consumers, payload, saved calculations) and preview of the latest result."
 
-#: CHANGELOG.txt:118
+#: CHANGELOG.txt:122
 msgid "Amélioration : Galerie — comparateur avant/après avec choix des deux photos et barre déplaçable ; bandeau \"photo du jour\" retiré."
 msgstr "Improvement: Gallery — before/after comparison with a choice of the two photos and a draggable slider; \"photo of the day\" banner removed."
 
-#: CHANGELOG.txt:121
+#: CHANGELOG.txt:125
 msgid "Nouveau : Galerie — photo du jour, favoris (cœur), filtres par phase, tri, vues \"par phase\" / \"par date\", comparateur avant/après, diaporama, photo au hasard, visionneuse avec miniatures et balayage tactile."
 msgstr "New: Gallery — photo of the day, favorites (heart), filters by phase, sorting, \"by phase\" / \"by date\" views, before/after comparison, slideshow, random photo, viewer with thumbnails and swipe support."
 
-#: CHANGELOG.txt:122
+#: CHANGELOG.txt:126
 msgid "Nouveau : Phases — parcours vertical (une étape par phase le long d'une route) à la place du tableau."
 msgstr "New: Phases — vertical journey (one stop per phase along a road) replacing the table."
 
-#: CHANGELOG.txt:123
+#: CHANGELOG.txt:127
 msgid "Nouveau : Homologation — choix de la DREAL de sa région (lien vers son site), anneau d'avancement, \"prochaine étape\", impression de la check-list."
 msgstr "New: Homologation — pick your region's DREAL (link to its website), progress ring, \"next step\", printing of the checklist."
 
-#: CHANGELOG.txt:124
+#: CHANGELOG.txt:128
 msgid "Amélioration : Pièces & coûts — nouvelle présentation (indicateurs, tableau avec jauges par poste, camembert du budget prévu avec infobulles)."
 msgstr "Improvement: Parts & costs — new layout (indicators, table with gauges per category, planned budget pie chart with tooltips)."
 
-#: CHANGELOG.txt:125
+#: CHANGELOG.txt:129
 msgid "Amélioration : schéma de répartition des masses pivoté sur le tableau de bord ; consigne de filtrage par zones sur la page Masses."
 msgstr "Improvement: weight distribution diagram rotated on the dashboard; zone filtering hint on the Weight page."
 
-#: CHANGELOG.txt:126
+#: CHANGELOG.txt:130
 msgid "Amélioration : van d'exemple — 7 photos et favoris supplémentaires dans la galerie."
 msgstr "Improvement: sample van — 7 more photos and favorites in the gallery."
 
-#: CHANGELOG.txt:129
+#: CHANGELOG.txt:133
 msgid "Nouveau : tableau de bord — carte d'identité du véhicule (photo, plaque), dernières photos et avancement de l'homologation."
 msgstr "New: dashboard — vehicle ID card (photo, plate), latest photos and homologation progress."
 
-#: CHANGELOG.txt:130
+#: CHANGELOG.txt:134
 msgid "Amélioration : tableau de bord redessiné (indicateurs, phase en cours, échéances, statuts, coûts par poste)."
 msgstr "Improvement: dashboard redesigned (indicators, current phase, due dates, statuses, costs by category)."
 
-#: CHANGELOG.txt:131
+#: CHANGELOG.txt:135
 msgid "Amélioration : Phases — jauge d'avancement façon compteur de tableau de bord, pourcentage animé."
 msgstr "Improvement: Phases — progress gauge styled like a dashboard meter, animated percentage."
 
-#: CHANGELOG.txt:134
+#: CHANGELOG.txt:138
 msgid "Nouveau : Outils — \"Éclairage\", \"Chauffage\", \"Ventilation et condensation\", \"Disjoncteur différentiel\" et \"Réserve d'eau\" (nouvelle thématique Eau), avec ajout du matériel aux pièces."
 msgstr "New: Tools — \"Lighting\", \"Heating\", \"Ventilation and condensation\", \"Residual current device\" and \"Water reserve\" (new Water theme), with the option to add the equipment to parts."
 
-#: CHANGELOG.txt:137
+#: CHANGELOG.txt:141
 msgid "Amélioration : Prévision ROI masquée du menu, du tableau de bord et de l'aide."
 msgstr "Improvement: ROI forecast hidden from the menu, the dashboard and Help."
 
-#: CHANGELOG.txt:138
+#: CHANGELOG.txt:142
 msgid "Amélioration : Livraisons — à statut égal, les plus récentes en premier dans le tri par statut."
 msgstr "Improvement: Deliveries — with equal status, the most recent come first when sorting by status."
 
-#: CHANGELOG.txt:141
+#: CHANGELOG.txt:145
 msgid "Amélioration : Outils — \"Autonomie gaz\" propose les cartouches et bouteilles Campingaz courantes."
 msgstr "Improvement: Tools — \"Gas autonomy\" offers common Campingaz cartridges and cylinders."
 
-#: CHANGELOG.txt:142
+#: CHANGELOG.txt:146
 msgid "Amélioration : dates modifiables en ligne validées dès le choix dans le calendrier."
 msgstr "Improvement: inline editable dates are saved as soon as a date is picked in the calendar."
 
-#: CHANGELOG.txt:143
+#: CHANGELOG.txt:147
 msgid "Correctif : Livraisons — une livraison peut être reçue avant la date prévue."
 msgstr "Fix: Deliveries — a delivery can be received before its expected date."
 
-#: CHANGELOG.txt:146
+#: CHANGELOG.txt:150
 msgid "Nouveau : Outils — \"Autonomie gaz\" et \"Revêtement isolant\" (Armaflex, liège, laine de mouton, XPS), avec ajout du matériel aux pièces."
 msgstr "New: Tools — \"Gas autonomy\" and \"Insulating lining\" (Armaflex, cork, sheep wool, XPS), with the option to add the equipment to parts."
 
-#: CHANGELOG.txt:147
+#: CHANGELOG.txt:151
 msgid "Amélioration : Outils — calculs nommés enregistrés côté serveur, par véhicule (ceux du navigateur sont repris automatiquement)."
 msgstr "Improvement: Tools — named calculations saved on the server, per vehicle (those from the browser are imported automatically)."
 
-#: CHANGELOG.txt:150
+#: CHANGELOG.txt:154
 msgid "Amélioration : page 404 illustrée (van animé, message et bouton de retour)."
 msgstr "Improvement: illustrated 404 page (animated van, message and back button)."
 
-#: CHANGELOG.txt:151
+#: CHANGELOG.txt:155
 msgid "Amélioration : logo vertical allégé."
 msgstr "Improvement: lighter vertical logo."
 
-#: CHANGELOG.txt:154
+#: CHANGELOG.txt:158
 msgid "Nouveau : page Homologation — check-list VASP (réception en autocaravane) par véhicule : statut et note par point, points personnalisés, enregistrée côté serveur. L'ancien outil VASP renvoie vers cette page."
 msgstr "New: Homologation page — VASP checklist (motorhome approval) per vehicle: status and note per item, custom items, saved on the server. The old VASP tool now links to this page."
 
-#: CHANGELOG.txt:155
+#: CHANGELOG.txt:159
 msgid "Nouveau : Outils — \"Temps de recharge\", \"Convertisseur 12 V → 230 V\" et \"Calibre de fusible\", avec ajout du matériel aux pièces."
 msgstr "New: Tools — \"Charging time\", \"12 V → 230 V inverter\" and \"Fuse rating\", with the option to add the equipment to parts."
 
-#: CHANGELOG.txt:156
+#: CHANGELOG.txt:160
 msgid "Nouveau : Phases — jauge d'avancement global (tâches et phases terminées)."
 msgstr "New: Phases — overall progress gauge (completed tasks and phases)."
 
-#: CHANGELOG.txt:157
+#: CHANGELOG.txt:161
 msgid "Amélioration : Tâches — icône de cloche sur les tâches dont l'alerte est activée (listes et Gantt)."
 msgstr "Improvement: Tasks — bell icon on tasks with an active alert (lists and Gantt)."
 
-#: CHANGELOG.txt:158
+#: CHANGELOG.txt:162
 msgid "Amélioration : filtres mémorisés oubliés après 2 h d'inactivité."
 msgstr "Improvement: remembered filters are forgotten after 2 hours of inactivity."
 
-#: CHANGELOG.txt:161
+#: CHANGELOG.txt:165
 msgid "Nouveau : Pièces & coûts — champ \"Consommation (W)\" pour les catégories électriques (Électricité, Electronique, Électroménager)."
 msgstr "New: Parts & costs — \"Consumption (W)\" field for electrical categories (Electrical, Electronics, Appliances)."
 
-#: CHANGELOG.txt:162
+#: CHANGELOG.txt:166
 msgid "Nouveau : Outils — le bilan énergétique reprend automatiquement les appareils de Pièces & coûts, et leurs puissances sont proposées en tête du catalogue (W ↔ A, section de câble)."
 msgstr "New: Tools — the energy balance automatically picks up the appliances from Parts & costs, and their power ratings are offered at the top of the catalog (W ↔ A, cable cross-section)."
 
-#: CHANGELOG.txt:163
+#: CHANGELOG.txt:167
 msgid "Nouveau : Outils — \"Capacité de batterie\" et \"Panneaux solaires\" : bouton \"Ajouter aux pièces\" (batterie, panneaux, régulateur) ; curseurs d'énergie au pas de 1 Wh."
 msgstr "New: Tools — \"Battery capacity\" and \"Solar panels\": \"Add to parts\" button (battery, panels, charge controller); energy sliders in 1 Wh steps."
 
-#: CHANGELOG.txt:164
+#: CHANGELOG.txt:168
 msgid "Amélioration : van d'exemple — consommations renseignées sur le réfrigérateur et la multiprise 12 V."
 msgstr "Improvement: sample van — consumption values filled in for the refrigerator and the 12 V power strip."
 
-#: CHANGELOG.txt:167
+#: CHANGELOG.txt:171
 msgid "Nouveau : base de dimensions véhicule étendue (hauteur hors tout, utilitaires Iveco) et utilisée par les calculateurs Outils."
 msgstr "New: extended vehicle dimensions database (overall height, Iveco commercial vehicles) used by the Tools calculators."
 
-#: CHANGELOG.txt:168
+#: CHANGELOG.txt:172
 msgid "Nouveau : Outils — \"Surface ↔ diamètre\" se règle au choix par la surface ou le diamètre, avec les tailles de scies cloches courantes ; \"Aérations\" liste les ouvertures sous forme de cartes."
 msgstr "New: Tools — \"Area ↔ diameter\" can be set by either area or diameter, with common hole saw sizes; \"Vents\" lists the openings as cards."
 
-#: CHANGELOG.txt:169
+#: CHANGELOG.txt:173
 msgid "Amélioration : dates modifiables en ligne (Phases, Tâches, Livraisons) — champ en erreur surligné en rouge, chronologie commande → prévue → reçue contrôlée ; une date de réception marque la livraison comme livrée."
 msgstr "Improvement: inline editable dates (Phases, Tasks, Deliveries) — field with an error highlighted in red, order → expected → received timeline checked; a received date marks the delivery as delivered."
 
-#: CHANGELOG.txt:170
+#: CHANGELOG.txt:174
 msgid "Amélioration : van d'exemple — signets fictifs avec illustrations dédiées."
 msgstr "Improvement: sample van — fictional bookmarks with dedicated illustrations."
 
-#: CHANGELOG.txt:171
+#: CHANGELOG.txt:175
 msgid "Correctif : supprimer un véhicule ou le van d'exemple efface aussi ses photos et illustrations du disque."
 msgstr "Fix: deleting a vehicle or the sample van also deletes its photos and illustrations from disk."
 
-#: CHANGELOG.txt:174
+#: CHANGELOG.txt:178
 msgid "Nouveau : les dimensions extérieures du véhicule (longueur/largeur) sont déduites automatiquement de la marque/modèle/gabarit, et réutilisées par le calculateur \"Aérations\" ; caractéristiques intérieures affichées sur la fiche véhicule quand disponibles."
 msgstr "New: the vehicle's exterior dimensions (length/width) are deduced automatically from the make/model/size, and reused by the \"Vents\" calculator; interior specifications shown on the vehicle page when available."
 
-#: CHANGELOG.txt:175
+#: CHANGELOG.txt:179
 msgid "Correctif : quelques gabarits erronés corrigés dans le catalogue véhicule (Scudo, Vivaro C, Transit Custom…)."
 msgstr "Fix: a few wrong sizes corrected in the vehicle catalog (Scudo, Vivaro C, Transit Custom…)."
 
-#: CHANGELOG.txt:176
+#: CHANGELOG.txt:180
 msgid "Amélioration : le favicon suit désormais la couleur principale personnalisée du site, avec une variante sombre automatique."
 msgstr "Improvement: the favicon now follows the site's customized main color, with an automatic dark variant."
 
-#: CHANGELOG.txt:179
+#: CHANGELOG.txt:183
 msgid "Amélioration : le site s'adresse désormais au vouvoiement partout (formulaires, aide, alertes, email de réinitialisation)."
 msgstr "Improvement: the site now uses the formal \"vous\" form of address everywhere (forms, help, alerts, password reset email)."
 
-#: CHANGELOG.txt:180
+#: CHANGELOG.txt:184
 msgid "Amélioration : Outils — mise en page du calculateur \"Aérations\" réorganisée."
 msgstr "Improvement: Tools — layout of the \"Vents\" calculator reorganized."
 
-#: CHANGELOG.txt:183
+#: CHANGELOG.txt:187
 msgid "Amélioration : Outils — chaque calculateur s'ouvre sur sa propre page plutôt qu'en popover."
 msgstr "Improvement: Tools — each calculator opens on its own page instead of in a popover."
 
-#: CHANGELOG.txt:184
+#: CHANGELOG.txt:188
 msgid "Nouveau : calculateur \"Section de câble\" — ajoute directement le câble et le fusible calculés à Pièces & coûts."
 msgstr "New: \"Cable cross-section\" calculator — directly adds the calculated cable and fuse to Parts & costs."
 
-#: CHANGELOG.txt:187
+#: CHANGELOG.txt:191
 msgid "Nouveau : page \"Aide\" — documentation illustrée du fonctionnement de chaque page de l'application."
 msgstr "New: \"Help\" page — illustrated documentation of how each page of the application works."
 
-#: CHANGELOG.txt:188
+#: CHANGELOG.txt:192
 msgid "Nouveau : Répartition des masses — simulation \"2 passagers à l'avant\" (indicative, sans enregistrer)."
 msgstr "New: Weight distribution — \"2 passengers in the front\" simulation (indicative, not saved)."
 
-#: CHANGELOG.txt:189
+#: CHANGELOG.txt:193
 msgid "Amélioration : alerte d'échéance — le titre de la tâche est désormais un lien direct vers celle-ci."
 msgstr "Improvement: due date alert — the task title is now a direct link to the task."
 
-#: CHANGELOG.txt:192
+#: CHANGELOG.txt:196
 msgid "Amélioration : Phases — fusion des popovers \"Modifier\" et \"Tâches liées\" en une seule."
 msgstr "Improvement: Phases — the \"Edit\" and \"Linked tasks\" popovers merged into one."
 
-#: CHANGELOG.txt:193
+#: CHANGELOG.txt:197
 msgid "Correctif : Tâches (vue liste) — une tâche terminée est désormais grisée/barrée et sa date figée, comme dans la vue planning."
 msgstr "Fix: Tasks (list view) — a completed task is now grayed out/struck through and its date frozen, as in the schedule view."
 
-#: CHANGELOG.txt:196
+#: CHANGELOG.txt:200
 msgid "Nouveau : Gantt (Tâches et Phases) — glisser une barre déplace sa période, tirer une extrémité la redimensionne ; enregistré directement, sans recharger la page."
 msgstr "New: Gantt (Tasks and Phases) — drag a bar to move its period, drag an end to resize it; saved immediately, without reloading the page."
 
-#: CHANGELOG.txt:197
+#: CHANGELOG.txt:201
 msgid "Nouveau : les dates d'une phase se calculent désormais automatiquement à partir de ses tâches liées (début le plus tôt, fin le plus tard) dès qu'au moins une a une date ; elles ne sont alors plus modifiables à la main."
 msgstr "New: a phase's dates are now calculated automatically from its linked tasks (earliest start, latest end) as soon as at least one has a date; they can then no longer be edited by hand."
 
-#: CHANGELOG.txt:198
+#: CHANGELOG.txt:202
 msgid "Amélioration : Gantt — en-tête (mois/jours) fixé au défilement, synchronisé avec le corps du diagramme."
 msgstr "Improvement: Gantt — header (months/days) pinned while scrolling, synchronized with the chart body."
 
-#: CHANGELOG.txt:201
+#: CHANGELOG.txt:205
 msgid "Nouveau : les filtres/recherche/tri sont mémorisés en revenant sur une page (Tâches, Pièces, Livraisons, Signets, Répartition des masses), jusqu'au clic sur \"Réinitialiser\"."
 msgstr "New: filters/search/sorting are remembered when you come back to a page (Tasks, Parts, Deliveries, Bookmarks, Weight distribution), until you click \"Reset\"."
 
-#: CHANGELOG.txt:202
+#: CHANGELOG.txt:206
 msgid "Répartition des masses : la colonne \"Zone(s)\" affiche un mini-schéma du van plutôt qu'une liste de noms ; ajustements de largeur de colonnes."
 msgstr "Weight distribution: the \"Zone(s)\" column shows a mini diagram of the van instead of a list of names; column width adjustments."
 
-#: CHANGELOG.txt:203
+#: CHANGELOG.txt:207
 msgid "Tableau de bord : bloc \"Navigation\" retiré (redondant avec le menu)."
 msgstr "Dashboard: \"Navigation\" block removed (redundant with the menu)."
 
-#: CHANGELOG.txt:204
+#: CHANGELOG.txt:208
 msgid "Signets : les actions reviennent désormais sur la vue filtrée plutôt que la liste complète."
 msgstr "Bookmarks: actions now return to the filtered view rather than the full list."
 
-#: CHANGELOG.txt:207
+#: CHANGELOG.txt:211
 msgid "Nouveau : Tâches — alerte d'échéance proche (bannière avec \"Me rappeler plus tard\" / \"Désactiver l'alerte\"), activable par tâche."
 msgstr "New: Tasks — upcoming due date alert (banner with \"Remind me later\" / \"Turn off alert\"), can be enabled per task."
 
-#: CHANGELOG.txt:208
+#: CHANGELOG.txt:212
 msgid "Amélioration : Tâches — lignes en retard mises en évidence en rouge (vues planning et liste), comme Livraisons."
 msgstr "Improvement: Tasks — overdue rows highlighted in red (schedule and list views), like Deliveries."
 
-#: CHANGELOG.txt:209
+#: CHANGELOG.txt:213
 msgid "Amélioration : fiche véhicule — regroupement des champs sous \"Caractéristiques\", VIN affiché en plus grand."
 msgstr "Improvement: vehicle page — fields grouped under \"Specifications\", VIN displayed larger."
 
-#: CHANGELOG.txt:210
+#: CHANGELOG.txt:214
 msgid "Correctif : tableau de bord — les livraisons remboursées n'apparaissent plus dans \"Prochaines échéances\" ni dans le compteur \"Livraisons en attente\"."
 msgstr "Fix: dashboard — refunded deliveries no longer appear in \"Upcoming due dates\" or in the \"Pending deliveries\" counter."
 
-#: CHANGELOG.txt:211
+#: CHANGELOG.txt:215
 msgid "Correctif : van d'exemple — statut de la phase \"Planification\" et nombre d'échéances en retard ajustés pour un scénario de démonstration cohérent."
 msgstr "Fix: sample van — \"Planning\" phase status and number of overdue due dates adjusted for a consistent demo scenario."
 
-#: CHANGELOG.txt:214
+#: CHANGELOG.txt:218
 msgid "Nouveau : page Outils — 8 calculateurs d'aide à l'aménagement, groupés par thématique : Électricité (W ↔ A, section de câble + fusible, bilan énergétique, capacité de batterie, panneaux solaires), Masses (charge utile restante), Gaz & aération (aérations VASP NF EN 721, surface ↔ diamètre). Résultats calculés en direct, saisies mémorisées sur l'appareil. Résultats indicatifs, à vérifier avec les notices fabricants et la réglementation."
 msgstr "New: Tools page — 8 calculators to help with the conversion, grouped by theme: Electrical (W ↔ A, cable cross-section + fuse, energy balance, battery capacity, solar panels), Weight (remaining payload), Gas & ventilation (VASP NF EN 721 vents, area ↔ diameter). Results calculated live, inputs remembered on the device. Results are indicative; check them against manufacturers' manuals and regulations."
 
-#: CHANGELOG.txt:217
+#: CHANGELOG.txt:221
 msgid "Nouveau : Répartition des masses — tri par catégorie ou poids (unitaire/total) sur les tableaux, en plus du tri par poids par défaut."
 msgstr "New: Weight distribution — sorting by category or weight (unit/total) on the tables, in addition to the default sorting by weight."
 
-#: CHANGELOG.txt:218
+#: CHANGELOG.txt:222
 msgid "Nouveau : Répartition des masses — filtres par catégorie et par zone disponibles en multi-select (comme les autres pages), avec un champ de recherche par nom/fournisseur/note ; le schéma du van reste cliquable et filtre exactement la même chose."
 msgstr "New: Weight distribution — category and zone filters available as multi-select (like the other pages), with a search field by name/supplier/note; the van diagram remains clickable and filters exactly the same thing."
 
-#: CHANGELOG.txt:219
+#: CHANGELOG.txt:223
 msgid "Nouveau : Répartition des masses — poids total affiché quand plusieurs emplacements sont sélectionnés dans le filtre."
 msgstr "New: Weight distribution — total weight displayed when several locations are selected in the filter."
 
-#: CHANGELOG.txt:220
+#: CHANGELOG.txt:224
 msgid "Correctif : Répartition des masses — la position de défilement n'était plus conservée lors d'une modification rapide du poids ou de l'exclusion directement dans un tableau."
 msgstr "Fix: Weight distribution — the scroll position was no longer preserved after a quick edit of the weight or exclusion directly in a table."
 
-#: CHANGELOG.txt:221
+#: CHANGELOG.txt:225
 msgid "Correctif : Répartition des masses — espacement entre les blocs aligné sur le reste de l'application (doublé par erreur) ; colonnes des tableaux désormais alignées entre elles en mode filtré par emplacement ; la flèche de tri de \"Poids total\" débordait sur la colonne \"Zone(s)\"."
 msgstr "Fix: Weight distribution — spacing between blocks aligned with the rest of the application (doubled by mistake); table columns now aligned with each other in location-filtered mode; the sort arrow of \"Total weight\" overflowed onto the \"Zone(s)\" column."
 
-#: CHANGELOG.txt:222
+#: CHANGELOG.txt:226
 msgid "Correctif : Répartition des masses — zones sélectionnées dans le schéma du van plus visibles (contour et halo dans la couleur d'accent du thème plutôt qu'un bleu proche de celui du remplissage)."
 msgstr "Fix: Weight distribution — zones selected in the van diagram are more visible (outline and halo in the theme's accent color rather than a blue close to the fill color)."
 
-#: CHANGELOG.txt:223
+#: CHANGELOG.txt:227
 msgid "Correctif : Pièces & coûts — colonnes désormais alignées entre les catégories (vue par catégorie) ; icônes de suppression harmonisées (Livraisons, Véhicule)."
 msgstr "Fix: Parts & costs — columns now aligned across categories (category view); delete icons harmonized (Deliveries, Vehicle)."
 
-#: CHANGELOG.txt:226
+#: CHANGELOG.txt:230
 msgid "Nouveau : page \"Répartition des masses\" — détail du poids par zone, tri par poids, pièces à compléter (poids/zone manquant) ou exclues du calcul."
 msgstr "New: \"Weight distribution\" page — weight breakdown by zone, sorting by weight, parts to complete (missing weight/zone) or excluded from the calculation."
 
-#: CHANGELOG.txt:229
+#: CHANGELOG.txt:233
 msgid "Nouveau : la position de défilement est conservée après une modification rapide (statut, date...) sur un tableau."
 msgstr "New: the scroll position is preserved after a quick edit (status, date...) on a table."
 
-#: CHANGELOG.txt:230
+#: CHANGELOG.txt:234
 msgid "Fiche véhicule : plaque d'immatriculation stylée, photo affichée sans recadrage, mise en page retouchée."
 msgstr "Vehicle page: styled license plate, photo displayed without cropping, layout touched up."
 
-#: CHANGELOG.txt:233
+#: CHANGELOG.txt:237
 msgid "Nouveau : l'application s'appelle désormais Vantastik — nouveau logo (variantes horizontale et verticale, couleurs suivant le thème), nom mis à jour partout (titres de page, emails)."
 msgstr "New: the application is now called Vantastik — new logo (horizontal and vertical variants, colors following the theme), name updated everywhere (page titles, emails)."
 
-#: CHANGELOG.txt:234
+#: CHANGELOG.txt:238
 msgid "Correctif : fiche véhicule (mobile) — titre \"Suivi du kilométrage\" repositionné juste au-dessus de son formulaire au lieu de rester collé en haut de page."
 msgstr "Fix: vehicle page (mobile) — \"Mileage tracking\" title repositioned right above its form instead of sticking to the top of the page."
 
-#: CHANGELOG.txt:235
+#: CHANGELOG.txt:239
 msgid "Correctif : boutons d'action (Enregistrer / Retour / Supprimer) — un bouton passe à la ligne suivante plutôt que de voir son texte se couper quand la largeur manque."
 msgstr "Fix: action buttons (Save / Back / Delete) — a button now wraps to the next line instead of having its text cut off when there isn't enough width."
 
-#: CHANGELOG.txt:238
+#: CHANGELOG.txt:242
 msgid "Livraisons : le coût réel d'une pièce reprend le coût prévu à la création ; colonne \"Article\" sur une ligne (infobulle si tronqué)."
 msgstr "Deliveries: a part's actual cost takes the planned cost at creation; \"Item\" column on a single line (tooltip if truncated)."
 
-#: CHANGELOG.txt:239
+#: CHANGELOG.txt:243
 msgid "Véhicule : titre de la page mis à jour avec le nom du van."
 msgstr "Vehicle: page title updated with the van's name."
 
-#: CHANGELOG.txt:242
+#: CHANGELOG.txt:246
 msgid "Correctif : courbe de kilométrage — lissage revu (interpolation monotone) pour ne plus déformer la courbe sur des relevés très inégalement espacés."
 msgstr "Fix: mileage curve — smoothing revised (monotone interpolation) so it no longer distorts the curve with very unevenly spaced readings."
 
-#: CHANGELOG.txt:245
+#: CHANGELOG.txt:249
 msgid "Nouveau : tableau de bord — plusieurs phases en cours affichées en parallèle (au lieu d'une seule)."
 msgstr "New: dashboard — several current phases displayed side by side (instead of just one)."
 
-#: CHANGELOG.txt:246
+#: CHANGELOG.txt:250
 msgid "Nouveau : Véhicule — notes optionnelles sur les relevés de kilométrage."
 msgstr "New: Vehicle — optional notes on mileage readings."
 
-#: CHANGELOG.txt:247
+#: CHANGELOG.txt:251
 msgid "Amélioration : charge utile (PTAC) — alerte progressive (orange puis rouge) avant le dépassement."
 msgstr "Improvement: payload (GVWR) — progressive alert (orange then red) before the limit is exceeded."
 
-#: CHANGELOG.txt:248
+#: CHANGELOG.txt:252
 msgid "Correctif : courbe de kilométrage — tracé qui pouvait rebrousser chemin avec des relevés espacés de façon inégale."
 msgstr "Fix: mileage curve — the line could backtrack with unevenly spaced readings."
 
-#: CHANGELOG.txt:251
+#: CHANGELOG.txt:255
 msgid "Nouveau : Véhicule — suivi du kilométrage (relevés datés, courbe et projection à un an sur le tableau de bord)."
 msgstr "New: Vehicle — mileage tracking (dated readings, curve and one-year projection on the dashboard)."
 
-#: CHANGELOG.txt:252
+#: CHANGELOG.txt:256
 msgid "Nouveau : Livraisons — une livraison peut regrouper plusieurs pièces, avec coûts et dates éditables dans le tableau."
 msgstr "New: Deliveries — a delivery can group several parts, with editable costs and dates in the table."
 
-#: CHANGELOG.txt:253
+#: CHANGELOG.txt:257
 msgid "Nouveau : statuts Pièces/Livraisons et Phases/Tâches désormais synchronisés automatiquement."
 msgstr "New: Parts/Deliveries and Phases/Tasks statuses are now synchronized automatically."
 
-#: CHANGELOG.txt:254
+#: CHANGELOG.txt:258
 msgid "Nouveau : ajout rapide d'une tâche ou d'une pièce depuis les vues groupées ; échéances du tableau de bord éditables en popover."
 msgstr "New: quick add of a task or a part from the grouped views; dashboard due dates editable in a popover."
 
-#: CHANGELOG.txt:255
+#: CHANGELOG.txt:259
 msgid "Nouveau : Gantt — repères jour par jour et week-ends ; Signets — illustrations SVG acceptées."
 msgstr "New: Gantt — day-by-day markers and weekends; Bookmarks — SVG illustrations accepted."
 
-#: CHANGELOG.txt:256
+#: CHANGELOG.txt:260
 msgid "Correctif : message d'erreur de mise à jour plus clair (archive invalide vs. pas plus récente)."
 msgstr "Fix: clearer update error message (invalid archive vs. not newer)."
 
-#: CHANGELOG.txt:257
+#: CHANGELOG.txt:261
 msgid "Correctif : photos du van d'exemple qui pouvaient devenir cassées après une mise à jour."
 msgstr "Fix: sample van photos that could become broken after an update."
 
-#: CHANGELOG.txt:258
+#: CHANGELOG.txt:262
 msgid "Correctif : fichiers utiles au développement local (config d'IDE, scripts de démarrage, README) exclus du paquet livré."
 msgstr "Fix: files useful for local development (IDE config, startup scripts, README) excluded from the delivered package."
 
-#: CHANGELOG.txt:261
+#: CHANGELOG.txt:265
 msgid "Correctif : débordement de colonnes sur la vue par catégorie de Pièces & coûts."
 msgstr "Fix: column overflow in the category view of Parts & costs."
 
-#: CHANGELOG.txt:264
+#: CHANGELOG.txt:268
 msgid "Tâches : tri par colonne dans la vue planning."
 msgstr "Tasks: column sorting in the schedule view."
 
-#: CHANGELOG.txt:267
+#: CHANGELOG.txt:271
 msgid "Pièces & coûts : totaux par catégorie, libellés de coûts clarifiés."
 msgstr "Parts & costs: totals per category, clarified cost labels."
 
-#: CHANGELOG.txt:270
+#: CHANGELOG.txt:274
 msgid "Nouveau : logo de l'application."
 msgstr "New: application logo."
 
-#: CHANGELOG.txt:271
+#: CHANGELOG.txt:275
 msgid "Pièces & coûts : tri par colonne dans la vue par catégorie."
 msgstr "Parts & costs: column sorting in the category view."
 
-#: CHANGELOG.txt:272
+#: CHANGELOG.txt:276
 msgid "Correctif : le tri de la vue liste des pièces repassait sur l'autre vue."
 msgstr "Fix: sorting in the parts list view switched back to the other view."
 
-#: CHANGELOG.txt:275
+#: CHANGELOG.txt:279
 msgid "Nouveau : édition rapide (clic sur le nom) pour Pièces, Tâches et Livraisons."
 msgstr "New: quick edit (click the name) for Parts, Tasks and Deliveries."
 
-#: CHANGELOG.txt:276
+#: CHANGELOG.txt:280
 msgid "Pièces & coûts : remplissage automatique du coût réel, présentation améliorée."
 msgstr "Parts & costs: automatic filling of the actual cost, improved layout."
 
-#: CHANGELOG.txt:277
+#: CHANGELOG.txt:281
 msgid "Phases : réordonnancement simplifié au glisser-déposer."
 msgstr "Phases: reordering simplified with drag and drop."
 
-#: CHANGELOG.txt:280
+#: CHANGELOG.txt:284
 msgid "Nouveau : Sécurité — mot de passe oublié par email, connexion mémorisée."
 msgstr "New: Security — password reset by email, remembered login."
 
-#: CHANGELOG.txt:281
+#: CHANGELOG.txt:285
 msgid "Nouveau : édition du statut directement depuis les tableaux (Tâches, Pièces, Livraisons, Phases)."
 msgstr "New: edit the status directly from the tables (Tasks, Parts, Deliveries, Phases)."
 
-#: CHANGELOG.txt:282
+#: CHANGELOG.txt:286
 msgid "Nouveau : Pièces & coûts — vue par catégorie."
 msgstr "New: Parts & costs — category view."
 
-#: CHANGELOG.txt:283
+#: CHANGELOG.txt:287
 msgid "Nouveau : Livraisons — suivi des retours et remboursements."
 msgstr "New: Deliveries — tracking of returns and refunds."
 
-#: CHANGELOG.txt:284
+#: CHANGELOG.txt:288
 msgid "Tâches : vue Planning par défaut ; Gantt centré sur aujourd'hui."
 msgstr "Tasks: Schedule view by default; Gantt centered on today."
 
-#: CHANGELOG.txt:285
+#: CHANGELOG.txt:289
 msgid "Correctifs d'affichage divers (tableau de bord, Signets, popovers)."
 msgstr "Various display fixes (dashboard, Bookmarks, popovers)."
 
-#: CHANGELOG.txt:288
+#: CHANGELOG.txt:292
 msgid "Nouveau : Pièces & coûts — extraction automatique des infos depuis une fiche produit."
 msgstr "New: Parts & costs — automatic extraction of information from a product page."
 
-#: CHANGELOG.txt:291
+#: CHANGELOG.txt:295
 msgid "Correctifs d'affichage (Coûts par poste, tableau de bord)."
 msgstr "Display fixes (Costs by category, dashboard)."
 
-#: CHANGELOG.txt:294
+#: CHANGELOG.txt:298
 msgid "Correctif : Signets — remplacement de l'illustration."
 msgstr "Fix: Bookmarks — illustration replaced."
 
-#: CHANGELOG.txt:297
+#: CHANGELOG.txt:301
 msgid "Nouveau : page Signets pour sauvegarder des liens web."
 msgstr "New: Bookmarks page to save web links."
 
-#: CHANGELOG.txt:300
+#: CHANGELOG.txt:304
 msgid "Nouveau : favicon de l'application."
 msgstr "New: application favicon."
 
-#: CHANGELOG.txt:303
+#: CHANGELOG.txt:307
 msgid "Nouveau : conversion automatique des photos en WebP (chargement plus rapide)."
 msgstr "New: automatic conversion of photos to WebP (faster loading)."
 
-#: CHANGELOG.txt:304
+#: CHANGELOG.txt:308
 msgid "Correctifs d'affichage (filtres)."
 msgstr "Display fixes (filters)."
 
-#: CHANGELOG.txt:307
+#: CHANGELOG.txt:311
 msgid "Correctif : mise en cache du navigateur empêchant les filtres de s'ouvrir après une mise à jour."
 msgstr "Fix: browser caching that prevented filters from opening after an update."
 
-#: CHANGELOG.txt:310
+#: CHANGELOG.txt:314
 msgid "Nouveau : filtres multi-sélection et filtre de période (Tâches, Pièces, Livraisons)."
 msgstr "New: multi-select filters and date range filter (Tasks, Parts, Deliveries)."
 
-#: CHANGELOG.txt:311
+#: CHANGELOG.txt:315
 msgid "Correctifs mineurs."
 msgstr "Minor fixes."
 
-#: CHANGELOG.txt:314
+#: CHANGELOG.txt:318
 msgid "Pièces & coûts et Livraisons : nombreuses améliorations d'ergonomie et correctifs."
 msgstr "Parts & costs and Deliveries: many usability improvements and fixes."
 
-#: CHANGELOG.txt:315
+#: CHANGELOG.txt:319
 msgid "Nouvelle couleur principale par défaut."
 msgstr "New default main color."
 
-#: CHANGELOG.txt:318
+#: CHANGELOG.txt:322
 msgid "Correctifs d'affichage mobile."
 msgstr "Mobile display fixes."
 
-#: CHANGELOG.txt:321
+#: CHANGELOG.txt:325
 msgid "Nouveau : le tableau de bord affiche la phase en cours et les prochaines échéances."
 msgstr "New: the dashboard shows the current phase and the upcoming due dates."
 
-#: CHANGELOG.txt:322
+#: CHANGELOG.txt:326
 msgid "Nouveau : Tâches — vue planning filtrable par phase."
 msgstr "New: Tasks — schedule view filterable by phase."
 
-#: CHANGELOG.txt:325
+#: CHANGELOG.txt:329
 msgid "Correctif : contraste des couleurs."
 msgstr "Fix: color contrast."
 
-#: CHANGELOG.txt:328
+#: CHANGELOG.txt:332
 msgid "Correctifs sur le thème et la mise à jour."
 msgstr "Theme and update fixes."
 
-#: CHANGELOG.txt:331
+#: CHANGELOG.txt:335
 msgid "Nouveau : thème sombre et personnalisation des couleurs."
 msgstr "New: dark theme and color customization."
 
-#: CHANGELOG.txt:334
+#: CHANGELOG.txt:338
 msgid "Nouveau : mise à jour de l'application depuis Paramètres, journal des modifications, personnalisation des couleurs."
 msgstr "New: application update from Settings, release notes, color customization."
 
-#: CHANGELOG.txt:337
+#: CHANGELOG.txt:341
 msgid "Nouveau : vue Gantt et sélecteur de période pour les tâches et phases."
 msgstr "New: Gantt view and period picker for tasks and phases."
 
-#: CHANGELOG.txt:338
+#: CHANGELOG.txt:342
 msgid "Nombreux correctifs (galerie, mobile)."
 msgstr "Many fixes (gallery, mobile)."
 
-#: CHANGELOG.txt:341
+#: CHANGELOG.txt:345
 msgid "Nouveau : auto-complétion Marque/Modèle sur la fiche véhicule."
 msgstr "New: Make/Model autocomplete on the vehicle form."
 
-#: CHANGELOG.txt:344
+#: CHANGELOG.txt:348
 msgid "Version de référence."
 msgstr "Baseline version."
 
@@ -990,11 +998,11 @@ msgstr "Cargo area"
 msgid "Passage de roue"
 msgstr "Wheel arch"
 
-#: assets/app.js:3889 assets/app.js:3901 assets/app.js:3905 assets/app.js:3914 assets/calepinage-import.js:193 assets/calepinage-import.js:242 assets/calepinage.js:860 assets/calepinage.js:1844 assets/outils.js:1930 views/outils/show.php:213 views/outils/show.php:1419 views/outils/show.php:2102
+#: assets/app.js:3889 assets/app.js:3901 assets/app.js:3905 assets/app.js:3914 assets/calepinage-import.js:193 assets/calepinage-import.js:242 assets/calepinage.js:860 assets/calepinage.js:1844 assets/outils.js:1930 views/outils/show.php:213 views/outils/show.php:1431 views/outils/show.php:2121
 msgid "Largeur"
 msgstr "Width"
 
-#: assets/app.js:3890 assets/app.js:3902 assets/app.js:3906 assets/app.js:3915 views/outils/show.php:214 views/outils/show.php:1420 views/outils/show.php:2103
+#: assets/app.js:3890 assets/app.js:3902 assets/app.js:3906 assets/app.js:3915 views/outils/show.php:214 views/outils/show.php:1432 views/outils/show.php:2122
 msgid "Hauteur"
 msgstr "Height"
 
@@ -1002,7 +1010,7 @@ msgstr "Height"
 msgid "Dimensions"
 msgstr ""
 
-#: assets/app.js:3901 assets/app.js:3904 assets/app.js:3913 assets/calepinage-import.js:193 assets/calepinage-import.js:241 assets/calepinage.js:860 assets/calepinage.js:1844 assets/outils.js:1929 assets/outils.js:2019 views/outils/show.php:212 views/outils/show.php:1418 views/outils/show.php:2101
+#: assets/app.js:3901 assets/app.js:3904 assets/app.js:3913 assets/calepinage-import.js:193 assets/calepinage-import.js:241 assets/calepinage.js:860 assets/calepinage.js:1844 assets/outils.js:1929 assets/outils.js:2019 views/outils/show.php:212 views/outils/show.php:1430 views/outils/show.php:2120
 msgid "Longueur"
 msgstr "Length"
 
@@ -1050,7 +1058,7 @@ msgstr "The purchase date cannot be earlier than the first registration."
 msgid "La confirmation ne correspond pas au nouveau mot de passe."
 msgstr "The confirmation doesn't match the new password."
 
-#: assets/app.js:4410 assets/calepinage.js:113 views/dashboard.php:264 views/dashboard.php:296 views/dashboard.php:307 views/dashboard.php:321 views/galerie/index.php:61 views/galerie/index.php:188 views/galerie/index.php:208 views/galerie/index.php:251 views/galerie/index.php:271 views/layout-onboarding.php:55 views/layout.php:329 views/layout.php:380 views/livraisons/index.php:15 views/livraisons/index.php:140 views/masses/index.php:253 views/masses/index.php:322 views/masses/index.php:381 views/outils/show.php:139 views/outils/show.php:165 views/outils/show.php:2229 views/phases/index.php:173 views/phases/index.php:316 views/pieces/index.php:17 views/pieces/index.php:247 views/pieces/index.php:265 views/roi/index.php:43 views/roi/index.php:93 views/signets/index.php:44 views/signets/index.php:235 views/taches/index.php:215 views/taches/index.php:233 views/taches/index.php:365 views/taches/index.php:379 views/taches/index.php:433 views/taches/index.php:448 views/taches/index.php:578 views/vasp/index.php:92 views/vehicule/index.php:360 views/vehicule/index.php:391 views/vehicule/index.php:454 views/vehicule/index.php:491 views/vehicule/index.php:503
+#: assets/app.js:4410 assets/calepinage.js:113 views/dashboard.php:264 views/dashboard.php:296 views/dashboard.php:307 views/dashboard.php:321 views/galerie/index.php:61 views/galerie/index.php:188 views/galerie/index.php:208 views/galerie/index.php:251 views/galerie/index.php:271 views/layout-onboarding.php:55 views/layout.php:329 views/layout.php:380 views/livraisons/index.php:15 views/livraisons/index.php:140 views/masses/index.php:253 views/masses/index.php:322 views/masses/index.php:381 views/outils/show.php:139 views/outils/show.php:165 views/outils/show.php:2248 views/phases/index.php:173 views/phases/index.php:316 views/pieces/index.php:17 views/pieces/index.php:247 views/pieces/index.php:265 views/roi/index.php:43 views/roi/index.php:93 views/signets/index.php:44 views/signets/index.php:235 views/taches/index.php:215 views/taches/index.php:233 views/taches/index.php:365 views/taches/index.php:379 views/taches/index.php:433 views/taches/index.php:448 views/taches/index.php:578 views/vasp/index.php:92 views/vehicule/index.php:360 views/vehicule/index.php:391 views/vehicule/index.php:454 views/vehicule/index.php:491 views/vehicule/index.php:503
 msgid "Fermer"
 msgstr "Close"
 
@@ -1226,7 +1234,7 @@ msgstr "Furniture piece"
 msgid "Matériau"
 msgstr "Material"
 
-#: assets/calepinage-import.js:245 views/outils/show.php:2092
+#: assets/calepinage-import.js:245 views/outils/show.php:2111
 msgid "Épaisseur"
 msgstr "Thickness"
 
@@ -1420,7 +1428,7 @@ msgstr "Along the wood grain."
 msgid "Largeur (%s)"
 msgstr "Width (%s)"
 
-#: assets/calepinage.js:515 assets/calepinage.js:860 assets/calepinage.js:982 views/masses/index.php:154 views/masses/index.php:211 views/masses/index.php:283 views/masses/index.php:353 views/outils/show.php:509 views/outils/show.php:1242 views/pieces/index.php:81
+#: assets/calepinage.js:515 assets/calepinage.js:860 assets/calepinage.js:982 views/masses/index.php:154 views/masses/index.php:211 views/masses/index.php:283 views/masses/index.php:353 views/outils/show.php:512 views/outils/show.php:1252 views/pieces/index.php:81
 msgid "Qté"
 msgstr "Qty"
 
@@ -2101,7 +2109,7 @@ msgstr "Name of the cutting layout"
 msgid "ex. Cuisine et lit"
 msgstr "e.g. Kitchen and bed"
 
-#: assets/calepinage.js:1400 views/galerie/_edit.php:59 views/livraisons/_form.php:120 views/outils/show.php:2197 views/parametres/index.php:116 views/parametres/index.php:175 views/parametres/index.php:199 views/phases/_form.php:80 views/pieces/_form.php:216 views/roi/_scenario_form.php:31 views/signets/_form.php:123 views/taches/_form.php:121 views/vehicule/index.php:219 views/vehicule/index.php:380
+#: assets/calepinage.js:1400 views/galerie/_edit.php:59 views/livraisons/_form.php:120 views/outils/show.php:2216 views/parametres/index.php:116 views/parametres/index.php:175 views/parametres/index.php:199 views/phases/_form.php:80 views/pieces/_form.php:216 views/roi/_scenario_form.php:31 views/signets/_form.php:123 views/taches/_form.php:121 views/vehicule/index.php:219 views/vehicule/index.php:380
 msgid "Enregistrer"
 msgstr "Save"
 
@@ -2938,7 +2946,7 @@ msgstr "Outline from a DXF file (%s points): choose \"Rectangle\" to remove it."
 msgid "Trapèze : le grand côté est en bas, le petit côté en haut (côté de la longueur)."
 msgstr "Trapezoid: the long side is at the bottom, the short side at the top (length side)."
 
-#: assets/calepinage.js:2815 assets/outils.js:2353 views/outils/show.php:226 views/outils/show.php:859
+#: assets/calepinage.js:2815 assets/outils.js:2353 views/outils/show.php:226 views/outils/show.php:865
 msgid "Aucun"
 msgstr "None"
 
@@ -3022,7 +3030,7 @@ msgstr "Structure panel"
 msgid "Étagères"
 msgstr "Shelves"
 
-#: assets/calepinage.js:2919 views/outils/show.php:1433 views/outils/show.php:2116
+#: assets/calepinage.js:2919 views/outils/show.php:1445 views/outils/show.php:2135
 msgid "Portes"
 msgstr "Doors"
 
@@ -3198,11 +3206,11 @@ msgstr "less than %s"
 msgid "entre %s et %s"
 msgstr "between %s and %s"
 
-#: assets/outils.js:456 assets/outils.js:466 views/outils/show.php:509 views/outils/show.php:1242
+#: assets/outils.js:456 assets/outils.js:466 views/outils/show.php:512 views/outils/show.php:1252
 msgid "Appareil"
 msgstr "Appliance"
 
-#: assets/outils.js:458 assets/outils.js:468 views/outils/show.php:509 views/outils/show.php:1242
+#: assets/outils.js:458 assets/outils.js:468 views/outils/show.php:512 views/outils/show.php:1252
 msgid "Puissance (W)"
 msgstr "Power (W)"
 
@@ -3214,7 +3222,7 @@ msgstr "Hours per day"
 msgid "Cycle de fonctionnement (%)"
 msgstr "Duty cycle (%)"
 
-#: assets/outils.js:469 views/outils/show.php:1242
+#: assets/outils.js:469 views/outils/show.php:1252
 msgid "Démarrage"
 msgstr "Starting"
 
@@ -3258,11 +3266,11 @@ msgstr "Hours per day: %s"
 msgid "Cycle de fonctionnement (%) : %s"
 msgstr "Duty cycle (%%): %s"
 
-#: assets/outils.js:790 views/outils/show.php:279 views/outils/show.php:291 views/outils/show.php:338
+#: assets/outils.js:790 views/outils/show.php:280 views/outils/show.php:292 views/outils/show.php:340
 msgid "Ampères"
 msgstr "Amps"
 
-#: assets/outils.js:796 views/outils/show.php:270 views/outils/show.php:339
+#: assets/outils.js:796 views/outils/show.php:271 views/outils/show.php:341
 msgid "Watts"
 msgstr "Watts"
 
@@ -3282,7 +3290,7 @@ msgstr "Standard blade (ATO/ATC)"
 msgid "%s ajoutée à vos pièces."
 msgstr "%s added to your parts."
 
-#: assets/outils.js:917 views/masses/index.php:252 views/masses/index.php:321 views/masses/index.php:380 views/outils/show.php:2228 views/pieces/_form.php:205 views/pieces/edit.php:2 views/pieces/index.php:246
+#: assets/outils.js:917 views/masses/index.php:252 views/masses/index.php:321 views/masses/index.php:380 views/outils/show.php:2247 views/pieces/_form.php:205 views/pieces/edit.php:2 views/pieces/index.php:246
 msgid "Modifier la pièce"
 msgstr "Edit part"
 
@@ -3294,7 +3302,7 @@ msgstr "Could not add the part, please try again."
 msgid "Rouge - %s"
 msgstr "Red - %s"
 
-#: assets/outils.js:949 views/outils/show.php:449
+#: assets/outils.js:949 views/outils/show.php:451
 msgid "Rouge"
 msgstr "Red"
 
@@ -3302,7 +3310,7 @@ msgstr "Red"
 msgid "Noir - %s"
 msgstr "Black - %s"
 
-#: assets/outils.js:950 views/outils/show.php:457
+#: assets/outils.js:950 views/outils/show.php:459
 msgid "Noir"
 msgstr "Black"
 
@@ -3512,7 +3520,7 @@ msgstr "Fastest charge: the 230 V charger, in %s."
 msgid "un appareil"
 msgstr "an appliance"
 
-#: assets/outils.js:1612 views/outils/show.php:1310
+#: assets/outils.js:1612 views/outils/show.php:1320
 msgid "Section de câble pour le courant calculé ici."
 msgstr "Cable cross-section for the current calculated here."
 
@@ -3658,7 +3666,7 @@ msgstr "Round"
 msgid "Ouverture ronde"
 msgstr "Round opening"
 
-#: assets/outils.js:1925 views/outils/show.php:1002
+#: assets/outils.js:1925 views/outils/show.php:1010
 msgid "Surface"
 msgstr "Area"
 
@@ -3666,7 +3674,7 @@ msgstr "Area"
 msgid "Retirer l'ouverture"
 msgstr "Remove the opening"
 
-#: assets/outils.js:1929 assets/outils.js:2019 views/outils/show.php:1011
+#: assets/outils.js:1929 assets/outils.js:2019 views/outils/show.php:1019
 msgid "Diamètre"
 msgstr "Diameter"
 
@@ -3788,7 +3796,7 @@ msgstr "Contact cement tin of %s L"
 msgid "%s × %s L · %s chacune en double encollage"
 msgstr "%s × %s L · %s each, double-sided gluing"
 
-#: assets/outils.js:2191 views/outils/show.php:2040
+#: assets/outils.js:2191 views/outils/show.php:2059
 msgid "Liège projeté"
 msgstr "Sprayed cork"
 
@@ -3838,7 +3846,7 @@ msgctxt "conditionnement pluriel"
 msgid "colis"
 msgstr "packs"
 
-#: assets/outils.js:2194 views/outils/show.php:2038
+#: assets/outils.js:2194 views/outils/show.php:2057
 msgid "Laine de mouton"
 msgstr "Sheep wool"
 
@@ -4070,11 +4078,11 @@ msgstr "≈ %s per month"
 msgid "de %s (30 jours)"
 msgstr "of %s (30 days)"
 
-#: assets/outils.js:2471 views/outils/show.php:1612
+#: assets/outils.js:2471 views/outils/show.php:1626
 msgid "Bandeau LED"
 msgstr "LED strip"
 
-#: assets/outils.js:2471 views/outils/show.php:1611 views/outils/show.php:1661
+#: assets/outils.js:2471 views/outils/show.php:1625 views/outils/show.php:1675
 msgid "Spots"
 msgstr "Spotlights"
 
@@ -4182,7 +4190,7 @@ msgstr "Enter the heating hours and the average load."
 msgid "Renseignez les personnes, l'autonomie et la consommation."
 msgstr "Enter the people, the autonomy and the consumption."
 
-#: assets/outils.js:2608 views/outils/show.php:1537
+#: assets/outils.js:2608 views/outils/show.php:1550
 msgid "%s/jour"
 msgstr "%s/day"
 
@@ -5070,11 +5078,11 @@ msgstr "Battery capacity"
 msgid "Capacité minimale selon votre besoin et l'autonomie visée."
 msgstr "Minimum capacity for your need and target autonomy."
 
-#: src/Controllers/OutilsController.php:24 src/i18n-declare/appjs.js:32 src/i18n-declare/core.php:47 src/i18n-declare/dashboard_aide.php:27 src/i18n-declare/phases_taches.php:30 src/i18n-declare/pieces.php:25 views/outils/show.php:782
+#: src/Controllers/OutilsController.php:24 src/i18n-declare/appjs.js:32 src/i18n-declare/core.php:47 src/i18n-declare/dashboard_aide.php:27 src/i18n-declare/phases_taches.php:30 src/i18n-declare/pieces.php:25 views/outils/show.php:787
 msgid "Panneaux solaires"
 msgstr "Solar panels"
 
-#: src/Controllers/OutilsController.php:24 views/outils/show.php:1206
+#: src/Controllers/OutilsController.php:24 views/outils/show.php:1215
 msgid "Puissance crête nécessaire selon la région et la saison."
 msgstr "Peak power needed for the region and season."
 
@@ -5110,7 +5118,7 @@ msgstr "Fuse rating"
 msgid "Calibre adapté à un circuit, et vérification du câble déjà posé."
 msgstr "Suitable rating for a circuit, and check of the cable already installed."
 
-#: src/Controllers/OutilsController.php:29 views/outils/show.php:2007
+#: src/Controllers/OutilsController.php:29 views/outils/show.php:2025
 msgid "Disjoncteur différentiel"
 msgstr "Circuit breaker with RCD"
 
@@ -5150,7 +5158,7 @@ msgstr "Ventilation and condensation"
 msgid "Débit d'air à renouveler, point de rosée et risque de condensation sur les parois."
 msgstr "Airflow to renew, dew point and risk of condensation on the walls."
 
-#: src/Controllers/OutilsController.php:35 views/outils/show.php:1538 views/outils/show.php:1585 views/outils/show.php:1699
+#: src/Controllers/OutilsController.php:35 views/outils/show.php:1551 views/outils/show.php:1598 views/outils/show.php:1714
 msgid "Chauffage"
 msgstr "Heating"
 
@@ -7326,7 +7334,7 @@ msgstr "Navigation & interface"
 msgid "Gestes communs"
 msgstr "Common actions"
 
-#: views/aide/index.php:13 views/aide/index.php:285 views/layout.php:32
+#: views/aide/index.php:13 views/aide/index.php:285 views/layout.php:32 views/outils/show.php:925
 msgid "Véhicule"
 msgstr "Vehicle"
 
@@ -8994,7 +9002,7 @@ msgstr "Apply a task to all photos"
 msgid "Appliquer à toutes les photos"
 msgstr "Apply to all photos"
 
-#: views/galerie/_upload.php:44 views/outils/show.php:103 views/outils/show.php:470 views/outils/show.php:627 views/outils/show.php:791 views/outils/show.php:805 views/outils/show.php:956 views/parametres/index.php:59 views/parametres/index.php:107 views/vehicule/index.php:412
+#: views/galerie/_upload.php:44 views/outils/show.php:103 views/outils/show.php:472 views/outils/show.php:631 views/outils/show.php:796 views/outils/show.php:810 views/outils/show.php:963 views/parametres/index.php:59 views/parametres/index.php:107 views/vehicule/index.php:412
 msgid "Ajouter"
 msgstr "Add"
 
@@ -9142,7 +9150,7 @@ msgstr "Add to favorites"
 msgid "Favori"
 msgstr "Favorite"
 
-#: views/galerie/index.php:164 views/livraisons/_carte.php:38 views/livraisons/_row_liste.php:62 views/outils/show.php:2188 views/parametres/index.php:34 views/parametres/index.php:83 views/phases/index.php:102 views/pieces/_row.php:55 views/pieces/_row_liste.php:52 views/roi/index.php:72 views/taches/index.php:340 views/taches/index.php:557 views/vehicule/index.php:218 views/vehicule/index.php:295
+#: views/galerie/index.php:164 views/livraisons/_carte.php:38 views/livraisons/_row_liste.php:62 views/outils/show.php:2207 views/parametres/index.php:34 views/parametres/index.php:83 views/phases/index.php:102 views/pieces/_row.php:55 views/pieces/_row_liste.php:52 views/roi/index.php:72 views/taches/index.php:340 views/taches/index.php:557 views/vehicule/index.php:218 views/vehicule/index.php:295
 msgid "Actions"
 msgstr "Actions"
 
@@ -9837,15 +9845,15 @@ msgstr "Portable washing machine (400 W)"
 msgid "Chauffage d'appoint (1500 W)"
 msgstr "Space heater (1500 W)"
 
-#: views/outils/show.php:113 views/outils/show.php:477 views/outils/show.php:812
+#: views/outils/show.php:113 views/outils/show.php:479 views/outils/show.php:817
 msgid "Créez une catégorie « %s » dans <a href=\"/parametres\">Paramètres</a> pour pouvoir ajouter ce matériel à vos pièces."
 msgstr "Create a \"%s\" category in <a href=\"/parametres\">Settings</a> to be able to add this equipment to your parts."
 
-#: views/outils/show.php:116 views/outils/show.php:437 views/outils/show.php:615 views/outils/show.php:779
+#: views/outils/show.php:116 views/outils/show.php:439 views/outils/show.php:619 views/outils/show.php:784
 msgid "Ajouter aux pièces"
 msgstr "Add to parts"
 
-#: views/outils/show.php:138 views/outils/show.php:2210
+#: views/outils/show.php:138 views/outils/show.php:2229
 msgid "Changer d'outil"
 msgstr "Switch tool"
 
@@ -9861,7 +9869,7 @@ msgstr "Interior dimensions of the cargo area of %s (manufacturer data): adjust 
 msgid "Les dimensions intérieures de %s ne sont pas connues : mesurez la zone concernée."
 msgstr "The interior dimensions of %s are not known: measure the area concerned."
 
-#: views/outils/show.php:217 views/outils/show.php:938 views/outils/show.php:1423 views/outils/show.php:2106
+#: views/outils/show.php:217 views/outils/show.php:945 views/outils/show.php:1435 views/outils/show.php:2125
 msgid "Reprendre les données techniques de %s"
 msgstr "Use the technical data of %s"
 
@@ -9889,1488 +9897,1492 @@ msgstr "Sheep wool %s"
 msgid "Valeurs de l'outil <a href=\"/outils/isolant\">Revêtement isolant</a> pour l'épaisseur indiquée ; saisissez la vôtre si besoin. Sans isolant, la tôle d'un van ne retient presque rien."
 msgstr "Values from the <a href=\"/outils/isolant\">Insulation lining</a> tool for the thickness indicated; enter your own if needed. Without insulation, a van's sheet metal holds almost nothing back."
 
-#: views/outils/show.php:239 views/outils/show.php:314 views/outils/show.php:1325
+#: views/outils/show.php:238 views/outils/show.php:312 views/outils/show.php:490 views/outils/show.php:562 views/outils/show.php:658 views/outils/show.php:836 views/outils/show.php:995 views/outils/show.php:1062 views/outils/show.php:1227 views/outils/show.php:1332 views/outils/show.php:1426 views/outils/show.php:1528 views/outils/show.php:1612 views/outils/show.php:1704 views/outils/show.php:1792 views/outils/show.php:1872 views/outils/show.php:1949 views/outils/show.php:2049
+msgid "Vos données"
+msgstr "Your inputs"
+
+#: views/outils/show.php:240 views/outils/show.php:316 views/outils/show.php:1336
 msgid "Choisissez un consommateur dans le catalogue"
 msgstr "Choose a consumer from the catalog"
 
-#: views/outils/show.php:240
+#: views/outils/show.php:241
 msgid "Exemples à titre indicatif : les puissances varient selon la marque et le modèle, vérifiez la plaque signalétique ou la notice de votre appareil."
 msgstr "Examples for guidance only: power ratings vary by brand and model, check the nameplate or the manual of your appliance."
 
-#: views/outils/show.php:246 views/outils/show.php:321 views/outils/show.php:580 views/outils/show.php:1066
+#: views/outils/show.php:247 views/outils/show.php:323 views/outils/show.php:584 views/outils/show.php:1075
 msgid "Tension"
 msgstr "Voltage"
 
-#: views/outils/show.php:260
+#: views/outils/show.php:261
 msgid "Convertir"
 msgstr "Convert"
 
-#: views/outils/show.php:263
+#: views/outils/show.php:264
 msgid "Watts → Ampères"
 msgstr "Watts → Amps"
 
-#: views/outils/show.php:264
+#: views/outils/show.php:265
 msgid "Ampères → Watts"
 msgstr "Amps → Watts"
 
-#: views/outils/show.php:288 views/outils/show.php:397 views/outils/show.php:522 views/outils/show.php:604 views/outils/show.php:750 views/outils/show.php:900 views/outils/show.php:964 views/outils/show.php:1036 views/outils/show.php:1165 views/outils/show.php:1277 views/outils/show.php:1369 views/outils/show.php:1477 views/outils/show.php:1562 views/outils/show.php:1653 views/outils/show.php:1722 views/outils/show.php:1813 views/outils/show.php:1890 views/outils/show.php:1981 views/outils/show.php:2142
+#: views/outils/show.php:289 views/outils/show.php:399 views/outils/show.php:525 views/outils/show.php:608 views/outils/show.php:755 views/outils/show.php:906 views/outils/show.php:971 views/outils/show.php:1044 views/outils/show.php:1174 views/outils/show.php:1287 views/outils/show.php:1380 views/outils/show.php:1489 views/outils/show.php:1575 views/outils/show.php:1667 views/outils/show.php:1737 views/outils/show.php:1829 views/outils/show.php:1907 views/outils/show.php:1999 views/outils/show.php:2161
 msgid "Résultat"
 msgstr "Result"
 
-#: views/outils/show.php:296
+#: views/outils/show.php:297
 msgid "Puissance apparente"
 msgstr "Apparent power"
 
-#: views/outils/show.php:298
+#: views/outils/show.php:299
 msgid "V × I"
 msgstr "V × I"
 
-#: views/outils/show.php:302
+#: views/outils/show.php:303
 msgid "Pour le DC et les charges AC résistives : P = U × I. Pour l'AC avec moteurs ou onduleurs, P = U × I × facteur de puissance."
 msgstr "For DC and resistive AC loads: P = U × I. For AC with motors or inverters, P = U × I × power factor."
 
-#: views/outils/show.php:311
+#: views/outils/show.php:313
 msgid "Câble cuivre. La longueur est celle d'un seul conducteur : l'aller-retour est calculé automatiquement."
 msgstr "Copper cable. The length is that of a single conductor: the round trip is calculated automatically."
 
-#: views/outils/show.php:315
+#: views/outils/show.php:317
 msgid "Reprend la puissance de l'appareil, la tension reste celle de votre circuit : pour un appareil 230 V branché sur un convertisseur, c'est le câble batterie → convertisseur qui est dimensionné. Puissances indicatives, vérifiez la plaque signalétique."
 msgstr "Uses the appliance's power, the voltage stays that of your circuit: for a 230 V appliance on an inverter, it is the battery → inverter cable that is sized. Power ratings are indicative, check the nameplate."
 
-#: views/outils/show.php:334
+#: views/outils/show.php:336
 msgid "Courant"
 msgstr "Current"
 
-#: views/outils/show.php:356
+#: views/outils/show.php:358
 msgid "Longueur de câble"
 msgstr "Cable length"
 
-#: views/outils/show.php:364 views/outils/show.php:724 views/outils/show.php:1252 views/outils/show.php:1442 views/outils/show.php:1542 views/outils/show.php:1640 views/outils/show.php:1704 views/outils/show.php:1876 views/outils/show.php:1968 views/outils/show.php:2126
+#: views/outils/show.php:366 views/outils/show.php:729 views/outils/show.php:1262 views/outils/show.php:1454 views/outils/show.php:1555 views/outils/show.php:1654 views/outils/show.php:1719 views/outils/show.php:1893 views/outils/show.php:1986 views/outils/show.php:2145
 msgid "Paramètres avancés"
 msgstr "Advanced settings"
 
-#: views/outils/show.php:367
+#: views/outils/show.php:369
 msgid "Chute de tension max."
 msgstr "Max. voltage drop"
 
-#: views/outils/show.php:371
+#: views/outils/show.php:373
 msgid "3 % pour les circuits sensibles (réfrigérateur, électronique), jusqu'à 5 % pour l'éclairage."
 msgstr "3 % for sensitive circuits (refrigerator, electronics), up to 5 % for lighting."
 
-#: views/outils/show.php:375
+#: views/outils/show.php:377
 msgid "Température ambiante"
 msgstr "Ambient temperature"
 
-#: views/outils/show.php:379
+#: views/outils/show.php:381
 msgid "La résistance du cuivre augmente avec la température (moteur, soleil sur le toit…) : la section conseillée en tient compte."
 msgstr "The resistance of copper increases with temperature (engine, sun on the roof…): the recommended cross-section takes it into account."
 
-#: views/outils/show.php:386
+#: views/outils/show.php:388
 msgid "Aller-retour (positif + négatif)"
 msgstr "Round trip (positive + negative)"
 
-#: views/outils/show.php:388
+#: views/outils/show.php:390
 msgid "Activé : la longueur ci-dessus est un aller simple, doublée automatiquement pour le retour par un câble négatif dédié. Désactivé : longueur prise telle quelle (retour par la carrosserie/le châssis)."
 msgstr "On: the length above is one way only, automatically doubled for the return through a dedicated negative cable. Off: length taken as is (return through the bodywork/chassis)."
 
-#: views/outils/show.php:402
+#: views/outils/show.php:404
 msgid "Section recommandée"
 msgstr "Recommended cross-section"
 
-#: views/outils/show.php:407
+#: views/outils/show.php:409
 msgid "Chute de tension"
 msgstr "Voltage drop"
 
-#: views/outils/show.php:412
+#: views/outils/show.php:414
 msgid "Perte en puissance"
 msgstr "Power loss"
 
-#: views/outils/show.php:416
+#: views/outils/show.php:418
 msgid "Résistance"
 msgstr "Resistance"
 
-#: views/outils/show.php:421
+#: views/outils/show.php:423
 msgid "Calibre du fusible"
 msgstr "Fuse rating"
 
-#: views/outils/show.php:424
+#: views/outils/show.php:426
 msgid "Calibre"
 msgstr "Rating"
 
-#: views/outils/show.php:428 views/outils/show.php:1379
+#: views/outils/show.php:430 views/outils/show.php:1390
 msgid "Type"
 msgstr "Type"
 
-#: views/outils/show.php:432
+#: views/outils/show.php:434
 msgid "Placez toujours le fusible au plus près de la source (batterie) : il protège le câble, pas le récepteur."
 msgstr "Always place the fuse as close as possible to the source (battery): it protects the cable, not the load."
 
-#: views/outils/show.php:440
+#: views/outils/show.php:442
 msgid "Câble de batterie"
 msgstr "Battery cable"
 
-#: views/outils/show.php:462 views/outils/show.php:1394
+#: views/outils/show.php:464 views/outils/show.php:1405
 msgid "Fusible"
 msgstr "Fuse"
 
-#: views/outils/show.php:488
+#: views/outils/show.php:491
 msgid "Les appareils dont la consommation est renseignée dans Pièces &amp; coûts sont repris automatiquement : indiquez leurs heures d'utilisation. Ajoutez ici les autres. Le cycle est la part du temps où l'appareil consomme vraiment sa puissance : 100 % pour une lampe allumée, mais un réfrigérateur à compresseur branché 24 h/24 ne fait tourner son compresseur qu'environ 25 à 40 % du temps selon la chaleur et l'isolation. La fiche technique du fabricant donne souvent sa consommation réelle en Wh/24 h, plus fiable."
 msgstr "Appliances whose consumption is entered in Parts &amp; costs are picked up automatically: enter their hours of use. Add the others here. The duty cycle is the share of time the appliance actually draws its rated power: 100 % for a lamp that is on, but a compressor fridge plugged in 24 h/24 only runs its compressor about 25 to 40 % of the time depending on heat and insulation. The manufacturer's data sheet often gives its real consumption in Wh/24 h, which is more reliable."
 
-#: views/outils/show.php:491 views/outils/show.php:1221
+#: views/outils/show.php:494 views/outils/show.php:1231
 msgid "Tension batterie"
 msgstr "Battery voltage"
 
-#: views/outils/show.php:504
+#: views/outils/show.php:507
 msgid "Aucun consommateur pour l'instant. Complétez le bilan ici avec « Ajouter un appareil », ou renseignez la consommation (W) de vos appareils dans <a href=\"/pieces\">Pièces &amp; coûts</a> : ils apparaîtront automatiquement dans ce bilan."
 msgstr "No consumers yet. Complete the energy balance here with \"Add an appliance\", or enter the consumption (W) of your appliances in <a href=\"/pieces\">Parts &amp; costs</a>: they will show up in this balance automatically."
 
-#: views/outils/show.php:509
+#: views/outils/show.php:512
 msgid "Heures / jour"
 msgstr "Hours / day"
 
-#: views/outils/show.php:509
+#: views/outils/show.php:512
 msgid "Cycle (%)"
 msgstr "Duty cycle (%)"
 
-#: views/outils/show.php:509
+#: views/outils/show.php:512
 msgid "Wh / jour"
 msgstr "Wh / day"
 
-#: views/outils/show.php:516 views/outils/show.php:1248
+#: views/outils/show.php:519 views/outils/show.php:1258
 msgid "Ajouter un appareil"
 msgstr "Add an appliance"
 
-#: views/outils/show.php:525
+#: views/outils/show.php:528
 msgid "Consommation journalière"
 msgstr "Daily consumption"
 
-#: views/outils/show.php:530
+#: views/outils/show.php:533
 msgid "Ce total alimente aussi le calculateur Panneaux solaires."
 msgstr "This total also feeds the Solar panels calculator."
 
-#: views/outils/show.php:536
+#: views/outils/show.php:539
 msgid "Estimer la capacité de batterie nécessaire"
 msgstr "Estimate the battery capacity needed"
 
-#: views/outils/show.php:537
+#: views/outils/show.php:540
 msgid "Dimensionnez votre parc de batteries à partir de ce besoin journalier."
 msgstr "Size your battery bank from this daily need."
 
-#: views/outils/show.php:544 views/outils/show.php:1205
+#: views/outils/show.php:547 views/outils/show.php:1214
 msgid "Dimensionner les panneaux solaires"
 msgstr "Size the solar panels"
 
-#: views/outils/show.php:545
+#: views/outils/show.php:548
 msgid "Une fois la capacité de batterie estimée, calculez la puissance crête à installer."
 msgstr "Once the battery capacity is estimated, calculate the peak power to install."
 
-#: views/outils/show.php:561 views/outils/show.php:656
+#: views/outils/show.php:565 views/outils/show.php:661
 msgid "Besoin journalier"
 msgstr "Daily need"
 
-#: views/outils/show.php:566 views/outils/show.php:661
+#: views/outils/show.php:570 views/outils/show.php:666
 msgid "Reprendre les données du bilan énergétique"
 msgstr "Use the energy balance data"
 
-#: views/outils/show.php:571
+#: views/outils/show.php:575
 msgid "Autonomie visée"
 msgstr "Target autonomy"
 
-#: views/outils/show.php:572 views/outils/show.php:575
+#: views/outils/show.php:576 views/outils/show.php:579
 msgctxt "jours (abréviation)"
 msgid "j"
 msgstr "d"
 
-#: views/outils/show.php:592 views/outils/show.php:1075
+#: views/outils/show.php:596 views/outils/show.php:1084
 msgid "Technologie"
 msgstr "Technology"
 
-#: views/outils/show.php:595
+#: views/outils/show.php:599
 msgid "Plomb, AGM ou gel"
 msgstr "Lead, AGM or gel"
 
-#: views/outils/show.php:595
+#: views/outils/show.php:599
 msgid "(décharge max. 50 %)"
 msgstr "(max. discharge 50%)"
 
-#: views/outils/show.php:596
+#: views/outils/show.php:600
 msgid "Lithium LiFePO4"
 msgstr "Lithium LiFePO4"
 
-#: views/outils/show.php:596
+#: views/outils/show.php:600
 msgid "(décharge max. 90 %)"
 msgstr "(max. discharge 90%)"
 
-#: views/outils/show.php:607
+#: views/outils/show.php:611
 msgid "Capacité minimale"
 msgstr "Minimum capacity"
 
-#: views/outils/show.php:618
+#: views/outils/show.php:622
 msgid "Batterie"
 msgstr "Battery"
 
-#: views/outils/show.php:634
+#: views/outils/show.php:638
 msgid "Créez une catégorie « %s » dans <a href=\"/parametres\">Paramètres</a> pour pouvoir ajouter cette batterie à vos pièces."
 msgstr "Create a \"%s\" category in <a href=\"/parametres\">Settings</a> to be able to add this battery to your parts."
 
-#: views/outils/show.php:641 views/outils/show.php:819
+#: views/outils/show.php:645 views/outils/show.php:824
 msgid "Voir le bilan énergétique"
 msgstr "View the energy balance"
 
-#: views/outils/show.php:642 views/outils/show.php:820
+#: views/outils/show.php:646 views/outils/show.php:825
 msgid "Retrouvez le détail de vos appareils et de leur consommation journalière."
 msgstr "See the details of your appliances and their daily consumption."
 
-#: views/outils/show.php:666
+#: views/outils/show.php:671
 msgid "Région d'ensoleillement"
 msgstr "Sunshine region"
 
-#: views/outils/show.php:669
+#: views/outils/show.php:674
 msgid "Europe du Nord / Royaume-Uni"
 msgstr "Northern Europe / UK"
 
-#: views/outils/show.php:670
+#: views/outils/show.php:675
 msgid "Europe centrale"
 msgstr "Central Europe"
 
-#: views/outils/show.php:671
+#: views/outils/show.php:676
 msgid "Europe du Sud"
 msgstr "Southern Europe"
 
-#: views/outils/show.php:672
+#: views/outils/show.php:677
 msgid "Méditerranée"
 msgstr "Mediterranean"
 
-#: views/outils/show.php:673
+#: views/outils/show.php:678
 msgid "Désert"
 msgstr "Desert"
 
-#: views/outils/show.php:674
+#: views/outils/show.php:679
 msgid "Tropical"
 msgstr "Tropical"
 
-#: views/outils/show.php:675
+#: views/outils/show.php:680
 msgid "Heures personnalisées"
 msgstr "Custom hours"
 
-#: views/outils/show.php:682
+#: views/outils/show.php:687
 msgid "Saison"
 msgstr "Season"
 
-#: views/outils/show.php:685
+#: views/outils/show.php:690
 msgid "Été"
 msgstr "Summer"
 
-#: views/outils/show.php:686
+#: views/outils/show.php:691
 msgid "Printemps / automne"
 msgstr "Spring / autumn"
 
-#: views/outils/show.php:687
+#: views/outils/show.php:692
 msgid "Hiver"
 msgstr "Winter"
 
-#: views/outils/show.php:694
+#: views/outils/show.php:699
 msgid "Heures d'ensoleillement effectif"
 msgstr "Effective sunshine hours"
 
-#: views/outils/show.php:695 views/outils/show.php:1152
+#: views/outils/show.php:700 views/outils/show.php:1161
 msgid "h/j"
 msgstr "h/day"
 
-#: views/outils/show.php:703
+#: views/outils/show.php:708
 msgid "Tension du système"
 msgstr "System voltage"
 
-#: views/outils/show.php:715
+#: views/outils/show.php:720
 msgid "Puissance déjà installée"
 msgstr "Power already installed"
 
-#: views/outils/show.php:720
+#: views/outils/show.php:725
 msgid "0 = aucun panneau installé pour l'instant."
 msgstr "0 = no panels installed yet."
 
-#: views/outils/show.php:727
+#: views/outils/show.php:732
 msgid "Taille de panneau préférée"
 msgstr "Preferred panel size"
 
-#: views/outils/show.php:730
+#: views/outils/show.php:735
 msgid "Auto"
 msgstr "Auto"
 
-#: views/outils/show.php:740
+#: views/outils/show.php:745
 msgid "Exprime l'installation recommandée en nombre de panneaux de cette puissance plutôt qu'en Wc bruts."
 msgstr "Expresses the recommended installation as a number of panels of this power rather than raw Wc."
 
-#: views/outils/show.php:755
+#: views/outils/show.php:760
 msgid "Installation recommandée"
 msgstr "Recommended installation"
 
-#: views/outils/show.php:760 views/outils/show.php:796
+#: views/outils/show.php:765 views/outils/show.php:801
 msgid "Régulateur de charge"
 msgstr "Charge controller"
 
-#: views/outils/show.php:765
+#: views/outils/show.php:770
 msgid "Production quotidienne"
 msgstr "Daily production"
 
-#: views/outils/show.php:770
+#: views/outils/show.php:775
 msgid "Excédent"
 msgstr "Surplus"
 
-#: views/outils/show.php:772
+#: views/outils/show.php:777
 msgid "vs besoin journalier"
 msgstr "vs daily need"
 
-#: views/outils/show.php:775
+#: views/outils/show.php:780
 msgid "Ensoleillement moyen pour des panneaux posés à plat sur le toit, avec environ 25 % de pertes (température, régulateur, câblage)."
 msgstr "Average sunshine for panels laid flat on the roof, with about 25 % losses (temperature, controller, wiring)."
 
-#: views/outils/show.php:831
+#: views/outils/show.php:837
 msgid "PTAC, poids à vide et aménagements sont repris du véhicule actif et de vos pièces. Vous pouvez les modifier ici sans rien changer à la fiche."
 msgstr "GVWR, curb weight and fit-out are taken from the active vehicle and your parts. You can change them here without changing anything on the vehicle record."
 
-#: views/outils/show.php:835 views/vehicule/index.php:205 views/vehicule/onboarding.php:163
+#: views/outils/show.php:841 views/vehicule/index.php:205 views/vehicule/onboarding.php:163
 msgid "PTAC (%s)"
 msgstr "GVWR (%s)"
 
-#: views/outils/show.php:839 views/vehicule/index.php:209 views/vehicule/onboarding.php:167
+#: views/outils/show.php:845 views/vehicule/index.php:209 views/vehicule/onboarding.php:167
 msgid "Poids à vide (%s)"
 msgstr "Curb weight (%s)"
 
-#: views/outils/show.php:846
+#: views/outils/show.php:852
 msgid "Aménagements"
 msgstr "Fit-out"
 
-#: views/outils/show.php:849
+#: views/outils/show.php:855
 msgid "Total des pièces suivies sur la page <a href=\"/repartition-masses\">Répartition des masses</a>."
 msgstr "Total of the parts tracked on the <a href=\"/repartition-masses\">Weight distribution</a> page."
 
-#: views/outils/show.php:856
+#: views/outils/show.php:862
 msgid "Passagers (hors conducteur)"
 msgstr "Passengers (excluding driver)"
 
-#: views/outils/show.php:860
+#: views/outils/show.php:866
 msgid "1 personne"
 msgstr "1 person"
 
-#: views/outils/show.php:861
+#: views/outils/show.php:867
 msgid "2 personnes"
 msgstr "2 people"
 
-#: views/outils/show.php:864
+#: views/outils/show.php:870
 msgid "Estimé à %s par passager."
 msgstr "Estimated at %s per passenger."
 
-#: views/outils/show.php:869
+#: views/outils/show.php:875
 msgid "Eau propre"
 msgstr "Fresh water"
 
-#: views/outils/show.php:878
+#: views/outils/show.php:884
 msgid "Gaz (bouteilles pleines)"
 msgstr "Gas (full cylinders)"
 
-#: views/outils/show.php:887
+#: views/outils/show.php:893
 msgid "Bagages, vélos, matériel"
 msgstr "Luggage, bikes, gear"
 
-#: views/outils/show.php:904
+#: views/outils/show.php:910
 msgid "Marge restante"
 msgstr "Remaining margin"
 
-#: views/outils/show.php:909
+#: views/outils/show.php:915
 msgid "Le poids à vide de la carte grise (champ G) inclut en principe déjà le conducteur (75 kg) et le carburant à 90 %."
 msgstr "The curb weight on the registration certificate (field G) normally already includes the driver (75 kg / 165 lb) and 90 % fuel."
 
-#: views/outils/show.php:919
+#: views/outils/show.php:926
 msgid "Les surfaces minimales d'aération permanente (non obturable) dépendent de la surface projetée au sol du véhicule : longueur hors tout × largeur hors tout, sans les rétroviseurs (norme NF EN 721). Ajoutez ensuite vos ouvertures pour vérifier qu'elles suffisent."
 msgstr "The minimum areas for permanent (non-closable) ventilation depend on the vehicle's projected floor area: overall length × overall width, without the mirrors (NF EN 721 standard). Then add your openings to check that they are enough."
 
-#: views/outils/show.php:923
+#: views/outils/show.php:930
 msgid "Longueur hors tout"
 msgstr "Overall length"
 
-#: views/outils/show.php:932
+#: views/outils/show.php:939
 msgid "Largeur hors tout"
 msgstr "Overall width"
 
-#: views/outils/show.php:942
+#: views/outils/show.php:949
 msgid "Aération haute installée"
 msgstr "High vent installed"
 
-#: views/outils/show.php:945
+#: views/outils/show.php:952
 msgid "Sur le toit"
 msgstr "On the roof"
 
-#: views/outils/show.php:946
+#: views/outils/show.php:953
 msgid "Sur une paroi latérale"
 msgstr "On a side wall"
 
-#: views/outils/show.php:946
+#: views/outils/show.php:953
 msgid "(surface doublée)"
 msgstr "(doubled area)"
 
-#: views/outils/show.php:953
+#: views/outils/show.php:960
 msgid "Ouvertures"
 msgstr "Openings"
 
-#: views/outils/show.php:954
+#: views/outils/show.php:961
 msgid "L'aération basse doit se situer à 10 cm maximum du plancher. Passage libre : part de la surface réellement ouverte d'une grille (souvent indiquée par le fabricant), 100 % pour un trou nu."
 msgstr "The low vent must be at most 10 cm (4 in) above the floor. Free passage: share of the area of a grille that is actually open (often given by the manufacturer), 100 % for a bare hole."
 
-#: views/outils/show.php:969
+#: views/outils/show.php:976
 msgid "Aération basse"
 msgstr "Low vent"
 
-#: views/outils/show.php:974
+#: views/outils/show.php:981
 msgid "Aération haute"
 msgstr "High vent"
 
-#: views/outils/show.php:988
+#: views/outils/show.php:996
 msgid "Pour percer la bonne taille de trou, ou savoir combien de trous d'un diamètre donné il faut pour atteindre une surface."
 msgstr "To drill the right hole size, or to find out how many holes of a given diameter you need to reach an area."
 
-#: views/outils/show.php:992
+#: views/outils/show.php:1000
 msgid "Je connais"
 msgstr "I know"
 
-#: views/outils/show.php:995
+#: views/outils/show.php:1003
 msgid "La surface"
 msgstr "The area"
 
-#: views/outils/show.php:996
+#: views/outils/show.php:1004
 msgid "Le diamètre"
 msgstr "The diameter"
 
-#: views/outils/show.php:1020
+#: views/outils/show.php:1028
 msgid "Diamètre de trou disponible"
 msgstr "Available hole diameter"
 
-#: views/outils/show.php:1030
+#: views/outils/show.php:1038
 msgid "Tailles de scies cloches courantes, ou toute autre grille ronde standard : saisissez sa valeur au curseur."
 msgstr "Common hole saw sizes, or any other standard round grille: enter its value with the slider."
 
-#: views/outils/show.php:1039
+#: views/outils/show.php:1047
 msgid "Nombre de trous"
 msgstr "Number of holes"
 
-#: views/outils/show.php:1056
+#: views/outils/show.php:1065
 msgid "Capacité de la batterie"
 msgstr "Battery capacity"
 
-#: views/outils/show.php:1061
+#: views/outils/show.php:1070
 msgid "Reprendre la capacité de l'outil Capacité de batterie"
 msgstr "Use the capacity from the Battery capacity tool"
 
-#: views/outils/show.php:1077
+#: views/outils/show.php:1086
 msgid "Plomb / AGM"
 msgstr "Lead / AGM"
 
-#: views/outils/show.php:1078
+#: views/outils/show.php:1087
 msgid "Lithium"
 msgstr "Lithium"
 
-#: views/outils/show.php:1086
+#: views/outils/show.php:1095
 msgid "État de charge au départ"
 msgstr "State of charge at start"
 
-#: views/outils/show.php:1090
+#: views/outils/show.php:1099
 msgid "0 % (vide)"
 msgstr "0 % (empty)"
 
-#: views/outils/show.php:1093
+#: views/outils/show.php:1102
 msgid "Sources de recharge"
 msgstr "Charging sources"
 
-#: views/outils/show.php:1101
+#: views/outils/show.php:1110
 msgid "<strong>Booster DC-DC</strong> (alternateur, en roulant)"
 msgstr "<strong>DC-DC booster</strong> (alternator, while driving)"
 
-#: views/outils/show.php:1111
+#: views/outils/show.php:1120
 msgid "Temps de route par jour"
 msgstr "Driving time per day"
 
-#: views/outils/show.php:1124
+#: views/outils/show.php:1133
 msgid "<strong>Chargeur 230 V</strong> (branchement secteur, camping)"
 msgstr "<strong>230 V charger</strong> (mains hookup, campsite)"
 
-#: views/outils/show.php:1142
+#: views/outils/show.php:1151
 msgid "<strong>Panneaux solaires</strong>"
 msgstr "<strong>Solar panels</strong>"
 
-#: views/outils/show.php:1146
+#: views/outils/show.php:1155
 msgid "Puissance installée"
 msgstr "Installed power"
 
-#: views/outils/show.php:1151
+#: views/outils/show.php:1160
 msgid "Ensoleillement (heures équivalent plein soleil)"
 msgstr "Sunshine (full-sun equivalent hours)"
 
-#: views/outils/show.php:1155
+#: views/outils/show.php:1164
 msgid "Environ 5 h en été, 3 h à la mi-saison, 1 h en hiver en France (voir l'outil Panneaux solaires)."
 msgstr "About 5 h in summer, 3 h in spring and autumn, 1 h in winter in France (see the Solar panels tool)."
 
-#: views/outils/show.php:1170
+#: views/outils/show.php:1179
 msgid "À recharger"
 msgstr "To recharge"
 
-#: views/outils/show.php:1175 views/outils/show.php:1191
+#: views/outils/show.php:1184 views/outils/show.php:1200
 msgid "Booster DC-DC"
 msgstr "DC-DC booster"
 
-#: views/outils/show.php:1180 views/outils/show.php:1191
+#: views/outils/show.php:1189 views/outils/show.php:1200
 msgid "Chargeur 230 V"
 msgstr "230 V charger"
 
-#: views/outils/show.php:1185
+#: views/outils/show.php:1194
 msgid "Solaire"
 msgstr "Solar"
 
-#: views/outils/show.php:1190
+#: views/outils/show.php:1199
 msgid "Estimation : rendement de charge 95 % en lithium, 85 % en plomb. Le courant est plafonné à ce que la batterie accepte (0,5 C en lithium, 0,2 C en plomb). En plomb, les derniers 20 % se chargent lentement (phase d'absorption). La consommation pendant la recharge n'est pas déduite."
 msgstr "Estimate: charging efficiency 95 % for lithium, 85 % for lead. The current is capped at what the battery accepts (0.5 C for lithium, 0.2 C for lead). With lead, the last 20 % charge slowly (absorption phase). Consumption while charging is not deducted."
 
-#: views/outils/show.php:1197
+#: views/outils/show.php:1206
 msgid "Dimensionner la batterie"
 msgstr "Size the battery"
 
-#: views/outils/show.php:1198
+#: views/outils/show.php:1207
 msgid "Capacité nécessaire selon votre bilan énergétique et l'autonomie visée."
 msgstr "Capacity needed based on your energy balance and target autonomy."
 
-#: views/outils/show.php:1218
+#: views/outils/show.php:1228
 msgid "Listez les appareils 230 V que vous utiliserez <strong>en même temps</strong> : c'est leur somme qui dimensionne le convertisseur, pas le total de tous vos appareils. Le démarrage indique la pointe de puissance à l'allumage : ×1 pour un appareil résistif (bouilloire, plaque, chauffage), ×2 pour l'électronique (ordinateur, téléviseur, micro-ondes), ×3 pour un moteur ou un compresseur (réfrigérateur, aspirateur, lave-linge, outillage)."
 msgstr "List the 230 V appliances you will use <strong>at the same time</strong>: it is their sum that sizes the inverter, not the total of all your appliances. Starting indicates the power peak at switch-on: ×1 for a resistive appliance (kettle, hob, heater), ×2 for electronics (computer, TV, microwave), ×3 for a motor or compressor (fridge, vacuum cleaner, washing machine, power tools)."
 
-#: views/outils/show.php:1231
+#: views/outils/show.php:1241
 msgid "Ajouter un appareil du catalogue"
 msgstr "Add an appliance from the catalog"
 
-#: views/outils/show.php:1237
+#: views/outils/show.php:1247
 msgid "Aucun appareil pour l'instant. Choisissez-en un dans le catalogue ci-dessus, ou ajoutez-le à la main."
 msgstr "No appliances yet. Pick one from the catalog above, or add it by hand."
 
-#: views/outils/show.php:1242
+#: views/outils/show.php:1252
 msgid "Total (W)"
 msgstr "Total (W)"
 
-#: views/outils/show.php:1255
+#: views/outils/show.php:1265
 msgid "Rendement du convertisseur"
 msgstr "Inverter efficiency"
 
-#: views/outils/show.php:1259
+#: views/outils/show.php:1269
 msgid "Un convertisseur pur sinus de qualité tourne autour de 88 à 94 % à pleine charge."
 msgstr "A good pure sine wave inverter runs at around 88 to 94 % at full load."
 
-#: views/outils/show.php:1263 views/outils/show.php:1445
+#: views/outils/show.php:1273 views/outils/show.php:1457
 msgid "Marge de sécurité"
 msgstr "Safety margin"
 
-#: views/outils/show.php:1267
+#: views/outils/show.php:1277
 msgid "Évite de faire tourner le convertisseur en permanence à sa limite (échauffement, coupures)."
 msgstr "Avoids running the inverter permanently at its limit (heating, cut-outs)."
 
-#: views/outils/show.php:1282
+#: views/outils/show.php:1292
 msgid "Convertisseur conseillé"
 msgstr "Recommended inverter"
 
-#: views/outils/show.php:1287
+#: views/outils/show.php:1297
 msgid "Puissance continue"
 msgstr "Continuous power"
 
-#: views/outils/show.php:1292
+#: views/outils/show.php:1302
 msgid "Pointe au démarrage"
 msgstr "Starting peak"
 
-#: views/outils/show.php:1297
+#: views/outils/show.php:1307
 msgid "Courant côté batterie"
 msgstr "Battery-side current"
 
-#: views/outils/show.php:1302
+#: views/outils/show.php:1312
 msgid "Préférez un convertisseur <strong>pur sinus</strong> : indispensable pour les moteurs, compresseurs et l'électronique sensible. La pointe admise est supposée égale à 2 fois la puissance nominale (valeur courante, à vérifier sur la fiche technique)."
 msgstr "Prefer a <strong>pure sine wave</strong> inverter: essential for motors, compressors and sensitive electronics. The allowed peak is assumed to be 2 times the rated power (a typical value, to check on the data sheet)."
 
-#: views/outils/show.php:1303
+#: views/outils/show.php:1313
 msgid "Convertisseur"
 msgstr "Inverter"
 
-#: views/outils/show.php:1303
+#: views/outils/show.php:1313
 msgid "Fusible batterie"
 msgstr "Battery fuse"
 
-#: views/outils/show.php:1309
+#: views/outils/show.php:1319
 msgid "Dimensionner le câble batterie → convertisseur"
 msgstr "Size the battery → inverter cable"
 
-#: views/outils/show.php:1322
+#: views/outils/show.php:1333
 msgid "Le fusible protège le <strong>câble</strong>, pas l'appareil : son calibre doit dépasser le courant normal du circuit, sans jamais dépasser ce que le câble supporte."
 msgstr "The fuse protects the <strong>cable</strong>, not the appliance: its rating must exceed the normal current of the circuit, without ever exceeding what the cable can carry."
 
-#: views/outils/show.php:1326
+#: views/outils/show.php:1337
 msgid "Reprend sa puissance et la convertit en intensité à la tension du circuit choisie ci-dessous."
 msgstr "Uses its power and converts it into current at the circuit voltage chosen below."
 
-#: views/outils/show.php:1331
+#: views/outils/show.php:1342
 msgid "Tension du circuit"
 msgstr "Circuit voltage"
 
-#: views/outils/show.php:1343
+#: views/outils/show.php:1354
 msgid "Intensité du circuit"
 msgstr "Circuit current"
 
-#: views/outils/show.php:1352
+#: views/outils/show.php:1363
 msgid "Section du câble en place"
 msgstr "Cross-section of the installed cable"
 
-#: views/outils/show.php:1354
+#: views/outils/show.php:1365
 msgid "Inconnue"
 msgstr "Unknown"
 
-#: views/outils/show.php:1360
+#: views/outils/show.php:1371
 msgid "« Inconnue » : seul le calibre est calculé, avec la section minimale qu'il impose."
 msgstr "\"Unknown\": only the rating is calculated, with the minimum cross-section it requires."
 
-#: views/outils/show.php:1374
+#: views/outils/show.php:1385
 msgid "Calibre conseillé"
 msgstr "Recommended rating"
 
-#: views/outils/show.php:1383
+#: views/outils/show.php:1394
 msgid "Câble"
 msgstr "Cable"
 
-#: views/outils/show.php:1388
+#: views/outils/show.php:1399
 msgid "Section minimale"
 msgstr "Minimum cross-section"
 
-#: views/outils/show.php:1390
+#: views/outils/show.php:1401
 msgid "pour ce calibre"
 msgstr "for this rating"
 
-#: views/outils/show.php:1393
+#: views/outils/show.php:1404
 msgid "Calibre = intensité × 1,25, arrondi au calibre courant supérieur. Intensités admissibles indicatives, câble souple isolé PVC à l'air libre (plus faibles en gaine ou en faisceau). Placez toujours le fusible au plus près de la batterie."
 msgstr "Rating = current × 1.25, rounded up to the next standard rating. Allowable currents are indicative, for flexible PVC-insulated cable in free air (lower in conduit or in a bundle). Always place the fuse as close to the battery as possible."
 
-#: views/outils/show.php:1400
+#: views/outils/show.php:1411
 msgid "Dimensionner un nouveau câble"
 msgstr "Size a new cable"
 
-#: views/outils/show.php:1401
+#: views/outils/show.php:1412
 msgid "Section selon l'intensité, la longueur et la chute de tension admise."
 msgstr "Cross-section for the current, length and allowed voltage drop."
 
-#: views/outils/show.php:1415
+#: views/outils/show.php:1427
 msgid "Dimensions intérieures de la zone de chargement de %s (fiche constructeur) : ajustez-les si votre aménagement recouvre plus ou moins que cette zone."
 msgstr "Interior dimensions of the cargo area of %s (manufacturer data): adjust them if your conversion covers more or less than this area."
 
-#: views/outils/show.php:1415
+#: views/outils/show.php:1427
 msgid "Les dimensions intérieures de %s ne sont pas connues : mesurez la zone à recouvrir (longueur, largeur et hauteur sous plafond)."
 msgstr "The interior dimensions of %s are not known: measure the area to cover (length, width and ceiling height)."
 
-#: views/outils/show.php:1428
+#: views/outils/show.php:1440
 msgid "Zones à recouvrir"
 msgstr "Areas to cover"
 
-#: views/outils/show.php:1431 views/outils/show.php:2114
+#: views/outils/show.php:1443 views/outils/show.php:2133
 msgid "Parois latérales"
 msgstr "Side walls"
 
-#: views/outils/show.php:1432 views/outils/show.php:2115
+#: views/outils/show.php:1444 views/outils/show.php:2134
 msgid "Plafond"
 msgstr "Ceiling"
 
-#: views/outils/show.php:1434 views/outils/show.php:2117
+#: views/outils/show.php:1446 views/outils/show.php:2136
 msgid "Cloison cabine"
 msgstr "Cab bulkhead"
 
-#: views/outils/show.php:1438
+#: views/outils/show.php:1450
 msgid "Surface à ne pas recouvrir"
 msgstr "Area not to cover"
 
-#: views/outils/show.php:1439
+#: views/outils/show.php:1451
 msgid "Fenêtres et autres ouvertures, à déduire de la surface. Ordre de grandeur : une fenêtre de van fait en moyenne environ 0,3 m² (par exemple 70 × 40 cm), à mesurer sur la vôtre."
 msgstr "Windows and other openings, to deduct from the area. Rule of thumb: a van window averages about 0.3 m² (3 ft²) (for example 70 × 40 cm / 28 × 16 in), to be measured on yours."
 
-#: views/outils/show.php:1444
+#: views/outils/show.php:1456
 msgid "Nervures, courbures, passages de roue"
 msgstr "Ribs, curves, wheel arches"
 
-#: views/outils/show.php:1446
+#: views/outils/show.php:1458
 msgid "Largeur du rouleau de feutrine"
 msgstr "Felt roll width"
 
-#: views/outils/show.php:1449
+#: views/outils/show.php:1461
 msgid "Feutrine vendue par multiple de"
 msgstr "Felt sold in multiples of"
 
-#: views/outils/show.php:1459
+#: views/outils/show.php:1471
 msgid "Contenance d'une bombe ou boîte de colle"
 msgstr "Capacity of a glue spray can or tin"
 
-#: views/outils/show.php:1469
+#: views/outils/show.php:1481
 msgid "Rendement d'une bombe ou boîte (double encollage)"
 msgstr "Coverage of a can or tin (double-sided gluing)"
 
-#: views/outils/show.php:1470
+#: views/outils/show.php:1482
 msgid "Valeur indicative : 2 m² pour une bombe de 0,5 L, en double encollage (colle appliquée sur le support et sur la feutrine). Reprenez le rendement de la fiche de votre colle néoprène, et adaptez-le si vous changez de conditionnement."
 msgstr "Indicative value: 2 m² (21.5 ft²) for a 0.5 L (17 fl oz) can, with double-sided gluing (glue applied to the surface and to the felt). Use the coverage from your contact cement's data sheet, and adjust it if you change pack size."
 
-#: views/outils/show.php:1480
+#: views/outils/show.php:1492
 msgid "Surface à recouvrir"
 msgstr "Area to cover"
 
-#: views/outils/show.php:1485
+#: views/outils/show.php:1497
 msgid "Feutrine à commander"
 msgstr "Felt to order"
 
-#: views/outils/show.php:1490 views/outils/show.php:1506 views/outils/show.php:2178
+#: views/outils/show.php:1502 views/outils/show.php:1518 views/outils/show.php:2197
 msgid "Colle néoprène"
 msgstr "Contact cement"
 
-#: views/outils/show.php:1496 views/outils/show.php:2166
+#: views/outils/show.php:1508 views/outils/show.php:2185
 msgid "Détail du calcul"
 msgstr "Calculation breakdown"
 
-#: views/outils/show.php:1498 views/outils/show.php:2168
+#: views/outils/show.php:1510 views/outils/show.php:2187
 msgid "Surface de base"
 msgstr "Base area"
 
-#: views/outils/show.php:1499
+#: views/outils/show.php:1511
 msgid "+ Nervures et courbures (<span data-out=\"fe-d-nerv-pct\">23</span> %)"
 msgstr "+ Ribs and curves (<span data-out=\"fe-d-nerv-pct\">23</span> %)"
 
-#: views/outils/show.php:1500
+#: views/outils/show.php:1512
 msgid "+ Marge de sécurité (<span data-out=\"fe-d-marge-pct\">11</span> %)"
 msgstr "+ Safety margin (<span data-out=\"fe-d-marge-pct\">11</span> %)"
 
-#: views/outils/show.php:1501 views/outils/show.php:2170
+#: views/outils/show.php:1513 views/outils/show.php:2189
 msgid "= Surface nécessaire"
 msgstr "= Area needed"
 
-#: views/outils/show.php:1502
+#: views/outils/show.php:1514
 msgid "Arrondi (vente par %s)"
 msgstr "Rounded (sold by %s)"
 
-#: views/outils/show.php:1505
+#: views/outils/show.php:1517
 msgid "Estimation indicative : parois = 2 × longueur × hauteur, plafond = longueur × largeur, portes estimées à la moitié de la cloison arrière, cloison cabine = largeur × hauteur. La colle est calculée sur la surface avec nervures et marge."
 msgstr "Indicative estimate: walls = 2 × length × height, ceiling = length × width, doors estimated at half of the rear bulkhead, cab bulkhead = width × height. The glue is calculated on the area including ribs and margin."
 
-#: views/outils/show.php:1506
+#: views/outils/show.php:1518
 msgid "Feutrine"
 msgstr "Felt"
 
-#: views/outils/show.php:1516
+#: views/outils/show.php:1529
 msgid "Renseignez votre bouteille et ce que vous utilisez chaque jour : l'outil en déduit la consommation de gaz et la durée avant de la changer."
 msgstr "Enter your cylinder and what you use every day: the tool works out the gas consumption and how long it lasts before you have to change it."
 
-#: views/outils/show.php:1519
+#: views/outils/show.php:1532
 msgid "Contenance d'une bouteille"
 msgstr "Cylinder capacity"
 
-#: views/outils/show.php:1520
+#: views/outils/show.php:1533
 msgid "Nombre de bouteilles"
 msgstr "Number of cylinders"
 
-#: views/outils/show.php:1524
+#: views/outils/show.php:1537
 msgid "Cartouche CP250 · %s"
 msgstr "CP250 cartridge · %s"
 
-#: views/outils/show.php:1524
+#: views/outils/show.php:1537
 msgid "Bouteille R901 · %s"
 msgstr "R901 cylinder · %s"
 
-#: views/outils/show.php:1524
+#: views/outils/show.php:1537
 msgid "Bouteille R904 · %s"
 msgstr "R904 cylinder · %s"
 
-#: views/outils/show.php:1524
+#: views/outils/show.php:1537
 msgid "Bouteille R907 · %s"
 msgstr "R907 cylinder · %s"
 
-#: views/outils/show.php:1524
+#: views/outils/show.php:1537
 msgid "Bouteille %s"
 msgstr "Cylinder %s"
 
-#: views/outils/show.php:1524
+#: views/outils/show.php:1537
 msgid "Bouteille propane %s"
 msgstr "Propane cylinder %s"
 
-#: views/outils/show.php:1530
+#: views/outils/show.php:1543
 msgid "Usages quotidiens"
 msgstr "Daily uses"
 
-#: views/outils/show.php:1533 views/outils/show.php:1583
+#: views/outils/show.php:1546 views/outils/show.php:1596
 msgid "Cuisine"
 msgstr "Kitchen"
 
-#: views/outils/show.php:1533
+#: views/outils/show.php:1546
 msgid "min/jour"
 msgstr "min/day"
 
-#: views/outils/show.php:1534
+#: views/outils/show.php:1547
 msgid "Puissance des feux"
 msgstr "Burner power"
 
-#: views/outils/show.php:1537 views/outils/show.php:1584
+#: views/outils/show.php:1550 views/outils/show.php:1597
 msgid "Eau chaude"
 msgstr "Hot water"
 
-#: views/outils/show.php:1538 views/outils/show.php:1544 views/outils/show.php:1628 views/outils/show.php:1699
+#: views/outils/show.php:1551 views/outils/show.php:1557 views/outils/show.php:1642 views/outils/show.php:1714
 msgid "h/jour"
 msgstr "h/day"
 
-#: views/outils/show.php:1544
+#: views/outils/show.php:1557
 msgid "Frigo à absorption en mode gaz"
 msgstr "Absorption fridge in gas mode"
 
-#: views/outils/show.php:1545
+#: views/outils/show.php:1558
 msgid "Laissez 0 si votre frigo fonctionne à l'électricité (compresseur 12 V). Un frigo trimixte réglé sur le gaz tourne jusqu'à 24 h par jour."
 msgstr "Leave at 0 if your fridge runs on electricity (12 V compressor). A three-way fridge set to gas runs up to 24 h a day."
 
-#: views/outils/show.php:1546
+#: views/outils/show.php:1559
 msgid "Gaz restant dans la bouteille"
 msgstr "Gas left in the cylinder"
 
-#: views/outils/show.php:1548
+#: views/outils/show.php:1561
 msgid "Gaz par kW de feu"
 msgstr "Gas per kW of burner"
 
-#: views/outils/show.php:1549
+#: views/outils/show.php:1562
 msgid "Consommation du chauffage"
 msgstr "Heater consumption"
 
-#: views/outils/show.php:1552
+#: views/outils/show.php:1565
 msgid "Gaz par litre d'eau chaude"
 msgstr "Gas per liter of hot water"
 
-#: views/outils/show.php:1553
+#: views/outils/show.php:1566
 msgid "Consommation du frigo"
 msgstr "Fridge consumption"
 
-#: views/outils/show.php:1553
+#: views/outils/show.php:1566
 msgid "g/jour"
 msgstr "g/day"
 
-#: views/outils/show.php:1555
+#: views/outils/show.php:1568
 msgid "Valeurs courantes : un feu de 1 kW consomme environ 75 g/h de propane ; chauffer 10 L d'eau de 10 à 40 °C demande environ 100 g ; un chauffage Truma Combi 4 consomme de 160 à 320 g/h ; un frigo à absorption au gaz, de 80 à 130 g par jour. Reprenez les chiffres de vos appareils si vous les connaissez."
 msgstr "Typical values: a 1 kW burner uses about 75 g/h of propane; heating 10 L (2.6 gal) of water from 10 to 40 °C (50 to 104 °F) takes about 100 g; a Truma Combi 4 heater uses 160 to 320 g/h; a gas absorption fridge, 80 to 130 g per day. Use the figures for your appliances if you know them."
 
-#: views/outils/show.php:1565
+#: views/outils/show.php:1578
 msgid "Autonomie"
 msgstr "Autonomy"
 
-#: views/outils/show.php:1570 views/outils/show.php:1666 views/outils/show.php:1735 views/outils/show.php:1893 views/pieces/_couts.php:125 views/pieces/_form.php:151
+#: views/outils/show.php:1583 views/outils/show.php:1680 views/outils/show.php:1750 views/outils/show.php:1910 views/pieces/_couts.php:125 views/pieces/_form.php:151
 msgid "Consommation"
 msgstr "Power consumption"
 
-#: views/outils/show.php:1575
+#: views/outils/show.php:1588
 msgid "Bouteilles par mois"
 msgstr "Cylinders per month"
 
-#: views/outils/show.php:1581
+#: views/outils/show.php:1594
 msgid "Détail de la consommation journalière"
 msgstr "Breakdown of daily consumption"
 
-#: views/outils/show.php:1586
+#: views/outils/show.php:1599
 msgid "Frigo"
 msgstr "Fridge"
 
-#: views/outils/show.php:1587
+#: views/outils/show.php:1600
 msgid "= Total"
 msgstr "= Total"
 
-#: views/outils/show.php:1590
+#: views/outils/show.php:1603
 msgid "Estimation indicative pour du propane ou du butane, à consommation constante : l'hiver, le chauffage pèse très lourd. Prévoyez une bouteille de rechange."
 msgstr "Indicative estimate for propane or butane, at constant consumption: in winter, heating weighs very heavily. Plan for a spare cylinder."
 
-#: views/outils/show.php:1601
+#: views/outils/show.php:1615
 msgid "Éclairement visé"
 msgstr "Target illuminance"
 
-#: views/outils/show.php:1603
+#: views/outils/show.php:1617
 msgid "Ambiance · 100"
 msgstr "Ambient · 100"
 
-#: views/outils/show.php:1603
+#: views/outils/show.php:1617
 msgid "Séjour · 150"
 msgstr "Living area · 150"
 
-#: views/outils/show.php:1603
+#: views/outils/show.php:1617
 msgid "Cuisine · 300"
 msgstr "Kitchen · 300"
 
-#: views/outils/show.php:1603
+#: views/outils/show.php:1617
 msgid "Lecture, bureau · 400"
 msgstr "Reading, desk · 400"
 
-#: views/outils/show.php:1609
+#: views/outils/show.php:1623
 msgid "Type de luminaire"
 msgstr "Fixture type"
 
-#: views/outils/show.php:1618
+#: views/outils/show.php:1632
 msgid "Flux d'un spot"
 msgstr "Output of one spotlight"
 
-#: views/outils/show.php:1619
+#: views/outils/show.php:1633
 msgid "Puissance d'un spot"
 msgstr "Power of one spotlight"
 
-#: views/outils/show.php:1622
+#: views/outils/show.php:1636
 msgid "Flux du bandeau"
 msgstr "LED strip output"
 
-#: views/outils/show.php:1623
+#: views/outils/show.php:1637
 msgid "Puissance du bandeau"
 msgstr "LED strip power"
 
-#: views/outils/show.php:1628
+#: views/outils/show.php:1642
 msgid "Allumage"
 msgstr "Switched on"
 
-#: views/outils/show.php:1630
+#: views/outils/show.php:1644
 msgid "Tension du réseau"
 msgstr "System voltage"
 
-#: views/outils/show.php:1642
+#: views/outils/show.php:1656
 msgid "Facteur d'utilisation"
 msgstr "Utilization factor"
 
-#: views/outils/show.php:1643
+#: views/outils/show.php:1657
 msgid "Part du flux lumineux qui atteint réellement la zone (pertes sur les parois et le plafond) : environ 50 % dans un petit volume, davantage avec des parois claires."
 msgstr "Share of the light flux that actually reaches the zone (losses on the walls and ceiling): about 50 % in a small space, more with light-colored walls."
 
-#: views/outils/show.php:1645
+#: views/outils/show.php:1659
 msgid "Longueur d'un rouleau de bandeau"
 msgstr "Length of a LED strip roll"
 
-#: views/outils/show.php:1656
+#: views/outils/show.php:1670
 msgid "Flux lumineux"
 msgstr "Luminous flux"
 
-#: views/outils/show.php:1671
+#: views/outils/show.php:1685
 msgid "Méthode du flux : flux = éclairement × surface ÷ facteur d'utilisation. Surface = longueur × largeur de la zone. Spots : nombre = flux nécessaire ÷ flux d'un spot. Bandeau : longueur = flux nécessaire ÷ flux par mètre, vendu en rouleaux ; en 12 V, alimentez un bandeau par tronçons de 5 m au plus pour éviter la chute de luminosité. Valeurs indicatives : répartissez les luminaires de façon homogène et prévoyez un éclairage d'appoint au poste de lecture ou de cuisine."
 msgstr "Flux method: flux = illuminance × area ÷ utilization factor. Area = length × width of the zone. Spotlights: number = flux needed ÷ flux of one spotlight. LED strip: length = flux needed ÷ flux per meter, sold in rolls; at 12 V, feed a strip in sections of 5 m (16 ft) at most to avoid dimming. Indicative values: spread the fixtures evenly and plan some task lighting at the reading or kitchen area."
 
-#: views/outils/show.php:1672
+#: views/outils/show.php:1686
 msgid "Luminaires LED"
 msgstr "LED fixtures"
 
-#: views/outils/show.php:1678
+#: views/outils/show.php:1692
 msgid "Reporter dans le bilan énergétique"
 msgstr "Carry over to the energy balance"
 
-#: views/outils/show.php:1679
+#: views/outils/show.php:1693
 msgid "Ajoutez cette consommation à celle de vos autres appareils pour dimensionner la batterie."
 msgstr "Add this consumption to that of your other appliances to size the battery."
 
-#: views/outils/show.php:1694 views/outils/show.php:1797
+#: views/outils/show.php:1709 views/outils/show.php:1813
 msgid "Température intérieure"
 msgstr "Inside temperature"
 
-#: views/outils/show.php:1695
+#: views/outils/show.php:1710
 msgid "Température extérieure mini"
 msgstr "Minimum outside temperature"
 
-#: views/outils/show.php:1698
+#: views/outils/show.php:1713
 msgid "Surface vitrée"
 msgstr "Glazed area"
 
-#: views/outils/show.php:1701
+#: views/outils/show.php:1716
 msgid "Une fenêtre de van fait en moyenne environ 0,3 m². La température extérieure est la plus basse que vous voulez affronter : le chauffage est dimensionné pour elle."
 msgstr "A van window averages about 0.3 m² (3 ft²). The outside temperature is the lowest you want to face: the heater is sized for it."
 
-#: views/outils/show.php:1707
+#: views/outils/show.php:1722
 msgid "Ponts thermiques"
 msgstr "Thermal bridges"
 
-#: views/outils/show.php:1708 views/outils/show.php:1745
+#: views/outils/show.php:1723 views/outils/show.php:1760
 msgid "Renouvellement d'air"
 msgstr "Air changes"
 
-#: views/outils/show.php:1708
+#: views/outils/show.php:1723
 msgid "vol/h"
 msgstr "air changes/h"
 
-#: views/outils/show.php:1711
+#: views/outils/show.php:1726
 msgid "U des vitrages"
 msgstr "Glazing U-value"
 
-#: views/outils/show.php:1712
+#: views/outils/show.php:1727
 msgid "Charge moyenne"
 msgstr "Average load"
 
-#: views/outils/show.php:1714
+#: views/outils/show.php:1729
 msgid "Marge de puissance"
 msgstr "Power margin"
 
-#: views/outils/show.php:1715
+#: views/outils/show.php:1730
 msgid "Les ponts thermiques (nervures, montants) majorent les pertes des parois. Un van moyennement étanche se renouvelle environ une fois par heure. Les vitrages simples d'un van ont un U d'environ 4 à 5. La charge moyenne est la part de sa puissance maximale que le chauffage fournit en régime établi (thermostat)."
 msgstr "Thermal bridges (ribs, studs) increase the wall losses. A moderately airtight van renews its air about once an hour. The single glazing of a van has a U of about 4 to 5. The average load is the share of its maximum power that the heater delivers in steady state (thermostat)."
 
-#: views/outils/show.php:1725
+#: views/outils/show.php:1740
 msgid "Pertes thermiques"
 msgstr "Heat losses"
 
-#: views/outils/show.php:1730
+#: views/outils/show.php:1745
 msgid "Chauffage conseillé"
 msgstr "Recommended heater"
 
-#: views/outils/show.php:1741
+#: views/outils/show.php:1756
 msgid "Détail des pertes"
 msgstr "Breakdown of losses"
 
-#: views/outils/show.php:1743
+#: views/outils/show.php:1758
 msgid "Parois, plafond et plancher"
 msgstr "Walls, ceiling and floor"
 
-#: views/outils/show.php:1744
+#: views/outils/show.php:1759
 msgid "Vitrages"
 msgstr "Glazing"
 
-#: views/outils/show.php:1746
+#: views/outils/show.php:1761
 msgid "= Pertes totales"
 msgstr "= Total losses"
 
-#: views/outils/show.php:1747
+#: views/outils/show.php:1762
 msgid "+ Marge de puissance (<span data-out=\"cha-d-marge-pct\">15</span> %)"
 msgstr "+ Power margin (<span data-out=\"cha-d-marge-pct\">15</span> %)"
 
-#: views/outils/show.php:1748
+#: views/outils/show.php:1763
 msgid "= Puissance à installer"
 msgstr "= Power to install"
 
-#: views/outils/show.php:1751
+#: views/outils/show.php:1766
 msgid "Estimation indicative : pertes = (U × surface × (1 + ponts) + U vitrage × surface vitrée + 0,34 × volume × renouvellement) × écart de température, avec U = 1 ÷ (R de l'isolant + 0,17). L'énergie est celle du chauffage : diesel à 9,96 kWh/L et gaz à 12,8 kWh/kg, rendement de 85 %. Elle ne compte ni la production d'eau chaude ni l'électricité du ventilateur."
 msgstr "Indicative estimate: losses = (U × area × (1 + bridges) + glazing U × glazed area + 0.34 × volume × air changes) × temperature difference, with U = 1 ÷ (insulation R + 0.17). The energy is that of the heater: diesel at 9.96 kWh/L (37.7 kWh/gal) and gas at 12.8 kWh/kg, 85 % efficiency. It does not include hot water production or the fan's electricity."
 
-#: views/outils/show.php:1757 views/outils/show.php:1844
+#: views/outils/show.php:1772 views/outils/show.php:1860
 msgid "Calculer l'isolant à poser"
 msgstr "Calculate the insulation to fit"
 
-#: views/outils/show.php:1758
+#: views/outils/show.php:1773
 msgid "Rouleaux, accessoires et résistance thermique selon l'isolant choisi."
 msgstr "Rolls, accessories and thermal resistance for the insulation chosen."
 
-#: views/outils/show.php:1765
+#: views/outils/show.php:1780
 msgid "Calculer l'autonomie gaz"
 msgstr "Calculate gas autonomy"
 
-#: views/outils/show.php:1766
+#: views/outils/show.php:1781
 msgid "Durée de vos bouteilles avec un chauffage au gaz."
 msgstr "How long your cylinders last with gas heating."
 
-#: views/outils/show.php:1781 views/outils/show.php:1859
+#: views/outils/show.php:1797 views/outils/show.php:1876
 msgid "Personnes à bord"
 msgstr "People on board"
 
-#: views/outils/show.php:1783
+#: views/outils/show.php:1799
 msgid "Situation"
 msgstr "Situation"
 
-#: views/outils/show.php:1785
+#: views/outils/show.php:1801
 msgid "Nuit"
 msgstr "Night"
 
-#: views/outils/show.php:1786
+#: views/outils/show.php:1802
 msgid "Journée"
 msgstr "Daytime"
 
-#: views/outils/show.php:1792
+#: views/outils/show.php:1808
 msgid "Cuisine au gaz"
 msgstr "Gas cooking"
 
-#: views/outils/show.php:1793
+#: views/outils/show.php:1809
 msgid "Linge qui sèche"
 msgstr "Laundry drying"
 
-#: views/outils/show.php:1798
+#: views/outils/show.php:1814
 msgid "Humidité intérieure visée"
 msgstr "Target indoor humidity"
 
-#: views/outils/show.php:1801
+#: views/outils/show.php:1817
 msgid "Température extérieure"
 msgstr "Outside temperature"
 
-#: views/outils/show.php:1802
+#: views/outils/show.php:1818
 msgid "Humidité extérieure"
 msgstr "Outside humidity"
 
-#: views/outils/show.php:1804
+#: views/outils/show.php:1820
 msgid "Débit de votre ventilation"
 msgstr "Your ventilation airflow"
 
-#: views/outils/show.php:1805
+#: views/outils/show.php:1821
 msgid "Facultatif : le débit de votre extracteur de toit ou de vos aérations, d'après leur fiche technique. Laissez 0 pour seulement connaître le besoin."
 msgstr "Optional: the airflow of your roof fan or vents, from their data sheet. Leave at 0 to only find out the need."
 
-#: views/outils/show.php:1818
+#: views/outils/show.php:1834
 msgid "Débit d'air à renouveler"
 msgstr "Airflow to renew"
 
-#: views/outils/show.php:1823
+#: views/outils/show.php:1839
 msgid "Vapeur produite"
 msgstr "Vapor produced"
 
-#: views/outils/show.php:1828
+#: views/outils/show.php:1844
 msgid "Point de rosée"
 msgstr "Dew point"
 
-#: views/outils/show.php:1833
+#: views/outils/show.php:1849
 msgid "Température des parois"
 msgstr "Wall temperature"
 
-#: views/outils/show.php:1838
+#: views/outils/show.php:1854
 msgid "Estimation indicative. Vapeur : environ 40 g/h par personne la nuit, 55 g/h le jour, 180 g/h pour une cuisson au gaz, 250 g/h pour du linge qui sèche. Débit = vapeur ÷ (humidité absolue visée − humidité absolue extérieure). Les nervures et les montants métalliques sont plus froids que les parois : la condensation y apparaît en premier."
 msgstr "Indicative estimate. Vapor: about 40 g/h per person at night, 55 g/h during the day, 180 g/h for gas cooking, 250 g/h for drying laundry. Airflow = vapor ÷ (target absolute humidity − outside absolute humidity). Ribs and metal studs are colder than the walls: condensation appears there first."
 
-#: views/outils/show.php:1845
+#: views/outils/show.php:1861
 msgid "Une paroi mieux isolée reste plus chaude et condense moins."
 msgstr "A better-insulated wall stays warmer and condenses less."
 
-#: views/outils/show.php:1856
+#: views/outils/show.php:1873
 msgid "Estimez la consommation quotidienne de l'équipage : l'outil en déduit le volume d'eau propre à emporter, celui des eaux grises à stocker et le poids de l'eau."
 msgstr "Estimate the crew's daily consumption: the tool works out the volume of fresh water to take, the greywater to store and the weight of the water."
 
-#: views/outils/show.php:1860
+#: views/outils/show.php:1877
 msgid "Autonomie souhaitée"
 msgstr "Desired autonomy"
 
-#: views/outils/show.php:1860
+#: views/outils/show.php:1877
 msgid "jours"
 msgstr "days"
 
-#: views/outils/show.php:1863
+#: views/outils/show.php:1880
 msgid "Boisson et cuisine"
 msgstr "Drinking and cooking"
 
-#: views/outils/show.php:1863 views/outils/show.php:1864 views/outils/show.php:1880
+#: views/outils/show.php:1880 views/outils/show.php:1881 views/outils/show.php:1897
 msgid "%s/pers/jour"
 msgstr "%s/person/day"
 
-#: views/outils/show.php:1864
+#: views/outils/show.php:1881
 msgid "Toilette et vaisselle"
 msgstr "Washing and dishes"
 
-#: views/outils/show.php:1867
+#: views/outils/show.php:1884
 msgid "Douches"
 msgstr "Showers"
 
-#: views/outils/show.php:1867
+#: views/outils/show.php:1884
 msgid "par pers/jour"
 msgstr "per person/day"
 
-#: views/outils/show.php:1868
+#: views/outils/show.php:1885
 msgid "Eau par douche"
 msgstr "Water per shower"
 
-#: views/outils/show.php:1870
+#: views/outils/show.php:1887
 msgid "Quelques repères : 2 à 4 L par personne et par jour pour boire et cuisiner, 5 à 10 L pour la toilette et la vaisselle, 6 à 10 L pour une douche économe (pommeau de van, eau coupée pendant le savonnage)."
 msgstr "Some guidelines: 2 to 4 L (0.5 to 1 gal) per person per day for drinking and cooking, 5 to 10 L (1.3 to 2.6 gal) for washing and dishes, 6 to 10 L (1.6 to 2.6 gal) for an economical shower (van shower head, water off while soaping)."
 
-#: views/outils/show.php:1872
+#: views/outils/show.php:1889
 msgid "Réservoir d'eau propre existant"
 msgstr "Existing fresh water tank"
 
-#: views/outils/show.php:1873
+#: views/outils/show.php:1890
 msgid "Facultatif : la capacité de votre réservoir, pour connaître son autonomie. Laissez 0 pour seulement dimensionner."
 msgstr "Optional: the capacity of your tank, to find out its autonomy. Leave at 0 to only size."
 
-#: views/outils/show.php:1879
+#: views/outils/show.php:1896
 msgid "Réserve de sécurité"
 msgstr "Safety reserve"
 
-#: views/outils/show.php:1880
+#: views/outils/show.php:1897
 msgid "Chasse des WC"
 msgstr "Toilet flush"
 
-#: views/outils/show.php:1882
+#: views/outils/show.php:1899
 msgid "Part rejetée en eaux grises"
 msgstr "Share discharged as greywater"
 
-#: views/outils/show.php:1883
+#: views/outils/show.php:1900
 msgid "Les WC à cassette ont leur propre réservoir : laissez 0 si votre chasse est sèche. Les eaux grises ne comptent que la toilette, la vaisselle et les douches (l'eau bue ou cuisinée n'y retourne pas)."
 msgstr "Cassette toilets have their own tank: leave at 0 if your flush is dry. Greywater only counts washing, dishes and showers (water drunk or cooked with does not go back)."
 
-#: views/outils/show.php:1898
+#: views/outils/show.php:1915
 msgid "Eau propre à emporter"
 msgstr "Fresh water to take"
 
-#: views/outils/show.php:1903
+#: views/outils/show.php:1920
 msgid "Eaux grises"
 msgstr "Greywater"
 
-#: views/outils/show.php:1908
+#: views/outils/show.php:1925
 msgid "Poids de l'eau propre"
 msgstr "Weight of the fresh water"
 
-#: views/outils/show.php:1913
+#: views/outils/show.php:1930
 msgid "Estimation indicative. Volume d'eau propre = consommation quotidienne × jours × (1 + réserve de sécurité) ; 1 litre d'eau pèse 1 kg. Réservoirs proposés dans les formats courants (10 à 200 L) : prenez le palier juste au-dessus."
 msgstr "Indicative estimate. Fresh water volume = daily consumption × days × (1 + safety reserve); 1 liter of water weighs 1 kg (1 gallon ≈ 8.3 lb). Tanks are offered in standard sizes (10 to 200 L, about 3 to 53 gal): take the size just above."
 
-#: views/outils/show.php:1914
+#: views/outils/show.php:1931
 msgid "Réservoir d'eau propre"
 msgstr "Fresh water tank"
 
-#: views/outils/show.php:1914
+#: views/outils/show.php:1931
 msgid "Réservoir d'eaux grises"
 msgstr "Greywater tank"
 
-#: views/outils/show.php:1920
+#: views/outils/show.php:1937
 msgid "Vérifier la charge utile"
 msgstr "Check the payload"
 
-#: views/outils/show.php:1921
+#: views/outils/show.php:1938
 msgid "L'eau pèse lourd : voyez ce qu'il reste une fois le réservoir plein."
 msgstr "Water is heavy: see what is left once the tank is full."
 
-#: views/outils/show.php:1932
+#: views/outils/show.php:1950
 msgid "Cochez les appareils 230 V que vous utiliserez en même temps : l'outil en déduit le courant, le calibre du disjoncteur et du différentiel à installer pour la partie 230 V."
 msgstr "Check the 230 V appliances you will use at the same time: the tool works out the current and the rating of the circuit breaker and RCD to install for the 230 V part."
 
-#: views/outils/show.php:1935
+#: views/outils/show.php:1953
 msgid "Appareils utilisés simultanément"
 msgstr "Appliances used at the same time"
 
-#: views/outils/show.php:1938
+#: views/outils/show.php:1956
 msgid "Chargeur de batterie 230 V"
 msgstr "230 V battery charger"
 
-#: views/outils/show.php:1939
+#: views/outils/show.php:1957
 msgid "Prises : ordinateur, téléphones"
 msgstr "Outlets: computer, phones"
 
-#: views/outils/show.php:1940
+#: views/outils/show.php:1958
 msgid "Frigo 230 V"
 msgstr "230 V fridge"
 
-#: views/outils/show.php:1941
+#: views/outils/show.php:1959
 msgid "Bouilloire ou cafetière"
 msgstr "Kettle or coffee maker"
 
-#: views/outils/show.php:1942
+#: views/outils/show.php:1960
 msgid "Micro-ondes"
 msgstr "Microwave"
 
-#: views/outils/show.php:1943
+#: views/outils/show.php:1961
 msgid "Plaque à induction"
 msgstr "Induction hob"
 
-#: views/outils/show.php:1944
+#: views/outils/show.php:1962
 msgid "Chauffage électrique d'appoint"
 msgstr "Electric space heater"
 
-#: views/outils/show.php:1945
+#: views/outils/show.php:1963
 msgid "Climatisation"
 msgstr "Air conditioning"
 
-#: views/outils/show.php:1951
+#: views/outils/show.php:1969
 msgid "Autres appareils"
 msgstr "Other appliances"
 
-#: views/outils/show.php:1954
+#: views/outils/show.php:1972
 msgid "Prise de quai (borne de camping)"
 msgstr "Shore power outlet (campsite hookup)"
 
-#: views/outils/show.php:1961
+#: views/outils/show.php:1979
 msgid "Courant maximal fourni par la borne : de 6 à 16 A selon le camping ou l'aire."
 msgstr "Maximum current supplied by the hookup: from 6 to 16 A depending on the campsite or area."
 
-#: views/outils/show.php:1964
+#: views/outils/show.php:1982
 msgid "Réseau alimenté par un convertisseur 12 → 230 V"
 msgstr "Circuit powered by a 12 → 230 V inverter"
 
-#: views/outils/show.php:1970
+#: views/outils/show.php:1988
 msgid "Simultanéité des appareils"
 msgstr "Simultaneity of appliances"
 
-#: views/outils/show.php:1971
+#: views/outils/show.php:1989
 msgid "Part de la puissance cochée réellement utilisée au même moment. 100 % pour le pire cas."
 msgstr "Share of the checked power actually used at the same time. 100 % for the worst case."
 
-#: views/outils/show.php:1986
+#: views/outils/show.php:2004
 msgid "Puissance et courant"
 msgstr "Power and current"
 
-#: views/outils/show.php:1991
+#: views/outils/show.php:2009
 msgid "Disjoncteur"
 msgstr "Circuit breaker"
 
-#: views/outils/show.php:1996
+#: views/outils/show.php:2014
 msgid "Différentiel"
 msgstr "RCD"
 
-#: views/outils/show.php:2001
+#: views/outils/show.php:2019
 msgid "Câble du circuit"
 msgstr "Circuit cable"
 
-#: views/outils/show.php:2006
+#: views/outils/show.php:2024
 msgid "Courant = puissance ÷ 230 V. Disjoncteur : plus petit calibre normalisé (6, 10, 16, 20, 25 ou 32 A) supérieur ou égal au courant ; section minimale associée d'après la NF C 15-100 (1,5 mm² jusqu'à 16 A, 2,5 mm² à 20 A, 4 mm² à 25 A, 6 mm² à 32 A). Le différentiel 30 mA protège les personnes. Ces repères ne remplacent pas l'avis d'un électricien : l'installation 230 V d'un van doit être réalisée dans les règles."
 msgstr "Current = power ÷ 230 V. Circuit breaker: the smallest standard rating (6, 10, 16, 20, 25 or 32 A) greater than or equal to the current; associated minimum cross-section according to NF C 15-100 (1.5 mm² up to 16 A, 2.5 mm² at 20 A, 4 mm² at 25 A, 6 mm² at 32 A). The 30 mA RCD protects people. These guidelines do not replace the advice of an electrician: the 230 V installation of a van must be done to code."
 
-#: views/outils/show.php:2013
+#: views/outils/show.php:2031
 msgid "Dimensionner le câble"
 msgstr "Size the cable"
 
-#: views/outils/show.php:2014
+#: views/outils/show.php:2032
 msgid "Section selon le courant, la longueur et la chute de tension admise."
 msgstr "Cross-section for the current, length and allowed voltage drop."
 
-#: views/outils/show.php:2033 views/outils/show.php:2178
+#: views/outils/show.php:2052 views/outils/show.php:2197
 msgid "Isolant"
 msgstr "Insulation"
 
-#: views/outils/show.php:2036
+#: views/outils/show.php:2055
 msgid "Armaflex"
 msgstr "Armaflex"
 
-#: views/outils/show.php:2037
+#: views/outils/show.php:2056
 msgid "Liège"
 msgstr "Cork"
 
-#: views/outils/show.php:2039
+#: views/outils/show.php:2058
 msgid "XPS"
 msgstr "XPS"
 
-#: views/outils/show.php:2048
+#: views/outils/show.php:2067
 msgid "Épaisseur sur les parois"
 msgstr "Thickness on the walls"
 
-#: views/outils/show.php:2056
+#: views/outils/show.php:2075
 msgid "19 mm est l'épaisseur de référence pour les parois, le plafond et les portes d'un van. Rouleaux de 1 m de large, auto-adhésifs."
 msgstr "19 mm (3/4 in) is the reference thickness for the walls, ceiling and doors of a van. Self-adhesive rolls, 1 m (3.3 ft) wide."
 
-#: views/outils/show.php:2060
+#: views/outils/show.php:2079
 msgid "Épaisseur sur les renforts"
 msgstr "Thickness on the reinforcements"
 
-#: views/outils/show.php:2073
+#: views/outils/show.php:2092
 msgid "Nombre de couches"
 msgstr "Number of coats"
 
-#: views/outils/show.php:2083
+#: views/outils/show.php:2102
 msgid "Conso. par couche"
 msgstr "Use per coat"
 
-#: views/outils/show.php:2084
+#: views/outils/show.php:2103
 msgid "Contenance du pot"
 msgstr "Tub capacity"
 
-#: views/outils/show.php:2086
+#: views/outils/show.php:2105
 msgid "Environ 1 mm d'épaisseur et 1 kg/m² par couche ; 2 couches au minimum, 3 idéalement. Pot de 12 kg usuel (Seacork, par exemple) ; adaptez la consommation à la fiche de votre produit."
 msgstr "About 1 mm (0.04 in) thick and 1 kg/m² (0.2 lb/ft²) per coat; 2 coats at the very least, 3 ideally. A 12 kg (26 lb) tub is usual (Seacork, for example); adjust the use to your product's data sheet."
 
-#: views/outils/show.php:2093
+#: views/outils/show.php:2112
 msgid "Surface unitaire"
 msgstr "Unit area"
 
-#: views/outils/show.php:2095
+#: views/outils/show.php:2114
 msgid "L'épaisseur n'influe pas sur la quantité à commander, seulement sur la résistance thermique (R) du résultat."
 msgstr "Thickness does not affect the quantity to order, only the thermal resistance (R) of the result."
 
-#: views/outils/show.php:2099
+#: views/outils/show.php:2118
 msgid "Dimensions intérieures de la zone de chargement de %s (fiche constructeur) : ajustez-les si votre aménagement isole plus ou moins que cette zone."
 msgstr "Interior dimensions of the cargo area of %s (manufacturer data): adjust them if your conversion insulates more or less than this area."
 
-#: views/outils/show.php:2099
+#: views/outils/show.php:2118
 msgid "Les dimensions intérieures de %s ne sont pas connues : mesurez la zone à isoler (longueur, largeur et hauteur sous plafond)."
 msgstr "The interior dimensions of %s are not known: measure the area to insulate (length, width and ceiling height)."
 
-#: views/outils/show.php:2111
+#: views/outils/show.php:2130
 msgid "Zones à isoler"
 msgstr "Areas to insulate"
 
-#: views/outils/show.php:2118
+#: views/outils/show.php:2137
 msgid "Plancher"
 msgstr "Floor"
 
-#: views/outils/show.php:2122
+#: views/outils/show.php:2141
 msgid "Surface à ne pas isoler"
 msgstr "Area not to insulate"
 
-#: views/outils/show.php:2123
+#: views/outils/show.php:2142
 msgid "Fenêtres et autres ouvertures, à déduire de la surface (environ 0,3 m² pour une fenêtre de van moyenne, par exemple 70 × 40 cm)."
 msgstr "Windows and other openings, to deduct from the area (about 0.3 m² / 3 ft² for an average van window, for example 70 × 40 cm / 28 × 16 in)."
 
-#: views/outils/show.php:2128
+#: views/outils/show.php:2147
 msgid "Chutes et découpes"
 msgstr "Offcuts and cuts"
 
-#: views/outils/show.php:2129
+#: views/outils/show.php:2148
 msgid "Autour de 10 % redonne les quantités recommandées par Heode pour l'Armaflex 19 mm (par exemple 3 rouleaux de 6 m² pour un L2H1). Prévoyez plus si vous découpez beaucoup de petites pièces."
 msgstr "Around 10 % gives the quantities recommended by Heode for 19 mm (3/4 in) Armaflex (for example 3 rolls of 6 m² / 65 ft² for an L2H1). Allow more if you cut a lot of small pieces."
 
-#: views/outils/show.php:2132
+#: views/outils/show.php:2151
 msgid "Part des renforts"
 msgstr "Share of reinforcements"
 
-#: views/outils/show.php:2133
+#: views/outils/show.php:2152
 msgid "Renforts, nervures et traverses, isolés en fine épaisseur (6 ou 10 mm) pour épouser leur relief. Le reste, passages de roue compris, est isolé dans l'épaisseur « parois ». Mettez 0 % pour tout isoler dans la même épaisseur."
 msgstr "Reinforcements, ribs and cross-members, insulated in a thin layer (6 or 10 mm / 1/4 or 3/8 in) to follow their relief. The rest, wheel arches included, is insulated in the \"walls\" thickness. Enter 0 % to insulate everything in the same thickness."
 
-#: views/outils/show.php:2145
+#: views/outils/show.php:2164
 msgid "Surface à isoler"
 msgstr "Area to insulate"
 
-#: views/outils/show.php:2150
+#: views/outils/show.php:2169
 msgid "Isolant à commander"
 msgstr "Insulation to order"
 
-#: views/outils/show.php:2155
+#: views/outils/show.php:2174
 msgid "Accessoires"
 msgstr "Accessories"
 
-#: views/outils/show.php:2160
+#: views/outils/show.php:2179
 msgid "Résistance thermique"
 msgstr "Thermal resistance"
 
-#: views/outils/show.php:2169
+#: views/outils/show.php:2188
 msgid "+ Chutes et découpes (<span data-out=\"iso-d-chutes-pct\">11</span> %)"
 msgstr "+ Offcuts and cuts (<span data-out=\"iso-d-chutes-pct\">11</span> %)"
 
-#: views/outils/show.php:2171
+#: views/outils/show.php:2190
 msgid "dont parois"
 msgstr "of which walls"
 
-#: views/outils/show.php:2172
+#: views/outils/show.php:2191
 msgid "dont renforts"
 msgstr "of which reinforcements"
 
-#: views/outils/show.php:2173
+#: views/outils/show.php:2192
 msgid "Rouleaux"
 msgstr "Rolls"
 
-#: views/outils/show.php:2174
+#: views/outils/show.php:2193
 msgid "Renforts"
 msgstr "Reinforcements"
 
-#: views/outils/show.php:2177
+#: views/outils/show.php:2196
 msgid "Estimation indicative : parois = 2 × longueur × hauteur, plafond et plancher = longueur × largeur, portes estimées à la moitié de la cloison arrière, cloison cabine = largeur × hauteur. Armaflex : rouleaux de 1 m de large (surface par rouleau selon l'épaisseur), un rouleau de ruban adhésif de 15 m par rouleau commandé, 1 L de nettoyant pour les surfaces à coller (1 bidon pour environ 30 m²) — données Heode. Autres isolants : conductivités thermiques moyennes, à vérifier sur la fiche du produit choisi."
 msgstr "Indicative estimate: walls = 2 × length × height, ceiling and floor = length × width, doors estimated at half of the rear bulkhead, cab bulkhead = width × height. Armaflex: rolls 1 m (3.3 ft) wide (area per roll depends on thickness), one 15 m (49 ft) roll of adhesive tape per roll ordered, 1 L (0.26 gal) of cleaner for the surfaces to glue (1 can for about 30 m² / 320 ft²) — Heode data. Other insulation: average thermal conductivities, to check on the data sheet of the product you choose."
 
-#: views/outils/show.php:2178
+#: views/outils/show.php:2197
 msgid "Isolant des renforts"
 msgstr "Reinforcement insulation"
 
-#: views/outils/show.php:2178
+#: views/outils/show.php:2197
 msgid "Ruban adhésif"
 msgstr "Adhesive tape"
 
-#: views/outils/show.php:2178
+#: views/outils/show.php:2197
 msgid "Nettoyant"
 msgstr "Cleaner"
 
-#: views/outils/show.php:2188
+#: views/outils/show.php:2207
 msgid "Sauvegardez ce calcul, retrouvez vos calculs ou changez d'outil ici"
 msgstr "Save this calculation, find your saved ones or switch tool here"
 
-#: views/outils/show.php:2192 views/outils/show.php:2194
+#: views/outils/show.php:2211 views/outils/show.php:2213
 msgid "Sauvegarder"
 msgstr "Save"
 
-#: views/outils/show.php:2196
+#: views/outils/show.php:2215
 msgid "Nommer ce calcul…"
 msgstr "Name this calculation…"
 
-#: views/outils/show.php:2202 views/outils/show.php:2204
+#: views/outils/show.php:2221 views/outils/show.php:2223
 msgid "Calculs enregistrés"
 msgstr "Saved calculations"
 

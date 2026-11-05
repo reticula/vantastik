@@ -235,6 +235,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'wva': ?>
         <form class="outil outil-wva" data-outil="wva" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <div class="field">
                 <label for="wva-catalogue"><?= icon('search') ?> <?= __('Choisissez un consommateur dans le catalogue') ?></label>
                 <span class="field-hint"><?= __('Exemples à titre indicatif : les puissances varient selon la marque et le modèle, vérifiez la plaque signalétique ou la notice de votre appareil.') ?></span>
@@ -285,7 +286,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
             </div>
 
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></div>
+                <h3 class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></h3>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
                         <span class="wva-stat-label" data-out="wva-out-label"><?= __('Ampères') ?></span>
@@ -308,6 +309,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'cable': ?>
         <div class="outil outil-wva" data-outil="cable">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <p class="field-hint"><?= __('Câble cuivre. La longueur est celle d\'un seul conducteur : l\'aller-retour est calculé automatiquement.') ?></p>
 
             <div class="field">
@@ -391,11 +393,11 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header">
+                <h3 class="wva-resultat-header">
                     <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
                     <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
                     <?= __('Résultat') ?>
-                </div>
+                </h3>
                 <div class="wva-banniere" data-out="cable-banniere"></div>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
@@ -485,6 +487,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'bilan': ?>
         <form class="outil outil-wva" data-outil="bilan" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <p class="field-hint"><?= __('Les appareils dont la consommation est renseignée dans Pièces &amp; coûts sont repris automatiquement : indiquez leurs heures d\'utilisation. Ajoutez ici les autres. Le cycle est la part du temps où l\'appareil consomme vraiment sa puissance : 100 % pour une lampe allumée, mais un réfrigérateur à compresseur branché 24 h/24 ne fait tourner son compresseur qu\'environ 25 à 40 % du temps selon la chaleur et l\'isolation. La fiche technique du fabricant donne souvent sa consommation réelle en Wh/24 h, plus fiable.') ?></p>
             <div class="wva-block">
                 <div class="wva-block-header">
@@ -519,7 +522,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
                 <div class="wva-resultat" data-wva-resultat>
-                    <div class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></div>
+                    <h3 class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></h3>
                     <div class="wva-resultat-cards">
                         <div class="wva-stat">
                             <span class="wva-stat-label"><?= __('Consommation journalière') ?></span>
@@ -556,6 +559,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                  navigateur l'ignorerait et le bouton soumettrait le formulaire extérieur. */ ?>
         <div class="outil outil-wva" data-outil="batterie">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <div class="wva-block">
                 <div class="wva-block-header">
                     <span class="wva-block-title"><?= __('Besoin journalier') ?></span>
@@ -601,7 +605,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
                 <div class="wva-resultat" data-wva-resultat>
-                    <div class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></div>
+                    <h3 class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></h3>
                     <div class="wva-resultat-cards">
                         <div class="wva-stat">
                             <span class="wva-stat-label"><?= __('Capacité minimale') ?></span>
@@ -651,6 +655,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
         <?php /* <div> et non <form> : contient les <form> "Ajouter aux pièces" (voir "batterie"). */ ?>
         <div class="outil outil-wva" data-outil="solaire">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <div class="wva-block">
                 <div class="wva-block-header">
                     <span class="wva-block-title"><?= __('Besoin journalier') ?></span>
@@ -744,11 +749,11 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
                 <div class="wva-resultat" data-wva-resultat>
-                    <div class="wva-resultat-header">
+                    <h3 class="wva-resultat-header">
                         <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
                         <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
                         <?= __('Résultat') ?>
-                    </div>
+                    </h3>
                     <div class="wva-banniere" data-out="sol-banniere"></div>
                     <div class="wva-resultat-cards">
                         <div class="wva-stat is-ok">
@@ -828,6 +833,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'charge': ?>
         <form class="outil outil-wva" data-outil="charge" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <p class="field-hint"><?= __('PTAC, poids à vide et aménagements sont repris du véhicule actif et de vos pièces. Vous pouvez les modifier ici sans rien changer à la fiche.') ?></p>
 
             <div class="wva-block-pair">
@@ -894,11 +900,11 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat data-state-target>
-                <div class="wva-resultat-header">
+                <h3 class="wva-resultat-header">
                     <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
                     <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
                     <?= __('Résultat') ?>
-                </div>
+                </h3>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
                         <span class="wva-stat-label"><?= __('Marge restante') ?></span>
@@ -916,6 +922,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'aeration': ?>
         <form class="outil outil-wva" data-outil="aeration" onsubmit="return false">
             <div class="wva-controls aer-col-dims">
+            <h3 class="wva-controls-titre"><?= icon('van') ?> <?= __('Véhicule') ?></h3>
             <p class="field-hint"><?= __('Les surfaces minimales d\'aération permanente (non obturable) dépendent de la surface projetée au sol du véhicule : longueur hors tout × largeur hors tout, sans les rétroviseurs (norme NF EN 721). Ajoutez ensuite vos ouvertures pour vérifier qu\'elles suffisent.') ?></p>
 
             <div class="wva-block">
@@ -950,7 +957,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
             </div>
 
             <div class="wva-controls aer-col-form">
-            <span class="aer-form-title"><?= __('Ouvertures') ?></span>
+            <h3 class="wva-controls-titre"><?= icon('wind') ?> <?= __('Ouvertures') ?></h3>
             <span class="field-hint"><?= __('L\'aération basse doit se situer à 10 cm maximum du plancher. Passage libre : part de la surface réellement ouverte d\'une grille (souvent indiquée par le fabricant), 100 % pour un trou nu.') ?></span>
             <div class="aer-list" data-aer-list></div>
             <button type="button" class="btn btn-primary btn-sm" data-aer-add><?= icon('plus') ?> <?= __('Ajouter') ?></button>
@@ -958,11 +965,11 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header">
+                <h3 class="wva-resultat-header">
                     <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
                     <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
                     <?= __('Résultat') ?>
-                </div>
+                </h3>
                 <p class="field-hint"><strong data-out="aer-exigence">—</strong><br><span data-out="aer-exigence-detail"></span></p>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat" data-state-target="basse">
@@ -985,6 +992,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'diametre': ?>
         <form class="outil outil-wva" data-outil="diametre" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <p class="field-hint"><?= __('Pour percer la bonne taille de trou, ou savoir combien de trous d\'un diamètre donné il faut pour atteindre une surface.') ?></p>
 
             <div class="wva-block">
@@ -1033,7 +1041,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></div>
+                <h3 class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></h3>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
                         <span class="wva-stat-label"><?= __('Nombre de trous') ?></span>
@@ -1051,6 +1059,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
         <?php /* <div> et non <form> : contient les <form> "Ajouter aux pièces" (voir "batterie"). */ ?>
         <div class="outil outil-wva" data-outil="recharge">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <div class="wva-block">
                 <div class="wva-block-header">
                     <span class="wva-block-title"><?= __('Capacité de la batterie') ?></span>
@@ -1159,11 +1168,11 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
                 <div class="wva-resultat" data-wva-resultat>
-                    <div class="wva-resultat-header">
+                    <h3 class="wva-resultat-header">
                         <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
                         <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
                         <?= __('Résultat') ?>
-                    </div>
+                    </h3>
                     <div class="wva-banniere" data-out="rech-banniere"></div>
                     <div class="wva-resultat-cards">
                         <div class="wva-stat">
@@ -1215,6 +1224,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
         <?php /* <div> et non <form> : contient les <form> "Ajouter aux pièces" (voir "batterie"). */ ?>
         <div class="outil outil-wva" data-outil="onduleur">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <p class="field-hint"><?= __('Listez les appareils 230 V que vous utiliserez <strong>en même temps</strong> : c\'est leur somme qui dimensionne le convertisseur, pas le total de tous vos appareils. Le démarrage indique la pointe de puissance à l\'allumage : ×1 pour un appareil résistif (bouilloire, plaque, chauffage), ×2 pour l\'électronique (ordinateur, téléviseur, micro-ondes), ×3 pour un moteur ou un compresseur (réfrigérateur, aspirateur, lave-linge, outillage).') ?></p>
 
             <div class="wva-block">
@@ -1271,11 +1281,11 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
                 <div class="wva-resultat" data-wva-resultat>
-                    <div class="wva-resultat-header">
+                    <h3 class="wva-resultat-header">
                         <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
                         <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
                         <?= __('Résultat') ?>
-                    </div>
+                    </h3>
                     <div class="wva-banniere" data-out="ond-banniere"></div>
                     <div class="wva-resultat-cards">
                         <div class="wva-stat">
@@ -1319,6 +1329,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
         <?php /* <div> et non <form> : contient le <form> "Ajouter aux pièces" (voir "batterie"). */ ?>
         <div class="outil outil-wva" data-outil="fusible">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <p class="field-hint"><?= __('Le fusible protège le <strong>câble</strong>, pas l\'appareil : son calibre doit dépasser le courant normal du circuit, sans jamais dépasser ce que le câble supporte.') ?></p>
 
             <div class="field">
@@ -1363,11 +1374,11 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
                 <div class="wva-resultat" data-wva-resultat>
-                    <div class="wva-resultat-header">
+                    <h3 class="wva-resultat-header">
                         <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
                         <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
                         <?= __('Résultat') ?>
-                    </div>
+                    </h3>
                     <div class="wva-banniere" data-out="fus-banniere"></div>
                     <div class="wva-resultat-cards">
                         <div class="wva-stat">
@@ -1412,6 +1423,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
         $feH = (float)($dimensionsUtiles['hauteur_m'] ?? 0); ?>
         <form class="outil outil-wva" data-outil="feutrine" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <p class="field-hint"><?php if ($dimensionsUtiles): ?><?= __f('Dimensions intérieures de la zone de chargement de %s (fiche constructeur) : ajustez-les si votre aménagement recouvre plus ou moins que cette zone.', h($vehiculeNom)) ?><?php else: ?><?= __f('Les dimensions intérieures de %s ne sont pas connues : mesurez la zone à recouvrir (longueur, largeur et hauteur sous plafond).', h($vehiculeNom)) ?><?php endif; ?></p>
 
             <div class="wva-block-row fe-dims">
@@ -1474,7 +1486,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></div>
+                <h3 class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></h3>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
                         <span class="wva-stat-label"><?= __('Surface à recouvrir') ?></span>
@@ -1513,6 +1525,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'gaz': ?>
         <form class="outil outil-wva" data-outil="gaz" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <p class="field-hint"><?= __('Renseignez votre bouteille et ce que vous utilisez chaque jour : l\'outil en déduit la consommation de gaz et la durée avant de la changer.') ?></p>
 
             <div class="wva-block-row fe-dims fe-dims-duo">
@@ -1559,7 +1572,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></div>
+                <h3 class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></h3>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
                         <span class="wva-stat-label"><?= __('Autonomie') ?></span>
@@ -1596,6 +1609,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'eclairage': ?>
         <form class="outil outil-wva" data-outil="eclairage" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <?php $dimsVehicule('ecl', false); ?>
 
             <?php $curseurSurface('ecl-lux', __('Éclairement visé'), 'lux', 600, 10, 150); ?>
@@ -1650,7 +1664,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></div>
+                <h3 class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></h3>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
                         <span class="wva-stat-label"><?= __('Flux lumineux') ?></span>
@@ -1687,6 +1701,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'chauffage': ?>
         <form class="outil outil-wva" data-outil="chauffage" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <?php $dimsVehicule('cha'); ?>
             <?php $blocIsolationR('cha'); ?>
 
@@ -1719,7 +1734,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></div>
+                <h3 class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></h3>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
                         <span class="wva-stat-label"><?= __('Pertes thermiques') ?></span>
@@ -1774,6 +1789,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'ventilation': ?>
         <form class="outil outil-wva" data-outil="ventilation" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <?php $dimsVehicule('ven'); ?>
             <?php $blocIsolationR('ven'); ?>
 
@@ -1807,11 +1823,11 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header">
+                <h3 class="wva-resultat-header">
                     <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
                     <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
                     <?= __('Résultat') ?>
-                </div>
+                </h3>
                 <div class="wva-banniere" data-out="ven-banniere"></div>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat" data-ven-carte-debit>
@@ -1853,6 +1869,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'eau': ?>
         <form class="outil outil-wva" data-outil="eau" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <p class="field-hint"><?= __('Estimez la consommation quotidienne de l\'équipage : l\'outil en déduit le volume d\'eau propre à emporter, celui des eaux grises à stocker et le poids de l\'eau.') ?></p>
 
             <div class="wva-block-row fe-dims fe-dims-duo">
@@ -1887,7 +1904,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></div>
+                <h3 class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></h3>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
                         <span class="wva-stat-label"><?= __('Consommation') ?></span>
@@ -1929,6 +1946,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
     case 'differentiel': ?>
         <form class="outil outil-wva" data-outil="differentiel" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <p class="field-hint"><?= __('Cochez les appareils 230 V que vous utiliserez en même temps : l\'outil en déduit le courant, le calibre du disjoncteur et du différentiel à installer pour la partie 230 V.') ?></p>
 
             <div class="wva-block">
@@ -1975,11 +1993,11 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header">
+                <h3 class="wva-resultat-header">
                     <?= icon('check-circle', 'wva-resultat-icon-ok') ?>
                     <?= icon('alert-triangle', 'wva-resultat-icon-danger') ?>
                     <?= __('Résultat') ?>
-                </div>
+                </h3>
                 <div class="wva-banniere" data-out="dif-banniere"></div>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
@@ -2028,6 +2046,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
         <?php }; ?>
         <form class="outil outil-wva" data-outil="isolant" onsubmit="return false">
             <div class="wva-controls">
+            <h3 class="wva-controls-titre"><?= icon('pencil-ruler') ?> <?= __('Vos données') ?></h3>
             <div class="wva-block">
                 <div class="wva-block-header">
                     <span class="wva-block-title"><?= __('Isolant') ?></span>
@@ -2139,7 +2158,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
 
             <div class="wva-resultat-col">
             <div class="wva-resultat" data-wva-resultat>
-                <div class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></div>
+                <h3 class="wva-resultat-header"><?= icon('check-circle') ?> <?= __('Résultat') ?></h3>
                 <div class="wva-resultat-cards">
                     <div class="wva-stat">
                         <span class="wva-stat-label"><?= __('Surface à isoler') ?></span>

@@ -66,6 +66,7 @@
     --fs-sm: .875rem;
     --fs-md: .9375rem;
     --fs-lg: 1.125rem;
+    --fs-h3: 17px; /* taille de référence des titres h3 */
     --fs-xl: 1.5rem;
     --fs-2xl: 1.875rem;
 
@@ -283,7 +284,7 @@ td input.input-ordre, .field input.input-ordre { width: 3.4rem; flex-shrink: 0; 
 h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
 h1 { font-weight: 700; font-size: var(--fs-xl); letter-spacing: -.02em; margin: 0 0 var(--sp-1); }
 h2 { font-weight: 700; font-size: var(--fs-lg); margin: var(--sp-6) 0 var(--sp-3); }
-h3 { font-weight: 700; font-size: var(--fs-md); margin: var(--sp-4) 0 var(--sp-2); }
+h3 { font-weight: 700; font-size: var(--fs-h3); margin: var(--sp-4) 0 var(--sp-2); }
 
 .app-shell {
     min-height: 100vh;
@@ -6384,7 +6385,7 @@ a.phase-chip-link .icon { width: .9em; height: .9em; }
 .phases-trophee-cadenas { width: 1.4rem; height: 1.4rem; right: -.2rem; bottom: -.2rem; }
 .phases-trophee-cadenas svg { width: .8rem; height: .8rem; }
 .phases-trophees h4 { font-size: var(--fs-lg); }
-.phases-global .card-head h3, .phases-now .card-head h3 { font-size: var(--fs-lg); }
+.phases-global .card-head h3, .phases-now .card-head h3 { font-size: var(--fs-h3); }
 
 /* Rythme : l'avancement global est la tuile pleine (violet de la marque), les deux autres ont un violet clair. */
 .phases-top > .phases-now,
@@ -7156,7 +7157,7 @@ thead + tbody:has(> tr.group-row:first-child)::before, .vf-km-card thead + tbody
 .couts-top { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-4); align-items: stretch; }
 .couts-tuile .card-head,
 .fc-tete { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-.couts-tuile .card-head h3 { margin: 0; font-size: var(--fs-md); font-weight: 700; }
+.couts-tuile .card-head h3 { margin: 0; font-size: var(--fs-h3); font-weight: 700; }
 .couts-tuile-chiffre { margin-top: var(--sp-3); font-size: 2.1rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .couts-tuile-sous { margin: .35rem 0 0; font-size: var(--fs-sm); opacity: .8; }
 .couts-tuile-barre { display: flex; align-items: center; gap: var(--sp-3); margin-top: auto; padding-top: var(--sp-3); }
@@ -7174,7 +7175,7 @@ thead + tbody:has(> tr.group-row:first-child)::before, .vf-km-card thead + tbody
 .vasp-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
 .couts-bas > .card { margin: 0; min-width: 0; }
 .couts-bas .card-head h3,
-.cp-repartition .card-head h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-md); font-weight: 700; }
+.cp-repartition .card-head h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-h3); font-weight: 700; }
 .couts-repartition .chart-svg { display: block; width: 100%; max-width: 15rem; height: auto; margin: 0 auto .9rem; }
 @media (min-width: 1180px) { .couts-bas { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
 @media (max-width: 1179px) { .couts-top { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -7422,7 +7423,7 @@ td .row-nom-btn, td .row-nom-btn strong, .livraison-carte-tete .row-nom-btn, .li
 .piece-groupe-id .cat-dot { width: 14px; height: 14px; min-width: 14px; margin: 0; }
 /* Miniature d'emplacement devant le titre de zone (page Répartition des masses, vue filtrée). */
 .piece-groupe-id .van-schema-mini { flex: none; width: 64px; }
-.piece-groupe-id h3 { margin: 0; font-size: var(--fs-lg); font-weight: 700; letter-spacing: -.01em; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.piece-groupe-id h3 { margin: 0; font-size: var(--fs-h3); font-weight: 700; letter-spacing: -.01em; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .piece-groupe-colore .piece-groupe-count { flex: none; padding: 0; background: none; font-size: var(--fs-sm); font-weight: 500; color: var(--text-muted); }
 .piece-groupe-stats { display: grid; grid-template-columns: 168px 108px 108px; gap: 0 var(--sp-5); margin: 0; flex: none; }
 .pgs { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; min-width: 0; }
@@ -8517,6 +8518,11 @@ dialog.popover.dlg-confirm::backdrop, dialog.popover.dlg-suppr::backdrop { backd
 .wva-resultat-header, .wva-materiel-header { color: var(--success); font-size: var(--fs-md); }
 .wva-resultat.is-danger .wva-resultat-header { color: var(--danger); }
 .wva-resultat.is-warn .wva-resultat-header { color: var(--warning); }
+/* Titres (h3) des tuiles d'outil : « Vos données » en tête du formulaire, « Résultat » en tête du
+   résultat. Même gabarit, la couleur d'état restant réservée au résultat. */
+h3.wva-resultat-header, .wva-controls-titre { margin: 0; font-size: var(--fs-h3); font-weight: 700; line-height: 1.3; }
+.wva-controls-titre { display: flex; align-items: center; gap: .4rem; color: var(--text); margin-bottom: calc(.7rem - var(--sp-5)); }
+.wva-controls-titre .icon { width: 1.1rem; height: 1.1rem; color: var(--primary-accent); }
 .wva-resultat.is-danger { border-color: color-mix(in srgb, var(--danger) 35%, var(--hairline)); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
 .wva-resultat.is-warn { border-color: color-mix(in srgb, var(--warning) 35%, var(--hairline)); background: color-mix(in srgb, var(--warning) 8%, var(--surface)); }
 .wva-stat { padding: 14px 16px; gap: .2rem; border-color: var(--hairline); border-radius: var(--radius-lg); }
@@ -8568,7 +8574,7 @@ dialog.popover.dlg-confirm::backdrop, dialog.popover.dlg-suppr::backdrop { backd
 .masses-list-col .piece-groupe-colore { margin: 0; }
 .masses-list-col .piece-groupe-body > .field-hint { margin: 0 0 var(--sp-3); }
 .masses-list-col .piece-groupe-body > .mas-note { margin-top: 0; }
-.masses-schema-col .card-head h3 { font-size: var(--fs-lg); letter-spacing: -.01em; }
+.masses-schema-col .card-head h3 { font-size: var(--fs-h3); letter-spacing: -.01em; }
 @media (max-width: 900px) { .mas-stats { grid-template-columns: 1.5fr 1fr; } .mas-stats:has(.pgs:only-child) { grid-template-columns: 1fr; } }
 .masses-list-col { display: grid; gap: var(--sp-4); align-content: start; }
 
@@ -8835,7 +8841,7 @@ dialog.popover.popover-outils { max-width: 920px; }
     .card.galerie-card > .galerie-card-strip, .card.galerie-card > .galerie-tache-heading, .card.galerie-card > .galerie-grid { grid-column: 1; margin-left: 16px; margin-right: 16px; }
     .card.galerie-card > .galerie-grid { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
 }
-.galerie-month h3 { font-size: var(--fs-lg); letter-spacing: -.02em; }
+.galerie-month h3 { font-size: var(--fs-h3); letter-spacing: -.02em; }
 .galerie-timeline .galerie-grid { grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: var(--sp-3); }
 
 .galerie-bulk-bar { border-radius: var(--pill); border-color: var(--hairline); }
@@ -9116,7 +9122,7 @@ dialog.popover.cal-popover-petit:has(.tache-form) { max-width: 540px; }
 .syn-top .pieces-budget-faits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* Tuile pleine à jauge (partiel _syn_jauge.php) : même traitement que « Avancement global » des Phases. */
-.syn-jauge .card-head h3 { font-size: var(--fs-lg); }
+.syn-jauge .card-head h3 { font-size: var(--fs-h3); }
 .syn-jauge .phases-avancement { gap: var(--sp-3); flex: 1; }
 .syn-jauge .progress-gauge { max-width: 20rem; }
 .syn-jauge-chiffre { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -9132,7 +9138,7 @@ dialog.popover.cal-popover-petit:has(.tache-form) { max-width: 540px; }
 .syn-plein .progress-fill { background: var(--primary-text); }
 /* Textes plus gros dans les tuiles de liste, pour bien lire les noms et les chiffres. */
 .syn-top .syn-teinte, .syn-top .syn-col > .card { font-size: var(--fs-md); }
-.syn-top .card-head h3 { font-size: var(--fs-lg); }
+.syn-top .card-head h3 { font-size: var(--fs-h3); }
 .syn-teinte .liv-agenda-date b { font-size: var(--fs-xl); }
 .syn-teinte .mas-axe-titre { font-size: var(--fs-md); }
 
@@ -9633,7 +9639,7 @@ dialog.popover.cal-popover-petit:has(.tache-form) { max-width: 540px; }
 .cal-vide-intro .icon { width: 3rem; height: 3rem; }
 .cal-vide-intro p { max-width: 40ch; margin: var(--sp-3) auto 0; font-size: var(--fs-md); line-height: 1.5; }
 .cal-vide-saved { display: flex; flex-direction: column; min-height: 0; padding: var(--sp-4); border-radius: var(--radius-lg); background: var(--surface); }
-.cal-vide-saved h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-lg); font-weight: 700; letter-spacing: -.01em; }
+.cal-vide-saved h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-h3); font-weight: 700; letter-spacing: -.01em; }
 .cal-vide-rien { margin: auto 0; text-align: center; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.5; }
 .cal-vide-saved .outil-save-items { flex: 1; min-height: 0; margin: 0; overflow-y: auto; align-content: start; }
 @media (max-width: 899px) { #cal-result > .cal-vide { grid-template-columns: minmax(0, 1fr); min-height: 0; } }
@@ -10084,7 +10090,7 @@ table[data-cartes] thead th.sortable.active a, .single-select .multi-select-opti
 .vk-courbe .chart-svg { width: 100%; height: auto; }
 .vk-courbe .field-hint { margin: var(--sp-3) 0 0; }
 .vk-plus { align-self: flex-start; margin-top: var(--sp-3); }
-.vk-panneau .vk-top .card-head h3, .vk-panneau .vk-corps .card-head h3, .vk-panneau .vk-corps h3 { font-size: 17px; }
+.vk-panneau .vk-top .card-head h3, .vk-panneau .vk-corps .card-head h3, .vk-panneau .vk-corps h3 { font-size: var(--fs-h3); }
 @media (min-width: 1100px) {
     .vk-corps { align-items: stretch; }
     .vk-corps > .vk-historique { display: flex; flex-direction: column; }
@@ -10141,7 +10147,7 @@ table[data-cartes] thead th.sortable.active a, .single-select .multi-select-opti
 .fc-volume .fc-col-nom, .fc-volume .fc-pct small { color: color-mix(in srgb, var(--primary-text) 80%, transparent); }
 .fc-volume .fc-col .fc-pct, .fc-volume .fc-col-valeur { color: var(--primary-text); }
 .fc-volume .fc-col-nom { flex: 1 1 auto; }
-.fc-tuile h4, .vf-fiche-panneau .fc-entete h3, .vf-fiche-vide h3 { font-size: 17px; }
+.fc-tuile h4, .vf-fiche-panneau .fc-entete h3, .vf-fiche-vide h3 { font-size: var(--fs-h3); }
 
 /* Colonne unique à droite (portes + volume utile) ; les cotes passent à droite du plan, dans l'espace récupéré par le schéma. */
 #fiche-technique-grid.fc-grille { grid-template-columns: minmax(0, 9fr) minmax(0, 3fr); grid-template-rows: auto auto 1fr; grid-template-areas: "hero lat" "hero arr" "hero vol"; }
@@ -10257,7 +10263,7 @@ table[data-cartes] thead th.sortable.active a, .single-select .multi-select-opti
 .vasp-dreal .vasp-dreal-lien { padding: .7rem 1.2rem; font-size: var(--fs-md); font-weight: 700; align-self: center; }
 
 /* Tuile DREAL : nom en h3 (17 px, comme les titres de tuile), infos à gauche et bouton « Site de la DREAL » à droite. */
-.vasp-dreal .vasp-dreal-corps h3 { font-size: var(--fs-lg); font-weight: 700; }
+.vasp-dreal .vasp-dreal-corps h3 { font-size: var(--fs-h3); font-weight: 700; }
 .vasp-dreal-changer { font-size: var(--fs-xs); }
 @media (min-width: 700px) {
     .vasp-dreal { flex-wrap: nowrap; align-items: center; }
@@ -10331,3 +10337,57 @@ html { scrollbar-gutter: stable; }
 .cal-card-title { font-size: 17px; margin: 0 0 var(--sp-2); }
 /* Bouton unique « Enregistrer » de l'onglet Catégories et listes : reste visible en bas de fenêtre. */
 .parametres-enregistrer { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: flex-end; padding: .75rem 0; margin-top: 1rem; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+
+/* Aperçus de Paramètres > Personnalisation : isolés du thème actif du site. Chaque aperçu repose sur
+   SES propres couleurs ; app.js pose --primary*, --bg, --surface, --text, --text-muted, --border et
+   --table-stripe, et on fige ici tout le reste de ce qui change entre thème clair et sombre (voir
+   :root et :root[data-theme="dark"]). Les couleurs dérivées (color-mix) sont redéclarées sur la carte :
+   une variable se résout là où elle est déclarée, donc celle de :root ignorerait les valeurs de la carte. */
+.theme-preview-card {
+    --rule: color-mix(in srgb, var(--text) 10%, var(--surface));
+    --control-border: color-mix(in srgb, var(--text) 42%, var(--surface));
+    --chart-muted: color-mix(in srgb, var(--text) 11%, var(--surface));
+    color-scheme: light;
+}
+.theme-preview-card[data-preview-mode="light"] {
+    --ink: #1c1d27; --ink-text: #ffffff;
+    --hairline: rgba(28, 29, 39, .09);
+    --warm: #e2a23b; --warm-soft: #fbf0d9; --warm-ink: #7a4b00;
+    --tint-sand: #f8ebcb; --tint-sand-ink: #6b4a00;
+    --tint-rose: #fbe3df; --tint-rose-ink: #8c1d16;
+    --signal: #b23a06; --danger: #b3261e; --success: #1b7a45; --warning: #8a5300;
+    --primary-ink: color-mix(in srgb, var(--primary-accent) 58%, #000);
+}
+.theme-preview-card[data-preview-mode="dark"] {
+    --ink: #ececf3; --ink-text: #1c1d27;
+    --hairline: rgba(255, 255, 255, .09);
+    --warm: #f0b552; --warm-soft: #3a3020; --warm-ink: #f5d9a0;
+    --tint-sand: #4a3f22; --tint-sand-ink: #f6dfa4;
+    --tint-rose: #4d2a28; --tint-rose-ink: #ffc9c4;
+    --signal: #f0905a; --danger: #ff8a80; --success: #6fd08c; --warning: #f0b45a;
+    --primary-ink: color-mix(in srgb, var(--primary-accent) 55%, #fff);
+    color-scheme: dark;
+}
+
+/* Titres de tuiles de Paramètres (tous onglets) : 17px, comme les titres de tuiles des autres pages. */
+[data-tab-panel] h3.sec-titre, [data-tab-panel] h4.sec-titre, [data-tab-panel] h3.maj-titre { font-size: var(--fs-h3); }
+/* Ces intitulés de tuiles sont des <h3> : mêmes 17px que les autres titres, sans marge propre. */
+h3.maj-tuile-etiq, h3.demo-etiq, .maj-bloc-etat h3.maj-tuile-etiq { margin: 0; font-size: var(--fs-h3); line-height: 1.2; }
+
+/* Votre DREAL, avant le choix de la région : titre à gauche, menu et texte d'aide à sa droite. */
+.vasp-dreal-corps:has(> .vasp-dreal-choix:not([hidden])) { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+.vasp-dreal-corps:has(> .vasp-dreal-choix:not([hidden])) > h3 { margin: 0; flex: none; }
+.vasp-dreal-corps:has(> .vasp-dreal-choix:not([hidden])) > .vasp-dreal-choix { flex: 1 1 18rem; }
+
+/* Coordonnées de la DREAL (téléphone, e-mail, page de contact) : petits boutons clairs côte à côte. */
+.vasp-dreal-infos { display: flex; flex-wrap: wrap; gap: .4rem; }
+.vasp-dreal-infos li { display: block; }
+.vasp-dreal-infos li a {
+    display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .7rem; border: 1px solid var(--border);
+    border-radius: 999px; background: var(--surface); color: var(--text); font-size: var(--fs-xs); font-weight: 600;
+    text-decoration: none; white-space: nowrap; transition: border-color .15s, color .15s;
+}
+.vasp-dreal-infos li a:hover { border-color: var(--primary-accent); color: var(--primary-accent); }
+.vasp-dreal-infos li { position: relative; }
+.vasp-dreal-infos li > .icon { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); width: .85rem; height: .85rem; pointer-events: none; color: var(--text-muted); }
+.vasp-dreal-infos li > a { padding-left: 1.95rem; }

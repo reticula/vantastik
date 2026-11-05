@@ -177,7 +177,7 @@
         </form>
     </div>
     <div class="demo-tuile perso-tuile">
-        <span class="demo-etiq"><?= icon('globe') ?> <?= __h('Langue et formats') ?></span>
+        <h3 class="demo-etiq"><?= icon('globe') ?> <?= __h('Langue et formats') ?></h3>
         <strong class="demo-nom perso-nom"><?= h(I18n::LANGS[I18n::lang()] ?? '') ?></strong>
         <div class="perso-puces">
             <?php foreach ($groupes as [$nomGroupe, $titreGroupe, $actuelGroupe, $optionsGroupe]): ?>
@@ -192,7 +192,7 @@
         <form method="post" action="/parametres/personnalisation" class="perso-form">
             <?= Csrf::field() ?>
             <div class="demo-tuile perso-tuile perso-tuile-couleurs">
-                <span class="demo-etiq"><?= icon('paint-roller') ?> <?= __h('Couleurs du site') ?></span>
+                <h3 class="demo-etiq"><?= icon('paint-roller') ?> <?= __h('Couleurs du site') ?></h3>
                 <p class="perso-intro"><?= __h('S\'applique à toute l\'application (boutons, liens actifs, fond de page…).') ?></p>
                 <p class="demo-texte perso-aide"><?= __h('Aperçu en direct de chaque palette — rien n\'est enregistré tant que vous n\'avez pas cliqué sur « Enregistrer ». Passez la souris sur le bouton principal pour voir sa couleur sombre, et le fond des lignes de tableau : tous deux sont dérivés automatiquement des couleurs principale et de fond.') ?></p>
                 <div class="perso-actions">
@@ -202,7 +202,7 @@
             </div>
             <div class="theme-palette-columns">
                 <div class="theme-palette-col">
-                    <h4 class="mt-0 sec-titre"><span class="sec-titre-icone"><?= icon('sun') ?></span> <?= __h('Palette claire') ?></h4>
+                    <h3 class="mt-0 sec-titre"><span class="sec-titre-icone"><?= icon('sun') ?></span> <?= __h('Palette claire') ?></h3>
                     <div class="theme-palette-body">
                         <div class="theme-palette-fields">
                             <div class="field">
@@ -225,7 +225,7 @@
                 </div>
 
                 <div class="theme-palette-col">
-                    <h4 class="mt-0 sec-titre"><span class="sec-titre-icone"><?= icon('moon') ?></span> <?= __h('Palette sombre') ?></h4>
+                    <h3 class="mt-0 sec-titre"><span class="sec-titre-icone"><?= icon('moon') ?></span> <?= __h('Palette sombre') ?></h3>
                     <div class="theme-palette-body">
                         <div class="theme-palette-fields">
                             <div class="field">
@@ -255,17 +255,17 @@
   <div class="maj-gauche">
     <div class="maj-tuile">
         <div class="maj-bloc">
-            <span class="maj-tuile-etiq"><?= icon('package') ?> <?= __h('Version installée') ?></span>
+            <h3 class="maj-tuile-etiq"><?= icon('package') ?> <?= __h('Version installée') ?></h3>
             <strong class="maj-tuile-val">v<?= h(APP_VERSION) ?></strong>
         </div>
         <?php if ($updateInfo): ?>
             <div class="maj-bloc maj-bloc-etat">
-                <span class="maj-tuile-etiq"><?= icon('arrow-up-circle') ?> <?= h(__f('Mise à jour disponible : v%s', $updateInfo['version'])) ?></span>
+                <h3 class="maj-tuile-etiq"><?= icon('arrow-up-circle') ?> <?= h(__f('Mise à jour disponible : v%s', $updateInfo['version'])) ?></h3>
                 <span class="maj-tuile-sous"><?= __f('Archive détectée à la racine du site : <code>%s</code>', h($updateInfo['filename'])) ?></span>
             </div>
         <?php else: ?>
             <div class="maj-bloc maj-bloc-etat">
-                <span class="maj-tuile-etiq"><?= icon('check-circle') ?> <?= __h('Aucune mise à jour en attente') ?></span>
+                <h3 class="maj-tuile-etiq"><?= icon('check-circle') ?> <?= __h('Aucune mise à jour en attente') ?></h3>
                 <span class="maj-tuile-sous"><?= __h('Aucune archive de mise à jour valide n\'a été détectée à la racine du site.') ?></span>
             </div>
         <?php endif; ?>
@@ -315,7 +315,7 @@
     <?php $demoActif = $demoDataExists && current_vehicule_id() === $demoDataId; ?>
     <div class="demo-gauche">
         <div class="demo-tuile">
-            <span class="demo-etiq"><?= icon('van') ?> <?= __h('Van d\'exemple') ?></span>
+            <h3 class="demo-etiq"><?= icon('van') ?> <?= __h('Van d\'exemple') ?></h3>
             <strong class="demo-nom">Bertha</strong>
             <span class="demo-statut<?= $demoDataExists ? ' est-charge' : '' ?>"><?= $demoDataExists ? h(__f('Chargé le %s', format_date($demoDataCreeLe))) : __h('Non chargé') ?></span>
             <p class="demo-texte"><?= __h('Un van d\'exemple « Bertha » peut être chargé pour découvrir l\'application. Il reste totalement séparé de vos propres véhicules.') ?></p>
@@ -376,7 +376,7 @@
 <div data-tab-panel="securite" class="sec">
     <div class="demo-tuile sec-tuile">
         <div class="maj-bloc">
-            <span class="demo-etiq"><?= icon('shield-check') ?> <?= __h('Compte de connexion') ?></span>
+            <h3 class="demo-etiq"><?= icon('shield-check') ?> <?= __h('Compte de connexion') ?></h3>
             <strong class="sec-email"><?= h($adminEmail) ?></strong>
         </div>
     </div>

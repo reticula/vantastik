@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.20.8 (2026-11-06)
+- Amélioration : titres de tuiles uniformisés (17 px) sur toutes les pages, dont Paramètres ; Outils — "Vos données" et "Résultat" en titres de même gabarit.
+- Correctif : Paramètres > Personnalisation — les aperçus clair et sombre ne dépendent plus du thème actif du site.
+
 ## 0.20.7 (2026-11-05)
 - Amélioration : Paramètres > Catégories et listes — un seul bouton "Enregistrer", toujours visible en bas de fenêtre, enregistre d'un coup toutes les catégories et valeurs modifiées.
 
