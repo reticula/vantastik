@@ -679,7 +679,7 @@ function kilometrage_create(array $params): void
         redirect('/');
     }
 
-    $retour = '/vehicule/' . $vehiculeId . '/edit';
+    $retour = '/vehicule/' . $vehiculeId . '/edit#kilometrage';
     $champs = kilometrage_lire_post($retour);
 
     db()->prepare('INSERT INTO kilometrages (vehicule_id, date_releve, kilometrage, notes)
@@ -696,7 +696,7 @@ function kilometrage_update(array $params): void
     if (!$releve) {
         redirect('/');
     }
-    $retour = '/vehicule/' . $releve['vehicule_id'] . '/edit';
+    $retour = '/vehicule/' . $releve['vehicule_id'] . '/edit#kilometrage';
     $champs = kilometrage_lire_post($retour);
     db()->prepare('UPDATE kilometrages SET date_releve = :date_releve, kilometrage = :kilometrage, notes = :notes WHERE id = :id')
         ->execute($champs + ['id' => $releve['id']]);
@@ -712,7 +712,7 @@ function kilometrage_delete(array $params): void
         db()->prepare('DELETE FROM kilometrages WHERE id = ?')->execute([$releve['id']]);
         Flash::success(__('Relevé supprimé.'));
     }
-    redirect($releve ? '/vehicule/' . $releve['vehicule_id'] . '/edit' : '/');
+    redirect($releve ? '/vehicule/' . $releve['vehicule_id'] . '/edit#kilometrage' : '/');
 }
 
 /**

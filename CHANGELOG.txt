@@ -3,6 +3,8 @@
 ## 0.20.5 (2026-11-05)
 - Amélioration : fiche véhicule — légende de la zone de chargement intégrée au plan, onglet Profil avec une nouvelle icône.
 - Correctif : logos de marque affichés aussi quand l'application est installée dans un sous-dossier.
+- Correctif : suivi kilométrique — le graphique garde une taille minimale et s'adapte à la hauteur de l'écran ; « Afficher plus » ne passe plus sous le bouton d'ajout.
+- Amélioration : suivi kilométrique — retour sur l'onglet Kilométrage après l'ajout, la modification ou la suppression d'un relevé.
 
 ## 0.20.4 (2026-11-05)
 - Nouveau : fiche véhicule — plan illustré (vues de côté, arrière et dessus) avec les cotes hors tout et celles de la zone de chargement.

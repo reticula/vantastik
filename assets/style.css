@@ -10265,3 +10265,15 @@ table[data-cartes] thead th.sortable.active a, .single-select .multi-select-opti
 .fc-tuile { padding: 14px; } .fc-hero > .fc-tete { align-self: start; min-height: 0; }
 /* Évite le décalage de la barre du haut quand la barre de défilement apparaît/disparaît selon l'onglet. */
 html { scrollbar-gutter: stable; }
+
+/* Suivi kilométrique : les deux colonnes occupent au moins la hauteur de l'écran restante (le graphique s'y adapte), avec une taille minimale. */
+@media (min-width: 1100px) {
+    .vk-corps { min-height: max(32rem, calc(100vh - 10rem)); }
+    .vk-courbe .chart-svg { min-height: 16rem; }
+}
+
+/* Suivi kilométrique : marge basse pour que le contenu (« Afficher plus ») finisse au-dessus du bouton d'ajout flottant. */
+.vk-panneau { padding-bottom: 5.5rem; }
+
+/* « Afficher plus » centré dans la tuile : il ne passe plus sous le bouton d'ajout flottant (en bas à gauche). */
+.vk-historique .vk-plus:not([hidden]) { display: flex; margin-left: auto; margin-right: auto; }
