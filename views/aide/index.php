@@ -754,8 +754,9 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
             <div class="aide-bloc">
                 <div class="aide-bloc-texte">
                     <ul>
+                    <li><?= __('<strong>Libellés</strong> : chaque pièce reçoit un libellé de 3 caractères tiré au hasard (ex. TZK), en tête du tableau ; il se modifie (3 caractères, en majuscules, jamais en double). Il s\'affiche devant le nom sur le plan, dans la liste des pièces, sur la feuille imprimée et sur les étiquettes. Dans le calepinage, le libellé et le nom d\'une pièce se modifient dans son détail une fois sélectionnée, le nom d\'un panneau dans l\'en-tête de sa tuile.') ?></li>
                     <li><?= __('<strong>Chants</strong> (onglet Découpes) : la colonne « Chants » indique les côtés de chaque pièce à recouvrir d\'un chant (long, large ou pourtour). Le total en mètres s\'affiche sous la liste et par panneau, et sur la feuille imprimée.') ?></li>
-                    <li><?= __('<strong>Étiquettes</strong> : le bouton étiquette de la barre d\'outils imprime une planche A4 de 3 × 8 étiquettes (70 × 37 mm), une par pièce : meuble, nom, cotes, panneau et numéro, avec un schéma où les chants à poser sont en trait épais.') ?></li>
+                    <li><?= __('<strong>Étiquettes</strong> : le bouton étiquette de la barre d\'outils imprime une planche A4 de 4 × 10 étiquettes (environ 48,5 × 28 mm, marges de 8 mm), une par pièce, cadrées d\'un pointillé gris : meuble, libellé et nom de la pièce, avec un schéma où les chants à poser sont en trait épais.') ?></li>
                     </ul>
                 </div>
                 <?php $capture('menuiserie-chants', __('Les colonnes Forme et Chants de l\'onglet Découpes.')); ?>
@@ -822,7 +823,7 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
             <div class="aide-bloc">
                 <div class="aide-bloc-texte">
                     <ul>
-                    <li><?= __('<strong>Imprimer</strong> prépare une feuille de découpe pour l\'atelier (A4 paysage) : une page de synthèse (indicateurs, panneaux à acheter, légende) puis une page par panneau avec son plan à grande échelle, ses pièces numérotées et leurs positions (X, Y).') ?></li>
+                    <li><?= __('<strong>Imprimer</strong> prépare une feuille de découpe pour l\'atelier (A4 portrait) : une page de synthèse (indicateurs, panneaux à acheter, légende) puis une page par panneau avec son plan à grande échelle, ses pièces numérotées et leurs positions (X, Y).') ?></li>
                     </ul>
                 </div>
                 <?php $capture('menuiserie-impression', __('La feuille de découpe imprimée : une page de synthèse puis un plan par panneau.')); ?>

@@ -2600,7 +2600,14 @@ input[type="range"]:focus-visible { outline: 2px solid var(--primary); outline-o
 .masses-zone-total { font-weight: 700; white-space: nowrap; }
 /* Poussé à droite de la barre de filtre (marge auto dans le flex .filters) : Réinitialiser reste
    juste après le multi-select "Zones" (à gauche), pendant que le total s'aligne à droite. */
-.masses-filtre-total { font-weight: 700; white-space: nowrap; margin-left: auto; }
+/* Total des zones filtrées : pastille teintée aux couleurs du thème plutôt qu'un simple texte gras, pour qu'il ressorte de la barre de filtres. */
+.masses-filtre-total {
+    display: inline-flex; align-items: center; margin-left: auto; white-space: nowrap;
+    padding: .4rem 1rem; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--hairline));
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+    color: var(--primary-accent); font-size: var(--fs-lg); font-weight: 800; letter-spacing: -.01em;
+}
 /* Simulation "3 passagers à l'avant" (voir masses_index()) : toggle + texte sur une ligne, sous les
    indications de charge utile du schéma. */
 .masses-passagers-toggle { display: flex; align-items: center; gap: .6rem; margin-top: .6rem; }
@@ -3458,6 +3465,9 @@ dialog.popover[open] { display: flex; flex-direction: column; }
     flex-shrink: 0;
 }
 .popover-header h3 { margin: 0; }
+/* Mode poids seul des formulaires pièce : blocs de lecture / d'édition alternés par assets/app.js. */
+[data-piece-lecture][hidden], [data-piece-edition][hidden] { display: none; }
+div[data-piece-edition]:not(.field):not([hidden]) { display: contents; }
 .popover-close {
     background: none;
     border: none;
@@ -5063,7 +5073,7 @@ dialog.popover[open] { display: flex; flex-direction: column; }
    boutons — titre, bilan, puis une ligne par point avec sa case cochée et sa note. */
 .vasp-impression { display: none; }
 @media print {
-    .topbar, .sidenav, .sidenav-backdrop, .vasp-layout, .toolbar { display: none !important; }
+    .topbar, .sidenav, .sidenav-backdrop, .sidenav-toggle, .tabbar, .ajout-flottant, .vasp-layout, .toolbar { display: none !important; }
     .vasp-impression { display: block; color: #000; font-size: 10.5pt; line-height: 1.35; }
     .vi-entete { border-bottom: 2px solid #000; padding-bottom: .4rem; margin-bottom: .8rem; }
     .vi-entete h1 { margin: 0 0 .2rem; font-size: 17pt; }
@@ -6657,6 +6667,13 @@ a.row-nom-btn:hover { color: var(--primary-accent); }
 .tf-titre { display: flex; align-items: center; gap: var(--sp-3); }
 .tf-numero { flex: 0 0 auto; padding: .15rem .6rem; border-radius: var(--pill); background: color-mix(in srgb, var(--text) 6%, var(--surface)); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 form.tache-form .tf-titre input.tf-titre-input[type="text"] { flex: 1 1 auto; min-width: 0; padding: .35rem 0; border: 0; border-bottom: 2px solid var(--hairline); border-radius: 0; background: transparent; box-shadow: none; font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--text); transition: border-color .2s ease; }
+/* Popover « poids seul » (page Répartition des masses) : nom et autres infos de la pièce en texte, non modifiables. */
+.tf-titre-lecture { flex: 1 1 auto; min-width: 0; padding: .35rem 0; border-bottom: 2px solid var(--hairline); font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--text); overflow-wrap: anywhere; }
+.tf-lecture dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--sp-3) var(--sp-4); margin: 0; }
+.tf-lecture dl > div { min-width: 0; }
+.tf-lecture dt { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
+.tf-lecture dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
+.tf-lecture .tf-lecture-notes { grid-column: 1 / -1; }
 form.tache-form .tf-titre input.tf-titre-input[type="text"]::placeholder { color: var(--text-muted); opacity: .6; font-weight: 600; }
 form.tache-form .tf-titre input.tf-titre-input[type="text"]:focus { outline: none; border-bottom-color: var(--statut-couleur); }
 
@@ -6719,7 +6736,8 @@ form.tache-form .tf-titre input.tf-titre-input[type="text"]:focus { outline: non
 
 /* Barre d'actions : collée au bas de la fenêtre pendant le défilement. */
 .tf-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); }
-.tf-actions .tf-supprimer { margin-right: auto; }
+.tf-actions .tf-supprimer, .tf-actions .tf-modifier { margin-right: auto; }
+.tf-actions .tf-modifier[hidden] { display: none; }
 .popover-body .tf-actions { position: sticky; bottom: -1.25rem; z-index: 2; margin: 0 -1.25rem -1.25rem; padding: .85rem 1.25rem; border-top: 1px solid var(--hairline); background: var(--surface); }
 
 /* La fenêtre elle-même : en-tête allégé, fond flouté, petite entrée. */
@@ -7402,6 +7420,8 @@ td .row-nom-btn, td .row-nom-btn strong, .livraison-carte-tete .row-nom-btn, .li
 .card.piece-groupe-colore > .piece-groupe-header { display: flex; flex-wrap: nowrap; align-items: center; gap: .75rem 1rem; padding: 1.05rem var(--sp-5) 1.05rem var(--sp-4); background: transparent; border-bottom: 1px solid var(--hairline); border-radius: 0; }
 .piece-groupe-id { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; gap: .6rem; }
 .piece-groupe-id .cat-dot { width: 14px; height: 14px; min-width: 14px; margin: 0; }
+/* Miniature d'emplacement devant le titre de zone (page Répartition des masses, vue filtrée). */
+.piece-groupe-id .van-schema-mini { flex: none; width: 64px; }
 .piece-groupe-id h3 { margin: 0; font-size: var(--fs-lg); font-weight: 700; letter-spacing: -.01em; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .piece-groupe-colore .piece-groupe-count { flex: none; padding: 0; background: none; font-size: var(--fs-sm); font-weight: 500; color: var(--text-muted); }
 .piece-groupe-stats { display: grid; grid-template-columns: 168px 108px 108px; gap: 0 var(--sp-5); margin: 0; flex: none; }
@@ -8536,7 +8556,14 @@ dialog.popover.dlg-confirm::backdrop, dialog.popover.dlg-suppr::backdrop { backd
 :root[data-theme="dark"] .wva-resultat:not(.is-warn):not(.is-danger) .wva-resultat-cards > .wva-stat:first-child:not(.is-warn):not(.is-danger) .wva-stat-value { color: #fff; }
 
 /* Répartition des masses : cartes de liste avec le même bandeau d'en-tête que Pièces & coûts (titre, nombre, indicateurs à droite). */
-.mas-stats { grid-template-columns: 168px 108px; }
+.mas-stats { grid-template-columns: 168px 124px; }
+/* Poids de la carte (en haut à droite) : même pastille que « Total » dans la barre de filtres (.masses-filtre-total), en plus petit. */
+.mas-stats .pgs:not(.pgs-livrees) b {
+    display: inline-flex; align-items: center; padding: .15rem .7rem; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--hairline));
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+    color: var(--primary-accent); font-size: var(--fs-md); font-weight: 800; letter-spacing: -.01em; line-height: 1.4;
+}
 .mas-stats:has(.pgs:only-child) { grid-template-columns: 168px; }
 .masses-list-col .piece-groupe-colore { margin: 0; }
 .masses-list-col .piece-groupe-body > .field-hint { margin: 0 0 var(--sp-3); }
@@ -10094,6 +10121,7 @@ table[data-cartes] thead th.sortable.active a, .single-select .multi-select-opti
 .fc-hero .fc-mesures-groupes .fc-mesure { flex: 1 1 8rem; }
 .fc-plan .fc-cote line { stroke: #4b5262; stroke-width: 2; }
 .fc-plan .fc-cote-zone line { stroke: var(--primary); }
+.fc-plan .fc-roue { fill: color-mix(in srgb, #4b5262 22%, transparent); stroke: #4b5262; stroke-width: 2; }
 .fc-plan .fc-badge-svg circle { stroke: #fff; }
 .fc-plan .fc-badge-zone circle { fill: #fff; stroke: var(--primary); stroke-width: 5; }
 .fc-plan .fc-badge-zone text { fill: var(--primary); }
@@ -10254,9 +10282,9 @@ table[data-cartes] thead th.sortable.active a, .single-select .multi-select-opti
 .vasp-dreal-adresse .icon { width: 1rem; height: 1rem; flex: none; }
 
 /* Titre d'une page d'outil : « Outils » (retour à l'accueil des outils) › picto et nom de l'outil. */
-.outil-titre-lien { display: inline-flex; align-items: center; gap: .5rem; color: var(--text-muted); text-decoration: none; }
+.outil-titre-lien { display: inline-flex; align-items: center; gap: .6rem; color: var(--text-muted); text-decoration: none; }
 .outil-titre-lien:hover, .outil-titre-lien:focus-visible { color: var(--primary-accent); }
-.outil-titre-lien .icon { width: 1.4rem; height: 1.4rem; flex: 0 0 auto; }
+.outil-titre-lien .icon { width: 1.5rem; height: 1.5rem; flex: 0 0 auto; }
 .outil-titre-sep { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; color: var(--text-muted); opacity: .7; }
 .outil-titre-courant { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; }
 .outil-page .toolbar h1 { flex-wrap: wrap; row-gap: .35rem; }
@@ -10277,3 +10305,27 @@ html { scrollbar-gutter: stable; }
 
 /* « Afficher plus » centré dans la tuile : il ne passe plus sous le bouton d'ajout flottant (en bas à gauche). */
 .vk-historique .vk-plus:not([hidden]) { display: flex; margin-left: auto; margin-right: auto; }
+
+.cal-w-code { width: 5.5rem; min-width: 5rem; }
+.cal-code-in { width: 4.2rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; text-align: center; }
+.cal-head-edit { display: inline-flex; align-items: center; gap: .4rem; }
+.cal-head-edit .cal-code-in, .cal-selbox-id .cal-code-in { padding: .2rem .3rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: .85rem; font-weight: 700; }
+.cal-nom-in { min-width: 0; width: 11rem; padding: .2rem .4rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: .85rem; }
+.cal-selbox-id { display: flex; gap: .35rem; align-items: center; }
+.cal-selbox-id .cal-nom-in { flex: 1; width: auto; }
+
+.cal-grp-cols th { padding: .6rem .45rem; background: color-mix(in srgb, var(--text) 5%, var(--surface)); color: var(--text); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; text-align: left; vertical-align: bottom; border-bottom: 0; }
+.cal-grp-cols th:first-child { padding-left: .65rem; border-radius: var(--radius) 0 0 var(--radius); }
+.cal-grp-cols th:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.cal-grp-cols th.cal-w-chk { text-align: center; }
+
+/* Menuiserie : champs des tableaux identiques à ceux des autres pages (bordure visible, fond blanc, focus standard). */
+.cal-grid input[type="text"],
+.cal-grid select,
+.cal-forme-btn,
+.cal-grid input[type="text"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]) { border-color: var(--control-border); background-color: var(--surface); }
+.cal-grid input[type="text"]:hover, .cal-grid select:hover, .cal-forme-btn:hover { border-color: var(--control-border); }
+.cal-grid input[type="text"]:focus, .cal-grid select:focus, .cal-forme-btn:focus-visible { border-color: var(--control-border); background-color: var(--surface); box-shadow: none; }
+.cal-grid input[type="text"]:focus-visible, .cal-grid select:focus-visible, .cal-forme-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cal-grid input[readonly] { background: transparent; border-color: transparent; }
+.cal-card-title { font-size: 17px; margin: 0 0 var(--sp-2); }

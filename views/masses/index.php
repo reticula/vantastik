@@ -126,6 +126,7 @@ $poidsZero = '0 ' . unit_label('mass');
                 <div class="card piece-groupe-colore masses-zone-card" style="--cat-couleur: var(--primary)">
                     <div class="piece-groupe-header">
                         <div class="piece-groupe-id">
+                            <?= van_schema_mini([$zoneId]) ?>
                             <h3><?= h(__($zd['zone']['label'])) ?></h3>
                             <span class="piece-groupe-count"><?= h(_nf('%d pièce', '%d pièces', count($zd['pieces']))) ?></span>
                         </div>
@@ -248,13 +249,13 @@ $poidsZero = '0 ' . unit_label('mass');
 <?php foreach ($piecesAffichees as $p): ?>
     <dialog id="edit-piece-<?= $p['id'] ?>" class="popover">
         <div class="popover-header">
-            <h3><?= __h('Modifier la pièce') ?></h3>
+            <h3 data-titre-complet="<?= __h('Modifier la pièce') ?>"><?= __h('Modifier le poids') ?></h3>
             <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
         </div>
         <div class="popover-body">
             <?php View::partial('pieces/_form', [
                 'piece' => $p, 'categories' => $categories, 'statuts' => $statuts,
-                'action' => '/pieces/' . $p['id'], 'cancelPopover' => true,
+                'action' => '/pieces/' . $p['id'], 'cancelPopover' => true, 'lectureSeule' => true,
             ]); ?>
         </div>
     </dialog>
@@ -317,13 +318,13 @@ $poidsZero = '0 ' . unit_label('mass');
     <?php foreach ($piecesACompleter as $p): ?>
         <dialog id="edit-piece-<?= $p['id'] ?>" class="popover">
             <div class="popover-header">
-                <h3><?= __h('Modifier la pièce') ?></h3>
+                <h3 data-titre-complet="<?= __h('Modifier la pièce') ?>"><?= __h('Modifier le poids') ?></h3>
                 <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
             </div>
             <div class="popover-body">
                 <?php View::partial('pieces/_form', [
                     'piece' => $p, 'categories' => $categories, 'statuts' => $statuts,
-                    'action' => '/pieces/' . $p['id'], 'cancelPopover' => true,
+                    'action' => '/pieces/' . $p['id'], 'cancelPopover' => true, 'lectureSeule' => true,
                 ]); ?>
             </div>
         </dialog>
@@ -376,13 +377,13 @@ $poidsZero = '0 ' . unit_label('mass');
     <?php foreach ($piecesExclues as $p): ?>
         <dialog id="edit-piece-<?= $p['id'] ?>" class="popover">
             <div class="popover-header">
-                <h3><?= __h('Modifier la pièce') ?></h3>
+                <h3 data-titre-complet="<?= __h('Modifier la pièce') ?>"><?= __h('Modifier le poids') ?></h3>
                 <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
             </div>
             <div class="popover-body">
                 <?php View::partial('pieces/_form', [
                     'piece' => $p, 'categories' => $categories, 'statuts' => $statuts,
-                    'action' => '/pieces/' . $p['id'], 'cancelPopover' => true,
+                    'action' => '/pieces/' . $p['id'], 'cancelPopover' => true, 'lectureSeule' => true,
                 ]); ?>
             </div>
         </dialog>

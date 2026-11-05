@@ -66,6 +66,7 @@ function menuiserie_panneaux_rows(int $vehiculeId): array
             'prix_unitaire' => $prix !== null ? (float)$prix : null,
             'est_chute' => (int)$r['est_chute'],
             'utilise' => (int)$r['utilise'],
+            'code' => (string)$r['code'],
         ];
     }
     return $rows;
@@ -88,6 +89,7 @@ function menuiserie_decoupes_rows(int $vehiculeId): array
             'epaisseur_mm' => $r['epaisseur_mm'] !== null ? (float)$r['epaisseur_mm'] : null,
             'rotation_autorisee' => (int)$r['rotation_autorisee'],
             'chants' => (int)$r['chants'],
+            'code' => (string)$r['code'],
             'forme' => $r['forme'] !== null ? json_decode((string)$r['forme'], true) : null,
         ];
     }
@@ -187,6 +189,12 @@ function menuiserie_dim(mixed $v, float $max = 100000.0): float
     return max(0.0, min($max, round($f, 1)));
 }
 
+/** Libellé d'un panneau ou d'une pièce : 3 caractères au plus, lettres et chiffres, en majuscules. */
+function menuiserie_code(mixed $v): string
+{
+    return substr(preg_replace('/[^A-Z0-9]/', '', strtoupper((string)$v)), 0, 3);
+}
+
 function menuiserie_nullable_dim(mixed $v, float $max): ?float
 {
     if ($v === null || $v === '' || !is_numeric($v)) {
@@ -243,19 +251,20 @@ function menuiserie_panneaux_save(array $params): void
                 $pieceId === null && is_numeric($r['prix_unitaire'] ?? null) ? max(0.0, round((float)$r['prix_unitaire'], 2)) : null,
                 !empty($r['est_chute']) ? 1 : 0,
                 array_key_exists('utilise', $r) && empty($r['utilise']) ? 0 : 1,
+                menuiserie_code($r['code'] ?? ''),
                 $ordre++,
             ];
             $id = (int)($r['id'] ?? 0);
             if ($id && isset($existants[$id])) {
                 $pdo->prepare('UPDATE panneaux_stock SET piece_id = ?, nom = ?, materiau = ?, epaisseur_mm = ?,
                         longueur_mm = ?, largeur_mm = ?, quantite = ?, prix_unitaire = ?,
-                        est_chute = ?, utilise = ?, ordre = ? WHERE id = ? AND vehicule_id = ?')
+                        est_chute = ?, utilise = ?, code = ?, ordre = ? WHERE id = ? AND vehicule_id = ?')
                     ->execute([...$data, $id, $vehiculeId]);
                 $gardes[$id] = true;
             } else {
                 $pdo->prepare('INSERT INTO panneaux_stock (piece_id, nom, materiau, epaisseur_mm, longueur_mm,
-                        largeur_mm, quantite, prix_unitaire, est_chute, utilise, ordre, vehicule_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                        largeur_mm, quantite, prix_unitaire, est_chute, utilise, code, ordre, vehicule_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
                     ->execute([...$data, $vehiculeId]);
                 $gardes[(int)$pdo->lastInsertId()] = true;
             }
@@ -316,17 +325,18 @@ function menuiserie_decoupes_save(array $params): void
                 array_key_exists('rotation_autorisee', $r) && empty($r['rotation_autorisee']) ? 0 : 1,
                 max(0, min(15, (int)($r['chants'] ?? 0))),
                 ($forme = menuiserie_forme_clean($r['forme'] ?? null)) !== null ? json_encode($forme) : null,
+                menuiserie_code($r['code'] ?? ''),
                 $ordre++,
             ];
             $id = (int)($r['id'] ?? 0);
             if ($id && isset($existants[$id])) {
                 $pdo->prepare('UPDATE decoupes SET meuble = ?, nom = ?, longueur_mm = ?, largeur_mm = ?, quantite = ?,
-                        materiau = ?, epaisseur_mm = ?, rotation_autorisee = ?, chants = ?, forme = ?, ordre = ? WHERE id = ? AND vehicule_id = ?')
+                        materiau = ?, epaisseur_mm = ?, rotation_autorisee = ?, chants = ?, forme = ?, code = ?, ordre = ? WHERE id = ? AND vehicule_id = ?')
                     ->execute([...$data, $id, $vehiculeId]);
                 $gardes[$id] = true;
             } else {
                 $pdo->prepare('INSERT INTO decoupes (meuble, nom, longueur_mm, largeur_mm, quantite, materiau,
-                        epaisseur_mm, rotation_autorisee, chants, forme, ordre, vehicule_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                        epaisseur_mm, rotation_autorisee, chants, forme, code, ordre, vehicule_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
                     ->execute([...$data, $vehiculeId]);
                 $gardes[(int)$pdo->lastInsertId()] = true;
             }

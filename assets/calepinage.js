@@ -138,16 +138,37 @@
     // Modèle des lignes
     // ------------------------------------------------------------------------------------------
 
+    // Libellés : 3 caractères tirés au hasard (sans I ni O, qu'on confond avec 1 et 0), uniques dans chaque tableau.
+    var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', codesReady = false, codesCrees = {};
+    function randCode() {
+        var c = '', i;
+        for (i = 0; i < 3; i++) c += CODE_CHARS.charAt(Math.floor(Math.random() * CODE_CHARS.length));
+        return c;
+    }
+    function genCode(kind) {
+        var c, n = 0;
+        do { c = randCode(); n++; } while (n < 500 && (S[kind] || []).some(function (r) { return r.code === c; }));
+        return c;
+    }
+    function nettoyerCode(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); }
+    function codeDoublon(kind, row, code) { return S[kind].some(function (r) { return r !== row && r.code === code; }); }
+
     function newPanneau(o) {
-        return Object.assign({ _k: newKey(), id: null, piece_id: null, piece_statut: null, nom: '', materiau: '', epaisseur_mm: null,
+        var r = Object.assign({ _k: newKey(), id: null, piece_id: null, piece_statut: null, nom: '', materiau: '', epaisseur_mm: null,
             longueur_mm: 0, largeur_mm: 0, quantite: 1, prix_unitaire: null, est_chute: 0, utilise: 1 }, o || {});
+        return r;
     }
     function newDecoupe(o) {
-        return Object.assign({ _k: newKey(), id: null, meuble: '', nom: '', longueur_mm: 0, largeur_mm: 0, quantite: 1,
-            materiau: '', epaisseur_mm: null, rotation_autorisee: 1, chants: 0, forme: null }, o || {});
+        var r = Object.assign({ _k: newKey(), id: null, meuble: '', nom: '', longueur_mm: 0, largeur_mm: 0, quantite: 1,
+            materiau: '', epaisseur_mm: null, rotation_autorisee: 1, chants: 0, forme: null, code: '' }, o || {});
+        if (!r.code && codesReady) r.code = genCode('decoupes');
+        return r;
     }
     S.panneaux = S.panneaux.map(newPanneau);
     S.decoupes = S.decoupes.map(newDecoupe);
+    // Lignes déjà enregistrées sans libellé : on leur en donne un (enregistré en fin de chargement).
+    ['decoupes'].forEach(function (k) { S[k].forEach(function (r) { if (!r.code) { r.code = genCode(k); codesCrees[k] = true; } }); });
+    codesReady = true;
 
     function panneauVide(r) { return !r.piece_id && !String(r.nom).trim() && !String(r.materiau).trim() && !(r.longueur_mm > 0) && !(r.largeur_mm > 0); }
     function decoupeVide(r) { return !String(r.nom).trim() && !String(r.meuble).trim() && !String(r.materiau).trim() && !(r.longueur_mm > 0) && !(r.largeur_mm > 0); }
@@ -160,7 +181,7 @@
         panneaux: { url: '/menuiserie/panneaux', rows: function () { return S.panneaux; }, vide: panneauVide,
             fields: ['id', 'piece_id', 'nom', 'materiau', 'epaisseur_mm', 'longueur_mm', 'largeur_mm', 'quantite', 'prix_unitaire', 'est_chute', 'utilise'] },
         decoupes: { url: '/menuiserie/decoupes', rows: function () { return S.decoupes; }, vide: decoupeVide,
-            fields: ['id', 'meuble', 'nom', 'longueur_mm', 'largeur_mm', 'quantite', 'materiau', 'epaisseur_mm', 'rotation_autorisee', 'chants', 'forme'] }
+            fields: ['id', 'meuble', 'nom', 'longueur_mm', 'largeur_mm', 'quantite', 'materiau', 'epaisseur_mm', 'rotation_autorisee', 'chants', 'forme', 'code'] }
     };
     var timers = {}, saving = {}, pending = {};
 
@@ -248,6 +269,7 @@
             var shown = v == null || v === '' || (c.blank0 && Number(v) === 0) ? '' : (c.dim && IMP ? dimIn(v) : typeof v === 'number' ? numStr(v) : v);
             return '<input type="text" data-k="' + c.key + '" value="' + esc(shown) + '"'
                 + (c.type === 'text' ? ' autocomplete="off"' : ' inputmode="decimal"')
+                + (c.upper ? ' maxlength="' + (c.maxlen || 3) + '" class="cal-code-in" spellcheck="false"' : '')
                 + (c.list ? ' list="' + c.list + '"' : '')
                 + (c.ph ? ' placeholder="' + esc(c.ph) + '"' : '')
                 + (ro ? ' readonly tabindex="-1" title="' + esc(c.roTitle || '') + '"' : '')
@@ -255,12 +277,14 @@
         }
 
         function render() {
-            var h = '<div class="table-scroll"><table class="cal-grid"><thead><tr>';
+            // Lignes regroupées : l'en-tête des colonnes se répète au-dessus de chaque groupe (sous son bandeau).
+            var grouped = !!(cfg.groupBy && cfg.rows.length), hdr = '';
             cfg.columns.forEach(function (c) {
-                h += '<th class="' + (c.cls || '') + '">' + esc(c.label)
+                hdr += '<th class="' + (c.cls || '') + '">' + esc(c.label)
                     + (c.help ? ' <button type="button" class="cal-tip" data-tip="' + esc(c.help) + '" aria-label="' + esc(__('Aide : %s', c.label)) + '">' + ICON['help-circle'] + '</button>' : '') + '</th>';
             });
-            h += '<th class="cal-col-act"></th></tr></thead><tbody>';
+            hdr += '<th class="cal-col-act"></th>';
+            var h = '<div class="table-scroll"><table class="cal-grid">' + (grouped ? '' : '<thead><tr>' + hdr + '</tr></thead>') + '<tbody>';
             function rowHtml(r, i, grp) {
                 var rc = cfg.rowClass ? cfg.rowClass(r) : '';
                 var t = '<tr data-i="' + i + '" class="' + rc + '">';
@@ -279,7 +303,7 @@
                 groupes.forEach(function (x) {
                     h += '<tr class="cal-grp-head"><td colspan="' + (cfg.columns.length + 1) + '">'
                         + (cfg.groupHead ? cfg.groupHead(x) : '<strong>' + esc(x.g.label) + '</strong>' + (cfg.groupSummary ? ' <small>' + esc(cfg.groupSummary(x.rows)) + '</small>' : ''))
-                        + '</td></tr>';
+                        + '</td></tr><tr class="cal-grp-cols">' + hdr + '</tr>';
                     x.idx.forEach(function (i) { h += rowHtml(cfg.rows[i], i, x.g); });
                 });
             } else {
@@ -316,6 +340,7 @@
             if (!el.matches('input[data-k]') || el.type === 'checkbox') return;
             var ro = rowOf(el), c = colOf(el);
             if (!ro || !c) return;
+            if (c.upper) { var cl = nettoyerCode(el.value); if (cl !== el.value) el.value = cl; }
             apply(ro.r, c, el.value);
             if (cfg.onChange) cfg.onChange(c.key, ro.r, ro.tr);
         });
@@ -327,6 +352,18 @@
                     cs.onSelect(rs.r, el.value);
                     render();
                     if (cfg.onChange) cfg.onChange(cs.key, rs.r, null);
+                }
+                return;
+            }
+            if (el.matches('input[type="text"][data-k]')) {
+                // Libellé : jamais vide (un nouveau est tiré), jamais en double (on revient à l'ancien).
+                var rl = rowOf(el), cl = colOf(el);
+                if (rl && cl && cl.upper) {
+                    var kind = cfg.kind, v = nettoyerCode(el.value);
+                    if (!v) { v = genCode(kind); }
+                    else if (codeDoublon(kind, rl.r, v)) { toast('error', __('Ce libellé est déjà utilisé.')); v = el.defaultValue; }
+                    rl.r[cl.key] = v; el.value = v; el.defaultValue = v;
+                    if (cfg.onChange) cfg.onChange(cl.key, rl.r, rl.tr);
                 }
                 return;
             }
@@ -467,9 +504,12 @@
         paneDecoupesGrid = makeGrid(paneDecoupes.querySelector('#cal-decoupes-grid'), {
             rows: S.decoupes,
             empty: __('Aucune pièce pour l\'instant. Ajoutez une ligne ou collez vos cotes depuis un tableur.'),
+            kind: 'decoupes',
             columns: [
                 { key: 'meuble', label: __('Meuble'), type: 'text', list: 'cal-meubles', ph: __('ex. Cuisine'), cls: 'cal-w-meuble' },
                 { key: 'nom', label: __('Pièce'), type: 'text', ph: __('ex. Côté gauche'), cls: 'cal-w-nom' },
+                { key: 'code', label: __('Libellé'), type: 'text', upper: true, maxlen: 3, cls: 'cal-w-code',
+                    help: __('Repère de 3 caractères (ex. TZK), tiré au hasard et modifiable : il identifie la pièce sur le plan du calepinage et sur les étiquettes.') },
                 { key: 'longueur_mm', label: __('Longueur (%s)', UL), help: __('Dans le sens du fil du bois.'), type: 'num', dim: true, blank0: true, cls: 'cal-w-num' },
                 { key: 'largeur_mm', label: __('Largeur (%s)', UL), type: 'num', dim: true, blank0: true, cls: 'cal-w-num' },
                 { key: 'quantite', label: __('Qté'), type: 'int', cls: 'cal-w-qte' },
@@ -547,7 +587,7 @@
                 var n = 0, area = 0;
                 var ch = 0;
                 S.decoupes.forEach(function (r) { n += r.quantite; area += r.quantite * aireDecoupe(r); ch += chantMetres(r); });
-                return '<tr><td colspan="10" class="cal-foot">' + nPieces(n) + ' · ' + __('%s de matière utile', fmtArea(area)) + (ch > 0 ? ' · ' + __('%s de chant à poser', ufmt('length_m', ch, 1)) : '') + '</td></tr>';
+                return '<tr><td colspan="11" class="cal-foot">' + nPieces(n) + ' · ' + __('%s de matière utile', fmtArea(area)) + (ch > 0 ? ' · ' + __('%s de chant à poser', ufmt('length_m', ch, 1)) : '') + '</td></tr>';
             },
             addRow: addDecoupe,
             onChange: function (key, row, tr) {
@@ -817,7 +857,7 @@
                 + ' (' + esc(res.ignorees.slice(0, 6).map(function (x) { return __('ligne %s', x.ligne); }).join(', ')) + (res.ignorees.length > 6 ? '…' : '') + ' : ' + esc(res.ignorees[0].raison) + ')</span>' : '') + '</p>';
             if (st.mp.map.longueur_mm === undefined || st.mp.map.largeur_mm === undefined) h += '<p class="cal-need">' + __('Indiquez les colonnes de la longueur et de la largeur.') + '</p>';
             if (res.lignes.length) {
-                h += '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Meuble') + '</th><th>' + __('Pièce') + '</th><th class="num">' + __('Longueur') + uh + '</th><th class="num">' + __('Largeur') + uh + '</th><th class="num">' + __('Qté') + '</th><th>' + __('Matériau') + '</th><th class="num">' + __('Ép.') + uh + '</th><th>' + __('Pivot.') + '</th></tr></thead><tbody>'
+                h += '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Meuble') + '</th><th>' + __('Libellé') + '</th><th>' + __('Pièce') + '</th><th class="num">' + __('Longueur') + uh + '</th><th class="num">' + __('Largeur') + uh + '</th><th class="num">' + __('Qté') + '</th><th>' + __('Matériau') + '</th><th class="num">' + __('Ép.') + uh + '</th><th>' + __('Pivot.') + '</th></tr></thead><tbody>'
                     + res.lignes.slice(0, 6).map(function (r) {
                         return '<tr><td>' + esc(r.meuble) + '</td><td>' + esc(r.nom) + '</td><td class="num">' + fmtDim(r.longueur_mm) + '</td><td class="num">' + fmtDim(r.largeur_mm) + '</td><td class="num">' + r.quantite
                             + '</td><td>' + esc(r.materiau) + '</td><td class="num">' + (r.epaisseur_mm ? fmtDim(r.epaisseur_mm) : '') + '</td><td>' + (r.rotation_autorisee ? __('oui') : __('non')) + '</td></tr>';
@@ -922,6 +962,7 @@
         panePanneauxGrid = makeGrid(panePanneaux.querySelector('#cal-panneaux-grid'), {
             rows: S.panneaux,
             empty: __('Aucun panneau. Reprenez-les depuis Pièces &amp; coûts ou ajoutez-en un.'),
+            kind: 'panneaux',
             columns: [
                 { key: 'nom', label: __('Panneau'), type: 'custom', cls: 'cal-w-nom', render: function (r) {
                     if (r.piece_id) {
@@ -1454,12 +1495,14 @@
 
     // Rendu du résultat -------------------------------------------------------------------------
 
+    // Couleurs des meubles : pastels vifs (menthe, bleu ciel, orange, puis rose, jaune, turquoise, mauve, corail, citron vert, pervenche, miel, lavande en dernier), lisibles avec un texte foncé.
+    var PIECE_COLORS = ['#86e8b8', '#8fd3ff', '#ffb877', '#ff9ec7', '#ffe066', '#7ee6e0', '#e49cff', '#ff9a8a', '#c7ee7e', '#9db4ff', '#f0c987', '#c9b8ff'];
     function meubleColor(name) {
         var key = name || '';
         if (!(key in palette)) palette[key] = Object.keys(palette).length;
         var i = palette[key];
-        var hue = (i * 47 + 20) % 360;
-        return 'hsl(' + hue + ' 55% 76%)';
+        if (i < PIECE_COLORS.length) return PIECE_COLORS[i];
+        return 'hsl(' + ((i * 47 + 20) % 360) + ' 100% 78%)';   // au-delà de la palette : même éclat pastel
     }
 
     var svgSeq = 0;
@@ -1491,7 +1534,7 @@
      * L'icône de pivotement se met sous le texte, ou à sa suite sur une ligne.
      */
     function labelSvg(p, scale) {
-        var nom = p.nom || __('Pièce'), dims = fmtDim(p.w) + ' × ' + fmtDim(p.h);
+        var cp = codePiece(p), nom = (cp ? cp + ' · ' : '') + (p.nom || __('Pièce')), dims = fmtDim(p.w) + ' × ' + fmtDim(p.h);
         var W = p.w * scale, H = p.h * scale, pad = 3, CW = 0.56, MAXFS = 15, MINFS = 7.5, best = null;
 
         function consider(vertical, lines, withName) {
@@ -1791,6 +1834,7 @@
                         + '</div>';
                 }
                 h += '<div class="card cal-card cal-sheet-card' + (vide ? ' is-empty cal-noprint' : '') + '"><div class="cal-sheet-head"><strong>' + esc(vide ? __('Panneau vide') : __('Panneau %s sur %s', n, st.nbPanneaux)) + '</strong>'
+                    + editPanneauHtml(s, gi, si)
                     + '<span>' + fmtDims(s.def.longueur_mm, s.def.largeur_mm) + '</span>'
                     + (vide ? '<span class="text-muted">' + __('non compté — déposez-y des pièces') + '</span>' : '<span>' + esc(_n('%d pièce', '%d pièces', s.placements.length)) + '</span>')
                     + (s.extra ? '<span class="cal-statut cal-statut-warn">' + __('supplémentaire') + '</span>' : '') + (s.def.est_chute ? '<span class="cal-statut">' + __('chute') + '</span>' : '')
@@ -1799,7 +1843,7 @@
                     + '<div class="cal-sheet-body' + (vide ? '' : ' has-side') + '">' + (vide ? '' : '<div class="cal-sheet-side"><div class="cal-sel-slot" data-g="' + gi + '" data-s="' + si + '"></div>' + legendeSheet(s) + '</div>') + sheetSvg(s, P, gi, si) + '</div>'
                     + (vide ? '' : '<details class="cal-sheet-list"><summary><span>' + __('Liste des pièces') + '</span></summary><table class="cal-table"><thead><tr><th>' + __('Meuble') + '</th><th>' + __('Pièce') + '</th><th class="num">' + __('Longueur') + (IMP ? ' (' + UL + ')' : '') + '</th><th class="num">' + __('Largeur') + (IMP ? ' (' + UL + ')' : '') + '</th><th class="num">' + __('Position (x ; y)') + (IMP ? ' (' + UL + ')' : '') + '</th></tr></thead><tbody>'
                     + s.placements.slice().sort(function (a, b) { return (a.meuble || '').localeCompare(b.meuble || '') || (a.nom || '').localeCompare(b.nom || ''); }).map(function (p) {
-                        return '<tr><td>' + esc(p.meuble) + '</td><td>' + esc(p.nom) + (p.rot ? ' <span class="text-muted">' + __('(pivotée)') + '</span>' : '') + '</td><td class="num">' + fmtDim(p.w) + '</td><td class="num">' + fmtDim(p.h) + '</td><td class="num">' + fmtDim(p.x) + ' ; ' + fmtDim(p.y) + '</td></tr>';
+                        return '<tr><td>' + esc(p.meuble) + '</td><td><b>' + esc(codePiece(p)) + '</b></td><td>' + esc(p.nom) + (p.rot ? ' <span class="text-muted">' + __('(pivotée)') + '</span>' : '') + '</td><td class="num">' + fmtDim(p.w) + '</td><td class="num">' + fmtDim(p.h) + '</td><td class="num">' + fmtDim(p.x) + ' ; ' + fmtDim(p.y) + '</td></tr>';
                     }).join('') + '</tbody></table></details>'
                     + '<details class="cal-sheet-list"><summary><span>' + __('Séquence de coupe') + '</span></summary>' + sequenceHtml(s, P) + '</details>') + '</div>';
             });
@@ -1985,7 +2029,7 @@
             var p = f.p, canRot = peutPivoter(f);
             var slot = paneCal.querySelector('.cal-sel-slot[data-g="' + f.gi + '"][data-s="' + f.si + '"]');
             if (slot) {
-                slot.innerHTML = '<div class="cal-selbox"><strong>' + esc(p.nom || __('Pièce')) + '</strong>' + (p.meuble ? '<span class="text-muted">' + esc(p.meuble) + '</span>' : '')
+                slot.innerHTML = '<div class="cal-selbox">' + editPieceHtml(p) + (p.meuble ? '<span class="text-muted">' + esc(p.meuble) + '</span>' : '')
                     + '<span class="text-muted">' + fmtDims(p.w, p.h) + '</span>'
                     + '<div class="cal-selbox-xy"><label>X <input type="text" inputmode="decimal" data-pos="x" value="' + esc(dimIn(p.x)) + '"' + (p.locked ? ' disabled' : '') + '></label>'
                     + '<label>Y <input type="text" inputmode="decimal" data-pos="y" value="' + esc(dimIn(p.y)) + '"' + (p.locked ? ' disabled' : '') + '></label></div>'
@@ -2526,7 +2570,7 @@
     }
 
     /**
-     * Impression optimisée : un document dédié (A4 paysage) construit à partir de la disposition affichée —
+     * Impression optimisée : un document dédié (A4 portrait) construit à partir de la disposition affichée —
      * une page de synthèse (indicateurs, panneaux nécessaires, légende) puis une page par panneau avec son
      * plan à grande échelle, ses pièces numérotées et leurs positions. Imprimé depuis un cadre invisible, sans
      * l'interface de la page.
@@ -2536,7 +2580,7 @@
         var v = V.view, st = v.stats, P = viewParams();
         var nom = (V.nom || '');
         var titre = __('Calepinage') + (nom ? ' — ' + nom : '');
-        var css = '@page{size:A4 landscape;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}'
+        var css = '@page{size:A4 portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}'
             + 'body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
             + 'h1{font-size:18pt;margin:0 0 1.5mm}h2{font-size:13pt;margin:0 0 1.5mm}h3{font-size:11pt;margin:4mm 0 1.5mm}'
             + '.meta{color:#444;margin:0 0 4mm;font-size:9.5pt}.head{border-bottom:2px solid #000;margin-bottom:4mm;padding-bottom:1.5mm}'
@@ -2545,7 +2589,7 @@
             + 'table{border-collapse:collapse;width:100%;font-size:9pt;table-layout:auto}th,td{border:1px solid #999;padding:1mm 2mm;text-align:left;overflow-wrap:anywhere}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid}.num{text-align:right}'
             + '.legend{display:flex;flex-wrap:wrap;gap:1.5mm 6mm;font-size:9pt;margin:0 0 3mm}.legend i{display:inline-block;width:3.2mm;height:3.2mm;border:1px solid #333;margin-right:1.5mm;vertical-align:-.5mm}'
             + '.kerf{background:rgba(220,38,38,.6)}.chute{background:repeating-linear-gradient(-45deg,#9a8f78 0 1px,transparent 1px 3px)}'
-            + '.page{width:297mm;min-height:209mm;padding:12mm 14mm;break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}'
+            + '.page{width:210mm;min-height:296mm;padding:12mm 14mm;break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}'
             + '.plan{margin:0 0 3mm}.plan svg{display:block}.cols{display:flex;gap:4mm;align-items:flex-start}.cols table{flex:1;min-width:0;font-size:8.5pt}.cols th,.cols td{padding:.8mm 1.5mm}.warn{border:1px solid #b45309;background:#fff4e5;padding:2mm 3mm;margin:0 0 3mm;font-size:9pt}.note{font-size:9pt;color:#333;margin:2mm 0 0}.seq{margin:2mm 0 0;font-size:9pt}.seq span{color:#555;font-size:8pt}.seq ol{margin:1mm 0 0;padding-left:6mm;font-size:8.5pt;line-height:1.35;column-gap:8mm}.seq li{break-inside:avoid;padding-left:1mm}';
 
         function legende(ms, withKerf, withChute) {
@@ -2590,18 +2634,18 @@
                 n++;
                 var L = s.def.longueur_mm, W = s.def.largeur_mm, pct = s.aire > 0 ? s.aireUtilisee / s.aire * 100 : 0;
                 var np = s.placements.length;
-                // Tout doit tenir sur une page A4 paysage (zone utile ≈ 1017 × 703 px après marges) : le tableau des
+                // Tout doit tenir sur une page A4 portrait (zone utile ≈ 688 × 1031 px après marges) : le tableau des
                 // pièces passe sur deux colonnes au-delà de 8 pièces, et le plan prend la hauteur qui reste.
-                var cols = np > 5 ? 2 : 1, perCol = Math.ceil(np / cols);
-                var seqP = sequencePanneau(s, P), seqEt = seqP.ok ? seqP.etapes : [], seqCols = seqEt.length > 8 ? 3 : seqEt.length > 3 ? 2 : 1;
-                var planH = Math.max(150, Math.min(620, 703 - 132 - 20 * (perCol + 1) - (seqEt.length ? 36 + 14 * Math.ceil(seqEt.length / seqCols) : 0)));
-                var scale = Math.min(1000 / L, planH / W);
+                var cols = np > 22 ? 2 : 1, perCol = Math.ceil(np / cols);
+                var seqP = sequencePanneau(s, P), seqEt = seqP.ok ? seqP.etapes : [], seqCols = seqEt.length > 8 ? 2 : 1;
+                var planH = Math.max(150, Math.min(640, 1031 - 150 - 20 * (perCol + 1) - (seqEt.length ? 36 + 14 * Math.ceil(seqEt.length / seqCols) : 0)));
+                var scale = Math.min(680 / L, planH / W);
                 var ms = [];
                 s.placements.forEach(function (p) { if (ms.indexOf(p.meuble || '') < 0) ms.push(p.meuble || ''); });
                 function tableau(from, to) {
-                    return '<table><thead><tr><th class="num">' + __('N°') + '</th><th>' + __('Meuble') + '</th><th>' + __('Pièce') + '</th><th class="num">' + __('Long.') + '</th><th class="num">' + __('Larg.') + '</th><th class="num">X</th><th class="num">Y</th><th>' + __('Pivotée') + '</th><th>' + __('Chants') + '</th></tr></thead><tbody>'
+                    return '<table><thead><tr><th class="num">' + __('N°') + '</th><th>' + __('Meuble') + '</th><th>' + __('Libellé') + '</th><th>' + __('Pièce') + '</th><th class="num">' + __('Long.') + '</th><th class="num">' + __('Larg.') + '</th><th class="num">X</th><th class="num">Y</th><th>' + __('Pivotée') + '</th><th>' + __('Chants') + '</th></tr></thead><tbody>'
                         + s.placements.slice(from, to).map(function (p, i) {
-                            return '<tr><td class="num">' + (from + i + 1) + '</td><td>' + esc(p.meuble) + '</td><td>' + esc(p.nom) + '</td><td class="num">' + fmtDim(p.w) + '</td><td class="num">' + fmtDim(p.h)
+                            return '<tr><td class="num">' + (from + i + 1) + '</td><td>' + esc(p.meuble) + '</td><td><b>' + esc(codePiece(p)) + '</b></td><td>' + esc(p.nom) + '</td><td class="num">' + fmtDim(p.w) + '</td><td class="num">' + fmtDim(p.h)
                                 + '</td><td class="num">' + fmtDim(p.x) + '</td><td class="num">' + fmtDim(p.y) + '</td><td>' + (p.rot ? __('oui') : '') + '</td><td>' + esc(chantTexte(chantsDe(p))) + '</td></tr>';
                         }).join('') + '</tbody></table>';
                 }
@@ -2809,7 +2853,7 @@
             + seg(c & 1, x, y, x + w, y) + seg(c & 2, x, y + h, x + w, y + h) + seg(c & 4, x, y, x, y + h) + seg(c & 8, x + w, y, x + w, y + h) + '</svg>';
     }
 
-    /** Étiquettes autocollantes (planche A4 portrait de 3 × 8 étiquettes de 70 × 37 mm) : une par pièce placée. */
+    /** Étiquettes autocollantes (planche A4 portrait de 4 × 10 étiquettes, marges de 8 mm) : une par pièce placée. */
     function printEtiquettes() {
         if (!V.view) return;
         var v = V.view, st = v.stats, labels = [], n = 0;
@@ -2817,29 +2861,27 @@
             g.panneaux.forEach(function (s) {
                 if (!s.placements.length) return;
                 n++;
-                s.placements.forEach(function (p, i) { labels.push({ n: n, i: i + 1, g: g, p: p }); });
+                s.placements.forEach(function (p, i) { labels.push({ n: n, i: i + 1, g: g, s: s, p: p }); });
             });
         });
         if (!labels.length) return;
         var css = '@page{size:A4 portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}'
             + 'body{font-family:Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-            + '.sheet{display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm;width:210mm;height:297mm;break-after:page;page-break-after:always}'
+            + '.sheet{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(10,1fr);padding:8mm;width:210mm;height:297mm;break-after:page;page-break-after:always}'
             + '.sheet:last-child{break-after:auto;page-break-after:auto}'
-            + '.lab{display:flex;gap:1.5mm;padding:2.5mm 3mm;overflow:hidden}.lab .tx{flex:1;min-width:0;display:flex;flex-direction:column}'
-            + '.lab .m{font-size:7pt;text-transform:uppercase;letter-spacing:.2mm;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-            + '.lab .n{font-size:11pt;font-weight:700;line-height:1.15;margin:.6mm 0;overflow:hidden;max-height:10mm}'
-            + '.lab .d{font-size:9pt;font-weight:700}.lab .s{font-size:7.5pt;color:#333;margin-top:auto}'
-            + '.lab .sv{width:24mm;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:6.5pt;text-align:center;gap:.6mm}'
-            + '@media screen{.lab{border:1px dashed #ccc}}';
+            + '.lab{display:flex;gap:1mm;padding:1.8mm 2mm;overflow:hidden;border:.25mm dashed #c9c9c9}.lab .tx{flex:1;min-width:0;display:flex;flex-direction:column}'
+            + '.lab .m{font-size:6pt;text-transform:uppercase;letter-spacing:.2mm;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+            + '.lab .n{font-size:9pt;font-weight:600;line-height:1.15;margin:0;overflow:hidden;max-height:9mm}'
+            + '.lab .cd{align-self:flex-start;padding:0 1.4mm;margin:.6mm 0 .4mm;border:.4mm solid #000;border-radius:1mm;font-size:16pt;font-weight:800;line-height:1.2;letter-spacing:.3mm}.lab .d{font-size:9pt;font-weight:700}.lab .s{font-size:7.5pt;color:#333;margin-top:auto}'
+            + '.lab .sv{width:17mm;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:5.5pt;line-height:1.1;text-align:center;gap:.4mm}'
+            + '';
         var h = '<!doctype html><html lang="' + I18N.lang + '"><head><meta charset="utf-8"><title>' + esc(__('Étiquettes')) + (V.nom ? ' — ' + esc(V.nom) : '') + '</title><style>' + css + '</style></head><body>';
-        for (var i = 0; i < labels.length; i += 24) {
-            h += '<div class="sheet">' + labels.slice(i, i + 24).map(function (x) {
+        for (var i = 0; i < labels.length; i += 40) {
+            h += '<div class="sheet">' + labels.slice(i, i + 40).map(function (x) {
                 var p = x.p, d = decoupeDe(p), L = d ? d.longueur_mm : Math.max(p.w, p.h), W = d ? d.largeur_mm : Math.min(p.w, p.h), c = d ? d.chants | 0 : 0;
-                var ep = x.g.epaisseur_mm ? ' · ' + esc(__('ép. %s', fmtLen(x.g.epaisseur_mm))) : '';
-                return '<div class="lab"><div class="tx"><div class="m">' + esc(p.meuble || __('Sans meuble')) + '</div><div class="n">' + esc(p.nom || __('Pièce')) + '</div>'
-                    + '<div class="d">' + fmtDims(L, W) + '</div>'
-                    + '<div class="s">' + esc(x.g.materiau || __('Panneau')) + ep + '<br>' + esc(__('Panneau %s/%s', x.n, st.nbPanneaux)) + ' · ' + esc(__('n° %s', x.i)) + (p.rot ? ' · ' + __('pivotée') : '') + '</div></div>'
-                    + '<div class="sv">' + chantSvg(c, L, W, '24mm', '14.4mm', d ? d.forme : null) + '<span>' + (c ? esc(__('Chants : %s', chantTexte(c))) : __('Sans chant')) + '</span></div></div>';
+                return '<div class="lab"><div class="tx"><div class="m">' + esc(p.meuble || __('Sans meuble')) + '</div>' + (codePiece(p) ? '<div class="cd">' + esc(codePiece(p)) + '</div>' : '') + '<div class="n">' + esc(p.nom || __('Pièce')) + '</div>'
+                    + '</div>'
+                    + '<div class="sv">' + chantSvg(c, L, W, '17mm', '10.2mm', d ? d.forme : null) + '<span>' + (c ? esc(__('Chants : %s', chantTexte(c))) : __('Sans chant')) + '</span></div></div>';
             }).join('') + '</div>';
         }
         h += '</body></html>';
@@ -2997,6 +3039,96 @@
         });
     }
     // ------------------------------------------------------------------------------------------
+    // Libellés (3 caractères) du calepinage : affichage et modification dans la vue
+    // ------------------------------------------------------------------------------------------
+
+    /**
+     * Libellé d'une pièce placée. Une ligne de découpe de quantité > 1 donne plusieurs pièces identiques : elles portent
+     * le même libellé suivi de leur numéro de copie (HKV-1, HKV-2…), pour qu'aucune pièce physique ne soit ambiguë.
+     */
+    function codePiece(p) {
+        var d = decoupeDe(p);
+        if (!d || !d.code) return '';
+        if (!(d.quantite > 1) || !V.view) return d.code;
+        var uids = [];
+        V.view.groupes.forEach(function (g) {
+            g.panneaux.forEach(function (s) { s.placements.forEach(function (q) { if (decoupeDe(q) === d) uids.push(q.uid); }); });
+            g.nonPlacees.forEach(function (u) { if (decoupeDe(u) === d) uids.push(u.uid); });
+        });
+        uids.sort(function (a, b) { return a - b; });
+        var rang = uids.indexOf(p.uid);
+        return d.code + (rang >= 0 ? '-' + (rang + 1) : '');
+    }
+    function panneauRow(s) {
+        var id = s.def && s.def.id;
+        return id != null ? (S.panneaux.filter(function (r) { return r.id === id; })[0] || null) : null;
+    }
+
+    /** Nom du panneau, modifiable dans l'en-tête de sa tuile (le nom d'un panneau lié à une pièce se change dans Pièces & coûts). */
+    function editPanneauHtml(s, gi, si) {
+        var row = panneauRow(s);
+        if (!row) return '';
+        var at = ' data-g="' + gi + '" data-s="' + si + '"';
+        return '<span class="cal-head-edit cal-noprint">'
+            + (row.piece_id ? '<span class="text-muted">' + esc(row.nom) + '</span>'
+                : '<input type="text" class="cal-nom-in" data-edit="pnom"' + at + ' value="' + esc(row.nom) + '" placeholder="' + esc(__('Nom du panneau')) + '" aria-label="' + esc(__('Nom')) + '">') + '</span>';
+    }
+    /** Libellé et nom de la pièce sélectionnée, modifiables (ils valent pour toutes les pièces identiques de la ligne de découpe). */
+    function editPieceHtml(p) {
+        var d = decoupeDe(p);
+        if (!d) return '<strong>' + esc(p.nom || __('Pièce')) + '</strong>';
+        return '<div class="cal-selbox-id"><input type="text" class="cal-code-in" data-edit="dcode" value="' + esc(d.code) + '" maxlength="3" spellcheck="false" title="' + esc(__('Libellé de la pièce (3 caractères)')) + '" aria-label="' + esc(__('Libellé')) + '">'
+            + '<input type="text" class="cal-nom-in" data-edit="dnom" value="' + esc(d.nom) + '" placeholder="' + esc(__('Nom de la pièce')) + '" aria-label="' + esc(__('Nom')) + '"></div>';
+    }
+
+    /** Après un changement de libellé ou de nom, le calepinage affiché reste « à jour » : ces champs n'influencent pas la disposition. */
+    function editerLibelle(el) {
+        var k = el.getAttribute('data-edit'), v = el.value, row = null, kind, touchees = [];
+        var inp0 = cleanInputs(), avant = V.view && V.empreinte === Core.empreinte(inp0.panneaux, inp0.decoupes);
+        if (k === 'dcode' || k === 'dnom') {
+            kind = 'decoupes';
+            var f = V.sel != null ? findPiece(V.sel) : null;
+            row = f && !f.tray ? decoupeDe(f.p) : null;
+            if (row) V.view.groupes.forEach(function (g) {
+                g.panneaux.forEach(function (s) { s.placements.forEach(function (p) { if (decoupeDe(p) === row) touchees.push(p); }); });
+                g.nonPlacees.forEach(function (u) { if (decoupeDe(u) === row) touchees.push(u); });
+            });
+        } else {
+            kind = 'panneaux';
+            var g0 = V.view.groupes[+el.getAttribute('data-g')], s0 = g0 && g0.panneaux[+el.getAttribute('data-s')];
+            row = s0 ? panneauRow(s0) : null;
+        }
+        if (!row) { toast('error', __('Modification impossible.')); return; }
+        if (k === 'dcode') {
+            var c = nettoyerCode(v);
+            if (!c) c = genCode(kind);
+            else if (codeDoublon(kind, row, c)) { toast('error', __('Ce libellé est déjà utilisé.')); el.value = row.code; return; }
+            row.code = c;
+        } else {
+            row.nom = String(v).trim();
+        }
+        touchees.forEach(function (p) { p.nom = row.nom; if (p.did == null && row.id != null) p.did = row.id; });
+        if (kind === 'panneaux') {
+            V.view.groupes.forEach(function (g) { g.panneaux.forEach(function (s) { if (panneauRow(s) === row) { s.def.nom = row.nom; } }); });
+        }
+        V.view.stats = Core.computeStats(V.view.groupes);
+        scheduleSave(kind);
+        var grid = kind === 'decoupes' ? paneDecoupesGrid : panePanneauxGrid;
+        if (grid) grid.render();
+        if (avant) { var inp = cleanInputs(); V.empreinte = Core.empreinte(inp.panneaux, inp.decoupes); }
+        renderResult();
+    }
+    paneCal.addEventListener('input', function (e) {
+        var el = e.target;
+        if (el.matches && el.matches('[data-edit="dcode"]')) { var cl = nettoyerCode(el.value); if (cl !== el.value) el.value = cl; }
+    });
+    paneCal.addEventListener('change', function (e) {
+        if (e.target.matches && e.target.matches('[data-edit]')) editerLibelle(e.target);
+    });
+    paneCal.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-edit]')) { e.preventDefault(); e.target.blur(); }
+    });
+    // ------------------------------------------------------------------------------------------
     // Onglets
     // ------------------------------------------------------------------------------------------
 
@@ -3073,6 +3205,7 @@
 
     initDecoupes();
     initPanneaux();
+    Object.keys(codesCrees).forEach(function (k) { saveKind(k, true); });
     initCalepinage();
     majEtapes();
     selectTab(app.getAttribute('data-onglet') || 'preparation', false);

@@ -179,6 +179,26 @@
         });
     });
 
+    // Popover « poids seul » (page Répartition des masses, voir views/pieces/_form.php, $lectureSeule) :
+    // le lien « Modifier la pièce » du titre remplace les infos en texte par les champs modifiables.
+    document.querySelectorAll('[data-piece-edition-toggle]').forEach(function (lien) {
+        var dialog = lien.closest('dialog');
+        if (!dialog) return;
+        var titre = dialog.querySelector('[data-titre-complet]');
+        var titreInitial = titre ? titre.textContent : '';
+
+        function afficherEdition(edition) {
+            dialog.querySelectorAll('[data-piece-lecture]').forEach(function (el) { el.hidden = edition; });
+            dialog.querySelectorAll('[data-piece-edition]').forEach(function (el) { el.hidden = !edition; });
+            if (titre) titre.textContent = edition ? titre.getAttribute('data-titre-complet') : titreInitial;
+            lien.hidden = edition;
+        }
+
+        lien.addEventListener('click', function () { afficherEdition(true); });
+        // Fermeture (Annuler, croix, Échap, clic sur le fond) : la prochaine ouverture repart en lecture.
+        dialog.addEventListener('close', function () { afficherEdition(false); });
+    });
+
     // Lien "Tâche" de la bannière d'alerte d'échéance (voir views/layout.php, affichée sur
     // n'importe quelle page) : ouvre directement le popover de la tâche visée une fois sur
     // /taches, via un fragment d'URL #tache-{id} (jamais envoyé au serveur, et ignoré par la
@@ -3755,7 +3775,7 @@
             var sxL = (top.x1 - top.x0) / L, syW = (top.y1 - top.y0) / W, syH = H ? (side.y1 - side.y0) / H : 0;
             var base = (window.APP_BASE || '');
             var s = '<svg viewBox="0 50 ' + IW + ' ' + (VH - 50) + '" role="img" aria-label="' + __('Hors tout') + '" class="fc-plan-svg">';
-            s += '<image href="' + base + '/assets/vehicule-plan.webp" x="0" y="0" width="' + IW + '" height="' + IH + '"/>';
+            s += '<image href="' + base + '/assets/vehicule-plan.webp" x="0" y="0" width="' + IW + '" height="' + IH + '" opacity=".7"/>';
             var cL = ok(u.longueur_m) ? u.longueur_m : 0, cW = ok(u.largeur_m) ? u.largeur_m : 0, cH = ok(u.hauteur_m) ? u.hauteur_m : 0;
             var cote = function (dim, x1, y1, x2, y2, cls) {
                 var h = (y1 === y2), t = 16;
@@ -3787,27 +3807,36 @@
             s += cote('L', top.x0, yA, top.x1, yA) + cote('W', rear.x0, yB, rear.x1, yB);
             if (H) s += cote('H', xC, side.y0, xC, side.y1);
             // Entre roues : passage libre entre les bossages de roues, à l'arrière de la zone de chargement.
-            var coteD = '';
+            var coteD = '', roues = '';
             if (cT && ok(u.largeur_entre_roues_m)) {
                 var xd = top.x0 + 0.8 * (top.x1 - top.x0), hd = Math.min(u.largeur_entre_roues_m * syW, cT.y1 - cT.y0);
                 coteD = cote('D', xd, (top.y0 + top.y1) / 2 - hd / 2, xd, (top.y0 + top.y1) / 2 + hd / 2, 'fc-cote-zone') + pastille('G', 'D', xd, (top.y0 + top.y1) / 2, 'fc-badge-zone');
+                // Passages de roues : bossages de part et d'autre de l'entre-roues, à l'aplomb de la cote (vue de dessus uniquement).
+                var bossageT = (cT.y1 - cT.y0 - hd) / 2, longRoue = 0.75 * sxL;
+                if (bossageT > 1) {
+                    roues += '<rect class="fc-roue" x="' + r1(xd - longRoue / 2) + '" y="' + r1(cT.y0) + '" width="' + r1(longRoue) + '" height="' + r1(bossageT) + '" rx="8"/>' +
+                        '<rect class="fc-roue" x="' + r1(xd - longRoue / 2) + '" y="' + r1(cT.y1 - bossageT) + '" width="' + r1(longRoue) + '" height="' + r1(bossageT) + '" rx="8"/>';
+                }
             }
             // Cotes de la zone de chargement (teinte) : E longueur et F largeur sur la vue de dessus, G hauteur sur la vue de côté.
             var coteC = '';
             if (cT) {
-                var yE = 1135, xF = cT.x0 + 36;
+                var yE = 1135, xF = top.x1 + 32;
                 coteC += cote('cL', cT.x0, yE, cT.x1, yE, 'fc-cote-zone') + pastille('D', 'cL', (cT.x0 + cT.x1) / 2, yE, 'fc-badge-zone');
                 coteC += cote('cW', xF, cT.y0, xF, cT.y1, 'fc-cote-zone') + pastille('E', 'cW', xF, (cT.y0 + cT.y1) / 2, 'fc-badge-zone');
             }
             if (cS) {
-                var xG = cS.x1 - 44;
+                var xG = side.x1 + 14;
                 coteC += cote('cH', xG, cS.y0, xG, cS.y1, 'fc-cote-zone') + pastille('F', 'cH', xG, (cS.y0 + cS.y1) / 2, 'fc-badge-zone');
             }
-            s += coteD + coteC + pastille('A', 'L', (top.x0 + top.x1) / 2, yA, '') + pastille('B', 'W', (rear.x0 + rear.x1) / 2, yB, '') + (H ? pastille('C', 'H', xC, (side.y0 + side.y1) / 2, '') : '');
+            s += roues + coteD + coteC + pastille('A', 'L', (top.x0 + top.x1) / 2, yA, '') + pastille('B', 'W', (rear.x0 + rear.x1) / 2, yB, '') + (H ? pastille('C', 'H', xC, (side.y0 + side.y1) / 2, '') : '');
             // Légende de la zone de chargement : sous la vue arrière, dans l'espace libre à droite de la vue de dessus.
             if (cT || cS || cR) {
                 var lx = (rear.x0 + rear.x1) / 2 - 150, ly = 800;
                 s += '<g class="fc-legende-svg"><rect class="fc-cargo" x="' + lx + '" y="' + ly + '" width="64" height="38" rx="8"/><text x="' + (lx + 86) + '" y="' + (ly + 29) + '" style="font-size:32px">' + __('Zone de chargement') + '</text></g>';
+                if (roues) {
+                    s += '<g class="fc-legende-svg"><rect class="fc-roue" x="' + lx + '" y="' + (ly + 60) + '" width="64" height="38" rx="8"/><text x="' + (lx + 86) + '" y="' + (ly + 89) + '" style="font-size:32px">' + __('Passage de roue') + '</text></g>';
+                }
             }
             return s + '</svg>';
         };

@@ -1,5 +1,11 @@
 # Vantastik — Journal des modifications
 
+## 0.20.6 (2026-11-05)
+- Nouveau : Menuiserie — libellé de 3 caractères par panneau et par pièce (tiré au hasard, modifiable), affiché sur le plan, la feuille de découpe et les étiquettes ; pièces identiques numérotées (HKV-1, HKV-2).
+- Amélioration : Menuiserie — ordre de coupe optimisé (dégagements d'un seul trait, chutes réutilisables préservées), impression A4 portrait et étiquettes 4 × 10, couleurs de meubles plus vives, panneaux renommables sur le plan.
+- Amélioration : Masses — la fenêtre d'une pièce n'affiche que le poids et les zones (bouton "Modifier la pièce" pour le reste), miniature de l'emplacement devant le titre de zone, total filtré en pastille.
+- Amélioration : fiche véhicule — passages de roues sur le plan de chargement.
+
 ## 0.20.5 (2026-11-05)
 - Amélioration : fiche véhicule — légende de la zone de chargement intégrée au plan, onglet Profil avec une nouvelle icône.
 - Correctif : logos de marque affichés aussi quand l'application est installée dans un sous-dossier.

@@ -604,6 +604,15 @@ function ensure_menuiserie_tables(PDO $pdo): void
     if (!$stmt->fetch()) {
         $pdo->exec('ALTER TABLE decoupes ADD COLUMN forme TEXT NULL AFTER chants');
     }
+    // Libellé court (3 caractères, ex. TZK) des panneaux et des pièces : repère écrit sur le bois et affiché sur le plan.
+    foreach (['panneaux_stock', 'decoupes'] as $table) {
+        $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'code'");
+        $stmt->execute([$table]);
+        if (!$stmt->fetch()) {
+            $pdo->exec("ALTER TABLE $table ADD COLUMN code VARCHAR(3) NOT NULL DEFAULT ''");
+        }
+    }
     // Réglages de la page (ouvertures du véhicule et cotes montées des meubles pour le contrôle de passage) : JSON.
     $pdo->exec("CREATE TABLE IF NOT EXISTS menuiserie_reglages (
         vehicule_id INT UNSIGNED NOT NULL PRIMARY KEY,

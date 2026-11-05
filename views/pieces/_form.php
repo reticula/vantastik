@@ -9,6 +9,10 @@ $piece = $piece ?? [];
 $livraisonId = $livraisonId ?? null;
 $cancelPopover = $cancelPopover ?? false;
 $isNew = empty($piece['id']);
+// Mode « poids seul » (popover de la page Répartition des masses) : seuls le poids et les zones se
+// modifient ; les autres infos s'affichent en texte et repartent en champs cachés, pour que
+// piece_update() (qui réécrit toute la ligne) les conserve telles quelles.
+$lectureSeule = !empty($lectureSeule) && !$isNew;
 // Distingue les formulaires "nouvelle pièce" les uns des autres (popover d'ajout par catégorie,
 // une par catégorie affichée) : sans ça, tous partageraient l'id "piece-new" et les attributs
 // id/for des champs entreraient en collision dans le DOM (plusieurs popovers restent présents,
@@ -38,18 +42,49 @@ $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_pla
 <?php /* Formulaire pièce, mêmes briques que la fenêtre de tâche (.tache-form, voir taches/_form.php) : le <select> statut reste la
          source de vérité, piloté par les pastilles .tf-chip (assets/app.js) ; .piece-form garde les comportements propres
          aux pièces (poids actif, consommation, extraction d'URL). */ ?>
+<?php /* Tuile poids et emplacement : capturée ici pour s'afficher juste sous le titre en mode « poids seul » ($lectureSeule), à sa place habituelle sinon. */ ob_start(); ?>
+<section class="tf-panneau piece-form-van">
+    <div class="tf-etiquette"><?= __h('Poids et emplacement dans le van') ?></div>
+    <div class="van-location-layout">
+        <div class="van-location-fields">
+            <div class="tf-alerte tf-poids">
+                <span class="tf-alerte-icone"><?= icon('weight') ?></span>
+                <label class="tf-alerte-texte" for="poids_actif-<?= $uid ?>" title="<?= __("Suivre le poids et l'emplacement de cette pièce") ?>"><?= __h('Suivre le poids de cette pièce') ?></label>
+                <div class="input-with-suffix">
+                    <input type="number" step="0.1" min="0" class="input-poids" id="poids_unitaire_kg-<?= $uid ?>" name="poids_unitaire_kg" placeholder="<?= __h('Poids unitaire') ?>" aria-label="<?= __h('Poids unitaire') ?>" value="<?= h($poidsActif ? (Units::imperial() ? unit_input('mass', $piece['poids_unitaire_kg'] ?? null) : (string)($piece['poids_unitaire_kg'] ?? '')) : '0') ?>" <?= $poidsActif ? '' : 'disabled' ?>>
+                    <span class="input-suffix"><?= h(unit_label('mass')) ?></span>
+                </div>
+                <label class="toggle-switch" title="<?= __("Suivre le poids et l'emplacement de cette pièce") ?>">
+                    <input type="checkbox" id="poids_actif-<?= $uid ?>" name="poids_actif" value="1" aria-label="<?= __h('Suivre le poids de cette pièce') ?>" <?= $poidsActif ? 'checked' : '' ?>>
+                    <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                </label>
+            </div>
+            <span class="field-hint"><?= __h('Cochez une ou plusieurs zones (vu de dessus) ; si plusieurs sont cochées, le poids est réparti également entre elles.') ?></span>
+        </div>
+        <div class="van-location-schema">
+            <div class="van-schema-horizontal"><?= van_schema_picker($selectedZones, !$poidsActif) ?></div>
+        </div>
+    </div>
+</section>
+<?php $sectionVan = ob_get_clean(); ?>
 <form method="post" action="<?= h($action) ?>" class="piece-form tache-form" data-tache-form style="--statut-couleur:<?= h($statuts[$statutCourant] ?? 'var(--primary)') ?>">
     <?= Csrf::field() ?>
     <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
 
     <div class="tf-titre">
+        <?php if ($lectureSeule): ?>
+            <div class="tf-titre-lecture" data-piece-lecture><?= h($piece['nom'] ?? '') ?></div>
+        <?php endif; ?>
+        <?= $lectureSeule ? '<div data-piece-edition hidden>' : '' ?>
         <label class="sr-only" for="nom-<?= $uid ?>"><?= __h('Pièce / matériau') ?></label>
         <input type="text" id="nom-<?= $uid ?>" name="nom" class="tf-titre-input" required <?= $isNew ? 'autofocus ' : '' ?>autocomplete="off" placeholder="<?= __h('Pièce / matériau') ?>" value="<?= h($piece['nom'] ?? '') ?>">
+        <?= $lectureSeule ? '</div>' : '' ?>
     </div>
     <?php if (!empty($livraisonId)): ?>
         <?php /* Fragment lu par assets/app.js : ouvre le popover de cette livraison sur /livraisons. */ ?>
         <a class="tf-livraison-lien" href="/livraisons#livraison-<?= (int)$livraisonId ?>"><?= icon('package') ?> <?= __h('Voir la livraison') ?> <?= icon('chevron-right') ?></a>
     <?php endif; ?>
+    <?php if ($lectureSeule) { echo $sectionVan; } ?>
 
     <?php if ($isNew): ?>
     <div class="piece-extraction-box">
@@ -74,6 +109,26 @@ $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_pla
     </div>
     <?php endif; ?>
 
+    <?php if ($lectureSeule): ?>
+    <section class="tf-panneau tf-lecture" data-piece-lecture>
+        <dl>
+            <div><dt><?= __h('Catégorie') ?></dt><dd><span class="liste-cat-pastille"><?= categorie_pastille($piece['categorie_couleur'] ?? null) ?> <?= h(__((string)($piece['categorie_nom'] ?? ($categorieNomActuelle ?? '')))) ?></span></dd></div>
+            <div><dt><?= __h('Statut') ?></dt><dd><?= badge('statut_piece', $statutCourant) ?></dd></div>
+            <div><dt><?= __h('Fournisseur') ?></dt><dd><?= fournisseur_display($piece['fournisseur'] ?? null) ?></dd></div>
+            <div><dt><?= __h('Payé ?') ?></dt><dd><?= !empty($piece['paye']) ? __h('Oui') : __h('Non') ?></dd></div>
+            <div><dt><?= __h('Quantité') ?></dt><dd><?= h(rtrim(rtrim(number_format((float)($piece['quantite'] ?? 1), 2, '.', ''), '0'), '.')) ?></dd></div>
+            <div><dt><?= __h('Coût unitaire prévu (€)') ?></dt><dd><?= euros($piece['cout_unit_prevu'] ?? 0) ?></dd></div>
+            <div><dt><?= __h('Coût unitaire réel (€)') ?></dt><dd><?= isset($piece['cout_unit_reel']) && $piece['cout_unit_reel'] !== '' ? euros($piece['cout_unit_reel']) : '—' ?></dd></div>
+            <?php if ($categorieAvecConsoW && ($piece['conso_w'] ?? '') !== ''): ?>
+                <div><dt><?= __h('Consommation (W)') ?></dt><dd><?= h((string)$piece['conso_w']) ?> W</dd></div>
+            <?php endif; ?>
+            <?php if (trim((string)($piece['notes'] ?? '')) !== ''): ?>
+                <div class="tf-lecture-notes"><dt><?= __h('Notes') ?></dt><dd><?= nl2br(h($piece['notes'])) ?></dd></div>
+            <?php endif; ?>
+        </dl>
+    </section>
+    <?php endif; ?>
+    <?= $lectureSeule ? '<div data-piece-edition hidden>' : '' ?>
     <div class="tf-panneaux">
         <section class="tf-panneau tf-planning">
             <div class="field">
@@ -136,40 +191,22 @@ $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_pla
             <input type="number" step="0.01" id="cout_unit_reel-<?= $uid ?>" name="cout_unit_reel" value="<?= h((string)($piece['cout_unit_reel'] ?? '')) ?>">
         </div>
     </section>
+    <?= $lectureSeule ? '</div>' : '' ?>
 
-    <section class="tf-panneau piece-form-van">
-        <div class="tf-etiquette"><?= __h('Poids et emplacement dans le van') ?></div>
-        <div class="van-location-layout">
-            <div class="van-location-fields">
-                <div class="tf-alerte tf-poids">
-                    <span class="tf-alerte-icone"><?= icon('weight') ?></span>
-                    <label class="tf-alerte-texte" for="poids_actif-<?= $uid ?>" title="<?= __("Suivre le poids et l'emplacement de cette pièce") ?>"><?= __h('Suivre le poids de cette pièce') ?></label>
-                    <div class="input-with-suffix">
-                        <input type="number" step="0.1" min="0" class="input-poids" id="poids_unitaire_kg-<?= $uid ?>" name="poids_unitaire_kg" placeholder="<?= __h('Poids unitaire') ?>" aria-label="<?= __h('Poids unitaire') ?>" value="<?= h($poidsActif ? (Units::imperial() ? unit_input('mass', $piece['poids_unitaire_kg'] ?? null) : (string)($piece['poids_unitaire_kg'] ?? '')) : '0') ?>" <?= $poidsActif ? '' : 'disabled' ?>>
-                        <span class="input-suffix"><?= h(unit_label('mass')) ?></span>
-                    </div>
-                    <label class="toggle-switch" title="<?= __("Suivre le poids et l'emplacement de cette pièce") ?>">
-                        <input type="checkbox" id="poids_actif-<?= $uid ?>" name="poids_actif" value="1" aria-label="<?= __h('Suivre le poids de cette pièce') ?>" <?= $poidsActif ? 'checked' : '' ?>>
-                        <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
-                    </label>
-                </div>
-                <span class="field-hint"><?= __h('Cochez une ou plusieurs zones (vu de dessus) ; si plusieurs sont cochées, le poids est réparti également entre elles.') ?></span>
-            </div>
-            <div class="van-location-schema">
-                <div class="van-schema-horizontal"><?= van_schema_picker($selectedZones, !$poidsActif) ?></div>
-            </div>
-        </div>
-    </section>
+    <?php if (!$lectureSeule) { echo $sectionVan; } ?>
 
-    <div class="field tf-notes">
+    <div class="field tf-notes"<?= $lectureSeule ? ' data-piece-edition hidden' : '' ?>>
         <label class="tf-etiquette" for="notes-<?= $uid ?>"><?= __h('Notes') ?></label>
         <textarea id="notes-<?= $uid ?>" name="notes" rows="3"><?= h($piece['notes'] ?? '') ?></textarea>
     </div>
 
     <div class="tf-actions">
+        <?php if ($lectureSeule): ?>
+            <button type="button" class="btn btn-sm tf-modifier" data-piece-edition-toggle data-piece-lecture><?= icon('pencil') ?> <?= __h('Modifier la pièce') ?></button>
+        <?php endif; ?>
         <?php if (!$isNew): ?>
             <?php /* Formulaire de suppression séparé (pas de <form> imbriqué) : le bouton s'y rattache par l'attribut form. */ ?>
-            <button type="submit" form="delete-<?= $uid ?>" class="btn btn-sm btn-danger tf-supprimer"><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
+            <button type="submit" form="delete-<?= $uid ?>" class="btn btn-sm btn-danger tf-supprimer"<?= $lectureSeule ? ' data-piece-edition hidden' : '' ?>><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
         <?php endif; ?>
         <?php if ($cancelPopover): ?>
             <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>

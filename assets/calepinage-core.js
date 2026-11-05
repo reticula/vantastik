@@ -154,7 +154,8 @@
                 qty: Math.max(0, Math.round(num(p.quantite))),
                 prix_unitaire: p.prix_unitaire != null && p.prix_unitaire !== '' ? num(p.prix_unitaire) : null,
                 est_chute: p.est_chute ? 1 : 0,
-                piece_id: p.piece_id || null
+                piece_id: p.piece_id || null,
+                code: p.code || ''
             };
             defs.push(d);
             groups[key].defs.push(d);
@@ -461,9 +462,9 @@
 
     /**
      * Séquence de coupe d'un panneau au mode « scie circulaire » : liste ordonnée de coupes de bout en bout (guillotine).
-     * On coupe d'abord dans le sens de la plus grande dimension de la zone (en long, le long du fil, ou en travers), à
-     * la première position qui sépare des pièces, puis on traite chaque morceau de la même façon ; les coupes de
-     * « dégagement » séparent ensuite une pièce de la chute qui reste à sa droite ou en dessous.
+     * Dans chaque zone, on retire d'abord d'un seul trait le surplus à droite puis en dessous des pièces (coupes de
+     * « dégagement »), puis on sépare les groupes de pièces, dans le sens de la plus grande dimension (en long, le long du
+     * fil, ou en travers), en évitant de couper une chute réutilisable ; chaque morceau est traité de la même façon.
      * Chaque étape : {n, type:'coupe'|'rognage', dir:'H'|'V', pos (mm depuis le bord haut/gauche de la zone, côté pièce),
      * abs (position absolue sur le panneau), zone:{x0,y0,x1,y1,w,h}, entiere, degagement, a, b (pièces de chaque côté)}.
      * @returns {{ok:boolean, etapes:Array}} ok=false si la disposition n'est pas réalisable par coupes traversantes.
@@ -491,30 +492,50 @@
             return null;
         }
 
-        function rec(R, list, ctx) {
+        // Une coupe qui traverserait une chute réutilisable la couperait en deux : à éviter tant qu'une autre coupe est possible.
+        var chutes = sheet.chutes || [];
+        function traverseChute(d, c, R) {
+            return chutes.some(function (ch) {
+                if (d === 'V') return ch.x < c - E && ch.x + ch.w > c + k + E && ch.y < R.y1 - E && ch.y + ch.h > R.y0 + E;
+                return ch.y < c - E && ch.y + ch.h > c + k + E && ch.x < R.x1 - E && ch.x + ch.w > R.x0 + E;
+            });
+        }
+
+        /**
+         * Ordre de coupe d'une zone : (1) d'abord les coupes de « dégagement » qui retirent d'un seul trait, sur toute la zone,
+         * le surplus à droite puis en dessous des pièces (une seule passe au lieu d'une par pièce) ; (2) puis les coupes qui
+         * séparent des groupes de pièces, dans le sens de la plus grande dimension de la zone. Les coupes qui ne traversent pas
+         * une chute réutilisable passent avant celles qui la couperaient. Chaque morceau est ensuite traité de la même façon.
+         */
+        function rec(R, list) {
             if (!list.length) return true;
-            var dirs = (R.x1 - R.x0) >= (R.y1 - R.y0) ? ['H', 'V'] : ['V', 'H'];
-            for (var i = 0; i < dirs.length; i++) {
-                var d = dirs[i], s = separante(list, d);
-                if (!s) continue;
-                var A = d === 'V' ? { x0: R.x0, y0: R.y0, x1: s.c, y1: R.y1 } : { x0: R.x0, y0: R.y0, x1: R.x1, y1: s.c };
-                var B = d === 'V' ? { x0: s.c + k, y0: R.y0, x1: R.x1, y1: R.y1 } : { x0: R.x0, y0: s.c + k, x1: R.x1, y1: R.y1 };
-                etapes.push({ type: 'coupe', dir: d, pos: s.c - (d === 'V' ? R.x0 : R.y0), abs: s.c, zone: zoneInfo(R), entiere: memeZone(R), degagement: false, a: s.a.length, b: s.b.length, k: k });
-                return rec(A, s.a) && rec(B, s.b);
+            var dirs = (R.x1 - R.x0) >= (R.y1 - R.y0) ? ['H', 'V'] : ['V', 'H'], trims = [], splits = [];
+            ['V', 'H'].forEach(function (d) {
+                var c = Math.max.apply(null, list.map(function (p) { return bord(p, d); })), limite = d === 'V' ? R.x1 : R.y1;
+                if (c < limite - 1) trims.push({ d: d, c: c, clean: !traverseChute(d, c, R) });
+            });
+            dirs.forEach(function (d) {
+                var s = separante(list, d);
+                if (s) splits.push({ d: d, s: s, c: s.c, clean: !traverseChute(d, s.c, R) });
+            });
+            var pick = null;
+            [[trims, true, 'trim'], [splits, true, 'split'], [trims, false, 'trim'], [splits, false, 'split']].some(function (g) {
+                var f = g[0].filter(function (x) { return x.clean === g[1]; })[0];
+                if (f) { pick = { t: g[2], o: f }; return true; }
+                return false;
+            });
+            if (!pick) return list.length <= 1;   // plusieurs pièces sans coupe qui les sépare : pas réalisable de bout en bout
+            var o = pick.o, d = o.d, c = o.c, org = d === 'V' ? R.x0 : R.y0;
+            if (pick.t === 'trim') {
+                var R2 = d === 'V' ? { x0: R.x0, y0: R.y0, x1: c, y1: R.y1 } : { x0: R.x0, y0: R.y0, x1: R.x1, y1: c };
+                etapes.push({ type: 'coupe', dir: d, pos: c - org, abs: c, zone: zoneInfo(R), entiere: memeZone(R), degagement: true, a: list.length, b: 0, k: k });
+                return rec(R2, list);
             }
-            // Pas de coupe séparante : une seule pièce (ou un groupe collé) à dégager de la chute à sa droite / en dessous.
-            for (var j = 0; j < 2; j++) {
-                var dd = dirs[j] === 'H' ? 'V' : 'H';   // on dégage d'abord à droite (coupe verticale) puis en dessous
-                dd = j === 0 ? 'V' : 'H';
-                var c = Math.max.apply(null, list.map(function (p) { return bord(p, dd); }));
-                var limite = dd === 'V' ? R.x1 : R.y1;
-                if (c < limite - 1) {
-                    var R2 = dd === 'V' ? { x0: R.x0, y0: R.y0, x1: c, y1: R.y1 } : { x0: R.x0, y0: R.y0, x1: R.x1, y1: c };
-                    etapes.push({ type: 'coupe', dir: dd, pos: c - (dd === 'V' ? R.x0 : R.y0), abs: c, zone: zoneInfo(R), entiere: memeZone(R), degagement: true, a: list.length, b: 0, k: k });
-                    return rec(R2, list);
-                }
-            }
-            return list.length <= 1;   // plusieurs pièces sans coupe qui les sépare : pas réalisable de bout en bout
+            var s = o.s;
+            var A = d === 'V' ? { x0: R.x0, y0: R.y0, x1: s.c, y1: R.y1 } : { x0: R.x0, y0: R.y0, x1: R.x1, y1: s.c };
+            var B = d === 'V' ? { x0: s.c + k, y0: R.y0, x1: R.x1, y1: R.y1 } : { x0: R.x0, y0: s.c + k, x1: R.x1, y1: R.y1 };
+            etapes.push({ type: 'coupe', dir: d, pos: s.c - org, abs: s.c, zone: zoneInfo(R), entiere: memeZone(R), degagement: false, a: s.a.length, b: s.b.length, k: k });
+            return rec(A, s.a) && rec(B, s.b);
         }
         function zoneInfo(R) { return { x0: R.x0, y0: R.y0, x1: R.x1, y1: R.y1, w: R.x1 - R.x0, h: R.y1 - R.y0 }; }
 
