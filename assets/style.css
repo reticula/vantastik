@@ -6735,3 +6735,6 @@ label.cal-check { flex-direction: row; align-items: center; gap: var(--sp-2); pa
 .cal-etape-suite p { font-size: var(--fs-md); color: color-mix(in srgb, var(--primary-text) 85%, transparent); }
 .cal-etape-suite .btn-primary { background: var(--surface); border-color: var(--surface); color: var(--primary-accent); }
 .cal-etape-suite .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--surface) 88%, var(--primary)); }
+
+/* Menuiserie : un panneau épuisé ressort en rouge dans la liste « Panneau » (le texte dit aussi « épuisé »). */
+.cal-grid select option.is-epuise { color: var(--danger); }

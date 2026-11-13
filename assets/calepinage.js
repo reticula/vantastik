@@ -264,7 +264,7 @@
             if (c.type === 'select') {
                 var cur = c.value(r);
                 return '<select data-k="' + c.key + '" aria-label="' + esc(c.label) + '">' + c.options(r).map(function (o) {
-                    return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+                    return '<option value="' + esc(o[0]) + '"' + (o[2] ? ' class="' + o[2] + '"' : '') + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
                 }).join('') + '</select>';
             }
             if (c.type === 'check') {
@@ -542,7 +542,7 @@
                     options: function (r) {
                         var opts = [['', groupesPanneaux().length ? __('— Choisir un panneau —') : __('— Aucun panneau défini —')]];
                         var cles = {};
-                        groupesPanneaux().forEach(function (g) { cles[g.key] = 1; opts.push([g.key, g.label + stockTexte(g)]); });
+                        groupesPanneaux().forEach(function (g) { cles[g.key] = 1; opts.push([g.key, g.label + stockTexte(g), g.pleins + g.chutes > 0 ? '' : 'is-epuise']); });
                         var cur = cleDecoupe(r);
                         // Matière/épaisseur déjà saisies (import, ancienne saisie) qui ne correspondent à aucun panneau : conservées et signalées.
                         if (cur && !cles[cur]) opts.push([cur, horsPanneauLabel(r)]);
@@ -1041,7 +1041,7 @@
                 { key: 'nom', label: __('Panneau'), type: 'custom', cls: 'cal-w-nom', render: function (r) {
                     if (r.piece_id) {
                         return '<a class="cal-piece-link" href="/pieces/' + r.piece_id + '/edit" title="' + esc(__('Modifier la pièce liée dans Pièces & coûts')) + '">' + ICON['link'] + ' ' + esc(r.nom) + '</a>'
-                            + (r.piece_statut ? ' <span class="chip">' + esc(r.piece_statut) + '</span>' : '');
+                            + (r.piece_statut && !I18N.vocab.is(r.piece_statut, 'delivered') ? ' <span class="chip">' + esc(r.piece_statut) + '</span>' : '');
                     }
                     return '<input type="text" data-k="nom" value="' + esc(r.nom) + '" placeholder="' + esc(__('ex. CP bouleau %s', IMP ? '3/4 in' : '18 mm')) + '" autocomplete="off" aria-label="' + esc(__('Panneau')) + '">';
                 } },
@@ -1092,7 +1092,7 @@
 
     function dispoSuffixe(r) {
         var d = dispoPanneau(r), epuise = r.quantite > 0 && d === 0;
-        return '<span class="cal-dispo">' + (epuise ? '<span class="chip">' + __('épuisé') + '</span>' : '<span class="chip chip-count">' + esc(__('%s dispo.', fmt(d, 0))) + '</span>') + '</span>';
+        return '<span class="cal-dispo">' + (epuise ? '<span class="chip chip-danger">' + __('épuisé') + '</span>' : '<span class="chip chip-success">' + esc(__('%s dispo.', fmt(d, 0))) + '</span>') + '</span>';
     }
 
     function panneauxLists() {

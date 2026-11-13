@@ -11,6 +11,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Amélioration : Menuiserie — disponibilité des panneaux en pastille verte, « épuisé » en rouge (aussi dans la liste « Panneau » des découpes) ; la pastille « Livré » d'une pièce liée n'est plus affichée."
+msgstr "Improvement: Carpentry — panel availability as a green badge, “used up” in red (also in the “Panel” list of the cuts); the “Delivered” badge of a linked part is no longer shown."
+
+#: CHANGELOG.txt:7
 msgid "Correctif : Menuiserie — grilles de saisie (panneaux, découpes) : l'enregistrement et les recalculs n'ont plus lieu à chaque frappe mais à la validation du champ (changement de champ ou Entrée), y compris sur la dernière ligne."
 msgstr "Fix: Carpentry — input grids (panels, cuts): saving and recalculation no longer happen on every keystroke but when the field is confirmed (moving to another field or Enter), including on the last row."
 
