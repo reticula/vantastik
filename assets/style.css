@@ -844,6 +844,88 @@ h3 { font-weight: 700; font-size: var(--fs-lg); margin: var(--sp-4) 0 var(--sp-2
     padding: var(--card-pad);
     margin-bottom: var(--sp-4);
 }
+
+/* ==========================================================================================================
+   Primitives partagées (voir DESIGN.md, « Components »). Une page n'en recrée pas une variante : elle compose
+   ces classes, et ne garde dans son propre préfixe que ce qui lui est propre (grille de colonnes, positions).
+   ========================================================================================================== */
+
+/* Barre de progression : <div class="bar bar-md"><span class="bar-fill" style="width: 40%"></span></div>.
+   Couleurs : --bar-color (remplissage) et --bar-track (piste) ; états .is-ok / .is-warn / .is-danger. */
+.bar { --bar-h: 8px; --bar-track: var(--chart-muted); --bar-color: var(--primary); height: var(--bar-h); border-radius: var(--pill); background: var(--bar-track); overflow: hidden; }
+.bar-xs { --bar-h: 4px; }
+.bar-sm { --bar-h: 6px; }
+.bar-md { --bar-h: 8px; }
+.bar-lg { --bar-h: 10px; }
+.bar-xl { --bar-h: 16px; }
+.bar > .bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--bar-color); }
+.bar.is-ok { --bar-color: var(--success); }
+.bar.is-warn { --bar-color: var(--warning); }
+.bar.is-danger { --bar-color: var(--danger); }
+
+/* Gros chiffre d'une tuile : .stat (24 px), .stat-lg (30 px), .stat-xl (40 px), .stat-hero (64 px). */
+.stat { font-size: var(--fs-2xl); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: var(--ls-display); line-height: var(--lh-none); }
+.stat-lg { font-size: var(--fs-3xl); }
+.stat-xl { font-size: var(--fs-4xl); }
+.stat-hero { font-size: var(--fs-hero-sm); }
+.stat small { font-size: var(--fs-md); font-weight: 600; letter-spacing: 0; color: var(--text-muted); }
+
+/* Étiquette de tuile ou d'en-tête : petites capitales espacées, atténuées. */
+.eyebrow { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--ls-caps); }
+
+/* Pastille d'information : .chip (neutre) ; teintes .chip-primary / .chip-warm / .chip-success / .chip-danger ;
+   .chip-count pour un compteur ; .chip-overlay posée sur une photo. Pour un statut coloré par l'utilisateur : .badge. */
+.chip { display: inline-flex; align-items: center; gap: var(--sp-1); padding: var(--sp-0) var(--sp-2); border-radius: var(--pill); background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; line-height: var(--lh-snug); white-space: nowrap; }
+.chip .icon { width: 12px; height: 12px; }
+.chip-primary { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary-accent); }
+.chip-warm { background: var(--warm-soft); color: var(--warm-ink); }
+.chip-success { background: var(--tint-success); color: var(--tint-success-ink); }
+.chip-danger { background: var(--tint-rose); color: var(--tint-rose-ink); }
+.chip-count { min-width: 1.35rem; justify-content: center; font-variant-numeric: tabular-nums; }
+.chip-overlay { background: var(--scrim-3); color: var(--stage-ink); }
+
+/* Carte dans une grille : sans marge basse, peut rétrécir. */
+.card-cell { margin: 0; min-width: 0; }
+
+/* Disposition d'une page : une colonne, puis les colonnes propres à la page (classe de page + @media). */
+.layout { display: grid; grid-template-columns: 1fr; gap: var(--sp-5); align-items: start; }
+.layout > * { min-width: 0; }
+
+/* Bandeau de tuiles en haut de page : grille de 12 colonnes, chaque tuile choisit sa portée (grid-column: span n). */
+.page-top { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--sp-4); align-items: stretch; margin-bottom: var(--sp-5); }
+
+/* Libellé à gauche, valeur à droite, alignés sur la ligne de base. */
+.row-split { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+
+/* Piles verticales : remplacent les style="display:flex; flex-direction:column; gap:…". */
+.stack { display: flex; flex-direction: column; gap: var(--sp-3); }
+.stack-sm { gap: var(--sp-2); }
+.stack-lg { gap: var(--sp-4); }
+
+/* Marges haute utilitaires (échelle --sp-*). */
+.mt-1 { margin-top: var(--sp-1); }
+.mt-2 { margin-top: var(--sp-2); }
+.mt-3 { margin-top: var(--sp-3); }
+.mt-4 { margin-top: var(--sp-4); }
+
+/* Texte tronqué sur une ligne ; image qui remplit son cadre. */
+.truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Barre flottante en bas à droite (ajout, Gantt, formulaire, outils, calepinage) : .float-bar contient des .float-btn
+   séparés par .float-bar-sep ; .float-btn.is-primary pour l'action principale, .is-danger pour une suppression. */
+.float-bar { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: var(--z-float); display: flex; align-items: center; gap: var(--sp-0); margin: 0; padding: var(--sp-1) var(--sp-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--pill); box-shadow: var(--shadow-pop); }
+.float-bar-sep { width: 1px; height: 22px; margin: 0 var(--sp-0); background: var(--border); }
+.float-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 36px; min-width: 36px; padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--pill); background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.float-btn .icon { width: 18px; height: 18px; }
+.float-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.float-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.float-btn:disabled, .float-btn.is-disabled { opacity: .35; cursor: default; }
+.float-btn.is-primary { background: var(--primary); color: var(--primary-text); }
+.float-btn.is-primary:hover:not(:disabled) { background: var(--primary-dark); }
+.float-btn.is-danger { color: var(--danger); }
+.float-btn.is-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.float-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary-accent); }
 .kpi {
     background: var(--surface);
     border: 1px solid var(--border);

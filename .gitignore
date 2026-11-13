@@ -16,3 +16,8 @@ uploads/galerie/*
 uploads/signets/*
 !uploads/signets/.htaccess
 !vantastik-v*.zip
+
+# verrous de scripts/ds-edit.php
+*.css.lock
+*.js.lock
+*.php.lock

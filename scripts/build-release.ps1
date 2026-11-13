@@ -28,6 +28,7 @@ $ExcludePatterns = @(
     'scripts/ds-capture.js',
     'scripts/ds-diff.php',
     'scripts/ds-unused.php',
+    'scripts/ds-edit.php',
     'scripts/design-check.php',
     'scripts/design-check.baseline.json',
     'DESIGN.md',
