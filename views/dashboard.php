@@ -29,7 +29,7 @@
 ?>
 <h1 class="dashboard-title"><?= icon('layout-dashboard') ?> <?= __h('Tableau de bord') ?></h1>
 
-<div class="dash-grid syn-top">
+<div class="dash-grid page-top">
 
 <?php if (!empty($vehicule)): ?>
     <?php
@@ -103,7 +103,7 @@
 ?>
 
     <?php View::partial('_syn_jauge', [
-        'titre' => __('Avancement du chantier'), 'pct' => (int)round($pctAvancement), 'label' => __f('Avancement chantier : %s', pct((int)round($pctAvancement))), 'classe' => 'syn-3',
+        'titre' => __('Avancement du chantier'), 'pct' => (int)round($pctAvancement), 'label' => __f('Avancement chantier : %s', pct((int)round($pctAvancement))), 'classe' => 'span-3',
         'chiffre' => $tachesTerminees . ' / ' . $totalTaches, 'sous' => __('tâches terminées'),
         'reperes' => [
             ['icone' => 'list-checks', 'valeur' => (string)$tachesOuvertes, 'texte' => _nf('tâche ouverte', 'tâches ouvertes', (int)$tachesOuvertes)],
@@ -111,7 +111,7 @@
         ],
     ]); ?>
 
-    <section class="card dash-budget syn-teinte syn-4">
+    <section class="card dash-budget tile-tint span-4">
         <div class="card-head"><h3><?= __h('Budget') ?></h3><a href="/pieces?vue=synthese" class="card-link card-link-head"><?= __h('Détail') ?> <?= icon('chevron-right') ?></a></div>
         <div class="stat stat-xl <?= $budgetTon ?>"><?= euros($budgetRestant) ?></div>
         <p class="syn-sous"><?= h($budgetRestant < 0 ? __f('de dépassement sur %s prévus', euros($budgetPrevu)) : __f('restants sur %s prévus', euros($budgetPrevu))) ?></p>
@@ -127,7 +127,7 @@
     </section>
 
 <?php if ($homologation): ?>
-    <section class="card dash-homo syn-ink">
+    <section class="card dash-homo tile-ink">
         <div class="card-head"><h3><?= __h('Homologation') ?></h3><a href="/homologation" class="card-link card-link-head"><?= __h('Ouvrir') ?> <?= icon('chevron-right') ?></a></div>
         <div class="dash-homo-tete">
             <div class="stat stat-xl"><?= (int)$homologation['pct'] ?><small><?= h($pctSuffix) ?></small></div>
@@ -147,7 +147,7 @@
         </ul>
     </section>
 <?php else: ?>
-    <section class="card dash-phases syn-4">
+    <section class="card dash-phases span-4">
         <div class="card-head"><h3><?= count($phasesEnCours) > 1 ? __h('Phases en cours') : __h('Phase en cours') ?></h3><a href="/phases" class="card-link card-link-head"><?= __h('Phases') ?> <?= icon('chevron-right') ?></a></div>
         <?php if ($phasesEnCours): ?>
             <div class="dash-phases-liste">
@@ -190,7 +190,7 @@
     </section>
 <?php endif; ?>
 
-    <section class="card dash-echeances taches-atraiter syn-teinte syn-5">
+    <section class="card dash-echeances taches-atraiter tile-tint span-5">
         <div class="card-head"><h3><?= __h('Prochaines échéances') ?></h3></div>
         <?php if ($echeancesAffichees): ?>
             <ul class="upcoming-list">

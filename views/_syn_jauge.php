@@ -12,7 +12,7 @@
  */
 $reperes = $reperes ?? [];
 ?>
-<section class="card syn-jauge syn-plein<?= !empty($compact) ? ' is-compact' : '' ?> <?= h($classe ?? '') ?>">
+<section class="card syn-jauge tile-solid<?= !empty($compact) ? ' is-compact' : '' ?> <?= h($classe ?? '') ?>">
     <div class="card-head"><h3><?= h($titre) ?></h3></div>
     <div class="syn-jauge-corps">
         <div class="syn-jauge-ligne">

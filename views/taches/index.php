@@ -71,7 +71,7 @@ foreach ($segmentsStatut as $seg) {
 }
 ?>
 <?php if ($vue === 'synthese' && $totalBilan > 0): ?>
-<div class="syn-top">
+<div class="page-top">
 
 
 
@@ -101,7 +101,7 @@ foreach ($segmentsStatut as $seg) {
     $maxPriorite = max(1, ...array_values($comptesPriorite ?: [0]));
     ?>
     <?php View::partial('_syn_jauge', [
-        'titre' => __('Avancement des tâches'), 'pct' => $totalBilan > 0 ? (int)round($termineesBilan / $totalBilan * 100) : 0, 'label' => __f('%d/%d tâches terminées', $termineesBilan, $totalBilan), 'classe' => 'syn-3',
+        'titre' => __('Avancement des tâches'), 'pct' => $totalBilan > 0 ? (int)round($termineesBilan / $totalBilan * 100) : 0, 'label' => __f('%d/%d tâches terminées', $termineesBilan, $totalBilan), 'classe' => 'span-3',
         'chiffre' => $termineesBilan . ' / ' . $totalBilan, 'sous' => __('tâches terminées'),
         'reperes' => array_map(function ($l) {
             $p = (int)round($l['somme'] / max(1, $l['total']));
@@ -110,8 +110,8 @@ foreach ($segmentsStatut as $seg) {
     ]); ?>
 
 
-    <div class="syn-col syn-5">
-        <section class="card taches-atraiter syn-teinte">
+    <div class="page-top-col span-5">
+        <section class="card taches-atraiter tile-tint">
                 <div class="card-head"><h3><?= __h('À traiter') ?></h3></div>
                 <?php if ($aTraiter): ?>
                     <ul class="upcoming-list">
@@ -170,7 +170,7 @@ foreach ($segmentsStatut as $seg) {
     $totalSemaine = array_sum(array_map(fn($j) => count($j['taches']), $semaine));
     $maxJour = max(1, ...array_map(fn($j) => count($j['taches']), $semaine));
     ?>
-    <section class="card syn-4">
+    <section class="card span-4">
         <div class="card-head"><h3><?= __h('Cette semaine') ?></h3></div>
         <div class="semaine-bilan">
             <div class="semaine-bilan-texte">

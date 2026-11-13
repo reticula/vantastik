@@ -237,7 +237,7 @@ Un composant est une classe partagée, pas un cas particulier de page. Avant d'e
 
 ### Mise en page et utilitaires
 - **Grille de page** (`.layout`) : une colonne sur téléphone, puis une classe de page pose les colonnes (`.masses-layout`, `.vasp-layout`, `.outil-wva`…) ; les enfants peuvent rétrécir (`min-width: 0`), un tableau large défile dans `.table-scroll` ou reçoit une colonne plus large.
-- **Bandeau de tuiles** (`.page-top`) : grille de 12 colonnes, les tuiles s'y posent avec `.card.card-cell` et une classe de colonnes locale. `.syn-top` (synthèses) est son parent historique : à y basculer quand ces vues sont retouchées.
+- **Bandeau de tuiles** (`.page-top`) : grille de 12 colonnes ; les tuiles s'y posent avec `.card.card-cell` et une classe de colonnes locale, ou avec les portées partagées `.span-3`, `.span-4`, `.span-5` (deux par ligne de 700 à 1179 px, une par ligne en dessous) et `.page-top-col` (pile de deux cartes). Teintes de tuile : `.tile-tint` (violet léger), `.tile-solid` (violet plein), `.tile-ink` (encre).
 - **Ligne « libellé … valeur »** (`.row-split`), **nom tronqué** (`.truncate`), **pile verticale** (`.stack`, `.stack-sm`, `.stack-lg`), **marges** (`.mt-1` à `.mt-4`), **image de cadre** (`.cover`), **étiquette de capitales** (`.eyebrow`), **message de réussite** (`.ok-note`).
 - **Barre flottante** (`.float-bar`, `.float-btn`, `.float-bar-sep`) : pilule en bas à droite, au-dessus de la barre d'onglets sous 900 px ; bouton actif `.is-on`.
 

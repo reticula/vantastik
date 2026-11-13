@@ -18,9 +18,9 @@
     $pctUtilise = $chargeUtileDisponible !== null ? ($chargeUtileDisponible > 0 ? (int)round($poidsAjoute / $chargeUtileDisponible * 100) : 100) : 0;
     $depasse = $margeRestante !== null && $margeRestante < 0;
 ?>
-<div class="syn-top">
+<div class="page-top">
     <?php View::partial('_syn_jauge', [
-        'titre' => __('Charge utile'), 'pct' => min(100, $pctUtilise), 'label' => __f('Charge utile utilisée : %s', pct($pctUtilise)), 'classe' => 'syn-3',
+        'titre' => __('Charge utile'), 'pct' => min(100, $pctUtilise), 'label' => __f('Charge utile utilisée : %s', pct($pctUtilise)), 'classe' => 'span-3',
         'chiffre' => unit_fmt('mass', $poidsAjoute, 1), 'sous' => $chargeUtileDisponible !== null ? __f('ajoutés sur %s disponibles', Units::imperial() || I18n::lang() !== 'fr' ? unit_fmt('mass', $chargeUtileDisponible, 0) : $chargeUtileDisponible . ' kg') : __('Renseignez le PTAC et le poids à vide sur la fiche véhicule.'),
         'reperes' => array_values(array_filter([
             $margeRestante !== null ? ['icone' => $depasse ? 'triangle-alert' : 'scale', 'valeur' => unit_fmt('mass', abs($margeRestante), 1), 'texte' => $depasse ? __('de dépassement') : __('de marge restante')] : null,
@@ -32,7 +32,7 @@
                 $lourdes = array_slice($plusLourdes, 0, 4);
                 $partLourdes = $poidsAjoute > 0 ? (int)min(100, round(array_sum(array_column($lourdes, 'poids')) / $poidsAjoute * 100)) : 0;
                 ?>
-    <section class="card syn-teinte syn-5">
+    <section class="card tile-tint span-5">
                     <div class="card-head"><h3><?= __h('Pièces les plus lourdes') ?></h3></div>
                     <?php if ($lourdes): ?>
                         <div class="stat stat-lg mt-3"><?= pct($partLourdes) ?></div>
@@ -53,7 +53,7 @@
                     <?php endif; ?>
                 </section>
 
-    <div class="syn-col syn-4">
+    <div class="page-top-col span-4">
             <section class="card mas-equilibre">
                 <div class="card-head"><h3><?= __h('Équilibre') ?></h3></div>
                 <?php View::partial('masses/_equilibre_mini', ['equilibre' => $equilibre]); ?>

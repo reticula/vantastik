@@ -79,9 +79,9 @@ $topFournisseurs = array_slice($parFournisseur, 0, 6, true);
 
 $ouvrir = fn(array $l): string => 'data-open-popover="edit-livraison-' . (int)$l['id'] . '" title="' . h(__f('Modifier « %s »', $l['article'])) . '"';
 ?>
-<div class="syn-top">
+<div class="page-top">
     <?php View::partial('_syn_jauge', [
-        'titre' => __('Livraisons'), 'pct' => $nb > 0 ? (int)round(count($livrees) / $nb * 100) : 0, 'label' => __f('%d/%d livrées', count($livrees), $nb), 'classe' => 'syn-3',
+        'titre' => __('Livraisons'), 'pct' => $nb > 0 ? (int)round(count($livrees) / $nb * 100) : 0, 'label' => __f('%d/%d livrées', count($livrees), $nb), 'classe' => 'span-3',
         'chiffre' => count($livrees) . ' / ' . $nb, 'sous' => __('livraisons reçues'),
         'reperes' => [
             ['icone' => 'truck', 'valeur' => (string)count($actives), 'texte' => _nf('livraison en route', 'livraisons en route', count($actives)), 'pct' => $nb > 0 ? (int)round(count($actives) / $nb * 100) : 0],
@@ -101,7 +101,7 @@ $ouvrir = fn(array $l): string => 'data-open-popover="edit-livraison-' . (int)$l
     $semaineAVenir = array_sum(array_slice($jours14, 0, 7));
     $maxJour14 = max(1, ...$jours14);
     ?>
-    <section class="card liv-avenir syn-teinte syn-5">
+    <section class="card liv-avenir tile-tint span-5">
         <div class="card-head"><h3><?= __h('Prochaines arrivées') ?></h3></div>
         <?php if ($avenir): ?>
             <div class="liv-avenir-bilan">
@@ -144,7 +144,7 @@ $ouvrir = fn(array $l): string => 'data-open-popover="edit-livraison-' . (int)$l
         <?php endif; ?>
     </section>
 
-    <div class="syn-col syn-4">
+    <div class="page-top-col span-4">
             <?php $maxRetard = max(1, ...array_map(fn($l) => (int)$l['jours_retard'], $retards ?: [['jours_retard' => 1]])); ?>
             <section class="card liv-retards<?= $retards ? ' a-retard' : '' ?>">
                 <div class="card-head"><h3><?= __h('En retard') ?></h3></div>

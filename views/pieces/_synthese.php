@@ -77,9 +77,9 @@ usort($aCommander, fn($x, $y) => $montant($y) <=> $montant($x));
 $resteACommander = array_sum(array_map($montant, $aCommander));
 $totalEngage = array_sum(array_column($engage, 'montant'));
 ?>
-<div class="syn-top">
+<div class="page-top">
     <?php View::partial('_syn_jauge', [
-        'titre' => __('Budget des pièces'), 'pct' => $pctBudget, 'label' => __f('Budget dépensé : %s', pct($pctBudget)), 'classe' => 'syn-3',
+        'titre' => __('Budget des pièces'), 'pct' => $pctBudget, 'label' => __f('Budget dépensé : %s', pct($pctBudget)), 'classe' => 'span-3',
         'chiffre' => euros($reel), 'sous' => __f('dépensés sur %s prévus', euros($prevu)),
         'reperes' => [
             ['icone' => 'credit-card', 'valeur' => $nbPayees . ' / ' . $nb, 'texte' => __('pièces payées'), 'pct' => $pctPayees],
@@ -88,7 +88,7 @@ $totalEngage = array_sum(array_column($engage, 'montant'));
         ],
     ]); ?>
 
-    <section class="card syn-teinte syn-5">
+    <section class="card tile-tint span-5">
         <div class="card-head"><h3><?= __h('Engagement du budget') ?></h3></div>
         <div class="stat stat-xl mt-3"><?= euros($totalEngage) ?></div>
         <p class="pieces-engage-sous"><?= __h('de pièces au total, au prix réel quand il est connu, sinon au prix prévu') ?></p>
@@ -133,8 +133,8 @@ $totalEngage = array_sum(array_column($engage, 'montant'));
         </div>
     </section>
 
-    <div class="syn-col syn-4">
-            <section class="card syn-ink pieces-depassements">
+    <div class="page-top-col span-4">
+            <section class="card tile-ink pieces-depassements">
                 <div class="card-head"><h3><?= __h('Postes en dépassement') ?></h3></div>
                 <?php if ($depassements): ?>
                     <div class="stat stat-lg mt-3"><?= count($depassements) ?></div>

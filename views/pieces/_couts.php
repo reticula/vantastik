@@ -86,7 +86,7 @@ $etats = [
         <div class="stat stat-lg mt-3"><?= $totalReelCount > 0 ? ($totalEcart > 0 ? '+' : '') . euros($totalEcart) : '—' ?></div>
         <p class="couts-tuile-sous"><?= h(__f('Budget restant : %s', euros($resteBudget))) ?></p>
     </section>
-    <section class="card card-cell syn-ink couts-tuile">
+    <section class="card card-cell tile-ink couts-tuile">
         <div class="card-head"><h3><?= __h('Postes en dépassement') ?></h3></div>
         <?php if ($depassements): ?>
             <div class="stat stat-lg mt-2"><?= count($depassements) ?></div>
