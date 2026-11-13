@@ -13250,3 +13250,7 @@ msgstr "No illustration"
 #: assets/outils.js
 msgid "Aucun calcul enregistré pour cet outil."
 msgstr "No saved calculation for this tool."
+
+#: views/taches/index.php:192
+msgid "auj."
+msgstr "Today"

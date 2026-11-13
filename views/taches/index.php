@@ -189,7 +189,7 @@ foreach ($segmentsStatut as $seg) {
                 $duJour = $j['taches'];
             ?>
                 <li class="semaine-jour<?= $i === 0 ? ' is-today' : '' ?><?= $duJour ? ' has-taches' : '' ?>">
-                    <span class="semaine-date"><b><?= date('j', $ts) ?></b><small><?= $i === 0 ? __h('Aujourd\'hui') : h(weekday_name((int)date('N', $ts), true)) ?></small></span>
+                    <span class="semaine-date"<?= $i === 0 ? ' title="' . __h('Aujourd\'hui') . '"' : '' ?>><b><?= date('j', $ts) ?></b><small><?= $i === 0 ? __h('auj.') : h(weekday_name((int)date('N', $ts), true)) ?></small></span>
                     <span class="semaine-taches">
                         <?php if ($duJour): ?>
                             <?php foreach (array_slice($duJour, 0, 2) as $t): ?>
