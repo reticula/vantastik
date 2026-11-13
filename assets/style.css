@@ -1289,7 +1289,7 @@ tr.row-en-retard .date-inline-input::-webkit-calendar-picker-indicator {
 .semaine-date b { font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
 .semaine-date small { font-size: var(--fs-xs); font-weight: 600; }
 .has-taches .semaine-date { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary-accent); }
-.is-today .semaine-date { background: var(--primary); color: var(--primary-text); }
+.semaine-jour.is-today .semaine-date { background: var(--primary); color: var(--primary-text); } /* spécificité : doit l'emporter sur .has-taches .semaine-date (--primary-ink) */
 .is-today.has-taches .semaine-date { box-shadow: var(--ring-focus); }
 .semaine-taches { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: var(--sp-0) var(--sp-2); min-width: 0; font-size: var(--fs-md); }
 .semaine-taches .row-nom-btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: inherit; font-weight: 600; text-align: left; }
