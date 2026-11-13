@@ -267,6 +267,8 @@ th.num,
     text-decoration: none;
 }
 .skip-link:focus { top: .5rem; }
+/* Cible du lien d'évitement : reçoit le focus par programme, sans cadre autour de toute la page. */
+.content:focus-visible { outline: none; }
 
 .icon {
     width: 1em;

@@ -13238,3 +13238,7 @@ msgstr "Next"
 #: views/vehicule/onboarding.php:207
 msgid "Enregistrer et continuer"
 msgstr "Save and continue"
+
+#: views/layout.php:182
+msgid "Aller au contenu"
+msgstr "Skip to content"

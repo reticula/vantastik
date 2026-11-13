@@ -179,6 +179,7 @@ $tabbarPaths = ['/', '/taches', '/pieces', '/livraisons'];
 </script>
 </head>
 <body>
+<a class="skip-link" href="#contenu"><?= __h('Aller au contenu') ?></a>
 <div class="app-shell <?= Auth::check() ? '' : 'app-shell-guest' ?>">
     <?php
         // Sur grand écran, le titre de la page (premier <h1> du contenu) passe dans l'en-tête, sur la
@@ -340,7 +341,7 @@ $tabbarPaths = ['/', '/taches', '/pieces', '/livraisons'];
     </button>
     <?php endif; ?>
 
-    <main class="content">
+    <main class="content" id="contenu" tabindex="-1">
         <?php if (!empty($alertesActives)): ?>
         <div class="alerte-echeance-banner">
             <?php foreach ($alertesActives as $a): $echue = $a['echeance'] < date('Y-m-d'); ?>

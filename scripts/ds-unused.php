@@ -43,8 +43,8 @@ preg_match_all('/([a-z][a-z0-9_]*(?:-[a-z0-9_]+)*-)(?:\{\$|\$\{|<\?=|\$)/', $src
 foreach ($m[1] as $p) {
     $prefixes[$p] = true;
 }
-// Classes conservées sans balisage actuel (fonctionnalité prévue) : lien d'évitement clavier (WCAG 2.4.1), à rebrancher dans layout.php.
-$keep = ['skip-link' => true];
+// Classes conservées sans balisage actuel (fonctionnalité prévue) : aucune pour l'instant.
+$keep = [];
 $isLive = function (string $cls) use ($words, $prefixes, $keep): bool {
     if (isset($keep[$cls]) || isset($words[$cls])) {
         return true;
