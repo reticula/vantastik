@@ -1,5 +1,18 @@
 # Vantastik — Journal des modifications
 
+## 0.21.0 (2026-11-13)
+- Amélioration : refonte du style — une seule échelle de tailles de texte, d'espacements, de rayons, d'ombres et de durées d'animation sur toutes les pages, quatre points de rupture (700, 900, 1180, 1440 px) et titres de tuiles à 17 px.
+- Amélioration : formulaires, listes déroulantes, champs et cases à cocher harmonisés sur toutes les pages ; tuiles de synthèse en tête de page sur une même grille.
+- Nouveau : animation d'apparition des tuiles du tableau de bord, des synthèses (Tâches, Pièces, Livraisons, Masses, Phases) et des signets, désactivée si le système demande de réduire les animations.
+- Nouveau : lien d'évitement « Aller au contenu » en haut de page, pour la navigation au clavier.
+- Amélioration : Tâches, synthèse — « auj. » dans la vignette du jour (« Aujourd'hui » en info-bulle).
+- Amélioration : Bilan énergétique — colonne de saisie élargie.
+- Correctif : Tâches, synthèse — la date du jour reste en blanc quand elle porte des tâches.
+- Correctif : sélecteur de véhicule — le choix d'un véhicule et « Ajouter » fonctionnent à nouveau.
+- Correctif : Masses — le schéma du van repasse en vertical dans la colonne de gauche à partir de 1180 px.
+- Correctif : la page Paramètres ne déborde plus à l'horizontale, le libellé de la bascule « Suivre le poids de cette pièce » n'est plus écrasé et le schéma du van n'élargit plus la fiche pièce sur mobile.
+- Correctif : « Aucune illustration » (Signets) et « Aucun calcul enregistré pour cet outil. » (Outils) sont traduits ; message en double retiré de la liste des calepinages enregistrés.
+
 ## 0.20.8 (2026-11-06)
 - Amélioration : titres de tuiles uniformisés (17 px) sur toutes les pages, dont Paramètres ; Outils — "Vos données" et "Résultat" en titres de même gabarit.
 - Correctif : Paramètres > Personnalisation — les aperçus clair et sombre ne dépendent plus du thème actif du site.

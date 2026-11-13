@@ -11,6 +11,50 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Amélioration : refonte du style — une seule échelle de tailles de texte, d'espacements, de rayons, d'ombres et de durées d'animation sur toutes les pages, quatre points de rupture (700, 900, 1180, 1440 px) et titres de tuiles à 17 px."
+msgstr "Improvement: style overhaul — a single scale of text sizes, spacing, radii, shadows and animation durations across all pages, four breakpoints (700, 900, 1180, 1440 px) and tile titles at 17 px."
+
+#: CHANGELOG.txt:5
+msgid "Amélioration : formulaires, listes déroulantes, champs et cases à cocher harmonisés sur toutes les pages ; tuiles de synthèse en tête de page sur une même grille."
+msgstr "Improvement: forms, dropdowns, fields and checkboxes unified across all pages; summary tiles at the top of each page on a single grid."
+
+#: CHANGELOG.txt:6
+msgid "Nouveau : animation d'apparition des tuiles du tableau de bord, des synthèses (Tâches, Pièces, Livraisons, Masses, Phases) et des signets, désactivée si le système demande de réduire les animations."
+msgstr "New: fade-in animation for the dashboard tiles, the summaries (Tasks, Parts, Deliveries, Weights, Phases) and the bookmarks, turned off when the system asks to reduce motion."
+
+#: CHANGELOG.txt:7
+msgid "Nouveau : lien d'évitement « Aller au contenu » en haut de page, pour la navigation au clavier."
+msgstr "New: “Skip to content” link at the top of the page, for keyboard navigation."
+
+#: CHANGELOG.txt:8
+msgid "Amélioration : Tâches, synthèse — « auj. » dans la vignette du jour (« Aujourd'hui » en info-bulle)."
+msgstr "Improvement: Tasks, summary — the current day's tile shows a short label (full “Today” in the tooltip)."
+
+#: CHANGELOG.txt:9
+msgid "Amélioration : Bilan énergétique — colonne de saisie élargie."
+msgstr "Improvement: Energy balance — wider input column."
+
+#: CHANGELOG.txt:10
+msgid "Correctif : Tâches, synthèse — la date du jour reste en blanc quand elle porte des tâches."
+msgstr "Fix: Tasks, summary — today's date stays white when it has tasks."
+
+#: CHANGELOG.txt:11
+msgid "Correctif : sélecteur de véhicule — le choix d'un véhicule et « Ajouter » fonctionnent à nouveau."
+msgstr "Fix: vehicle selector — choosing a vehicle and “Add” work again."
+
+#: CHANGELOG.txt:12
+msgid "Correctif : Masses — le schéma du van repasse en vertical dans la colonne de gauche à partir de 1180 px."
+msgstr "Fix: Weights — the van diagram is vertical again in the left column from 1180 px."
+
+#: CHANGELOG.txt:13
+msgid "Correctif : la page Paramètres ne déborde plus à l'horizontale, le libellé de la bascule « Suivre le poids de cette pièce » n'est plus écrasé et le schéma du van n'élargit plus la fiche pièce sur mobile."
+msgstr "Fix: the Settings page no longer overflows horizontally, the “Track this part's weight” toggle label is no longer squashed and the van diagram no longer widens the part sheet on mobile."
+
+#: CHANGELOG.txt:14
+msgid "Correctif : « Aucune illustration » (Signets) et « Aucun calcul enregistré pour cet outil. » (Outils) sont traduits ; message en double retiré de la liste des calepinages enregistrés."
+msgstr "Fix: “No illustration” (Bookmarks) and “No saved calculation for this tool.” (Tools) are translated; duplicate message removed from the saved layouts list."
+
+#: CHANGELOG.txt:15
 msgid "Amélioration : titres de tuiles uniformisés (17 px) sur toutes les pages, dont Paramètres ; Outils — \"Vos données\" et \"Résultat\" en titres de même gabarit."
 msgstr "Improvement: tile titles unified (17 px) across all pages, including Settings; Tools — \"Your inputs\" and \"Result\" use the same title style."
 
