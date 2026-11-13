@@ -71,7 +71,7 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
 
             <div class="signet-fiche stack stack-lg" id="signet-fiche" hidden>
             <div class="signet-apercu">
-                <div class="signet-preview-hero" id="signet-preview-hero"><img id="signet-preview-img" class="cover" alt="" hidden></div>
+                <div class="signet-preview-hero" id="signet-preview-hero"><img id="signet-preview-img" class="cover" alt="" hidden><span class="signet-preview-hero-vide"><?= __h('Aucune illustration') ?></span></div>
                 <div class="signet-images" id="signet-images"></div>
             </div>
 

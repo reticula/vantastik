@@ -50,7 +50,7 @@ typography:
     lineHeight: 1.5
   label:
     fontFamily: "Rethink Sans, sans-serif"
-    fontSize: "0.75rem"
+    fontSize: "0.8rem"
     fontWeight: 700
     lineHeight: 1.25
     letterSpacing: "0.06em"
@@ -175,13 +175,13 @@ Valeurs fixes, identiques en clair et en sombre, définies une fois dans `:root`
 **Character:** Une sans humaniste, large d'œil, nette en petit comme en gros : pas de seconde famille, la hiérarchie vient de la taille, de la graisse (400, 500, 600, 700) et du crénage serré des titres. Chiffres alignés en colonnes (coûts, masses, dates).
 
 ### Hierarchy
-Échelle fixe de 9 crans (`--fs-*`). La base du document est de 15 px (`html` suit `--fs-md`) : **1 rem = 15 px**, les tailles ci-dessous donnent la valeur affichée. Rien en dessous de 11 px (`--fs-xs`).
+Échelle fixe de 9 crans (`--fs-*`). La base du document est de 15 px (`html` suit `--fs-md`) : **1 rem = 15 px**, les tailles ci-dessous donnent la valeur affichée. Rien en dessous de 12 px (`--fs-xs`).
 - **Display** (700, 3 rem / 45 px, interligne 1, crénage -0,03em) : chiffre d'illustration, page 404 (`--fs-hero` 5,5 rem), ROI (`--fs-hero-sm` 4 rem).
 - **Stat** (700, 2,5 rem / 37,5 px et 1,875 rem / 28 px, interligne 1) : gros chiffres des tuiles (`--fs-4xl`, `--fs-3xl`), jamais de décoration autour.
 - **Headline** (700, 1,5 rem / 22,5 px, interligne 1,1, crénage -0,02em) : titre de page (h1) et valeurs de tuile (`--fs-2xl`).
 - **Title** (700, 1,125 rem / 17 px, interligne 1,25) : titres de tuiles et de sections, h3 (`--fs-lg`) ; 1,25 rem / 18,75 px (`--fs-xl`) pour les titres de bloc plus marqués.
 - **Body** (400, 0,9375 rem / 14 px, interligne 1,5) : texte courant (`--fs-md`), tableaux et champs en 0,875 rem / 13 px (`--fs-sm`).
-- **Label** (700, 0,75 rem / 11 px, crénage 0,06em, capitales) : étiquettes de tuile, en-têtes (`--fs-xs`).
+- **Label** (700, 0,8 rem / 12 px, crénage 0,06em, capitales) : étiquettes de tuile, en-têtes (`--fs-xs`).
 
 ### Named Rules
 **The Number First Rule.** Un chiffre clé est toujours plus gros que son étiquette ; l'étiquette s'écrit en petites capitales, jamais en gras plein.

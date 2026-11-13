@@ -13242,3 +13242,11 @@ msgstr "Save and continue"
 #: views/layout.php:182
 msgid "Aller au contenu"
 msgstr "Skip to content"
+
+#: views/signets/index.php:74
+msgid "Aucune illustration"
+msgstr "No illustration"
+
+#: assets/outils.js
+msgid "Aucun calcul enregistré pour cet outil."
+msgstr "No saved calculation for this tool."

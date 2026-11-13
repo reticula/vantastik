@@ -1,6 +1,6 @@
-# Design system Vantastik — proposition à valider
+# Design system Vantastik — proposition initiale (réalisée)
 
-État : **proposition, aucun fichier du site modifié**. Elle remplacera `DESIGN.md` une fois validée.
+État : **réalisée** (vagues 1 à 5 : valeurs, spécification, classes mortes, composants, formulaires). La référence à jour est `DESIGN.md` ; ce document garde le constat de départ et le raisonnement. Les noms de classe cités dans les colonnes « Exemplaires actuels » n'existent plus : ils ont été supprimés (pas d'alias). Précision : la base du document est de 15 px (1 rem = 15 px) ; l'échelle de texte compte 9 crans (`--fs-xs` à `--fs-display`), voir DESIGN.md.
 Périmètre décidé : formaliser l'existant, corriger les incohérences visibles, tout fusionner (anciens noms de classe supprimés). Literata est retirée du système (Rethink Sans seule).
 
 ## 1. Constat chiffré (assets/style.css, 10 393 lignes, 709 Ko)
@@ -70,15 +70,15 @@ Les variables existantes (surface, texte, bordure, primaire, ambre `warm`, `dang
 
 Les motifs ci-dessous existent en 3 à 7 exemplaires avec des corps de règle identiques ou presque. Cible : une classe partagée, anciens noms supprimés.
 
-| Motif | Exemplaires actuels (extraits) | Classe cible |
+| Motif | Exemplaires d'origine (supprimés) | Classe obtenue |
 |---|---|---|
-| Barre de progression (piste + remplissage) | `.progress-track`, `.kpi-bar`, `.cout-track`, `.capacity-bar`, `.cal-progress-bar`, `.cal-gauge`, `.meter`, `.phase-bar`, `.phases-trophee-prog-barre`… | `.bar` (+ `--warn`, `--danger`, taille) |
-| Pastille, badge, étiquette (138 règles en forme de pilule) | `.badge`, `.cout-badge`, `.upcoming-pill`, `.outil-badge`, `.cal-pill`, `.cal-chip`, `.galerie-chip`, `.phase-chip`, `.signet-card-site`… | `.badge` (statut) et `.chip` (filtre, choix) |
-| Gros chiffre | `.liv-delais-chiffre`, `.pieces-engage-total`, `.syn-chiffre`, `.couts-tuile-chiffre`, `.mas-lourdes-lead`, `.vk-chiffre`, `.kpi-value` | `.stat-value` (`--lg`, `--xl`) |
+| Barre de progression (piste + remplissage) | `.progress-track`, `.kpi-bar`, `.cout-track`, `.capacity-bar`, `.cal-progress-bar`, `.cal-gauge`, `.meter`, `.phase-bar`, `.phases-trophee-prog-barre`… | `.bar` (`.bar-sm`, `.bar-md`, `.bar-lg`, états `.is-ok`, `.is-warn`, `.is-danger`) |
+| Pastille, badge, étiquette (138 règles en forme de pilule) | `.badge`, `.cout-badge`, `.upcoming-pill`, `.outil-badge`, `.cal-pill`, `.cal-chip`, `.galerie-chip`, `.phase-chip`, `.signet-card-site`… | `.badge` (statut) et `.chip` (`.chip-count`, `.chip-pick`, `.chip-overlay`, `.chip-progress`…) |
+| Gros chiffre | `.liv-delais-chiffre`, `.pieces-engage-total`, `.syn-chiffre`, `.couts-tuile-chiffre`, `.mas-lourdes-lead`, `.vk-chiffre`, `.kpi-value` | `.stat` (`.stat-lg`, `.stat-xl`, `.stat-display`) |
 | Étiquette de capitales | `.kpi-label`, `.wva-stat-label`, `.cal-totals dt` | `.eyebrow` |
-| Carte de section (règles identiques) | `.maj-carte`, `.demo-contenu`, `.sec-carte`, `.perso-carte` | `.card` |
-| Grille de page | `.parametres-cols`, `.masses-layout`, `.aide-layout`, `.vasp-layout`, `.phases-layout`, `.couts-layout`, `.outil-wva` | `.layout` (`--split`) |
-| Bandeau haut de page en 12 colonnes | `.phases-top`, `.taches-top`, `.pieces-top`, `.mas-top` | `.page-top` |
+| Carte de section (règles identiques) | `.maj-carte`, `.demo-contenu`, `.sec-carte`, `.perso-carte` | `.card.card-cell` |
+| Grille de page | `.parametres-cols`, `.masses-layout`, `.aide-layout`, `.vasp-layout`, `.phases-layout`, `.couts-layout`, `.outil-wva` | `.layout` + une classe de page pour les colonnes |
+| Bandeau haut de page en 12 colonnes | `.phases-top`, `.taches-top`, `.pieces-top`, `.mas-top` | `.page-top` (+ `.span-3/4/5`, `.page-top-col` pour les synthèses) |
 | Barre d'outils flottante | `.gantt-flottant`, `.pf-flottant`, `.outil-flottant`, `.ajout-flottant` | `.float-bar` |
 | Ligne « libellé à gauche, valeur à droite » | `.cost-row-top`, `.phases-now-top`, `.dash-phase-top`, `.pieces-fournisseurs-ligne` | `.row-split` |
 | Nom tronqué, image recadrée | 3 et 9 exemplaires | `.truncate`, `.cover` |

@@ -2846,6 +2846,12 @@
             var itemsEl = document.getElementById('outil-save-items');
             if (!itemsEl) return;
             itemsEl.innerHTML = '';
+            if (!savedList.length) {
+                var vide = document.createElement('p');
+                vide.className = 'outil-save-empty';
+                vide.textContent = __('Aucun calcul enregistré pour cet outil.');
+                itemsEl.appendChild(vide);
+            }
             savedList.forEach(function (entry) {
                 var row = document.createElement('div');
                 row.className = 'outil-save-item';

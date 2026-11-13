@@ -64,7 +64,7 @@
     --font-ui: "Rethink Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
     /* Échelle de texte fixe : rien en dessous de 12 px. */
-    --fs-xs: .75rem;
+    --fs-xs: .8rem;
     --fs-sm: .875rem;
     --fs-md: .9375rem;
     --fs-lg: 1.125rem;
@@ -4430,11 +4430,7 @@ h3.wva-resultat-header { margin: 0; font-size: var(--fs-lg); line-height: var(--
 .outil-save-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-0); }
 .outil-save-row input[type="text"] { flex: 1 1 220px; min-width: 0; }
 .outil-save-items { display: flex; flex-direction: column; margin-top: var(--sp-2); }
-.outil-save-items:empty::before {
-    content: 'Aucun calcul enregistré pour cet outil.';
-    color: var(--text-muted);
-    font-size: var(--fs-sm);
-}
+.outil-save-empty { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
 .outil-save-item { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-0) 0; border-top: 1px solid var(--border); }
 .outil-save-item:first-child { border-top: 0; }
 .outil-save-item-label { flex: 1 1 auto; min-width: 0; display: block; padding: var(--sp-2) var(--sp-2); border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-weight: 600; font-size: var(--fs-md); line-height: var(--lh-snug); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
@@ -4503,7 +4499,8 @@ h3.wva-resultat-header { margin: 0; font-size: var(--fs-lg); line-height: var(--
 .signet-fiche[hidden] { display: none; } /* .stack-lg impose display: flex */
 .signet-apercu .signet-preview-hero { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 22rem; margin: 0 auto; aspect-ratio: 4 / 3; border: 1px solid var(--hairline); border-radius: var(--radius); overflow: hidden; background: var(--surface); color: var(--text-muted); font-size: var(--fs-sm); }
 .signet-apercu .signet-preview-hero.is-empty { aspect-ratio: auto; min-height: 4.5rem; max-width: none; }
-.signet-preview-hero.is-empty::after { content: "Aucune illustration"; }
+.signet-preview-hero-vide { display: none; }
+.signet-preview-hero.is-empty .signet-preview-hero-vide { display: block; }
 .signet-preview-hero img[hidden] { display: none; }
 .signet-images { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
 .signet-image-option { position: relative; display: block; width: 64px; height: 48px; border: 2px solid transparent; border-radius: var(--radius-sm); overflow: hidden; cursor: pointer; background: var(--bg); }
