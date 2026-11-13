@@ -4938,7 +4938,10 @@ dialog.popover.popover-lightbox.lightbox-dark { width: 100vw; height: 100vh; max
    Compose .layout, .bar, .stat, .row-split, .truncate (voir « Primitives partagées »).
    ========================================================================================================== */
 
-/* Page « Par zone » : colonne du schéma (collante) à gauche, liste à droite à partir de 1180 px. */
+/* Page « Par zone » : colonne du schéma (collante) à gauche, liste à droite à partir de 1180 px. Schéma en portrait dans la colonne étroite,
+   horizontal quand la tuile passe pleine largeur : les règles de base viennent AVANT la requête média (même spécificité, la dernière l'emporte). */
+.mas-schema-portrait { display: none; }
+.mas-schema-horizontal { display: block; }
 @media (min-width: 1180px) {
     .masses-layout { grid-template-columns: 300px minmax(0, 1fr); }
     .masses-layout > .masses-side { position: sticky; top: calc(var(--topbar-height) + 1rem); align-self: start; }
@@ -4962,8 +4965,6 @@ dialog.popover.popover-lightbox.lightbox-dark { width: 100vw; height: 100vh; max
 .masses-passagers-tuile { width: 100%; }
 .masses-passagers-tuile .form-toggle-text { line-height: var(--lh-snug); white-space: nowrap; }
 .masses-passagers-poids { display: block; margin-top: var(--sp-0); font-size: var(--fs-xs); font-weight: 500; color: var(--text-muted); }
-.mas-schema-portrait { display: none; }
-.mas-schema-horizontal { display: block; }
 .masses-schema-col .van-schema-chart { max-width: 290px; margin: var(--sp-3) auto 0 0; }
 .masses-schema-col .mas-schema-horizontal .van-schema-chart { max-width: 560px; }
 .mas-schema-aide { margin: var(--sp-3) 0 var(--sp-4); text-align: left; }
