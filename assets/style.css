@@ -793,7 +793,7 @@ h3 { font-weight: 700; font-size: var(--fs-lg); margin: var(--sp-4) 0 var(--sp-2
 .stat small { font-size: var(--fs-md); font-weight: 600; letter-spacing: 0; color: var(--text-muted); }
 
 /* Étiquette de tuile ou d'en-tête : petites capitales espacées, atténuées. */
-.eyebrow { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--ls-caps); }
+.eyebrow { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); } /* surtitre : casse normale, jamais de capitales (voir DESIGN.md) */
 
 /* Pastille d'information : .chip (neutre) ; teintes .chip-primary / .chip-warm / .chip-success / .chip-danger ;
    .chip-solid pour une pastille pleine (violet) ; .chip-count pour un compteur ; .chip-overlay posée sur une photo. Pour un statut coloré par l'utilisateur : .badge. */
@@ -1199,7 +1199,7 @@ tr.row-en-retard .date-inline-input::-webkit-calendar-picker-indicator {
 .phases-trophee:nth-child(3n):hover .phases-trophee-bulle,
 .phases-trophee:nth-child(3n):focus .phases-trophee-bulle { transform: translate(0, 0); }
 .phases-trophee-bulle strong { font-size: var(--fs-sm); }
-.phases-trophee-etat { align-self: flex-start; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: var(--ls-caps); padding: var(--sp-0) var(--sp-2); border-radius: var(--pill); background: var(--trophee-couleur); color: var(--surface); }
+.phases-trophee-etat { align-self: flex-start; font-size: var(--fs-xs); font-weight: 700; padding: var(--sp-0) var(--sp-2); border-radius: var(--pill); background: var(--trophee-couleur); color: var(--surface); }
 .phases-trophee:not(.is-debloque) .phases-trophee-etat { background: color-mix(in srgb, var(--surface) 25%, transparent); }
 .phases-trophee-prog { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; opacity: .9; }
 .phases-trophee-prog .bar { flex: 1; --bar-track: color-mix(in srgb, var(--surface) 38%, transparent); --bar-color: var(--surface); }
@@ -5908,7 +5908,7 @@ html { scrollbar-gutter: stable; }
 .fc-hero > .fc-mesures-groupes { grid-area: mesures; grid-column: 2; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: var(--sp-4); margin: var(--sp-3) 0; }
 .fc-mesures { display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: var(--sp-1); margin: 0; }
 .fc-mesures-groupes .fc-mesures { flex: 1 1 auto; }
-.fc-mesures-titre { margin: 0 0 var(--sp-0); font-size: var(--fs-xs); font-weight: 700; letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--text-muted); }
+.fc-mesures-titre { margin: 0 0 var(--sp-0); font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
 .fc-mesures-zone { padding-top: var(--sp-3); border-top: 1px dashed var(--hairline); }
 @container (max-width: 960px) {
     .fc-hero > .fc-mesures-groupes { grid-column: 1; flex-direction: row; flex-wrap: wrap; }
@@ -6677,3 +6677,42 @@ label.cal-check { flex-direction: row; align-items: center; gap: var(--sp-2); pa
 /* Fenêtre « Ajouter un point » : mêmes briques que la fenêtre de livraison, teinte de marque. */
 .vasp-point-form { --statut-couleur: var(--primary); }
 
+
+/* Menuiserie : suivi des débits (pièces faites, panneaux consommés, journal). Une ligne terminée s'estompe, sans jamais porter le statut par la seule couleur (pastille « débitée » / « épuisé »). */
+.cal-w-fait { width: 11%; min-width: 11rem; white-space: nowrap; }
+.cal-w-fait input[type="text"] { display: inline-block; width: 4rem; vertical-align: middle; }
+.cal-fait-sur, .cal-dispo { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-2); color: var(--text-muted); vertical-align: middle; }
+.cal-grid tr.is-done > td:not(.cal-w-fait):not(.cal-col-act) { opacity: .6; }
+.cal-filtre[hidden] { display: none; }
+[data-pane="suivi"] { display: grid; gap: var(--sp-4); }
+[data-pane="suivi"][hidden] { display: none; }
+.cal-piece.is-faite .cal-pr { fill-opacity: .55; }
+
+/* Menuiserie : filtres de suivi (composant .liste-chip des listes de statut ; le point porte la teinte, le libellé le sens) et journal des débits. */
+.cal-filtre { margin-bottom: var(--sp-3); }
+.cal-filtre .liste-chip { cursor: pointer; font-family: inherit; }
+.cal-filtre .liste-chip[data-filtre="restantes"] { --chip-couleur: var(--text-muted); }
+.cal-filtre .liste-chip[data-filtre="faites"] { --chip-couleur: var(--success); }
+.cal-debit-prog { display: inline-flex; align-items: baseline; gap: var(--sp-2); white-space: nowrap; }
+.cal-debit-prog small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cal-journal { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.cal-debit { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+.cal-debit.is-done { opacity: .6; }
+.cal-debit-icone { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; flex: 0 0 auto; border-radius: 50%; background: var(--tint-success); color: var(--tint-success-ink); }
+.cal-debit.is-done .cal-debit-icone { background: color-mix(in srgb, var(--text) 6%, var(--surface)); color: var(--text-muted); }
+.cal-debit-icone .icon { width: 1.1rem; height: 1.1rem; }
+.cal-debit-corps { flex: 1 1 auto; min-width: 0; }
+.cal-debit-corps > summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); cursor: pointer; list-style: none; }
+.cal-debit-titre { display: grid; flex: 1 1 12rem; min-width: 0; }
+.cal-debit-chips { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
+.cal-debit-detail { margin: var(--sp-3) 0 0; padding: var(--sp-3) 0 0; border-top: 1px solid var(--hairline); font-size: var(--fs-sm); }
+[data-pane="suivi"] .page-top { margin-bottom: 0; }
+.form-panel ul.stack, .cal-debit-detail { margin: 0; padding: 0; list-style: none; }
+.cal-debit-detail { margin-top: var(--sp-3); padding-top: var(--sp-3); }
+[data-pane="suivi"] ul { margin: 0; padding: 0; list-style: none; }
+.btn[data-act="add-sheet"] { max-width: 100%; height: auto; white-space: normal; text-align: left; }
+
+/* Menuiserie : Poids des meubles et Contrôle de passage côte à côte sur grand écran. */
+.cal-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--sp-4); align-items: start; }
+.cal-duo > * { min-width: 0; }
+@media (min-width: 1180px) { .cal-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

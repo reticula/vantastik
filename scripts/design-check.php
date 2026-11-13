@@ -15,6 +15,8 @@
  *                     valeurs numériques au lieu des jetons (--fs-*, --lh-*, --ls-*, --radius*, --shadow*, --sp-*,
  *                     couches de z-index, --dur-*, --ease*) ; z-index ≤ 9 admis (empilement local)
  *   breakpoint        largeur de @media hors des 4 points (700, 900, 1180, 1440 ; max = min − 1)
+ *   uppercase         text-transform: uppercase (réservé aux identifiants saisis ou imprimés : VIN, plaque, code, tampon ;
+ *                     jamais un surtitre ni une étiquette)
  *   important         !important
  *   inline_style      attribut style="…" statique dans les vues (les valeurs dynamiques <?= … ?> sont admises)
  */
@@ -79,6 +81,9 @@ foreach ($decls as $d) {
     }
     if (preg_match('/\b(?:rgba?|hsla?)\((?!var\(|calc\()/i', $val)) {
         $add('rgb', $rel, $line, $snippet);
+    }
+    if ($prop === 'text-transform' && $bare === 'uppercase') {
+        $add('uppercase', $rel, $line, $snippet);
     }
     // Typographie
     if ($prop === 'font-size' && preg_match('/^\d*\.?\d+(?:rem|px)$/', $bare)) {
@@ -152,7 +157,7 @@ foreach ($it as $f) {
     }
 }
 
-$metrics = ['hex', 'rgb', 'font_size', 'line_height', 'letter_spacing', 'radius', 'shadow', 'spacing', 'zindex', 'duration', 'easing', 'breakpoint', 'important', 'inline_style'];
+$metrics = ['hex', 'rgb', 'font_size', 'line_height', 'letter_spacing', 'radius', 'shadow', 'spacing', 'zindex', 'duration', 'easing', 'breakpoint', 'uppercase', 'important', 'inline_style'];
 $counts = [];
 foreach ($metrics as $k) {
     $counts[$k] = count($hits[$k] ?? []);

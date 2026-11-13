@@ -50,10 +50,9 @@ typography:
     lineHeight: 1.5
   label:
     fontFamily: "Rethink Sans, sans-serif"
-    fontSize: "0.8rem"
-    fontWeight: 700
+    fontSize: "0.875rem"
+    fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: "0.06em"
 rounded:
   xs: "4px"
   sm: "8px"
@@ -133,7 +132,7 @@ Rejeté, parce que confirmé par l'existant et par PRODUCT.md : l'effet « appli
 - Une seule famille de caractères (Rethink Sans), 400 à 700.
 - Violet de marque sur moins de 10 % d'un écran ; l'ambre apporte la chaleur, jamais une alerte.
 - Cartes plates : bordure fine, rayon de 16 px, pas d'ombre au repos.
-- Chiffres en gros, étiquettes en petites capitales espacées.
+- Chiffres en gros, étiquettes en casse normale (jamais de capitales).
 - Thème clair et sombre, couleurs principale et de fond personnalisables.
 
 ## Colors
@@ -181,10 +180,10 @@ Valeurs fixes, identiques en clair et en sombre, définies une fois dans `:root`
 - **Headline** (700, 1,5 rem / 22,5 px, interligne 1,1, crénage -0,02em) : titre de page (h1) et valeurs de tuile (`--fs-2xl`).
 - **Title** (700, 1,125 rem / 17 px, interligne 1,25) : titres de tuiles et de sections, h3 (`--fs-lg`) ; 1,25 rem / 18,75 px (`--fs-xl`) pour les titres de bloc plus marqués.
 - **Body** (400, 0,9375 rem / 14 px, interligne 1,5) : texte courant (`--fs-md`), tableaux et champs en 0,875 rem / 13 px (`--fs-sm`).
-- **Label** (700, 0,8 rem / 12 px, crénage 0,06em, capitales) : étiquettes de tuile, en-têtes (`--fs-xs`).
+- **Label** (600, 0,875 rem / 13 px, casse normale, couleur atténuée) : surtitres et étiquettes de tuile (`--fs-sm`, classe `.eyebrow`). Les capitales ne servent plus qu'aux identifiants saisis ou imprimés (VIN, plaque, code de pièce, tampon).
 
 ### Named Rules
-**The Number First Rule.** Un chiffre clé est toujours plus gros que son étiquette ; l'étiquette s'écrit en petites capitales, jamais en gras plein.
+**The Number First Rule.** Un chiffre clé est toujours plus gros que son étiquette ; l'étiquette s'écrit en casse normale, en 600 atténué, jamais en capitales ni en gras plein.
 **The One Family Rule.** Rethink Sans seule. Pas de seconde famille, pas de police décorative.
 
 ## Layout
@@ -238,7 +237,7 @@ Un composant est une classe partagée, pas un cas particulier de page. Avant d'e
 ### Mise en page et utilitaires
 - **Grille de page** (`.layout`) : une colonne sur téléphone, puis une classe de page pose les colonnes (`.masses-layout`, `.vasp-layout`, `.outil-wva`…) ; les enfants peuvent rétrécir (`min-width: 0`), un tableau large défile dans `.table-scroll` ou reçoit une colonne plus large.
 - **Bandeau de tuiles** (`.page-top`) : grille de 12 colonnes ; les tuiles s'y posent avec `.card.card-cell` et une classe de colonnes locale, ou avec les portées partagées `.span-3`, `.span-4`, `.span-5` (deux par ligne de 700 à 1179 px, une par ligne en dessous) et `.page-top-col` (pile de deux cartes). Teintes de tuile : `.tile-tint` (violet léger), `.tile-solid` (violet plein), `.tile-ink` (encre).
-- **Ligne « libellé … valeur »** (`.row-split`), **nom tronqué** (`.truncate`), **pile verticale** (`.stack`, `.stack-sm`, `.stack-lg`), **marges** (`.mt-1` à `.mt-4`), **image de cadre** (`.cover`), **étiquette de capitales** (`.eyebrow`), **message de réussite** (`.ok-note`).
+- **Ligne « libellé … valeur »** (`.row-split`), **nom tronqué** (`.truncate`), **pile verticale** (`.stack`, `.stack-sm`, `.stack-lg`), **marges** (`.mt-1` à `.mt-4`), **image de cadre** (`.cover`), **surtitre** (`.eyebrow`, casse normale), **message de réussite** (`.ok-note`).
 - **Apparition échelonnée** (`.enter-stagger` sur un conteneur) : ses enfants glissent de 10 px en fondu, 60 ms d'écart, 8 crans au plus, 0,45 s. Réservée aux tuiles du tableau de bord, des pages de synthèse (tâches, pièces, livraisons, masses, phases), aux cartes des signets, à l'agenda des livraisons et aux photos de la galerie. Jamais sur une fiche, un formulaire ou un tableau. Désactivée par `prefers-reduced-motion`.
 - **Barre flottante** (`.float-bar`, `.float-btn`, `.float-bar-sep`) : pilule en bas à droite, au-dessus de la barre d'onglets sous 900 px ; bouton actif `.is-on`.
 
