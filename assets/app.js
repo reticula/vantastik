@@ -2450,8 +2450,6 @@
         function fermer(rendreLeFocus) {
             if (menu.hidden) return;
             menu.hidden = true;
-            window.removeEventListener('resize', placer);
-            document.removeEventListener('scroll', placer, true);
             btn.setAttribute('aria-expanded', 'false');
             if (rendreLeFocus) btn.focus({ preventScroll: true });
         }
