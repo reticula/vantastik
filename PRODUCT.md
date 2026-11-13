@@ -26,7 +26,7 @@ Application web PHP / MariaDB, JavaScript vanilla, fonctionne à la racine d'un 
 - Vouvoiement dans l'interface (décision de l'utilisateur) ; le slogan « Planifie. Aménage. Roule. » reste tel quel comme signature.
 
 ## Brand Commitments
-Nom « Vantastik », logo (assets/logo-*.svg) et slogan « Planifie. Aménage. Roule. ». Polices embarquées actuelles : Rethink Sans, Literata (la refonte peut les remplacer).
+Nom « Vantastik », logo (assets/logo-*.svg) et slogan « Planifie. Aménage. Roule. ». Police embarquée : Rethink Sans (400–700 + italique), seule police du système ; Literata est abandonnée.
 
 ## Evidence on Hand
 Données du van d'exemple (« Bertha ») chargeables depuis Paramètres ; photos de démonstration dans `demo-assets/` ; captures de référence avant refonte dans `H:\Stratis\van-snapshots\` (HTML fr/en, captures claires et sombres à 375/768/1280 px, états interactifs).
