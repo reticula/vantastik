@@ -139,18 +139,18 @@ $catalogueNav = outils_catalogue();
         <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
     </div>
     <div class="popover-body">
-        <?php /* Mêmes briques que les fenêtres de pièce et de livraison (.tache-form : titre en grand, panneaux, actions) ; le champ filtre la liste (assets/outils.js). */ ?>
-        <form class="tache-form outils-selecteur-form" onsubmit="return false">
-            <div class="tf-titre">
+        <?php /* Mêmes briques que les fenêtres de pièce et de livraison (.form-sheet : titre en grand, panneaux, actions) ; le champ filtre la liste (assets/outils.js). */ ?>
+        <form class="form-sheet outils-selecteur-form" onsubmit="return false">
+            <div class="form-title">
                 <label class="sr-only" for="changer-outil-recherche"><?= __h('Rechercher un outil…') ?></label>
-                <input type="text" id="changer-outil-recherche" class="tf-titre-input" autocomplete="off" autofocus placeholder="<?= __h('Rechercher un outil…') ?>" data-outils-filtre="#changer-outil-liste">
+                <input type="text" id="changer-outil-recherche" class="form-title-input" autocomplete="off" autofocus placeholder="<?= __h('Rechercher un outil…') ?>" data-outils-filtre="#changer-outil-liste">
             </div>
-            <p class="field-hint tf-aide-titre"><?= __h('Choisissez un outil : l\'outil en cours est surligné.') ?></p>
+            <p class="field-hint form-lead"><?= __h('Choisissez un outil : l\'outil en cours est surligné.') ?></p>
 
             <div class="outils-selecteur" id="changer-outil-liste">
                 <?php foreach ($catalogueNav as $ancreNav => [$libelleNav, $iconeNav, $outilsNav]): ?>
-                    <section class="tf-panneau outils-selecteur-groupe" data-outils-groupe>
-                        <div class="tf-etiquette"><?= icon($iconeNav) ?> <?= h($libelleNav) ?></div>
+                    <section class="form-panel outils-selecteur-groupe" data-outils-groupe>
+                        <div class="form-label"><?= icon($iconeNav) ?> <?= h($libelleNav) ?></div>
                         <ul>
                             <?php foreach ($outilsNav as $o): ?>
                                 <li data-outils-element><a href="/outils/<?= h($o['id']) ?>" class="<?= $o['id'] === $outil['id'] ? 'is-actuel' : '' ?>"<?= $o['id'] === $outil['id'] ? ' aria-current="page"' : '' ?>><span class="outils-selecteur-icone"><?= icon($o['icon']) ?></span><span class="outils-selecteur-texte"><strong><?= h($o['nom']) ?></strong><small><?= h($o['sous_titre']) ?></small></span></a></li>
@@ -161,7 +161,7 @@ $catalogueNav = outils_catalogue();
                 <p class="outils-selecteur-vide" data-outils-vide hidden><?= __h('Aucun outil ne correspond.') ?></p>
             </div>
 
-            <div class="tf-actions">
+            <div class="form-actions form-actions-end">
                 <button type="button" class="btn" data-close-popover><?= __h('Fermer') ?></button>
             </div>
         </form>
@@ -380,13 +380,13 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                     <input type="range" id="cable-temp" min="-20" max="60" step="1" value="20" data-persist class="wva-slider">
                     <span class="field-hint"><?= __('La résistance du cuivre augmente avec la température (moteur, soleil sur le toit…) : la section conseillée en tient compte.') ?></span>
                 </div>
-                <div class="field-checkbox mt-3">
-                    <label class="toggle-switch">
+                <label class="check mt-3">
+                    <span class="toggle-switch">
                         <input type="checkbox" id="cable-aller-retour" checked data-persist>
                         <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
-                    </label>
-                    <label for="cable-aller-retour"><?= __('Aller-retour (positif + négatif)') ?></label>
-                </div>
+                    </span>
+                    <?= __('Aller-retour (positif + négatif)') ?>
+                </label>
                 <span class="field-hint"><?= __('Activé : la longueur ci-dessus est un aller simple, doublée automatiquement pour le retour par un câble négatif dédié. Désactivé : longueur prise telle quelle (retour par la carrosserie/le châssis).') ?></span>
             </details>
             </div>
@@ -1102,13 +1102,13 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
             <span class="aer-form-title"><?= __('Sources de recharge') ?></span>
 
             <div class="wva-block rech-source">
-                <div class="field-checkbox">
-                    <label class="toggle-switch">
+                <label class="check">
+                    <span class="toggle-switch">
                         <input type="checkbox" id="rech-booster-on" checked data-persist>
                         <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
-                    </label>
-                    <label for="rech-booster-on"><?= __('<strong>Booster DC-DC</strong> (alternateur, en roulant)') ?></label>
-                </div>
+                    </span>
+                    <?= __('<strong>Booster DC-DC</strong> (alternateur, en roulant)') ?>
+                </label>
                 <div data-rech-reglages="booster">
                     <div class="wva-segmented wva-segmented-tension" data-tension-group="rech-booster-a">
                         <?php foreach ([20, 30, 40, 50, 60] as $a): ?>
@@ -1125,13 +1125,13 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
             </div>
 
             <div class="wva-block rech-source">
-                <div class="field-checkbox">
-                    <label class="toggle-switch">
+                <label class="check">
+                    <span class="toggle-switch">
                         <input type="checkbox" id="rech-chargeur-on" checked data-persist>
                         <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
-                    </label>
-                    <label for="rech-chargeur-on"><?= __('<strong>Chargeur 230 V</strong> (branchement secteur, camping)') ?></label>
-                </div>
+                    </span>
+                    <?= __('<strong>Chargeur 230 V</strong> (branchement secteur, camping)') ?>
+                </label>
                 <div data-rech-reglages="chargeur">
                     <div class="wva-segmented wva-segmented-tension" data-tension-group="rech-chargeur-a">
                         <?php foreach ([10, 15, 20, 25, 30, 40, 50] as $a): ?>
@@ -1143,13 +1143,13 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
             </div>
 
             <div class="wva-block rech-source">
-                <div class="field-checkbox">
-                    <label class="toggle-switch">
+                <label class="check">
+                    <span class="toggle-switch">
                         <input type="checkbox" id="rech-sol-on" checked data-persist>
                         <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
-                    </label>
-                    <label for="rech-sol-on"><?= __('<strong>Panneaux solaires</strong>') ?></label>
-                </div>
+                    </span>
+                    <?= __('<strong>Panneaux solaires</strong>') ?>
+                </label>
                 <div data-rech-reglages="sol">
                     <div class="wva-block-header">
                         <span class="field-hint"><?= __('Puissance installée') ?></span>
@@ -1440,10 +1440,10 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                     <span class="wva-block-title"><?= __('Zones à recouvrir') ?></span>
                 </div>
                 <div class="wva-toggles">
-                    <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="fe-z-parois" checked data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Parois latérales') ?></label>
-                    <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="fe-z-plafond" checked data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Plafond') ?></label>
-                    <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="fe-z-portes" checked data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Portes') ?></label>
-                    <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="fe-z-cloison" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Cloison cabine') ?></label>
+                    <label class="check"><span class="toggle-switch"><input type="checkbox" id="fe-z-parois" checked data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Parois latérales') ?></label>
+                    <label class="check"><span class="toggle-switch"><input type="checkbox" id="fe-z-plafond" checked data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Plafond') ?></label>
+                    <label class="check"><span class="toggle-switch"><input type="checkbox" id="fe-z-portes" checked data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Portes') ?></label>
+                    <label class="check"><span class="toggle-switch"><input type="checkbox" id="fe-z-cloison" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Cloison cabine') ?></label>
                 </div>
             </div>
 
@@ -1805,8 +1805,8 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                 </div>
             </div>
             <div class="wva-toggles">
-                <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="ven-cuis" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Cuisine au gaz') ?></label>
-                <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="ven-linge" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Linge qui sèche') ?></label>
+                <label class="check"><span class="toggle-switch"><input type="checkbox" id="ven-cuis" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Cuisine au gaz') ?></label>
+                <label class="check"><span class="toggle-switch"><input type="checkbox" id="ven-linge" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Linge qui sèche') ?></label>
             </div>
 
             <div class="wva-block-row fe-dims fe-dims-duo">
@@ -1962,7 +1962,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                         ['dif-a-chauffage', __('Chauffage électrique d\'appoint'), 1500, false],
                         ['dif-a-clim', __('Climatisation'), 1000, false],
                     ] as [$id, $lib, $w, $coche]): ?>
-                    <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="<?= h($id) ?>" data-dif-w="<?= $w ?>"<?= $coche ? ' checked' : '' ?> data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= h($lib) ?> <span class="text-muted">(≈ <?= format_number($w, 0) ?> W)</span></label>
+                    <label class="check"><span class="toggle-switch"><input type="checkbox" id="<?= h($id) ?>" data-dif-w="<?= $w ?>"<?= $coche ? ' checked' : '' ?> data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= h($lib) ?> <span class="text-muted">(≈ <?= format_number($w, 0) ?> W)</span></label>
                     <?php endforeach; ?>
                 </div>
             </div>
@@ -1979,7 +1979,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                 <span class="field-hint"><?= __('Courant maximal fourni par la borne : de 6 à 16 A selon le camping ou l\'aire.') ?></span>
             </div>
             <div class="wva-toggles">
-                <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="dif-ond" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Réseau alimenté par un convertisseur 12 → 230 V') ?></label>
+                <label class="check"><span class="toggle-switch"><input type="checkbox" id="dif-ond" data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= __('Réseau alimenté par un convertisseur 12 → 230 V') ?></label>
             </div>
 
             <details class="outil-details">
@@ -2042,7 +2042,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
         $isoW = (float)($dimensionsUtiles['largeur_m'] ?? 0);
         $isoH = (float)($dimensionsUtiles['hauteur_m'] ?? 0);
         $toggleZone = function (string $id, string $libelle, bool $coche): void { ?>
-            <label class="wva-toggle-line"><span class="toggle-switch"><input type="checkbox" id="<?= h($id) ?>"<?= $coche ? ' checked' : '' ?> data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= h($libelle) ?></label>
+            <label class="check"><span class="toggle-switch"><input type="checkbox" id="<?= h($id) ?>"<?= $coche ? ' checked' : '' ?> data-persist><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span> <?= h($libelle) ?></label>
         <?php }; ?>
         <form class="layout outil-wva" data-outil="isolant" onsubmit="return false">
             <div class="card card-cell wva-controls">

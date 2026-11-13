@@ -204,7 +204,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
             <div class="onboarding-footer-nav">
                 <button type="button" class="btn" id="onboarding-back"><?= __('Précédent') ?></button>
                 <button type="button" class="btn btn-primary" id="onboarding-next"><?= __('Suivant') ?></button>
-                <button type="submit" class="btn btn-primary" id="onboarding-submit" form="vehicule-form" style="display:none"><?= __('Enregistrer et continuer') ?></button>
+                <button type="submit" class="btn btn-primary" id="onboarding-submit" form="vehicule-form" hidden><?= __('Enregistrer et continuer') ?></button>
             </div>
         </div>
     </div>

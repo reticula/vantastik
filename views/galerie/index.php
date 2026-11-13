@@ -209,14 +209,14 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
             <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
         </div>
         <div class="popover-body">
-            <?php /* Mêmes briques que les autres fenêtres (.tache-form) ; les <select> deviennent la liste déroulante des formulaires (assets/app.js). */ ?>
-            <form id="galerie-bulk-edit-form" method="post" action="/galerie/modifier-selection" class="tache-form galerie-form" data-tache-form>
+            <?php /* Mêmes briques que les autres fenêtres (.form-sheet) ; les <select> deviennent la liste déroulante des formulaires (assets/app.js). */ ?>
+            <form id="galerie-bulk-edit-form" method="post" action="/galerie/modifier-selection" class="form-sheet galerie-form" data-tache-form>
                 <?= Csrf::field() ?>
                 <div id="galerie-bulk-edit-ids"></div>
-                <p class="field-hint tf-aide-titre"><?= __h('Seuls les champs modifiés ci-dessous seront appliqués à toutes les photos sélectionnées ; laissez « Ne pas modifier » pour conserver la valeur actuelle de chaque photo.') ?></p>
-                <div class="tf-panneaux">
-                    <section class="tf-panneau">
-                        <label class="tf-etiquette" for="galerie-bulk-phase"><?= __h('Phase') ?></label>
+                <p class="field-hint form-lead"><?= __h('Seuls les champs modifiés ci-dessous seront appliqués à toutes les photos sélectionnées ; laissez « Ne pas modifier » pour conserver la valeur actuelle de chaque photo.') ?></p>
+                <div class="form-panels">
+                    <section class="form-panel">
+                        <label class="form-label" for="galerie-bulk-phase"><?= __h('Phase') ?></label>
                         <select id="galerie-bulk-phase" name="phase_id">
                             <option value="" selected><?= __h('Ne pas modifier') ?></option>
                             <option value="0"><?= __h('— Aucune —') ?></option>
@@ -225,9 +225,9 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
                             <?php endforeach; ?>
                         </select>
                     </section>
-                    <section class="tf-panneau">
+                    <section class="form-panel">
                         <div class="field" data-autocomplete-field>
-                            <label class="tf-etiquette" for="galerie-bulk-task"><?= __h('Tâche') ?></label>
+                            <label class="form-label" for="galerie-bulk-task"><?= __h('Tâche') ?></label>
                             <select id="galerie-bulk-task" name="task_id" data-placeholder="<?= __h('Rechercher une tâche…') ?>">
                                 <option value="" selected><?= __h('Ne pas modifier') ?></option>
                                 <option value="0"><?= __h('— Aucune —') ?></option>
@@ -238,7 +238,7 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
                         </div>
                     </section>
                 </div>
-                <div class="tf-actions">
+                <div class="form-actions form-actions-end">
                     <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
                     <button type="submit" class="btn btn-primary"><?= __h('Appliquer') ?></button>
                 </div>

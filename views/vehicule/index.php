@@ -64,9 +64,9 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
                     <input type="text" id="nom_van" name="nom_van" placeholder="<?= __h('ex. Bertha, Nomade, Le Combi…') ?>" value="<?= h($vehicule['nom_van'] ?? '') ?>">
                 </div>
                 <div class="pf-c3 pf-homologation">
-                    <label class="tf-alerte" for="homologation_active">
-                        <span class="tf-alerte-icone"><?= icon('shield-check') ?></span>
-                        <span class="tf-alerte-texte"><?= __('Homologation VASP') ?></span>
+                    <label class="form-toggle" for="homologation_active">
+                        <span class="form-toggle-icon"><?= icon('shield-check') ?></span>
+                        <span class="form-toggle-text"><?= __('Homologation VASP') ?></span>
                         <span class="toggle-switch">
                             <input type="checkbox" id="homologation_active" name="homologation_active" value="1" <?= !empty($vehicule['homologation_active']) ? 'checked' : '' ?>>
                             <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>

@@ -320,7 +320,7 @@ ob_start();
                     <?= $old['charger_demo'] ? __h('Le van d\'exemple a été chargé pour découvrir l\'application.') : '' ?>
                 </p>
             </div>
-            <div class="form-actions" style="justify-content:center">
+            <div class="form-actions form-actions-center">
                 <a href="/login" class="btn btn-primary"><?= __h('Se connecter') ?></a>
             </div>
 
@@ -423,13 +423,13 @@ ob_start();
                     </div>
 
                     <h3><?= __h('Données de démonstration') ?></h3>
-                    <label class="field-hint" style="display:flex;align-items:center;gap:.4rem">
+                    <label class="check check-sm">
                         <input type="checkbox" name="charger_demo" value="1" <?= $old['charger_demo'] ? 'checked' : '' ?>>
                         <?= __h('Charger un van d\'exemple pour découvrir l\'application (supprimable à tout moment depuis Paramètres)') ?>
                     </label>
 
                     <div class="form-actions">
-                        <button type="submit" class="btn btn-primary" style="width:100%"><?= __h('Installer') ?></button>
+                        <button type="submit" class="btn btn-primary btn-block"><?= __h('Installer') ?></button>
                     </div>
                 </form>
             <?php endif; ?>

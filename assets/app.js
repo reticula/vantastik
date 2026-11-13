@@ -2988,7 +2988,7 @@
                 var nom = group.getAttribute('data-tf-chips');
                 var select = form.querySelector('select[name="' + nom + '"]');
                 if (!select) return;
-                group.querySelectorAll('.tf-chip').forEach(function (chip) {
+                group.querySelectorAll('.chip-pick').forEach(function (chip) {
                     var actif = chip.getAttribute('data-tf-valeur') === select.value;
                     chip.setAttribute('aria-pressed', actif ? 'true' : 'false');
                     if (actif && nom === 'statut' && chip.getAttribute('data-tf-couleur')) {
@@ -3008,7 +3008,7 @@
             var debut = lireDate(start.value);
             var fin = lireDate(end.value);
             var morceaux = [];
-            delai.className = 'tf-delai';
+            delai.className = 'form-delay';
             if (debut && fin && fin >= debut) {
                 var n = Math.round((fin - debut) / 86400000) + 1;
                 morceaux.push(_n('Durée : %d jour', 'Durée : %d jours', n));
@@ -3031,7 +3031,7 @@
         }
 
         form.addEventListener('click', function (event) {
-            var chip = event.target.closest ? event.target.closest('.tf-chip') : null;
+            var chip = event.target.closest ? event.target.closest('.chip-pick') : null;
             var groupe = chip && chip.closest('[data-tf-chips]');
             var select = groupe && form.querySelector('select[name="' + groupe.getAttribute('data-tf-chips') + '"]');
             if (!select) return;
@@ -3062,22 +3062,22 @@
     // Listes déroulantes du formulaire de tâche (Phase, Poste) : le <select> natif ouvre sa liste au-dessus du champ
     // dès que la place manque en bas de l'écran. Ce remplaçant s'ouvre toujours vers le bas, dans la fenêtre (qui défile
     // si besoin) ; le <select> reste la source de vérité (valeur envoyée, remplie en JS par la frise du Gantt).
-    document.querySelectorAll('form[data-tache-form] .tf-panneau select:not([hidden])').forEach(function (select) {
+    document.querySelectorAll('form[data-tache-form] .form-panel select:not([hidden])').forEach(function (select) {
         if (select.closest('[data-autocomplete-field]')) return; // déjà remplacé par le champ de recherche (initAutocompleteField)
         var wrap = document.createElement('div');
-        wrap.className = 'tf-select';
+        wrap.className = 'drop';
         select.parentNode.insertBefore(wrap, select);
         wrap.appendChild(select);
         select.hidden = true;
 
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'tf-select-btn';
+        btn.className = 'drop-btn';
         btn.setAttribute('aria-haspopup', 'listbox');
         btn.setAttribute('aria-expanded', 'false');
         if (select.id) btn.setAttribute('aria-labelledby', '');
         var valeur = document.createElement('span');
-        valeur.className = 'tf-select-valeur';
+        valeur.className = 'drop-value';
         btn.appendChild(valeur);
         btn.insertAdjacentHTML('beforeend', '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
         var libelle = select.id ? document.querySelector('label[for="' + select.id + '"]') : null;
@@ -3089,14 +3089,13 @@
         }
 
         var menu = document.createElement('ul');
-        menu.className = 'tf-select-menu';
+        menu.className = 'drop-menu';
         menu.setAttribute('role', 'listbox');
         menu.tabIndex = -1;
-        menu.hidden = true;
         var coche = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
         var items = Array.prototype.map.call(select.options, function (option, i) {
             var li = document.createElement('li');
-            li.className = 'tf-select-option' + (option.value === '' ? ' is-vide' : '');
+            li.className = 'drop-option' + (option.value === '' ? ' is-vide' : '');
             li.setAttribute('role', 'option');
             li.setAttribute('data-valeur', option.value);
             li.id = (select.id || 'tf-select') + '-option-' + i;
@@ -3144,8 +3143,8 @@
             menu.style.top = (versHaut ? Math.max(8, r.top - 4 - menu.offsetHeight) : r.bottom + 4) + 'px';
         }
         function ouvrir() {
-            if (!menu.hidden) return;
-            menu.hidden = false;
+            if (menu.classList.contains('open')) return;
+            menu.classList.add('open');
             btn.setAttribute('aria-expanded', 'true');
             placer();
             window.addEventListener('resize', placer);
@@ -3154,8 +3153,8 @@
             menu.focus({ preventScroll: true });
         }
         function fermer(rendreLeFocus) {
-            if (menu.hidden) return;
-            menu.hidden = true;
+            if (!menu.classList.contains('open')) return;
+            menu.classList.remove('open');
             btn.setAttribute('aria-expanded', 'false');
             if (rendreLeFocus) btn.focus({ preventScroll: true });
         }
@@ -3169,16 +3168,16 @@
             if (change) select.dispatchEvent(new Event('change', { bubbles: true }));
         }
 
-        btn.addEventListener('click', function () { if (menu.hidden) ouvrir(); else fermer(true); });
+        btn.addEventListener('click', function () { if (!menu.classList.contains('open')) ouvrir(); else fermer(true); });
         btn.addEventListener('keydown', function (event) {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); ouvrir(); }
         });
         menu.addEventListener('click', function (event) {
-            var li = event.target.closest ? event.target.closest('.tf-select-option') : null;
+            var li = event.target.closest ? event.target.closest('.drop-option') : null;
             if (li) choisir(items.indexOf(li));
         });
         menu.addEventListener('mousemove', function (event) {
-            var li = event.target.closest ? event.target.closest('.tf-select-option') : null;
+            var li = event.target.closest ? event.target.closest('.drop-option') : null;
             if (li) activer(items.indexOf(li));
         });
         menu.addEventListener('keydown', function (event) {
@@ -3277,11 +3276,11 @@
     function wrapWithChevron(input) {
         var container = input.parentNode;
         var wrap = document.createElement('div');
-        wrap.className = 'combobox-control';
+        wrap.className = 'drop-field';
         container.insertBefore(wrap, input);
         wrap.appendChild(input);
         var chevron = document.createElement('span');
-        chevron.className = 'combobox-chevron';
+        chevron.className = 'drop-chevron';
         chevron.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
         wrap.appendChild(chevron);
         return container;
@@ -3329,7 +3328,7 @@
     function initCombobox(input, config) {
         wrapWithChevron(input);
         var menu = document.createElement('div');
-        menu.className = 'autocomplete-menu';
+        menu.className = 'drop-menu drop-menu-wrap';
         var positionMenu = floatMenu(input, menu);
 
         var activeIndex = -1;
@@ -3354,13 +3353,13 @@
             menu.innerHTML = '';
             if (!matches.length) {
                 var empty = document.createElement('div');
-                empty.className = 'autocomplete-empty';
+                empty.className = 'drop-empty';
                 empty.textContent = config.emptyText(all.length > 0);
                 menu.appendChild(empty);
             } else {
                 matches.forEach(function (opt, index) {
                     var item = document.createElement('div');
-                    item.className = 'autocomplete-option';
+                    item.className = 'drop-option';
                     var logo = config.getLogo ? config.getLogo(opt) : null;
                     if (logo) {
                         var pastille = document.createElement('span');
@@ -3384,10 +3383,10 @@
         }
 
         function setActive(index) {
-            var items = menu.querySelectorAll('.autocomplete-option');
-            items.forEach(function (el) { el.classList.remove('active'); });
+            var items = menu.querySelectorAll('.drop-option');
+            items.forEach(function (el) { el.classList.remove('is-actif'); });
             if (index >= 0 && index < items.length) {
-                items[index].classList.add('active');
+                items[index].classList.add('is-actif');
                 items[index].scrollIntoView({ block: 'nearest' });
             }
             activeIndex = index;
@@ -4115,7 +4114,7 @@
             // (bouton du popover ou lien de la page) : reportValidity() y refocus le champ et
             // empêche de fait d'annuler la saisie.
             var next = event.relatedTarget;
-            if (next && next.closest('.form-actions, .tf-actions, [data-close-popover]') && next.type !== 'submit') return;
+            if (next && next.closest('.form-actions, [data-close-popover]') && next.type !== 'submit') return;
             // Champ requis ouvert en autofocus (fenêtres d'ajout) et resté vide : il a pris le focus tout seul, pas par un choix de
             // l'utilisateur — le signaler au premier clic ailleurs dans la fenêtre avalait ce clic ; la soumission le vérifie de toute façon.
             if (field.autofocus && !field.value.trim()) return;
@@ -4481,7 +4480,7 @@
 
         var input = document.createElement('input');
         input.type = 'text';
-        input.className = 'autocomplete-input';
+        input.className = 'drop-input';
         input.autocomplete = 'off';
         input.placeholder = select.getAttribute('data-placeholder') || __('Rechercher…');
         if (select.id) {
@@ -4553,16 +4552,16 @@
     // fermeture du panneau (clic sur "Appliquer" ou en dehors) — sinon cocher plusieurs cases
     // rechargerait la page, et donc refermerait le panneau, après chacune d'elles.
     function initMultiSelectFilter(wrap) {
-        var btn = wrap.querySelector('.multi-select-btn');
-        var searchInput = wrap.querySelector('.multi-select-input');
+        var btn = wrap.querySelector('.drop-btn');
+        var searchInput = wrap.querySelector('.drop-input');
         var trigger = btn || searchInput;
-        var menu = wrap.querySelector('.multi-select-menu');
+        var menu = wrap.querySelector('.drop-menu');
         var labelEl = wrap.querySelector('[data-multi-select-label]');
-        var applyBtn = menu.querySelector('.multi-select-apply');
+        var applyBtn = menu.querySelector('.drop-apply');
         var allLabel = wrap.getAttribute('data-all-label') || '';
         var checkboxes = Array.prototype.slice.call(menu.querySelectorAll('input[type="checkbox"]'));
-        var options = Array.prototype.slice.call(menu.querySelectorAll('.multi-select-option'));
-        var emptyEl = menu.querySelector('.multi-select-empty');
+        var options = Array.prototype.slice.call(menu.querySelectorAll('.drop-option'));
+        var emptyEl = menu.querySelector('.drop-empty');
         var form = wrap.closest('form');
         // false pour un usage hors filtre de liste (voir multi_select_filter()) : la fermeture du
         // panneau ne doit alors pas soumettre le formulaire, seulement notifier le changement.
@@ -4570,7 +4569,7 @@
         // Pas de floatMenu() ici (contrairement à initAutocompleteField) : ce panneau doit rester
         // un descendant du <form> de filtres pour que ses cases à cocher soient bien soumises —
         // le déplacer dans <body> les en détacherait. Positionné en CSS (position:relative sur
-        // .multi-select), pas besoin d'un calcul de position en JS.
+        // .drop), pas besoin d'un calcul de position en JS.
         var dirty = false;
 
         function updateLabel() {
@@ -4606,8 +4605,8 @@
             // Titres de catégorie (voir multi_select_filter($groupes)) : masqués quand aucune de leurs pièces ne correspond.
             var titreCourant = null;
             var titreVisible = false;
-            menu.querySelectorAll('.multi-select-groupe, .multi-select-option').forEach(function (el) {
-                if (el.classList.contains('multi-select-groupe')) {
+            menu.querySelectorAll('.drop-group, .drop-option').forEach(function (el) {
+                if (el.classList.contains('drop-group')) {
                     if (titreCourant) titreCourant.hidden = !titreVisible;
                     titreCourant = el;
                     titreVisible = false;
@@ -4620,7 +4619,7 @@
         }
 
         function openMenu() {
-            document.querySelectorAll('.multi-select-menu.open').forEach(function (m) { m.classList.remove('open'); });
+            document.querySelectorAll('.drop-menu-anchored.open').forEach(function (m) { m.classList.remove('open'); });
             menu.classList.add('open');
             trigger.setAttribute('aria-expanded', 'true');
             if (searchInput) filterOptions();
@@ -4768,7 +4767,7 @@
                 sel.value = value;
                 var wrap = sel.closest('[data-autocomplete-field]');
                 if (wrap) {
-                    var proxy = wrap.querySelector('.autocomplete-input');
+                    var proxy = wrap.querySelector('.drop-input');
                     var opt = sel.options[sel.selectedIndex];
                     if (proxy) proxy.value = (opt && opt.value !== '') ? opt.textContent : '';
                 }
@@ -5285,8 +5284,8 @@
             });
             var isLast = obIndex === obSlides.length - 1;
             if (obBack) { obBack.style.visibility = obIndex === 0 ? 'hidden' : 'visible'; }
-            if (obNext) { obNext.style.display = isLast ? 'none' : ''; }
-            if (obSubmit) { obSubmit.style.display = isLast ? '' : 'none'; }
+            if (obNext) { obNext.hidden = isLast; }
+            if (obSubmit) { obSubmit.hidden = !isLast; }
             history.replaceState(null, '', '#slide-' + (obIndex + 1));
             onboardingSlidesRoot.scrollTop = 0;
             updateOnboardingNextState();
@@ -5628,7 +5627,7 @@
         f['prix'].value = d.prix === null ? '' : d.prix;
         poserValeur(f['task_id'], d.task_id === null ? '' : String(d.task_id));
         // Le champ de recherche de tâche (initAutocompleteField) ne relit pas le <select> : on recopie son libellé.
-        var tacheSaisie = editForm.querySelector('[data-autocomplete-field] .autocomplete-input');
+        var tacheSaisie = editForm.querySelector('[data-autocomplete-field] .drop-input');
         if (tacheSaisie) {
             var tacheOption = f['task_id'].options[f['task_id'].selectedIndex];
             tacheSaisie.value = tacheOption && tacheOption.value !== '' ? tacheOption.textContent : '';
@@ -6204,8 +6203,8 @@
     'use strict';
 
     document.querySelectorAll('[data-single-select]').forEach(function (wrap) {
-        var btn = wrap.querySelector('.multi-select-btn');
-        var menu = wrap.querySelector('.multi-select-menu');
+        var btn = wrap.querySelector('.drop-btn');
+        var menu = wrap.querySelector('.drop-menu');
         var label = wrap.querySelector('[data-single-select-label]');
         var prefix = wrap.getAttribute('data-prefix') || '';
         var radios = Array.prototype.slice.call(menu.querySelectorAll('input[type="radio"]'));
@@ -6219,7 +6218,7 @@
         btn.addEventListener('click', function (event) {
             event.stopPropagation();
             if (menu.classList.contains('open')) { fermer(); return; }
-            document.querySelectorAll('.multi-select-menu.open').forEach(function (m) { m.classList.remove('open'); });
+            document.querySelectorAll('.drop-menu-anchored.open').forEach(function (m) { m.classList.remove('open'); });
             menu.classList.add('open');
             btn.setAttribute('aria-expanded', 'true');
         });

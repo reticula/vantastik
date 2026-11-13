@@ -107,12 +107,12 @@
     function fmtArea(mm2, d) { return ufmt('area', mm2 / 1e6, d == null ? 2 : d); }
     function show(el, on) { el.hidden = !on; }
 
-    /** Fenêtre comme les autres popovers du site : en-tête avec titre et croix, corps en formulaire .tache-form, actions collées en bas. */
+    /** Fenêtre comme les autres popovers du site : en-tête avec titre et croix, corps en formulaire .form-sheet, actions collées en bas. */
     function popoverHtml(titre, contenu, actions, attrsForm) {
         return '<div class="popover-header"><h3>' + titre + '</h3>'
             + '<button type="button" class="popover-close" data-close-popover title="' + esc(__('Fermer')) + '">' + ICON['x-circle'] + '</button></div>'
-            + '<div class="popover-body"><form ' + (attrsForm == null ? 'method="dialog"' : attrsForm) + ' class="tache-form cal-form">' + contenu
-            + '<div class="tf-actions">' + actions + '</div></form></div>';
+            + '<div class="popover-body"><form ' + (attrsForm == null ? 'method="dialog"' : attrsForm) + ' class="form-sheet cal-form">' + contenu
+            + '<div class="form-actions form-actions-end">' + actions + '</div></form></div>';
     }
     /** Croix et clic sur le fond ferment la fenêtre (comme les popovers du reste du site). */
     function popoverInit(dlg) {
@@ -667,7 +667,7 @@
                 + '<td><select class="cal-mass-zone"><option value="">' + __('— Aucune zone —') + '</option>' + zones.map(function (z) { return '<option value="' + esc(z.id) + '"' + (z.id === zone ? ' selected' : '') + '>' + esc(z.label) + '</option>'; }).join('') + '</select></td>'
                 + '<td><button type="button" class="btn btn-sm cal-mass-send"' + (kg > 0 ? '' : ' disabled') + '>' + ICON.upload + ' ' + (env ? __('Mettre à jour') : _x('Envoyer', 'poids du meuble')) + '</button></td></tr>';
         });
-        h += '</tbody></table></div><label class="cal-check-line"><input type="checkbox" id="cal-mass-excl"' + (massesExcl ? ' checked' : '') + '> ' + __('Exclure du poids les panneaux liés dans Pièces &amp; coûts (évite de compter deux fois la même matière)') + '</label></div>';
+        h += '</tbody></table></div><label class="check check-sm mt-3"><input type="checkbox" id="cal-mass-excl"' + (massesExcl ? ' checked' : '') + '> ' + __('Exclure du poids les panneaux liés dans Pièces &amp; coûts (évite de compter deux fois la même matière)') + '</label></div>';
         host.innerHTML = h;
         host.querySelector('#cal-mass-excl').addEventListener('change', function () { massesExcl = this.checked; });
         // La zone s'enregistre dès qu'elle est choisie (comme les autres champs) ; le bouton remet à jour le poids.
@@ -784,7 +784,7 @@
         dlg.className = 'popover cal-popover';
         var st = { feuilles: [], fi: 0, mp: { map: {}, inverse: false }, entete: true, result: null };
         dlg.innerHTML = popoverHtml(__('Importer des découpes depuis un fichier'),
-            '<p class="text-muted tf-aide-titre">' + __('Fichier CSV, TSV, Excel (.xlsx, .xls), LibreOffice (.ods), export OpenCutList (CSV) ou dessin DXF : une ligne par pièce (pour un DXF, une pièce par rectangle).') + ' '
+            '<p class="text-muted form-lead">' + __('Fichier CSV, TSV, Excel (.xlsx, .xls), LibreOffice (.ods), export OpenCutList (CSV) ou dessin DXF : une ligne par pièce (pour un DXF, une pièce par rectangle).') + ' '
             + __('Les colonnes sont devinées d\'après leurs titres (longueur, largeur, quantité, matériau, épaisseur, nom, meuble…) ; vous pouvez les corriger avant d\'importer.') + '</p>'
             + '<input type="file" id="cal-imp-file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.ods,.dxf">'
             + '<div id="cal-imp-err" class="cal-banner cal-banner-error" hidden></div>'
@@ -1047,7 +1047,7 @@
         }
 
         dlg.innerHTML = popoverHtml(__('Reprendre depuis Pièces &amp; coûts'),
-            '<p class="text-muted tf-aide-titre">' + esc(__('Cochez les pièces qui sont des panneaux. Les dimensions lues dans le nom sont préremplies ; sans dimensions, %s est proposé (surligné) : vérifiez-le.', DEF_LABEL)) + '</p>'
+            '<p class="text-muted form-lead">' + esc(__('Cochez les pièces qui sont des panneaux. Les dimensions lues dans le nom sont préremplies ; sans dimensions, %s est proposé (surligné) : vérifiez-le.', DEF_LABEL)) + '</p>'
             + '<div class="cal-fp-filters"><input type="search" id="cal-fp-q" placeholder="' + esc(__('Rechercher une pièce…')) + '">'
             + '<label class="cal-check"><input type="checkbox" id="cal-fp-only" checked> ' + __('Seulement les panneaux probables') + '</label></div>'
             + '<div class="cal-fp-scroll"><table class="cal-grid"><thead><tr><th></th><th>' + __('Pièce') + '</th><th>' + __('Matériau') + '</th><th>' + __('Longueur (%s)', UL) + '</th><th>' + __('Largeur (%s)', UL) + '</th><th>' + __('Ép. (%s)', UL) + '</th></tr></thead>'
@@ -2754,7 +2754,7 @@
         var f = row.forme ? JSON.parse(JSON.stringify(row.forme)) : null;
         var L = row.longueur_mm || 0, W = row.largeur_mm || 0;
         dlg.innerHTML = popoverHtml(__('Forme de la pièce'),
-            '<p class="text-muted tf-aide-titre">' + esc(row.nom || __('Pièce')) + ' — ' + esc(__('rectangle englobant %s (la place réservée dans le panneau). La forme est dessinée sur le plan.', fmtDims(L, W))) + (L > 0 && W > 0 ? '' : ' ' + esc(__('Renseignez d\'abord la longueur et la largeur de la pièce.'))) + '</p>'
+            '<p class="text-muted form-lead">' + esc(row.nom || __('Pièce')) + ' — ' + esc(__('rectangle englobant %s (la place réservée dans le panneau). La forme est dessinée sur le plan.', fmtDims(L, W))) + (L > 0 && W > 0 ? '' : ' ' + esc(__('Renseignez d\'abord la longueur et la largeur de la pièce.'))) + '</p>'
             + '<div class="cal-field">' + __('Forme') + '<input type="hidden" id="cal-f-t" value="' + (f ? f.t : '') + '"><div class="cal-forme-tiles" role="radiogroup" aria-label="' + esc(__('Forme')) + '">'
             + FORMES.concat(f && f.t === 'poly' ? [['poly', __('Contour importé')]] : []).map(function (o) {
                 var ex = { chamfer: { t: 'chamfer', a: 24, b: 24, c: 'nw' }, round: { t: 'round', a: 26, c: 'ne' }, round4: { t: 'round4', a: 16 }, notch: { t: 'notch', a: 34, b: 26, c: 'ne' }, trap: { t: 'trap', a: 22, b: 22 } }[o[0]];
@@ -2906,7 +2906,7 @@
         var dlg = document.createElement('dialog');
         dlg.className = 'popover cal-popover cal-popover-petit';
         dlg.innerHTML = popoverHtml(__('Générer un meuble'),
-            '<p class="text-muted tf-aide-titre">' + __('Un caisson à partir de ses cotes extérieures : les pièces sont ajoutées à la liste des découpes (modifiables ensuite).') + '</p>'
+            '<p class="text-muted form-lead">' + __('Un caisson à partir de ses cotes extérieures : les pièces sont ajoutées à la liste des découpes (modifiables ensuite).') + '</p>'
             + '<label class="cal-field">' + __('Nom du meuble') + '<input type="text" id="cal-g-nom" maxlength="100" value="' + esc(__('Caisson')) + '"></label>'
             + '<div class="cal-field-row"><label class="cal-field">' + esc(__('Largeur (%s)', UL)) + '<input type="text" inputmode="decimal" id="cal-g-l" value="' + dimIn(IMP ? 609.6 : 600) + '"></label>'
             + '<label class="cal-field">' + esc(__('Hauteur (%s)', UL)) + '<input type="text" inputmode="decimal" id="cal-g-h" value="' + dimIn(IMP ? 711.2 : 720) + '"></label>'

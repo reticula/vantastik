@@ -11,6 +11,6 @@
     "duration": 0,
     "easing": 0,
     "breakpoint": 0,
-    "important": 10,
-    "inline_style": 2
+    "important": 5,
+    "inline_style": 1
 }

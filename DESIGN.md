@@ -242,9 +242,20 @@ Un composant est une classe partagée, pas un cas particulier de page. Avant d'e
 - **Barre flottante** (`.float-bar`, `.float-btn`, `.float-bar-sep`) : pilule en bas à droite, au-dessus de la barre d'onglets sous 900 px ; bouton actif `.is-on`.
 
 ### Inputs / Fields
-- **Style:** hauteur `--hit`, rayon 10 px, bordure d'encre à 42 % (≥ 3:1, WCAG 1.4.11), fond blanc, texte 14 px ; menu déroulant natif habillé d'un chevron.
-- **Focus:** contour de 2 px d'encre décalé de 1 à 2 px (`:focus-visible`) ; halo `--ring-focus` sur les champs de formulaire denses.
-- **Champ + libellé** (`.field`) : libellé au-dessus, aide en 12 px atténué, erreur en rouge avec pictogramme.
+- **Base** : `input`, `select` et `textarea` partagent une base de spécificité nulle (`:where(…)`) : hauteur `--hit`, rayon 10 px, bordure d'encre à 42 % (≥ 3:1, WCAG 1.4.11), fond blanc, texte 14 px ; une classe de composant ou de page l'emporte sans `!important`. Menu déroulant natif habillé d'un chevron. États définis une fois : désactivé (fond `--bg`, texte atténué), erreur, lecture seule.
+- **Focus:** contour de 2 px d'encre décalé de 1 px (`:focus-visible`) ; halo `--ring-focus` sur les champs de formulaire denses.
+- **Champ + libellé** (`.field`) : libellé au-dessus, aide en 12 px atténué (`.field-hint`), erreur en rouge avec pictogramme. `.input-with-suffix` + `.input-short` : champ court suivi d'une unité.
+- **Case et bascule** : `label.check` (`.check-sm` en 14 px) pour une case ou une bascule (`.toggle-switch`) suivie de son texte. Radios et cases qui portent l'état par une pastille, une tuile ou un drapeau (schéma du van, vignettes, langues) restent des composants de page.
+- **Recherche** (`.search-field`) : champ en pilule avec la loupe à droite.
+
+### Formulaires
+- **Fiche** (`form.form-sheet`) : pile de blocs, porte `--statut-couleur`. Dans une fenêtre (`dialog.popover:has(.form-sheet)`), la barre d'actions reste collée en bas.
+- **Panneaux** : `.form-panels` (grille) et `.form-panel` (bloc bordé) ; `.form-panel-progress` pour le panneau teinté par le statut. Colonnes internes : `.form-cols` (2) et `.form-cols-3` (3 dès 560 px de conteneur).
+- **Titre** : `.form-title` avec `.form-title-input` (saisie) ou `.form-title-read` (lecture) et `.form-number`. **Étiquette** `.form-label`, **aide** `.form-lead`, **notes** `.form-notes`, **lecture seule** `.form-read`, **pourcentage** `.form-pct-head` + `.form-pct`, **délai** `.form-delay` (`.is-soon`, `.is-late`).
+- **Choix de statut ou de catégorie** : `.form-chips` contenant des `.chip.chip-pick` ; la couleur d'une valeur se pose en `--chip-couleur`, `.chip-dot` ajoute la pastille de couleur.
+- **Ligne à bascule** (`.form-toggle` + `-icon` + `-text`) : pictogramme, texte et case ; teinte violette quand elle est cochée.
+- **Actions** (`.form-actions`) : boutons qui se replient ; `.form-actions-end` aligne à droite, `.form-actions-center` centre, `.form-actions-lead` pousse un bouton à gauche.
+- **Liste déroulante** (`.drop`) : `.drop-btn` (déclencheur, `.drop-value` pour son libellé) ou `.drop-field` + `.drop-input` (combobox), `.drop-menu` (`.drop-menu-anchored` pour un panneau posé sous le déclencheur, `.drop-menu-wrap` pour des libellés longs), `.drop-option` (`.is-actif`, `[aria-selected]`, `.has-logo`), `.drop-group`, `.drop-empty`, `.drop-apply`. `.drop-inline` en fait un filtre compact, `.drop-single` un choix unique (coche à droite). Le sélecteur de véhicule (`.vs-*`, avec vignettes) reste un composant à part.
 
 ### Badges and Chips
 - **Badge** (`.badge`) : pilule, 12 px en 600, fond = couleur du statut (`--badge-color`) à 16 % sur la surface, filet de 1,5 px et pastille de cette couleur, texte d'encre (lisible quelle que soit la couleur choisie) ; `.badge-muted` pour l'absence de statut.

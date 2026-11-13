@@ -92,32 +92,32 @@
         <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
     </div>
     <div class="popover-body">
-        <?php /* Mêmes briques que la fenêtre de livraison (.tache-form : titre en grand, panneaux, pastilles) ; jamais soumis :
+        <?php /* Mêmes briques que la fenêtre de livraison (.form-sheet : titre en grand, panneaux, pastilles) ; jamais soumis :
                  assets/vasp.js ajoute le point et l'enregistre (Entrée dans le libellé incluse). Le <select> catégorie reste la source
                  de vérité, piloté par les pastilles (data-tf-chips, assets/app.js). */ ?>
-        <form class="tache-form vasp-point-form" data-tache-form onsubmit="return false">
-            <div class="tf-titre">
+        <form class="form-sheet vasp-point-form" data-tache-form onsubmit="return false">
+            <div class="form-title">
                 <label class="sr-only" for="vasp-ajout-libelle"><?= __h('Libellé') ?></label>
-                <input type="text" id="vasp-ajout-libelle" class="tf-titre-input" maxlength="200" autocomplete="off" autofocus placeholder="<?= __h('Libellé') ?>">
+                <input type="text" id="vasp-ajout-libelle" class="form-title-input" maxlength="200" autocomplete="off" autofocus placeholder="<?= __h('Libellé') ?>">
             </div>
-            <p class="field-hint tf-aide-titre"><?= __h('Ex. Attestation de l\'installateur du chauffage') ?></p>
+            <p class="field-hint form-lead"><?= __h('Ex. Attestation de l\'installateur du chauffage') ?></p>
 
-            <section class="tf-panneau tf-avancement">
-                <div class="tf-etiquette"><?= __h('Catégorie') ?></div>
+            <section class="form-panel form-panel-progress">
+                <div class="form-label"><?= __h('Catégorie') ?></div>
                 <?php $categoriesVasp = vasp_checklist(); $premiereCat = array_key_first($categoriesVasp); ?>
                 <select id="vasp-ajout-cat" name="categorie" hidden>
                     <?php foreach ($categoriesVasp as $cle => [$libelle]): ?>
                         <option value="<?= h($cle) ?>"><?= h($libelle) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <div class="tf-chips" role="group" aria-label="<?= __h('Catégorie') ?>" data-tf-chips="categorie">
+                <div class="form-chips" role="group" aria-label="<?= __h('Catégorie') ?>" data-tf-chips="categorie">
                     <?php foreach ($categoriesVasp as $cle => [$libelle]): ?>
-                        <button type="button" class="tf-chip" data-tf-valeur="<?= h($cle) ?>" aria-pressed="<?= $cle === $premiereCat ? 'true' : 'false' ?>"><span class="tf-chip-point"></span><?= h($libelle) ?></button>
+                        <button type="button" class="chip chip-pick" data-tf-valeur="<?= h($cle) ?>" aria-pressed="<?= $cle === $premiereCat ? 'true' : 'false' ?>"><span class="chip-dot"></span><?= h($libelle) ?></button>
                     <?php endforeach; ?>
                 </div>
             </section>
 
-            <div class="tf-actions">
+            <div class="form-actions form-actions-end">
                 <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
                 <button type="button" class="btn btn-primary" data-vasp-ajouter><?= __h('Ajouter le point') ?></button>
             </div>

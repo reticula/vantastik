@@ -19,8 +19,8 @@
                     <button type="button" class="password-toggle" data-password-toggle aria-pressed="false" title="<?= __h('Afficher le mot de passe') ?>"><?= icon('eye', 'icon-eye') ?><?= icon('eye-off', 'icon-eye-off') ?></button>
                 </div>
             </div>
-            <div class="field field-checkbox">
-                <label for="remember">
+            <div class="field">
+                <label class="check" for="remember">
                     <input type="checkbox" id="remember" name="remember">
                     <?= __h('Se souvenir de moi sur cet ordinateur') ?>
                 </label>

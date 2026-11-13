@@ -39,19 +39,19 @@ $poidsActif = $isNew ? !$categorieSansPoids : empty($piece['poids_exclu']);
 $categorieAvecConsoW = $categorieNomActuelle !== null && categorie_conso_w($categorieNomActuelle);
 $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_plan');
 ?>
-<?php /* Formulaire pièce, mêmes briques que la fenêtre de tâche (.tache-form, voir taches/_form.php) : le <select> statut reste la
-         source de vérité, piloté par les pastilles .tf-chip (assets/app.js) ; .piece-form garde les comportements propres
+<?php /* Formulaire pièce, mêmes briques que la fenêtre de tâche (.form-sheet, voir taches/_form.php) : le <select> statut reste la
+         source de vérité, piloté par les pastilles .chip-pick (assets/app.js) ; .piece-form garde les comportements propres
          aux pièces (poids actif, consommation, extraction d'URL). */ ?>
 <?php /* Tuile poids et emplacement : capturée ici pour s'afficher juste sous le titre en mode « poids seul » ($lectureSeule), à sa place habituelle sinon. */ ob_start(); ?>
-<section class="tf-panneau piece-form-van">
-    <div class="tf-etiquette"><?= __h('Poids et emplacement dans le van') ?></div>
+<section class="form-panel piece-form-van">
+    <div class="form-label"><?= __h('Poids et emplacement dans le van') ?></div>
     <div class="van-location-layout">
         <div class="van-location-fields">
-            <div class="tf-alerte tf-poids">
-                <span class="tf-alerte-icone"><?= icon('weight') ?></span>
-                <label class="tf-alerte-texte" for="poids_actif-<?= $uid ?>" title="<?= __("Suivre le poids et l'emplacement de cette pièce") ?>"><?= __h('Suivre le poids de cette pièce') ?></label>
+            <div class="form-toggle piece-poids">
+                <span class="form-toggle-icon"><?= icon('weight') ?></span>
+                <label class="form-toggle-text" for="poids_actif-<?= $uid ?>" title="<?= __("Suivre le poids et l'emplacement de cette pièce") ?>"><?= __h('Suivre le poids de cette pièce') ?></label>
                 <div class="input-with-suffix">
-                    <input type="number" step="0.1" min="0" class="input-poids" id="poids_unitaire_kg-<?= $uid ?>" name="poids_unitaire_kg" placeholder="<?= __h('Poids unitaire') ?>" aria-label="<?= __h('Poids unitaire') ?>" value="<?= h($poidsActif ? (Units::imperial() ? unit_input('mass', $piece['poids_unitaire_kg'] ?? null) : (string)($piece['poids_unitaire_kg'] ?? '')) : '0') ?>" <?= $poidsActif ? '' : 'disabled' ?>>
+                    <input type="number" step="0.1" min="0" class="input-short" id="poids_unitaire_kg-<?= $uid ?>" name="poids_unitaire_kg" placeholder="<?= __h('Poids unitaire') ?>" aria-label="<?= __h('Poids unitaire') ?>" value="<?= h($poidsActif ? (Units::imperial() ? unit_input('mass', $piece['poids_unitaire_kg'] ?? null) : (string)($piece['poids_unitaire_kg'] ?? '')) : '0') ?>" <?= $poidsActif ? '' : 'disabled' ?>>
                     <span class="input-suffix"><?= h(unit_label('mass')) ?></span>
                 </div>
                 <label class="toggle-switch" title="<?= __("Suivre le poids et l'emplacement de cette pièce") ?>">
@@ -67,22 +67,22 @@ $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_pla
     </div>
 </section>
 <?php $sectionVan = ob_get_clean(); ?>
-<form method="post" action="<?= h($action) ?>" class="piece-form tache-form" data-tache-form style="--statut-couleur:<?= h($statuts[$statutCourant] ?? 'var(--primary)') ?>">
+<form method="post" action="<?= h($action) ?>" class="piece-form form-sheet" data-tache-form style="--statut-couleur:<?= h($statuts[$statutCourant] ?? 'var(--primary)') ?>">
     <?= Csrf::field() ?>
     <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
 
-    <div class="tf-titre">
+    <div class="form-title">
         <?php if ($lectureSeule): ?>
-            <div class="tf-titre-lecture" data-piece-lecture><?= h($piece['nom'] ?? '') ?></div>
+            <div class="form-title-read" data-piece-lecture><?= h($piece['nom'] ?? '') ?></div>
         <?php endif; ?>
         <?= $lectureSeule ? '<div data-piece-edition hidden>' : '' ?>
         <label class="sr-only" for="nom-<?= $uid ?>"><?= __h('Pièce / matériau') ?></label>
-        <input type="text" id="nom-<?= $uid ?>" name="nom" class="tf-titre-input" required <?= $isNew ? 'autofocus ' : '' ?>autocomplete="off" placeholder="<?= __h('Pièce / matériau') ?>" value="<?= h($piece['nom'] ?? '') ?>">
+        <input type="text" id="nom-<?= $uid ?>" name="nom" class="form-title-input" required <?= $isNew ? 'autofocus ' : '' ?>autocomplete="off" placeholder="<?= __h('Pièce / matériau') ?>" value="<?= h($piece['nom'] ?? '') ?>">
         <?= $lectureSeule ? '</div>' : '' ?>
     </div>
     <?php if (!empty($livraisonId)): ?>
         <?php /* Fragment lu par assets/app.js : ouvre le popover de cette livraison sur /livraisons. */ ?>
-        <a class="tf-livraison-lien" href="/livraisons#livraison-<?= (int)$livraisonId ?>"><?= icon('package') ?> <?= __h('Voir la livraison') ?> <?= icon('chevron-right') ?></a>
+        <a class="piece-livraison-lien" href="/livraisons#livraison-<?= (int)$livraisonId ?>"><?= icon('package') ?> <?= __h('Voir la livraison') ?> <?= icon('chevron-right') ?></a>
     <?php endif; ?>
     <?php if ($lectureSeule) { echo $sectionVan; } ?>
 
@@ -110,7 +110,7 @@ $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_pla
     <?php endif; ?>
 
     <?php if ($lectureSeule): ?>
-    <section class="tf-panneau tf-lecture" data-piece-lecture>
+    <section class="form-panel form-read" data-piece-lecture>
         <dl>
             <div><dt><?= __h('Catégorie') ?></dt><dd><span class="liste-cat-pastille"><?= categorie_pastille($piece['categorie_couleur'] ?? null) ?> <?= h(__((string)($piece['categorie_nom'] ?? ($categorieNomActuelle ?? '')))) ?></span></dd></div>
             <div><dt><?= __h('Statut') ?></dt><dd><?= badge('statut_piece', $statutCourant) ?></dd></div>
@@ -123,16 +123,16 @@ $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_pla
                 <div><dt><?= __h('Consommation (W)') ?></dt><dd><?= h((string)$piece['conso_w']) ?> W</dd></div>
             <?php endif; ?>
             <?php if (trim((string)($piece['notes'] ?? '')) !== ''): ?>
-                <div class="tf-lecture-notes"><dt><?= __h('Notes') ?></dt><dd><?= nl2br(h($piece['notes'])) ?></dd></div>
+                <div class="form-read-notes"><dt><?= __h('Notes') ?></dt><dd><?= nl2br(h($piece['notes'])) ?></dd></div>
             <?php endif; ?>
         </dl>
     </section>
     <?php endif; ?>
     <?= $lectureSeule ? '<div data-piece-edition hidden>' : '' ?>
-    <div class="tf-panneaux">
-        <section class="tf-panneau tf-planning">
+    <div class="form-panels">
+        <section class="form-panel">
             <div class="field">
-                <label class="tf-etiquette" for="categorie_id-<?= $uid ?>"><?= __h('Catégorie') ?></label>
+                <label class="form-label" for="categorie_id-<?= $uid ?>"><?= __h('Catégorie') ?></label>
                 <select id="categorie_id-<?= $uid ?>" name="categorie_id" required>
                     <option value="" disabled <?= empty($piece['categorie_id']) ? 'selected' : '' ?>>— <?= __h('Aucune') ?> —</option>
                     <?php foreach ($categories as $c): ?>
@@ -141,34 +141,34 @@ $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_pla
                 </select>
             </div>
             <div class="field">
-                <label class="tf-etiquette" for="fournisseur-<?= $uid ?>"><?= __h('Fournisseur') ?></label>
+                <label class="form-label" for="fournisseur-<?= $uid ?>"><?= __h('Fournisseur') ?></label>
                 <input type="text" id="fournisseur-<?= $uid ?>" name="fournisseur" placeholder="<?= __h('Nom ou URL de la fiche produit') ?>" value="<?= h($piece['fournisseur'] ?? '') ?>">
                 <span class="field-hint"><?= __("Vous pouvez coller directement l'URL de la fiche produit — elle s'affichera en lien cliquable.") ?></span>
             </div>
             <div class="field" data-conso-w-field <?= $categorieAvecConsoW ? '' : 'hidden' ?>>
-                <label class="tf-etiquette" for="conso_w-<?= $uid ?>"><?= __h('Consommation (W)') ?></label>
+                <label class="form-label" for="conso_w-<?= $uid ?>"><?= __h('Consommation (W)') ?></label>
                 <div class="input-with-suffix">
-                    <input type="number" step="1" min="0" class="input-conso-w" id="conso_w-<?= $uid ?>" name="conso_w" placeholder="<?= __h('Consommation') ?>" value="<?= h((string)($piece['conso_w'] ?? '')) ?>">
+                    <input type="number" step="1" min="0" class="input-short" id="conso_w-<?= $uid ?>" name="conso_w" placeholder="<?= __h('Consommation') ?>" value="<?= h((string)($piece['conso_w'] ?? '')) ?>">
                     <span class="input-suffix">W</span>
                 </div>
             </div>
         </section>
 
-        <section class="tf-panneau tf-avancement">
-            <div class="tf-etiquette"><?= __h('Statut') ?></div>
+        <section class="form-panel form-panel-progress">
+            <div class="form-label"><?= __h('Statut') ?></div>
             <select id="statut-<?= $uid ?>" name="statut" hidden>
                 <?php foreach (array_keys($statuts) as $valeur): ?>
                     <option value="<?= h($valeur) ?>" <?= $statutCourant === $valeur ? 'selected' : '' ?>><?= h(__((string)$valeur)) ?></option>
                 <?php endforeach; ?>
             </select>
-            <div class="tf-chips" role="group" aria-label="<?= __h('Statut') ?>" data-tf-chips="statut">
+            <div class="form-chips" role="group" aria-label="<?= __h('Statut') ?>" data-tf-chips="statut">
                 <?php foreach ($statuts as $valeur => $couleur): ?>
-                    <button type="button" class="tf-chip" data-tf-valeur="<?= h($valeur) ?>" data-tf-couleur="<?= h($couleur) ?>" aria-pressed="<?= $statutCourant === $valeur ? 'true' : 'false' ?>" style="--chip-couleur:<?= h($couleur) ?>"><span class="tf-chip-point"></span><?= h(__((string)$valeur)) ?></button>
+                    <button type="button" class="chip chip-pick" data-tf-valeur="<?= h($valeur) ?>" data-tf-couleur="<?= h($couleur) ?>" aria-pressed="<?= $statutCourant === $valeur ? 'true' : 'false' ?>" style="--chip-couleur:<?= h($couleur) ?>"><span class="chip-dot"></span><?= h(__((string)$valeur)) ?></button>
                 <?php endforeach; ?>
             </div>
-            <label class="tf-alerte tf-paye" for="paye-<?= $uid ?>">
-                <span class="tf-alerte-icone"><?= icon('check-circle') ?></span>
-                <span class="tf-alerte-texte"><?= __h('Payé ?') ?></span>
+            <label class="form-toggle piece-paye" for="paye-<?= $uid ?>">
+                <span class="form-toggle-icon"><?= icon('check-circle') ?></span>
+                <span class="form-toggle-text"><?= __h('Payé ?') ?></span>
                 <span class="toggle-switch">
                     <input type="checkbox" id="paye-<?= $uid ?>" name="paye" value="1" <?= !empty($piece['paye']) ? 'checked' : '' ?>>
                     <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
@@ -177,17 +177,17 @@ $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_pla
         </section>
     </div>
 
-    <section class="tf-panneau tf-couts">
+    <section class="form-panel form-cols-3">
         <div class="field">
-            <label class="tf-etiquette" for="quantite-<?= $uid ?>"><?= __h('Quantité') ?></label>
+            <label class="form-label" for="quantite-<?= $uid ?>"><?= __h('Quantité') ?></label>
             <input type="number" step="any" min="0" id="quantite-<?= $uid ?>" name="quantite" value="<?= h((string)($piece['quantite'] ?? 1)) ?>">
         </div>
         <div class="field">
-            <label class="tf-etiquette" for="cout_unit_prevu-<?= $uid ?>"><?= __h('Coût unitaire prévu (€)') ?></label>
+            <label class="form-label" for="cout_unit_prevu-<?= $uid ?>"><?= __h('Coût unitaire prévu (€)') ?></label>
             <input type="number" step="0.01" id="cout_unit_prevu-<?= $uid ?>" name="cout_unit_prevu" value="<?= h((string)($piece['cout_unit_prevu'] ?? 0)) ?>">
         </div>
         <div class="field">
-            <label class="tf-etiquette" for="cout_unit_reel-<?= $uid ?>"><?= __h('Coût unitaire réel (€)') ?></label>
+            <label class="form-label" for="cout_unit_reel-<?= $uid ?>"><?= __h('Coût unitaire réel (€)') ?></label>
             <input type="number" step="0.01" id="cout_unit_reel-<?= $uid ?>" name="cout_unit_reel" value="<?= h((string)($piece['cout_unit_reel'] ?? '')) ?>">
         </div>
     </section>
@@ -195,18 +195,18 @@ $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_pla
 
     <?php if (!$lectureSeule) { echo $sectionVan; } ?>
 
-    <div class="field tf-notes"<?= $lectureSeule ? ' data-piece-edition hidden' : '' ?>>
-        <label class="tf-etiquette" for="notes-<?= $uid ?>"><?= __h('Notes') ?></label>
+    <div class="field form-notes"<?= $lectureSeule ? ' data-piece-edition hidden' : '' ?>>
+        <label class="form-label" for="notes-<?= $uid ?>"><?= __h('Notes') ?></label>
         <textarea id="notes-<?= $uid ?>" name="notes" rows="3"><?= h($piece['notes'] ?? '') ?></textarea>
     </div>
 
-    <div class="tf-actions">
+    <div class="form-actions form-actions-end">
         <?php if ($lectureSeule): ?>
-            <button type="button" class="btn btn-sm tf-modifier" data-piece-edition-toggle data-piece-lecture><?= icon('pencil') ?> <?= __h('Modifier la pièce') ?></button>
+            <button type="button" class="btn btn-sm form-actions-lead" data-piece-edition-toggle data-piece-lecture><?= icon('pencil') ?> <?= __h('Modifier la pièce') ?></button>
         <?php endif; ?>
         <?php if (!$isNew): ?>
             <?php /* Formulaire de suppression séparé (pas de <form> imbriqué) : le bouton s'y rattache par l'attribut form. */ ?>
-            <button type="submit" form="delete-<?= $uid ?>" class="btn btn-sm btn-danger tf-supprimer"<?= $lectureSeule ? ' data-piece-edition hidden' : '' ?>><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
+            <button type="submit" form="delete-<?= $uid ?>" class="btn btn-sm btn-danger form-actions-lead"<?= $lectureSeule ? ' data-piece-edition hidden' : '' ?>><?= icon('trash-2') ?> <?= __h('Supprimer') ?></button>
         <?php endif; ?>
         <?php if ($cancelPopover): ?>
             <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>

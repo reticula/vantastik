@@ -95,9 +95,9 @@ $poidsZero = '0 ' . unit_label('mass');
                     <?php if ($recherche !== ''): ?><input type="hidden" name="recherche" value="<?= h($recherche) ?>"><?php endif; ?>
                     <?php foreach ($filtreCategories as $cid): ?><input type="hidden" name="categorie_id[]" value="<?= (int)$cid ?>"><?php endforeach; ?>
                     <?php foreach ($filtreZones as $zid): ?><input type="hidden" name="zones[]" value="<?= h($zid) ?>"><?php endforeach; ?>
-                    <label class="tf-alerte masses-passagers-tuile">
-                        <span class="tf-alerte-icone"><?= icon('users') ?></span>
-                        <span class="tf-alerte-texte"><?= __h('Simuler 2 passagers') ?> <small class="masses-passagers-poids">+<?= unit_fmt('mass', POIDS_PASSAGER_KG * 2, 0) ?></small></span>
+                    <label class="form-toggle masses-passagers-tuile">
+                        <span class="form-toggle-icon"><?= icon('users') ?></span>
+                        <span class="form-toggle-text"><?= __h('Simuler 2 passagers') ?> <small class="masses-passagers-poids">+<?= unit_fmt('mass', POIDS_PASSAGER_KG * 2, 0) ?></small></span>
                         <span class="toggle-switch">
                             <input type="checkbox" name="passagers" value="1" <?= $simulerPassagers ? 'checked' : '' ?> onchange="this.form.submit()">
                             <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>

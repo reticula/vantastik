@@ -1300,7 +1300,7 @@ function poids_inline_input(?float $valeur, string $action): string
         '<form method="post" action="%s" class="poids-inline-form">%s' .
         '<input type="hidden" name="_retour" value="%s">' .
         '<div class="input-with-suffix">' .
-        '<input type="number" step="0.1" min="0" name="poids_unitaire_kg" class="input-poids poids-inline-input" placeholder="—" value="%s" onchange="this.form.submit()">' .
+        '<input type="number" step="0.1" min="0" name="poids_unitaire_kg" class="input-short poids-inline-input" placeholder="—" value="%s" onchange="this.form.submit()">' .
         '<span class="input-suffix">%s</span>' .
         '</div></form>',
         h($action),
@@ -1389,33 +1389,33 @@ function multi_select_filter(string $name, string $allLabel, array $options, arr
     }
     ob_start();
     ?>
-    <div class="multi-select<?= $searchable ? ' multi-select-searchable' : '' ?>" data-multi-select data-all-label="<?= h($allLabel) ?>" <?= $autoSubmit ? '' : 'data-auto-submit="0"' ?>>
+    <div class="drop<?= $searchable ? '' : ' drop-inline' ?>" data-multi-select data-all-label="<?= h($allLabel) ?>" <?= $autoSubmit ? '' : 'data-auto-submit="0"' ?>>
         <?php if ($searchable): ?>
-            <div class="combobox-control">
-                <input type="text" class="multi-select-input" placeholder="<?= h($searchPlaceholder) ?>" autocomplete="off" aria-haspopup="true" aria-expanded="false">
-                <span class="combobox-chevron"><?= icon('chevron-down') ?></span>
+            <div class="drop-field">
+                <input type="text" class="drop-input" placeholder="<?= h($searchPlaceholder) ?>" autocomplete="off" aria-haspopup="true" aria-expanded="false">
+                <span class="drop-chevron"><?= icon('chevron-down') ?></span>
             </div>
         <?php else: ?>
-            <button type="button" class="multi-select-btn" aria-haspopup="true" aria-expanded="false">
-                <span data-multi-select-label><?= h($buttonLabel) ?></span>
+            <button type="button" class="drop-btn" aria-haspopup="true" aria-expanded="false">
+                <span class="drop-value" data-multi-select-label><?= h($buttonLabel) ?></span>
                 <?= icon('chevron-down') ?>
             </button>
         <?php endif; ?>
-        <div class="autocomplete-menu multi-select-menu">
-            <div class="multi-select-options">
+        <div class="drop-menu drop-menu-anchored">
+            <div class="drop-options">
                 <?php $groupeCourant = null; foreach ($options as $value => $label): ?>
                     <?php if (isset($groupes[$value]) && $groupes[$value]['label'] !== $groupeCourant): $groupeCourant = $groupes[$value]['label']; ?>
-                        <div class="multi-select-groupe"><?= categorie_pastille($groupes[$value]['couleur'] ?? null) ?> <?= h($groupeCourant) ?></div>
+                        <div class="drop-group"><?= categorie_pastille($groupes[$value]['couleur'] ?? null) ?> <?= h($groupeCourant) ?></div>
                     <?php endif; ?>
-                    <label class="multi-select-option"<?= isset($groupes[$value]) ? ' data-groupe="' . h($groupes[$value]['label']) . '"' : '' ?>>
+                    <label class="drop-option"<?= isset($groupes[$value]) ? ' data-groupe="' . h($groupes[$value]['label']) . '"' : '' ?>>
                         <input type="checkbox" name="<?= h($name) ?>[]" value="<?= h((string)$value) ?>" <?= in_array((string)$value, $selected, true) ? 'checked' : '' ?>>
                         <?php if (isset($dots[$value])): ?><?= categorie_pastille((string)$dots[$value]) ?><?php endif; ?>
                         <?= h($label) ?>
                     </label>
                 <?php endforeach; ?>
-                <div class="multi-select-empty" hidden><?= __h('Aucun résultat') ?></div>
+                <div class="drop-empty" hidden><?= __h('Aucun résultat') ?></div>
             </div>
-            <button type="button" class="btn btn-sm multi-select-apply"><?= __h('Appliquer') ?></button>
+            <button type="button" class="btn btn-sm drop-apply"><?= __h('Appliquer') ?></button>
         </div>
     </div>
     <?php
@@ -1432,15 +1432,15 @@ function single_select_filter(string $name, string $prefix, array $options, stri
     $current = isset($options[$selected]) ? $selected : (string)array_key_first($options);
     ob_start();
     ?>
-    <div class="multi-select single-select" data-single-select data-prefix="<?= h($prefix) ?> : ">
-        <button type="button" class="multi-select-btn" aria-haspopup="listbox" aria-expanded="false">
-            <span data-single-select-label><?= h($prefix) ?> : <?= h($options[$current] ?? '') ?></span>
+    <div class="drop drop-inline drop-single" data-single-select data-prefix="<?= h($prefix) ?> : ">
+        <button type="button" class="drop-btn" aria-haspopup="listbox" aria-expanded="false">
+            <span class="drop-value" data-single-select-label><?= h($prefix) ?> : <?= h($options[$current] ?? '') ?></span>
             <?= icon('chevron-down') ?>
         </button>
-        <div class="autocomplete-menu multi-select-menu">
-            <div class="multi-select-options" role="listbox">
+        <div class="drop-menu drop-menu-anchored">
+            <div class="drop-options" role="listbox">
                 <?php foreach ($options as $value => $label): ?>
-                    <label class="multi-select-option">
+                    <label class="drop-option">
                         <input type="radio" name="<?= h($name) ?>" value="<?= h((string)$value) ?>" <?= (string)$value === $current ? 'checked' : '' ?>>
                         <?= h($label) ?>
                     </label>

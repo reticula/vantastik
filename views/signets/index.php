@@ -37,21 +37,21 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
 
 <?php View::partial('_ajout_flottant', ['id' => 'signet-preview', 'label' => __('Ajouter un lien'), 'bulle' => __("Ajoutez un lien d'un clic, ici")]); ?>
 
-<?php /* Fenêtre d'ajout (bouton rond en bas à gauche, comme les autres pages) : on y colle ou dépose l'adresse, puis la fiche à confirmer apparaît une fois le lien analysé (ou rapporté par le bookmarklet). Mêmes briques que les autres fenêtres (.tache-form) ; les <select> cachés restent la source de vérité, pilotés par les pastilles (assets/app.js). */ ?>
+<?php /* Fenêtre d'ajout (bouton rond en bas à gauche, comme les autres pages) : on y colle ou dépose l'adresse, puis la fiche à confirmer apparaît une fois le lien analysé (ou rapporté par le bookmarklet). Mêmes briques que les autres fenêtres (.form-sheet) ; les <select> cachés restent la source de vérité, pilotés par les pastilles (assets/app.js). */ ?>
 <dialog id="signet-preview" class="popover">
     <div class="popover-header">
         <h3><?= __h('Ajouter un signet') ?></h3>
         <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
     </div>
     <div class="popover-body">
-        <form method="post" action="/signets" id="signet-form" class="tache-form signet-form" data-tache-form>
+        <form method="post" action="/signets" id="signet-form" class="form-sheet signet-form" data-tache-form>
             <?= Csrf::field() ?>
             <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
             <input type="hidden" name="url" id="signet-url-hidden" value="">
 
-            <section class="tf-panneau signet-ajout">
+            <section class="form-panel signet-ajout">
                 <div class="field">
-                    <label class="tf-etiquette" for="signet-url-input"><?= __h('Adresse du lien') ?></label>
+                    <label class="form-label" for="signet-url-input"><?= __h('Adresse du lien') ?></label>
                     <div class="signet-add-row">
                         <input type="url" id="signet-url-input" placeholder="<?= __h('Collez le lien d\'un produit, d\'un tuto, d\'une idée…') ?>" autocomplete="off">
                         <button type="button" class="btn btn-primary" id="signet-url-analyser"><?= __h('Analyser') ?></button>
@@ -75,69 +75,69 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
                 <div class="signet-images" id="signet-images"></div>
             </div>
 
-            <div class="tf-titre">
+            <div class="form-title">
                 <label class="sr-only" for="signet-titre"><?= __h('Titre') ?></label>
-                <input type="text" id="signet-titre" name="titre" class="tf-titre-input" required maxlength="255" autocomplete="off" placeholder="<?= __h('Titre') ?>">
+                <input type="text" id="signet-titre" name="titre" class="form-title-input" required maxlength="255" autocomplete="off" placeholder="<?= __h('Titre') ?>">
             </div>
             <div class="signet-site-row">
                 <span id="signet-site" class="text-muted">—</span>
                 <a href="#" id="signet-open-link" target="_blank" rel="noopener noreferrer"><?= icon('external-link') ?> <?= __h('Ouvrir la page') ?></a>
             </div>
 
-            <div class="tf-panneaux">
-                <section class="tf-panneau">
+            <div class="form-panels">
+                <section class="form-panel">
                     <div class="field">
-                        <label class="tf-etiquette" for="signet-prix"><?= __h('Prix repéré') ?></label>
+                        <label class="form-label" for="signet-prix"><?= __h('Prix repéré') ?></label>
                         <div class="input-with-suffix">
                             <input type="number" id="signet-prix" name="prix" step="0.01" min="0" placeholder="—">
                             <span class="input-suffix">€</span>
                         </div>
                     </div>
                 </section>
-                <section class="tf-panneau tf-avancement">
-                    <div class="tf-etiquette"><?= __h('Statut') ?></div>
+                <section class="form-panel form-panel-progress">
+                    <div class="form-label"><?= __h('Statut') ?></div>
                     <select id="signet-statut" name="statut" hidden>
                         <?php foreach (SIGNET_STATUTS as $cle => [$libelle]): ?>
                             <option value="<?= h($cle) ?>"><?= h(__($libelle)) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <div class="tf-chips" role="group" aria-label="<?= __h('Statut') ?>" data-tf-chips="statut">
+                    <div class="form-chips" role="group" aria-label="<?= __h('Statut') ?>" data-tf-chips="statut">
                         <?php foreach (SIGNET_STATUTS as $cle => [$libelle, $couleur]): ?>
-                            <button type="button" class="tf-chip" data-tf-valeur="<?= h($cle) ?>" data-tf-couleur="<?= h($couleur) ?>" aria-pressed="<?= $cle === 'a_voir' ? 'true' : 'false' ?>" style="--chip-couleur:<?= h($couleur) ?>"><span class="tf-chip-point"></span><?= h(__($libelle)) ?></button>
+                            <button type="button" class="chip chip-pick" data-tf-valeur="<?= h($cle) ?>" data-tf-couleur="<?= h($couleur) ?>" aria-pressed="<?= $cle === 'a_voir' ? 'true' : 'false' ?>" style="--chip-couleur:<?= h($couleur) ?>"><span class="chip-dot"></span><?= h(__($libelle)) ?></button>
                         <?php endforeach; ?>
                     </div>
                 </section>
             </div>
 
-            <section class="tf-panneau">
-                <div class="tf-etiquette"><?= __h('Catégorie') ?></div>
+            <section class="form-panel">
+                <div class="form-label"><?= __h('Catégorie') ?></div>
                 <select id="signet-categorie" name="categorie_id" hidden>
                     <option value=""><?= __h('Aucune') ?></option>
                     <?php foreach ($categories as $c): ?>
                         <option value="<?= (int)$c['id'] ?>"><?= h(__($c['nom'])) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <div class="tf-chips" role="group" aria-label="<?= __h('Catégorie') ?>" data-tf-chips="categorie_id">
-                    <button type="button" class="tf-chip signet-chip-aucune" data-tf-valeur="" aria-pressed="true"><span class="tf-chip-point"></span><?= __h('Aucune') ?></button>
+                <div class="form-chips" role="group" aria-label="<?= __h('Catégorie') ?>" data-tf-chips="categorie_id">
+                    <button type="button" class="chip chip-pick signet-chip-aucune" data-tf-valeur="" aria-pressed="true"><span class="chip-dot"></span><?= __h('Aucune') ?></button>
                     <?php foreach ($categories as $c): ?>
-                        <button type="button" class="tf-chip" data-tf-valeur="<?= (int)$c['id'] ?>" aria-pressed="false" style="--chip-couleur:<?= h($c['couleur'] ?: 'var(--primary)') ?>"><span class="tf-chip-point"></span><?= h(__($c['nom'])) ?></button>
+                        <button type="button" class="chip chip-pick" data-tf-valeur="<?= (int)$c['id'] ?>" aria-pressed="false" style="--chip-couleur:<?= h($c['couleur'] ?: 'var(--primary)') ?>"><span class="chip-dot"></span><?= h(__($c['nom'])) ?></button>
                     <?php endforeach; ?>
                 </div>
             </section>
 
-            <details class="signet-more tf-panneau">
+            <details class="signet-more form-panel">
                 <summary><?= __h('Description et notes') ?></summary>
                 <div class="field">
-                    <label class="tf-etiquette" for="signet-description"><?= __h('Description') ?></label>
+                    <label class="form-label" for="signet-description"><?= __h('Description') ?></label>
                     <textarea id="signet-description" name="description" rows="2"></textarea>
                 </div>
                 <div class="field">
-                    <label class="tf-etiquette" for="signet-notes"><?= __h('Notes (optionnel)') ?></label>
+                    <label class="form-label" for="signet-notes"><?= __h('Notes (optionnel)') ?></label>
                     <textarea id="signet-notes" name="notes" rows="2" placeholder="<?= __h('Pourquoi ce lien est intéressant, prix repéré…') ?>"></textarea>
                 </div>
             </details>
 
-            <div class="tf-actions">
+            <div class="form-actions form-actions-end">
                 <button type="button" class="btn" id="signet-cancel"><?= __h('Annuler') ?></button>
                 <button type="submit" class="btn btn-primary"><?= __h('Ajouter le signet') ?></button>
             </div>
