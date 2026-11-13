@@ -11,6 +11,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Correctif : Menuiserie — grilles de saisie (panneaux, découpes) : l'enregistrement et les recalculs n'ont plus lieu à chaque frappe mais à la validation du champ (changement de champ ou Entrée), y compris sur la dernière ligne."
+msgstr "Fix: Carpentry — input grids (panels, cuts): saving and recalculation no longer happen on every keystroke but when the field is confirmed (moving to another field or Enter), including on the last row."
+
+#: CHANGELOG.txt:7
 msgid "Nouveau : Menuiserie — onglet « Suivi des découpes » : « Débit réalisé » marque les pièces débitées, retire les panneaux utilisés du stock et ajoute les chutes gardées ; avancement par meuble et journal des débits, chacun annulable."
 msgstr "New: Carpentry — “Cutting tracking” tab: “Cutting done” marks the parts as cut, removes the used panels from stock and adds the offcuts you keep; progress per piece of furniture and a log of cuts, each one can be undone."
 

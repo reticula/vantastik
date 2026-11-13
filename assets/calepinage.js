@@ -349,8 +349,7 @@
             if (!ro || !c) return;
             if (c.upper) { var cl = nettoyerCode(el.value); if (cl !== el.value) el.value = cl; }
             apply(ro.r, c, el.value);
-            if (c.max && el.value !== '' && parseNum(el.value) !== ro.r[c.key]) el.value = numStr(ro.r[c.key]);   // valeur plafonnée : le champ la montre
-            if (cfg.onChange) cfg.onChange(c.key, ro.r, ro.tr);
+            // La frappe met le modèle à jour, mais l'enregistrement et les recalculs n'ont lieu qu'à la validation du champ (perte de focus ou Entrée).
         });
         host.addEventListener('change', function (e) {
             var el = e.target;
@@ -371,6 +370,10 @@
                     if (!v) { v = genCode(kind); }
                     else if (codeDoublon(kind, rl.r, v)) { toast('error', __('Ce libellé est déjà utilisé.')); v = el.defaultValue; }
                     rl.r[cl.key] = v; el.value = v; el.defaultValue = v;
+                    if (cfg.onChange) cfg.onChange(cl.key, rl.r, rl.tr);
+                } else if (rl && cl) {
+                    apply(rl.r, cl, el.value);
+                    if (cl.max && el.value !== '' && parseNum(el.value) !== rl.r[cl.key]) el.value = numStr(rl.r[cl.key]);   // valeur plafonnée : le champ la montre
                     if (cfg.onChange) cfg.onChange(cl.key, rl.r, rl.tr);
                 }
                 return;
@@ -399,7 +402,7 @@
             if (pos === trs.length - 1 && cfg.addRow) { cfg.addRow(); nextTr = host.querySelector('tr[data-i="' + (cfg.rows.length - 1) + '"]'); }
             else nextTr = trs[pos + 1];
             var next = nextTr && nextTr.querySelector('input[data-k="' + k + '"]');
-            if (next) { next.focus(); next.select(); }
+            if (next) { next.focus(); next.select(); } else e.target.blur();   // dernière ligne : Entrée valide le champ
         });
         host.addEventListener('paste', function (e) {
             var el = e.target;

@@ -1,5 +1,8 @@
 # Vantastik — Journal des modifications
 
+## 0.21.2 (2026-11-14)
+- Correctif : Menuiserie — grilles de saisie (panneaux, découpes) : l'enregistrement et les recalculs n'ont plus lieu à chaque frappe mais à la validation du champ (changement de champ ou Entrée), y compris sur la dernière ligne.
+
 ## 0.21.1 (2026-11-14)
 - Nouveau : Menuiserie — onglet « Suivi des découpes » : « Débit réalisé » marque les pièces débitées, retire les panneaux utilisés du stock et ajoute les chutes gardées ; avancement par meuble et journal des débits, chacun annulable.
 - Nouveau : Menuiserie — colonnes « Faites » (découpes) et « Utilisés » (panneaux) ; le calcul ne place que le reste à débiter avec le stock restant, les pièces débitées restent affichées, estompées (filtre Toutes / À débiter / Débitées).
