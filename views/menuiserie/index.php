@@ -1,5 +1,5 @@
 <?php
-/** @var string $onglet  panneaux | decoupes | calepinage */
+/** @var string $onglet  preparation | calepinage | suivi */
 /** @var array $etat  panneaux, découpes, pièces et calepinages enregistrés du véhicule actif */
 
 // Page Menuiserie : calepinage des découpes. Tout le contenu des trois onglets est construit côté
@@ -8,13 +8,14 @@
 // liens (?onglet=…) : le script les intercepte pour changer d'onglet sans recharger la page.
 
 $icones = [];
-foreach (['save-as', 'help-circle', 'x-circle', 'tag', 'pencil-ruler', 'scissors', 'shuffle', 'chevron-down', 'lock', 'lock-open', 'rotate-cw', 'undo-2', 'redo-2', 'list-checks', 'plus', 'trash-2', 'save', 'refresh-cw', 'link', 'printer', 'upload', 'check', 'x', 'external-link', 'alert-triangle', 'copy', 'play', 'file-plus', 'folder-open', 'ellipsis', 'pencil'] as $nom) {
+foreach (['save-as', 'help-circle', 'x-circle', 'tag', 'pencil-ruler', 'scissors', 'shuffle', 'chevron-down', 'lock', 'lock-open', 'rotate-cw', 'undo-2', 'redo-2', 'list-checks', 'plus', 'trash-2', 'save', 'refresh-cw', 'link', 'printer', 'upload', 'check', 'x', 'external-link', 'alert-triangle', 'copy', 'play', 'file-plus', 'folder-open', 'ellipsis', 'pencil', 'circle-check', 'timer'] as $nom) {
     $icones[$nom] = icon($nom);
 }
 $etat['icones'] = $icones;
 $onglets = [
     'preparation' => [__('Panneaux et découpes'), 'layers'],
     'calepinage' => [__('Calepinage'), 'layout-grid'],
+    'suivi' => [__('Suivi des découpes'), 'clipboard-check'],
 ];
 ?>
 <div class="toolbar">
@@ -45,6 +46,7 @@ $onglets = [
         </section>
     </section>
     <section class="cal-pane" data-pane="calepinage"<?= $onglet === 'calepinage' ? '' : ' hidden' ?>></section>
+    <section class="cal-pane" data-pane="suivi"<?= $onglet === 'suivi' ? '' : ' hidden' ?>></section>
 </div>
 
 <script type="application/json" id="cal-etat"><?= json_encode($etat, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>

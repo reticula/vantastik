@@ -6137,7 +6137,7 @@ html { scrollbar-gutter: stable; }
 .cal-etape-suite strong { font-size: var(--fs-lg); }
 .cal-etape-suite p { margin: var(--sp-0) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .cal-etape-suite .btn { flex: 0 0 auto; }
-.cal-facultatif { margin: var(--sp-5) 0 var(--sp-3); font-size: var(--fs-md); font-weight: 600; color: var(--text-muted); }
+.cal-facultatif { margin: var(--sp-7) 0 var(--sp-3); font-size: var(--fs-md); font-weight: 600; color: var(--text-muted); }
 
 /* Grille de saisie (panneaux, découpes, pièces reprises) */
 .cal-grid { min-width: 860px; border-collapse: separate; border-spacing: 0; }
@@ -6222,9 +6222,6 @@ a.cal-grp-lien:hover { text-decoration: underline; }
 .cal-tot-item.is-ink { background: var(--tile-ink); border-color: var(--tile-ink); color: var(--tile-ink-text); }
 .cal-tot-item:is(.is-primary, .is-ink) :is(.eyebrow, .stat, .stat small) { color: inherit; }
 .cal-tot-item:is(.is-primary, .is-ink) .stat small { opacity: .8; }
-.cal-notes { flex: 1 1 17rem; max-width: 28rem; margin: 0; padding: var(--sp-4); background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
-.cal-notes > strong { display: block; }
-.cal-notes .cal-hint { margin-top: var(--sp-2); }
 
 /* Matériaux, panneaux et plans */
 .cal-groupe { position: relative; margin-bottom: var(--sp-5); padding-left: calc(.5rem + var(--sp-3)); }
@@ -6716,3 +6713,25 @@ label.cal-check { flex-direction: row; align-items: center; gap: var(--sp-2); pa
 .cal-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--sp-4); align-items: start; }
 .cal-duo > * { min-width: 0; }
 @media (min-width: 1180px) { .cal-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#cal-app .card-head h3 { font-size: var(--fs-lg); }
+.cal-sheet-head .cal-debit-btn, .cal-sheet-head .cal-debit-fait { margin-left: auto; }
+
+
+/* Menuiserie : calepinage périmé. Les panneaux sont grisés et floutés (non cliquables), la carte d'explication reste visible par-dessus pendant le défilement. */
+.cal-perime { position: relative; }
+.cal-perime-corps { filter: grayscale(1) blur(2px); opacity: .55; pointer-events: none; user-select: none; }
+.cal-perime-voile { position: absolute; inset: 0; z-index: 2; display: flex; justify-content: center; align-items: flex-start; padding: var(--sp-5) var(--sp-4); pointer-events: none; }
+.cal-perime-carte { width: min(30rem, 100%); position: sticky; top: 30vh; display: grid; justify-items: center; gap: var(--sp-3); max-width: 30rem; margin: 0; text-align: center; border-color: color-mix(in srgb, var(--warning) 55%, var(--border)); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); box-shadow: var(--shadow-pop); pointer-events: auto; }
+.cal-perime-carte strong { font-size: var(--fs-xl); }
+.cal-perime-carte p { margin: 0; }
+.cal-perime-icone { display: inline-flex; color: var(--warning); }
+.cal-perime-icone .icon { width: 2rem; height: 2rem; }
+.cal-perime-gris { filter: grayscale(1); opacity: .55; }
+@media print { .cal-perime-corps, .cal-perime-gris { filter: none; opacity: 1; } .cal-perime-voile { display: none; } }
+
+/* Menuiserie : l'invitation « Passer au calepinage » en tuile pleine (violet de marque, texte et bouton contrastés) pour qu'on ne la manque pas. */
+.cal-etape-suite { padding: var(--sp-5); border-color: var(--primary); background: var(--primary); color: var(--primary-text); }
+.cal-etape-suite strong { font-size: var(--fs-xl); }
+.cal-etape-suite p { font-size: var(--fs-md); color: color-mix(in srgb, var(--primary-text) 85%, transparent); }
+.cal-etape-suite .btn-primary { background: var(--surface); border-color: var(--surface); color: var(--primary-accent); }
+.cal-etape-suite .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--surface) 88%, var(--primary)); }

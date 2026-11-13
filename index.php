@@ -109,6 +109,8 @@ $router->get('/menuiserie', 'menuiserie_index');
 $router->post('/menuiserie/panneaux', 'menuiserie_panneaux_save');
 $router->post('/menuiserie/decoupes', 'menuiserie_decoupes_save');
 $router->post('/menuiserie/panneaux/{id}/synchroniser', 'menuiserie_panneau_synchroniser');
+$router->post('/menuiserie/debits', 'menuiserie_debit_valider');
+$router->post('/menuiserie/debits/{id}/annuler', 'menuiserie_debit_annuler');
 $router->post('/menuiserie/reglages', 'menuiserie_reglages_save');
 $router->post('/menuiserie/masse', 'menuiserie_masse_envoyer');
 $router->post('/menuiserie/taches', 'menuiserie_tache_create');

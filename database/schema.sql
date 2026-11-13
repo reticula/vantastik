@@ -266,6 +266,7 @@ CREATE TABLE IF NOT EXISTS panneaux_stock (
     est_chute TINYINT(1) NOT NULL DEFAULT 0,
     utilise TINYINT(1) NOT NULL DEFAULT 1,
     code VARCHAR(3) NOT NULL DEFAULT '',
+    consomme DECIMAL(10,2) NOT NULL DEFAULT 0,
     ordre INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_panneaux_stock_vehicule (vehicule_id),
@@ -287,10 +288,22 @@ CREATE TABLE IF NOT EXISTS decoupes (
     chants TINYINT UNSIGNED NOT NULL DEFAULT 0,
     forme TEXT NULL,
     code VARCHAR(3) NOT NULL DEFAULT '',
+    quantite_faite INT UNSIGNED NOT NULL DEFAULT 0,
     ordre INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_decoupes_vehicule (vehicule_id),
     CONSTRAINT fk_decoupes_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS menuiserie_debits (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    vehicule_id INT UNSIGNED NOT NULL,
+    nom VARCHAR(80) NOT NULL DEFAULT '',
+    donnees MEDIUMTEXT NOT NULL,
+    annule_le DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_menuiserie_debits_vehicule (vehicule_id),
+    CONSTRAINT fk_menuiserie_debits_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS menuiserie_reglages (

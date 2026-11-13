@@ -738,7 +738,7 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
             <div class="aide-bloc">
                 <div class="aide-bloc-texte">
                     <ul>
-                    <li><?= __('<strong>Ajouter une chute aux panneaux</strong> : le bouton vert « + » en haut à droite de chaque zone hachurée (chute réutilisable) l\'ajoute à l\'onglet Panneaux comme chute, avec la matière, l\'épaisseur et les cotes de la zone. Elle sera utilisée en priorité aux prochains calculs ; le bouton devient une coche une fois la chute ajoutée.') ?></li>
+                    <li><?= __('<strong>Ajouter une chute aux panneaux</strong> : le bouton vert « + » en haut à droite de chaque zone hachurée (chute réutilisable) l\'ajoute à l\'onglet Panneaux comme chute, avec la matière, l\'épaisseur et les cotes de la zone. Elle sera utilisée aux prochains calculs quand elle évite d\'entamer un panneau ; le bouton devient une coche une fois la chute ajoutée.') ?></li>
                     </ul>
                 </div>
                 <?php $capture('menuiserie-chute', __('Le bouton « + » vert sur une zone hachurée : ajouter la chute aux panneaux.')); ?>
@@ -780,6 +780,7 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
             <div class="aide-bloc">
                 <div class="aide-bloc-texte">
                     <ul>
+                    <li><?= __('<strong>Suivi des découpes</strong> : une fois les pièces découpées, le bouton « Débit réalisé » du calepinage les marque comme débitées (colonne « Faites » de l\'étape 2), retire les panneaux utilisés du stock (colonne « Utilisés » de l\'étape 1, qui suit « Qté ») et ajoute en stock les chutes que vous gardez. Le calcul ne place alors que le reste à débiter, avec le stock restant. Les pièces débitées restent affichées, estompées (filtre « Toutes / À débiter / Débitées »), et comptent toujours pour le poids, les chants et les étiquettes. L\'onglet Suivi des découpes montre l\'avancement et le journal des débits : chacun peut être annulé. Dans le calepinage, « Marquer comme débité » (en-tête d\'un panneau) valide ce seul panneau et « Marquer comme débitée » (détail d\'une pièce) cette seule pièce ; chacun peut aussi se faire à la main dans les colonnes « Faites » et « Utilisés ».') ?></li>
                     <li><?= __('<strong>Poids des meubles</strong> (onglet Découpes) : le poids estimé de chaque meuble (surface × épaisseur × densité) peut être envoyé vers Pièces &amp; coûts avec sa zone du van, pour la Répartition des masses. Un meuble déjà envoyé est mis à jour automatiquement quand ses découpes changent, et le choix de la zone s\'enregistre aussitôt ; la case « Exclure du poids les panneaux liés » évite de compter deux fois la matière.') ?></li>
                     </ul>
                 </div>

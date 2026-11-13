@@ -613,6 +613,26 @@ function ensure_menuiserie_tables(PDO $pdo): void
             $pdo->exec("ALTER TABLE $table ADD COLUMN code VARCHAR(3) NOT NULL DEFAULT ''");
         }
     }
+    // Suivi des débits : pièces déjà débitées (decoupes.quantite_faite), panneaux déjà consommés (panneaux_stock.consomme)
+    // et journal des débits validés (annulables).
+    foreach ([['decoupes', 'quantite_faite', 'INT UNSIGNED NOT NULL DEFAULT 0'], ['panneaux_stock', 'consomme', 'DECIMAL(10,2) NOT NULL DEFAULT 0']] as [$table, $col, $def]) {
+        $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?");
+        $stmt->execute([$table, $col]);
+        if (!$stmt->fetch()) {
+            $pdo->exec("ALTER TABLE $table ADD COLUMN $col $def");
+        }
+    }
+    $pdo->exec("CREATE TABLE IF NOT EXISTS menuiserie_debits (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        vehicule_id INT UNSIGNED NOT NULL,
+        nom VARCHAR(80) NOT NULL DEFAULT '',
+        donnees MEDIUMTEXT NOT NULL,
+        annule_le DATETIME NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_menuiserie_debits_vehicule (vehicule_id),
+        CONSTRAINT fk_menuiserie_debits_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     // Réglages de la page (ouvertures du véhicule et cotes montées des meubles pour le contrôle de passage) : JSON.
     $pdo->exec("CREATE TABLE IF NOT EXISTS menuiserie_reglages (
         vehicule_id INT UNSIGNED NOT NULL PRIMARY KEY,

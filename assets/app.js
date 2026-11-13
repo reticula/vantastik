@@ -4368,9 +4368,10 @@
             toast.classList.add('toast-hide');
             toast.addEventListener('animationend', function () { toast.remove(); });
         };
-        // Message plus court qu'avant (2,5 s) ; encore plus pour une suppression (1,2 s).
+        // Message court : 2,5 s ; suppression : 1,2 s. Un message long ou accompagné d'un lien reste le temps de le lire (50 ms par caractère, 10 s au plus).
         var texteToast = (toast.querySelector('.toast-message') || toast).textContent || '';
-        var timer = setTimeout(dismiss, /supprim|delet|remov|retir/i.test(texteToast) ? 1200 : 2500);
+        var duree = Math.min(10000, Math.max(2500, 1500 + texteToast.length * 50 + (toast.querySelector('.toast-action') ? 1500 : 0)));
+        var timer = setTimeout(dismiss, /supprim|delet|remov|retir/i.test(texteToast) ? 1200 : duree);
         var closeBtn = toast.querySelector('.toast-close');
         if (closeBtn) {
             closeBtn.addEventListener('click', function () {

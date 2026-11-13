@@ -355,15 +355,17 @@
             for (var si = 0; si < sheets.length; si++) {
                 var spot = bestSpot(sheets[si], it, cfg, P);
                 if (!spot) continue;
-                if (!best || spot.s1 < best.s1 - EPS || (Math.abs(spot.s1 - best.s1) <= EPS && spot.s2 < best.s2 - EPS)) {
+                if (sheets[si].def.est_chute) {
+                    if (!bestC || spot.s1 < bestC.s1 - EPS || (Math.abs(spot.s1 - bestC.s1) <= EPS && spot.s2 < bestC.s2 - EPS)) { bestC = spot; bestCSheet = sheets[si]; }
+                } else if (!best || spot.s1 < best.s1 - EPS || (Math.abs(spot.s1 - best.s1) <= EPS && spot.s2 < best.s2 - EPS)) {
                     best = spot; bestSheet = sheets[si];
                 }
-                if (sheets[si].def.est_chute && (!bestC || spot.s1 < bestC.s1 - EPS || (Math.abs(spot.s1 - bestC.s1) <= EPS && spot.s2 < bestC.s2 - EPS))) {
-                    bestC = spot; bestCSheet = sheets[si];
-                }
             }
-            // Les chutes d'abord : si la pièce tient dans une chute, on l'y place plutôt que dans un panneau entier.
-            if (bestC) { best = bestC; bestSheet = bestCSheet; }
+            // Deux politiques, essayées toutes les deux par la recherche (la meilleure disposition l'emporte) :
+            //  - chutes d'abord (cfg.chutes = 0) : si la pièce tient dans une chute, on l'y place plutôt que dans un panneau ;
+            //  - panneaux d'abord (cfg.chutes = 1) : une chute ne sert que si aucun panneau déjà ouvert n'a de place, ce qui évite de sortir
+            //    une chute pour une toute petite pièce quand les panneaux ont largement la place.
+            if (bestC && (cfg.chutes !== 1 || !best)) { best = bestC; bestSheet = bestCSheet; }
             if (!best) {
                 var fresh = null;
                 for (var di = 0; di < stock.length && !fresh; di++) {
@@ -655,6 +657,8 @@
         function atMinimum(ev) { return canStop && ev.un === 0 && ev.n <= lb; }
         var essais = 0;
 
+        var avecChutes = group.defs.some(function (d) { return d.est_chute; });
+        if (avecChutes) configs = configs.concat(configs.map(function (c) { return Object.assign({}, c, { chutes: 1 }); }));
         var best = null, bestEv = null;
         configs.forEach(function (cfg, ci) {
             var res = packGroup(group, sortedItems(items, cfg.sort), cfg, P, seed);
@@ -670,6 +674,7 @@
         while (Date.now() < deadline && items.length > 1 && !atMinimum(bestEv) && !stagne()) {
             if (tick && tick((Date.now() - t0) / Math.max(1, budgetMs))) break;
             var cfg = { sort: Math.floor(rng() * SORTS.length), fit: Math.floor(rng() * nFits), split: Math.floor(rng() * nSplits) };
+            if (avecChutes) cfg.chutes = Math.floor(rng() * 2);
             var res = packGroup(group, sortedItems(items, cfg.sort, rng, 0.15 + rng() * 0.5), cfg, P, seed);
             var ev = evaluate(res, refPrice, P);
             essais++;

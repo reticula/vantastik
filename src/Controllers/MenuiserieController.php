@@ -67,6 +67,7 @@ function menuiserie_panneaux_rows(int $vehiculeId): array
             'est_chute' => (int)$r['est_chute'],
             'utilise' => (int)$r['utilise'],
             'code' => (string)$r['code'],
+            'consomme' => (float)$r['consomme'],
         ];
     }
     return $rows;
@@ -89,6 +90,7 @@ function menuiserie_decoupes_rows(int $vehiculeId): array
             'epaisseur_mm' => $r['epaisseur_mm'] !== null ? (float)$r['epaisseur_mm'] : null,
             'rotation_autorisee' => (int)$r['rotation_autorisee'],
             'chants' => (int)$r['chants'],
+            'quantite_faite' => (int)$r['quantite_faite'],
             'code' => (string)$r['code'],
             'forme' => $r['forme'] !== null ? json_decode((string)$r['forme'], true) : null,
         ];
@@ -107,7 +109,7 @@ function menuiserie_index(array $params): void
     if (in_array($onglet, ['panneaux', 'decoupes'], true)) {
         $onglet = 'preparation';
     }
-    if (!in_array($onglet, ['preparation', 'calepinage'], true)) {
+    if (!in_array($onglet, ['preparation', 'calepinage', 'suivi'], true)) {
         $onglet = 'preparation';
     }
 
@@ -168,6 +170,7 @@ function menuiserie_index(array $params): void
             'zones' => array_map(fn($z) => ['id' => $z['id'], 'label' => __($z['label'])], ZONES_MASSE),
             'meublesEnvoyes' => (object)$meublesEnvoyes,
             'reglages' => menuiserie_reglages_get($vehiculeId),
+            'debits' => menuiserie_debits_rows($vehiculeId),
         ],
     ]);
 }
@@ -252,19 +255,20 @@ function menuiserie_panneaux_save(array $params): void
                 !empty($r['est_chute']) ? 1 : 0,
                 array_key_exists('utilise', $r) && empty($r['utilise']) ? 0 : 1,
                 menuiserie_code($r['code'] ?? ''),
+                max(0.0, min(100000.0, round((float)($r['consomme'] ?? 0), 2))),
                 $ordre++,
             ];
             $id = (int)($r['id'] ?? 0);
             if ($id && isset($existants[$id])) {
                 $pdo->prepare('UPDATE panneaux_stock SET piece_id = ?, nom = ?, materiau = ?, epaisseur_mm = ?,
                         longueur_mm = ?, largeur_mm = ?, quantite = ?, prix_unitaire = ?,
-                        est_chute = ?, utilise = ?, code = ?, ordre = ? WHERE id = ? AND vehicule_id = ?')
+                        est_chute = ?, utilise = ?, code = ?, consomme = ?, ordre = ? WHERE id = ? AND vehicule_id = ?')
                     ->execute([...$data, $id, $vehiculeId]);
                 $gardes[$id] = true;
             } else {
                 $pdo->prepare('INSERT INTO panneaux_stock (piece_id, nom, materiau, epaisseur_mm, longueur_mm,
-                        largeur_mm, quantite, prix_unitaire, est_chute, utilise, code, ordre, vehicule_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                        largeur_mm, quantite, prix_unitaire, est_chute, utilise, code, consomme, ordre, vehicule_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
                     ->execute([...$data, $vehiculeId]);
                 $gardes[(int)$pdo->lastInsertId()] = true;
             }
@@ -314,29 +318,31 @@ function menuiserie_decoupes_save(array $params): void
             if ($nom === '' && $meuble === '' && $materiau === '' && $longueur == 0 && $largeur == 0) {
                 continue;
             }
+            $quantite = max(1, min(10000, (int)($r['quantite'] ?? 1)));
             $data = [
                 $meuble,
                 $nom,
                 $longueur,
                 $largeur,
-                max(1, min(10000, (int)($r['quantite'] ?? 1))),
+                $quantite,
                 $materiau,
                 menuiserie_nullable_dim($r['epaisseur_mm'] ?? null, 500),
                 array_key_exists('rotation_autorisee', $r) && empty($r['rotation_autorisee']) ? 0 : 1,
                 max(0, min(15, (int)($r['chants'] ?? 0))),
                 ($forme = menuiserie_forme_clean($r['forme'] ?? null)) !== null ? json_encode($forme) : null,
                 menuiserie_code($r['code'] ?? ''),
+                max(0, min($quantite, (int)($r['quantite_faite'] ?? 0))),
                 $ordre++,
             ];
             $id = (int)($r['id'] ?? 0);
             if ($id && isset($existants[$id])) {
                 $pdo->prepare('UPDATE decoupes SET meuble = ?, nom = ?, longueur_mm = ?, largeur_mm = ?, quantite = ?,
-                        materiau = ?, epaisseur_mm = ?, rotation_autorisee = ?, chants = ?, forme = ?, code = ?, ordre = ? WHERE id = ? AND vehicule_id = ?')
+                        materiau = ?, epaisseur_mm = ?, rotation_autorisee = ?, chants = ?, forme = ?, code = ?, quantite_faite = ?, ordre = ? WHERE id = ? AND vehicule_id = ?')
                     ->execute([...$data, $id, $vehiculeId]);
                 $gardes[$id] = true;
             } else {
                 $pdo->prepare('INSERT INTO decoupes (meuble, nom, longueur_mm, largeur_mm, quantite, materiau,
-                        epaisseur_mm, rotation_autorisee, chants, forme, code, ordre, vehicule_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                        epaisseur_mm, rotation_autorisee, chants, forme, code, quantite_faite, ordre, vehicule_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
                     ->execute([...$data, $vehiculeId]);
                 $gardes[(int)$pdo->lastInsertId()] = true;
             }
@@ -626,4 +632,169 @@ function menuiserie_forme_clean(mixed $f): ?array
     }
     $c = (string)($f['c'] ?? 'nw');
     return ['t' => $t, 'a' => menuiserie_dim($f['a'] ?? 0), 'b' => menuiserie_dim($f['b'] ?? 0), 'c' => in_array($c, ['nw', 'ne', 'se', 'sw'], true) ? $c : 'nw'];
+}
+
+/** Un débit du journal, prêt pour le navigateur (totaux et détail ; `annule` : débit annulé depuis). */
+function menuiserie_debit_row(array $r): array
+{
+    $d = json_decode((string)$r['donnees'], true);
+    $d = is_array($d) ? $d : [];
+    $pieces = is_array($d['pieces'] ?? null) ? $d['pieces'] : [];
+    $panneaux = is_array($d['panneaux'] ?? null) ? $d['panneaux'] : [];
+    $chutes = is_array($d['chutes'] ?? null) ? $d['chutes'] : [];
+    return [
+        'id' => (int)$r['id'],
+        'nom' => (string)$r['nom'],
+        'date' => format_datetime((string)$r['created_at']),
+        'annule' => $r['annule_le'] !== null,
+        'pieces' => (int)array_sum(array_column($pieces, 'qte')),
+        'panneaux' => (float)array_sum(array_column($panneaux, 'qte')),
+        'chutes' => count($chutes),
+        'detail' => ['pieces' => $pieces, 'panneaux' => $panneaux, 'chutes' => $chutes, 'cid' => $d['cid'] ?? null, 'uids' => $d['uids'] ?? [], 'feuilles' => $d['feuilles'] ?? []],
+    ];
+}
+
+/** Journal des débits du véhicule, du plus récent au plus ancien (50 au plus). */
+function menuiserie_debits_rows(int $vehiculeId): array
+{
+    $stmt = db()->prepare('SELECT * FROM menuiserie_debits WHERE vehicule_id = ? ORDER BY id DESC LIMIT 50');
+    $stmt->execute([$vehiculeId]);
+    return array_map('menuiserie_debit_row', $stmt->fetchAll());
+}
+
+/**
+ * Valide un débit réalisé : les pièces placées passent en « débitées » (quantite_faite), les panneaux utilisés en
+ * « consommés » (consomme ; le stock d'un panneau non lié suit si l'on a débité plus que prévu) et les chutes
+ * retenues entrent au stock. Tout est écrit dans une transaction, avec le détail exact du journal pour pouvoir l'annuler.
+ * `donnees` : {calepinage, pieces: [{id, qte}], panneaux: [{id, qte}], chutes: [{nom, materiau, epaisseur_mm, longueur_mm, largeur_mm}]}.
+ */
+function menuiserie_debit_valider(array $params): void
+{
+    Csrf::verifyOrFail();
+    $vehiculeId = current_vehicule_id();
+    $brut = (string)($_POST['donnees'] ?? '');
+    $in = json_decode($brut, true);
+    if (!$vehiculeId || !is_array($in) || strlen($brut) > 200000) {
+        menuiserie_json(['ok' => false], 400);
+        return;
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $journal = ['pieces' => [], 'panneaux' => [], 'chutes' => []];
+        foreach (array_slice(is_array($in['pieces'] ?? null) ? $in['pieces'] : [], 0, 500) as $x) {
+            $qte = (int)($x['qte'] ?? 0);
+            $stmt = $pdo->prepare('SELECT id, nom, meuble, quantite, quantite_faite FROM decoupes WHERE id = ? AND vehicule_id = ? FOR UPDATE');
+            $stmt->execute([(int)($x['id'] ?? 0), $vehiculeId]);
+            $r = $stmt->fetch();
+            $appliquee = $r ? min($qte, (int)$r['quantite'] - (int)$r['quantite_faite']) : 0;
+            if ($appliquee <= 0) {
+                continue;
+            }
+            $pdo->prepare('UPDATE decoupes SET quantite_faite = quantite_faite + ? WHERE id = ?')->execute([$appliquee, (int)$r['id']]);
+            $journal['pieces'][] = ['id' => (int)$r['id'], 'nom' => $r['nom'], 'meuble' => $r['meuble'], 'qte' => $appliquee];
+        }
+        foreach (array_slice(is_array($in['panneaux'] ?? null) ? $in['panneaux'] : [], 0, 100) as $x) {
+            $qte = max(0.0, round((float)($x['qte'] ?? 0), 2));
+            $stmt = $pdo->prepare('SELECT ps.id, ps.nom, ps.piece_id, ps.quantite, ps.consomme, ps.materiau, p.nom AS piece_nom
+                FROM panneaux_stock ps LEFT JOIN pieces p ON p.id = ps.piece_id
+                WHERE ps.id = ? AND ps.vehicule_id = ? FOR UPDATE');
+            $stmt->execute([(int)($x['id'] ?? 0), $vehiculeId]);
+            $r = $stmt->fetch();
+            if (!$r || $qte <= 0) {
+                continue;
+            }
+            $nouveau = round((float)$r['consomme'] + $qte, 2);
+            // Un panneau non lié dont on a consommé plus que le stock : la quantité suit (achat fait entre-temps). Un panneau lié garde la quantité de sa pièce.
+            $ajoute = $r['piece_id'] === null && $nouveau > (float)$r['quantite'] ? round($nouveau - (float)$r['quantite'], 2) : 0.0;
+            $pdo->prepare('UPDATE panneaux_stock SET consomme = ?, quantite = quantite + ? WHERE id = ?')->execute([$nouveau, $ajoute, (int)$r['id']]);
+            $nom = $r['piece_id'] !== null ? (string)$r['piece_nom'] : (string)$r['nom'];
+            $journal['panneaux'][] = ['id' => (int)$r['id'], 'nom' => $nom !== '' ? $nom : (string)$r['materiau'], 'qte' => $qte, 'ajoute' => $ajoute];
+        }
+        if (!$journal['pieces'] && !$journal['panneaux']) {
+            $pdo->rollBack();
+            menuiserie_json(['ok' => false], 400);
+            return;
+        }
+        $ordre = (int)$pdo->query('SELECT COALESCE(MAX(ordre), 0) FROM panneaux_stock WHERE vehicule_id = ' . (int)$vehiculeId)->fetchColumn();
+        foreach (array_slice(is_array($in['chutes'] ?? null) ? $in['chutes'] : [], 0, 60) as $c) {
+            $longueur = menuiserie_dim($c['longueur_mm'] ?? 0);
+            $largeur = menuiserie_dim($c['largeur_mm'] ?? 0);
+            if ($longueur <= 0 || $largeur <= 0) {
+                continue;
+            }
+            $nom = mb_substr(trim((string)($c['nom'] ?? '')), 0, 150);
+            $pdo->prepare('INSERT INTO panneaux_stock (vehicule_id, nom, materiau, epaisseur_mm, longueur_mm, largeur_mm, quantite, est_chute, utilise, ordre)
+                VALUES (?, ?, ?, ?, ?, ?, 1, 1, 1, ?)')
+                ->execute([$vehiculeId, $nom, mb_substr(trim((string)($c['materiau'] ?? '')), 0, 100), menuiserie_nullable_dim($c['epaisseur_mm'] ?? null, 500), $longueur, $largeur, ++$ordre]);
+            $journal['chutes'][] = ['id' => (int)$pdo->lastInsertId(), 'nom' => $nom];
+        }
+        // Repères du calepinage affiché (id, pièces et panneaux marqués) : ils permettent de retrouver les débits à sa réouverture.
+        $journal['cid'] = isset($in['cid']) && is_numeric($in['cid']) ? (int)$in['cid'] : null;
+        $journal['uids'] = array_values(array_map('intval', array_slice(array_filter(is_array($in['uids'] ?? null) ? $in['uids'] : [], 'is_numeric'), 0, 1000)));
+        $journal['feuilles'] = array_values(array_slice(array_filter(is_array($in['feuilles'] ?? null) ? $in['feuilles'] : [], fn($k) => is_string($k) && preg_match('/^\d+\|\d+$/', $k)), 0, 200));
+        $nomCalepinage = mb_substr(trim((string)($in['calepinage'] ?? '')), 0, 80);
+        $pdo->prepare('INSERT INTO menuiserie_debits (vehicule_id, nom, donnees) VALUES (?, ?, ?)')
+            ->execute([$vehiculeId, $nomCalepinage, json_encode($journal, JSON_UNESCAPED_UNICODE)]);
+        $debitId = (int)$pdo->lastInsertId();
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        menuiserie_json(['ok' => false], 500);
+        return;
+    }
+    $stmt = $pdo->prepare('SELECT * FROM menuiserie_debits WHERE id = ?');
+    $stmt->execute([$debitId]);
+    menuiserie_json(['ok' => true, 'debit' => menuiserie_debit_row($stmt->fetch()),
+        'decoupes' => menuiserie_decoupes_rows($vehiculeId), 'panneaux' => menuiserie_panneaux_rows($vehiculeId)]);
+}
+
+/**
+ * Annule un débit validé : rend les quantités faites et consommées, retire du stock les quantités ajoutées et supprime
+ * les chutes créées (sauf celles déjà consommées depuis : elles restent, `chutes_gardees` les compte).
+ */
+function menuiserie_debit_annuler(array $params): void
+{
+    Csrf::verifyOrFail();
+    $vehiculeId = current_vehicule_id();
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare('SELECT * FROM menuiserie_debits WHERE id = ? AND vehicule_id = ? AND annule_le IS NULL FOR UPDATE');
+        $stmt->execute([(int)($params['id'] ?? 0), (int)$vehiculeId]);
+        $debit = $vehiculeId ? $stmt->fetch() : false;
+        if (!$debit) {
+            $pdo->rollBack();
+            menuiserie_json(['ok' => false], 404);
+            return;
+        }
+        $d = json_decode((string)$debit['donnees'], true);
+        $d = is_array($d) ? $d : [];
+        foreach ((array)($d['pieces'] ?? []) as $x) {
+            $pdo->prepare('UPDATE decoupes SET quantite_faite = GREATEST(0, quantite_faite - ?) WHERE id = ? AND vehicule_id = ?')
+                ->execute([(int)$x['qte'], (int)$x['id'], $vehiculeId]);
+        }
+        foreach ((array)($d['panneaux'] ?? []) as $x) {
+            $pdo->prepare('UPDATE panneaux_stock SET consomme = GREATEST(0, consomme - ?), quantite = GREATEST(0, quantite - ?) WHERE id = ? AND vehicule_id = ?')
+                ->execute([(float)$x['qte'], (float)($x['ajoute'] ?? 0), (int)$x['id'], $vehiculeId]);
+        }
+        $gardees = 0;
+        foreach ((array)($d['chutes'] ?? []) as $x) {
+            $del = $pdo->prepare('DELETE FROM panneaux_stock WHERE id = ? AND vehicule_id = ? AND est_chute = 1 AND consomme = 0');
+            $del->execute([(int)$x['id'], $vehiculeId]);
+            if (!$del->rowCount()) {
+                $gardees++;
+            }
+        }
+        $pdo->prepare('UPDATE menuiserie_debits SET annule_le = NOW() WHERE id = ?')->execute([(int)$debit['id']]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        menuiserie_json(['ok' => false], 500);
+        return;
+    }
+    $stmt = $pdo->prepare('SELECT * FROM menuiserie_debits WHERE id = ?');
+    $stmt->execute([(int)$debit['id']]);
+    menuiserie_json(['ok' => true, 'debit' => menuiserie_debit_row($stmt->fetch()), 'chutes_gardees' => $gardees,
+        'decoupes' => menuiserie_decoupes_rows($vehiculeId), 'panneaux' => menuiserie_panneaux_rows($vehiculeId)]);
 }
