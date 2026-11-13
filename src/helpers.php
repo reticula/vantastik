@@ -1197,16 +1197,6 @@ function badge(string $type, ?string $valeur): string
         return '<span class="badge badge-muted">—</span>';
     }
     $couleur = listes_valeurs($type)[$valeur] ?? '#64748b';
-    // Priorités : badge plein (fond = couleur de la valeur, texte blanc ou foncé) pour que l'échelle de teintes
-    // se distingue d'un coup d'œil dans les listes ; les statuts gardent le badge teinté.
-    if ($type === 'priorite') {
-        return sprintf(
-            '<span class="badge badge-plein" style="--badge-color:%s;--badge-ink:%s">%s</span>',
-            h($couleur),
-            couleur_texte_sur($couleur),
-            h(__($valeur))
-        );
-    }
     return sprintf(
         '<span class="badge" style="--badge-color:%s">%s</span>',
         h($couleur),
@@ -1236,23 +1226,20 @@ function badge_select(string $type, string $valeur, string $action, string $cham
         );
     }
     $couleurActuelle = $couleurs[$valeur] ?? '#64748b';
-    // Priorités : badge plein (fond = couleur de la valeur), comme badge() ; menu déroulant stylé par assets/app.js.
-    $plein = $type === 'priorite';
+    // Menu déroulant stylé par assets/app.js.
+    $titre = $type === 'priorite' ? __h('Priorité') : __h('Statut');
     return sprintf(
         '<form method="post" action="%s" class="statut-inline-form">%s' .
         '<input type="hidden" name="_retour" value="%s">' .
-        '<span class="badge-select-wrap" style="--badge-color:%6$s%7$s">' .
-        '<select name="%s" class="badge-select%s" style="--badge-color:%s%s" data-titre="%s" aria-label="%s" onchange="this.form.submit()">%s</select>' .
+        '<span class="badge-select-wrap" style="--badge-color:%5$s">' .
+        '<select name="%4$s" class="badge-select" style="--badge-color:%5$s" data-titre="%6$s" aria-label="%6$s" onchange="this.form.submit()">%7$s</select>' .
         '</span></form>',
         h($action),
         Csrf::field(),
         h(current_path_with_query()),
         h($champ),
-        $plein ? ' badge-select-plein' : '',
         h($couleurActuelle),
-        $plein ? ';--badge-ink:' . couleur_texte_sur($couleurActuelle) : '',
-        $plein ? __h('Priorité') : __h('Statut'),
-        $plein ? __h('Priorité') : __h('Statut'),
+        $titre,
         $options
     );
 }

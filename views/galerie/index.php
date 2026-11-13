@@ -34,17 +34,18 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
     $periodeToutes = format_date($datesToutes[0]) . (end($datesToutes) !== $datesToutes[0] ? ' → ' . format_date(end($datesToutes)) : '');
 ?>
 <?php /* Résumé du chantier en images : total (violet), favoris (filtre), actions ludiques (photo au hasard, diaporama). Les boutons gardent leurs identifiants (voir assets/app.js). */ ?>
-<div class="galerie-resume">
-    <div class="galerie-tuile galerie-tuile-total">
-        <span class="galerie-tuile-nb"><?= _nf('<strong>%d</strong> photo', '<strong>%d</strong> photos', $nbPhotos) ?></span>
+<div class="page-top galerie-resume">
+    <div class="card card-cell galerie-tuile galerie-tuile-total">
+        <?php /* Le nombre en gros : la traduction contient <strong>, qui prend la classe .stat. */ ?>
+        <span class="galerie-tuile-nb"><?= str_replace('<strong>', '<strong class="stat stat-xl">', _nf('<strong>%d</strong> photo', '<strong>%d</strong> photos', $nbPhotos)) ?></span>
         <span class="galerie-tuile-sous"><?= _nf('<strong>%d</strong> phase', '<strong>%d</strong> phases', $nbPhases) ?> · <?= h($periodeToutes) ?></span>
     </div>
-    <button type="button" class="galerie-tuile galerie-tuile-fav" id="galerie-fav-filter" aria-pressed="false" title="<?= __h('Afficher uniquement les favoris') ?>">
+    <button type="button" class="card card-cell galerie-tuile galerie-tuile-fav" id="galerie-fav-filter" aria-pressed="false" title="<?= __h('Afficher uniquement les favoris') ?>">
         <span class="galerie-tuile-coeur"><?= icon('heart') ?></span>
-        <span class="galerie-tuile-nb"><span class="galerie-fav-count"><?= $nbFavoris ?></span> <?= __h('Favoris') ?></span>
+        <span class="galerie-tuile-nb"><span class="galerie-fav-count stat stat-xl"><?= $nbFavoris ?></span> <?= __h('Favoris') ?></span>
         <span class="galerie-tuile-sous"><?= __h('Afficher uniquement les favoris') ?></span>
     </button>
-    <div class="galerie-tuile galerie-tuile-fun">
+    <div class="card card-cell galerie-tuile galerie-tuile-fun">
         <span class="galerie-tuile-nb"><?= __h('Revivre le chantier') ?></span>
         <div class="galerie-tuile-actions">
             <button type="button" class="btn btn-sm" id="galerie-slideshow" title="<?= __h('Lancer le diaporama') ?>"><?= icon('play') ?> <?= __h('Diaporama') ?></button>
@@ -80,10 +81,10 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
 <?php else: ?>
     <div class="galerie-filters">
         <div class="galerie-chips" role="group" aria-label="<?= __h('Filtrer par phase') ?>">
-            <button type="button" class="galerie-chip is-active" data-phase-filter=""><?= __h('Toutes') ?> <span><?= $nbPhotos ?></span></button>
+            <button type="button" class="chip chip-pick is-active" data-phase-filter=""><?= __h('Toutes') ?> <span class="chip chip-count"><?= $nbPhotos ?></span></button>
             <?php foreach ($groupes as $phaseNom => $parTache): ?>
                 <?php $nb = array_sum(array_map('count', $parTache)); ?>
-                <button type="button" class="galerie-chip" data-phase-filter="<?= h(__($phaseNom)) ?>"><?= h(__($phaseNom)) ?> <span><?= $nb ?></span></button>
+                <button type="button" class="chip chip-pick" data-phase-filter="<?= h(__($phaseNom)) ?>"><?= h(__($phaseNom)) ?> <span class="chip chip-count"><?= $nb ?></span></button>
             <?php endforeach; ?>
         </div>
         <div class="galerie-filter-tools">
@@ -97,14 +98,14 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
             </div>
         </div>
     </div>
-    <div class="galerie-bulk-bar" id="galerie-bulk-bar">
-        <span id="galerie-bulk-count"><?= _nf('%d photo sélectionnée', '%d photos sélectionnées', 0) ?></span>
-        <span class="gantt-flottant-sep"></span>
-        <button type="button" class="btn btn-sm" id="galerie-compare-open" hidden><?= icon('columns-2') ?> <?= __h('Comparer avant / après') ?></button>
-        <button type="button" class="btn btn-sm" id="galerie-bulk-edit-open"><?= icon('pencil') ?> <?= __h('Modifier la sélection') ?></button>
-        <button type="submit" form="galerie-bulk-form" class="btn btn-sm btn-danger"><?= icon('trash-2') ?> <?= __h('Supprimer la sélection') ?></button>
-        <span class="gantt-flottant-sep"></span>
-        <button type="button" class="btn btn-sm" id="galerie-bulk-clear"><?= __h('Annuler la sélection') ?></button>
+    <div class="float-bar galerie-bulk-bar" id="galerie-bulk-bar">
+        <span class="galerie-bulk-count" id="galerie-bulk-count"><?= _nf('%d photo sélectionnée', '%d photos sélectionnées', 0) ?></span>
+        <span class="float-bar-sep"></span>
+        <button type="button" class="float-btn" id="galerie-compare-open" hidden><?= icon('columns-2') ?> <?= __h('Comparer avant / après') ?></button>
+        <button type="button" class="float-btn" id="galerie-bulk-edit-open"><?= icon('pencil') ?> <?= __h('Modifier la sélection') ?></button>
+        <button type="submit" form="galerie-bulk-form" class="float-btn is-danger"><?= icon('trash-2') ?> <?= __h('Supprimer la sélection') ?></button>
+        <span class="float-bar-sep"></span>
+        <button type="button" class="float-btn" id="galerie-bulk-clear"><?= __h('Annuler la sélection') ?></button>
     </div>
 
     <div id="galerie-cards">
@@ -130,7 +131,7 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
                 <button type="button" class="galerie-card-toggle" aria-expanded="true" title="<?= __h('Replier / déplier la phase') ?>"><?= icon('chevron-left') ?></button>
             </div>
             <div class="galerie-card-strip" aria-hidden="true">
-                <?php foreach (array_slice($minis, 0, 10) as $mini): ?><img src="<?= h($mini) ?>" alt="" loading="lazy"><?php endforeach; ?>
+                <?php foreach (array_slice($minis, 0, 10) as $mini): ?><img class="cover" src="<?= h($mini) ?>" alt="" loading="lazy"><?php endforeach; ?>
                 <?php if ($nbPhase > 10): ?><span>+<?= $nbPhase - 10 ?></span><?php endif; ?>
             </div>
             <?php foreach ($parTache as $tacheNom => $photos): ?>
@@ -148,11 +149,11 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
                                    data-tache="<?= h($photo['task_titre'] ?? '') ?>"
                                    data-legende="<?= h($photo['legende'] ?? '') ?>"
                                    data-date="<?= h(format_date($photo['date_prise'])) ?>">
-                                    <img src="<?= h($photo['chemin_miniature']) ?>" alt="<?= h($photo['legende'] ?? '') ?>" loading="lazy">
+                                    <img class="cover" src="<?= h($photo['chemin_miniature']) ?>" alt="<?= h($photo['legende'] ?? '') ?>" loading="lazy">
                                 </a>
                                 <div class="galerie-overlay">
-                                    <span class="galerie-date"><?= format_date($photo['date_prise']) ?></span>
-                                    <span class="galerie-phase-tag"><?= h($phaseLbl) ?></span>
+                                    <span class="chip chip-overlay"><?= format_date($photo['date_prise']) ?></span>
+                                    <span class="chip galerie-phase-tag"><?= h($phaseLbl) ?></span>
                                 </div>
                             </div>
                             <label class="galerie-item-select">
@@ -258,8 +259,8 @@ $nbFavoris = count(array_filter($toutes, fn($p) => !empty($p['favori'])));
             <div class="compare-stage">
                 <div class="compare-layer"><img class="compare-img compare-after" src="" alt="<?= __h('Après') ?>"></div>
                 <div class="compare-layer compare-layer-before"><img class="compare-img compare-before" src="" alt="<?= __h('Avant') ?>"></div>
-                <span class="compare-tag compare-tag-before"></span>
-                <span class="compare-tag compare-tag-after"></span>
+                <span class="chip chip-overlay compare-tag compare-tag-before"></span>
+                <span class="chip chip-overlay compare-tag compare-tag-after"></span>
                 <div class="compare-handle" role="slider" tabindex="0" aria-label="<?= __h('Séparation avant / après') ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span><?= icon('chevron-left') ?><?= icon('chevron-right') ?></span></div>
             </div>
         </div>

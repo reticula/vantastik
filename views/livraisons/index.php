@@ -38,10 +38,10 @@
         };
     ?>
     <div class="liste-statuts" role="group" aria-label="<?= __h('Statut') ?>">
-        <a class="liste-chip<?= !$statutsActifs ? ' is-actif' : '' ?>" href="?<?= h(http_build_query($baseChips)) ?>"><?= __h('Tous') ?> <b><?= array_sum($comptesStatut) ?></b></a>
+        <a class="liste-chip<?= !$statutsActifs ? ' is-actif' : '' ?>" href="?<?= h(http_build_query($baseChips)) ?>"><?= __h('Tous') ?> <b class="chip chip-count"><?= array_sum($comptesStatut) ?></b></a>
         <?php foreach ($statuts as $valeurStatut => $couleurStatutChip): ?>
             <?php $actifChip = in_array((string)$valeurStatut, $statutsActifs, true); ?>
-            <a class="liste-chip<?= $actifChip ? ' is-actif' : '' ?><?= empty($comptesStatut[$valeurStatut]) && !$actifChip ? ' is-vide' : '' ?>" style="--chip-couleur:<?= h($couleurStatutChip) ?>" href="<?= h($hrefStatut((string)$valeurStatut)) ?>" aria-pressed="<?= $actifChip ? 'true' : 'false' ?>"><span class="liste-chip-point"></span><?= h(__((string)$valeurStatut)) ?> <b><?= (int)($comptesStatut[$valeurStatut] ?? 0) ?></b></a>
+            <a class="liste-chip<?= $actifChip ? ' is-actif' : '' ?><?= empty($comptesStatut[$valeurStatut]) && !$actifChip ? ' is-vide' : '' ?>" style="--chip-couleur:<?= h($couleurStatutChip) ?>" href="<?= h($hrefStatut((string)$valeurStatut)) ?>" aria-pressed="<?= $actifChip ? 'true' : 'false' ?>"><span class="liste-chip-point"></span><?= h(__((string)$valeurStatut)) ?> <b class="chip chip-count"><?= (int)($comptesStatut[$valeurStatut] ?? 0) ?></b></a>
         <?php endforeach; ?>
     </div>
     <?php if ($filtreStatuts || $recherche !== ''): ?>
@@ -86,14 +86,14 @@
             <header class="statut-colonne-tete">
                 <span class="statut-colonne-point" aria-hidden="true"></span>
                 <span class="statut-colonne-titre"><?= h(__($statut)) ?></span>
-                <span class="statut-colonne-nb"><?= count($colonne['livraisons']) ?></span>
+                <span class="chip chip-count statut-colonne-nb"><?= count($colonne['livraisons']) ?></span>
             </header>
             <?php if ($retardMax > 0): ?>
                 <p class="statut-colonne-resume"><?= h(__f('%d j de retard', $retardMax)) ?> · max</p>
             <?php elseif ($prochaineDate !== null): ?>
                 <p class="statut-colonne-resume"><?= __h('Prochaine arrivée') ?> · <?= h(format_date($prochaineDate)) ?></p>
             <?php endif; ?>
-            <div class="statut-colonne-cartes">
+            <div class="statut-colonne-cartes stack stack-sm">
                 <?php foreach ($colonne['livraisons'] as $l): ?>
                     <?php View::partial('livraisons/_carte', ['l' => $l, 'pieceLiees' => $pieceLieesParLivraison[$l['id']] ?? [], 'statuts' => $statuts]); ?>
                 <?php endforeach; ?>
@@ -106,7 +106,7 @@
     </div>
 <?php else: ?>
 <?php $sortBase = array_filter(['vue' => 'liste', 'statut' => $filtreStatuts, 'recherche' => $recherche]); ?>
-<div class="card liste-carte">
+<div class="card">
     <div class="table-scroll">
     <table class="liste-table liv-table" data-cartes="titre,suivi,dcmd,dprevu,dlivre,retard,delai,statut,actions">
         <thead>

@@ -20,11 +20,11 @@ $sent = $sent ?? false;
                            pattern="[^\s@]+@[^\s@]+\.[^\s@]+" title="<?= __h('Adresse email au format aa@bbb.cc') ?>">
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary" style="width:100%"><?= __h('Envoyer le lien de réinitialisation') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= __h('Envoyer le lien de réinitialisation') ?></button>
                 </div>
             </form>
         <?php endif; ?>
-        <p class="text-muted" style="text-align:center;margin-top:1rem">
+        <p class="text-muted login-retour">
             <a href="/login">&larr; <?= __h('Retour à la connexion') ?></a>
         </p>
     </div>

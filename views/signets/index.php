@@ -69,9 +69,9 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
                 </div>
             </section>
 
-            <div class="signet-fiche" id="signet-fiche" hidden>
+            <div class="signet-fiche stack stack-lg" id="signet-fiche" hidden>
             <div class="signet-apercu">
-                <div class="signet-preview-hero" id="signet-preview-hero"><img id="signet-preview-img" alt="" hidden></div>
+                <div class="signet-preview-hero" id="signet-preview-hero"><img id="signet-preview-img" class="cover" alt="" hidden></div>
                 <div class="signet-images" id="signet-images"></div>
             </div>
 
@@ -118,7 +118,7 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
                     <?php endforeach; ?>
                 </select>
                 <div class="tf-chips" role="group" aria-label="<?= __h('Catégorie') ?>" data-tf-chips="categorie_id">
-                    <button type="button" class="tf-chip" data-tf-valeur="" aria-pressed="true" style="--chip-couleur:var(--text-muted)"><span class="tf-chip-point"></span><?= __h('Aucune') ?></button>
+                    <button type="button" class="tf-chip signet-chip-aucune" data-tf-valeur="" aria-pressed="true"><span class="tf-chip-point"></span><?= __h('Aucune') ?></button>
                     <?php foreach ($categories as $c): ?>
                         <button type="button" class="tf-chip" data-tf-valeur="<?= (int)$c['id'] ?>" aria-pressed="false" style="--chip-couleur:<?= h($c['couleur'] ?: 'var(--primary)') ?>"><span class="tf-chip-point"></span><?= h(__($c['nom'])) ?></button>
                     <?php endforeach; ?>
@@ -175,16 +175,16 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
 
 <?php if ($totalSignets === 0): ?>
     <div class="signet-etapes">
-        <div class="signet-etape">
-            <span class="signet-etape-num">1</span>
+        <div class="card card-cell signet-etape">
+            <span class="stat stat-xl signet-etape-num">1</span>
             <p><?= __('<strong>Trouvez</strong> un produit, un tuto ou une idée sur le web.') ?></p>
         </div>
-        <div class="signet-etape">
-            <span class="signet-etape-num">2</span>
+        <div class="card card-cell signet-etape">
+            <span class="stat stat-xl signet-etape-num">2</span>
             <p><?= __('<strong>Collez</strong> son adresse avec le bouton + en bas à gauche : titre, image et prix sont récupérés tout seuls.') ?></p>
         </div>
-        <div class="signet-etape">
-            <span class="signet-etape-num">3</span>
+        <div class="card card-cell signet-etape">
+            <span class="stat stat-xl signet-etape-num">3</span>
             <p><?= __('<strong>Classez</strong> (catégorie, statut) puis, une fois décidé, créez la pièce correspondante en un clic.') ?></p>
         </div>
     </div>
@@ -199,7 +199,7 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
             <details class="signet-section signet-section-epingles" open data-section="epingles">
                 <summary>
                     <span class="signet-section-title"><?= icon('pin') ?> <?= __h('Épinglés') ?></span>
-                    <span class="signet-section-count"><?= count($epingles) ?></span>
+                    <span class="chip chip-count"><?= count($epingles) ?></span>
                 </summary>
                 <div class="signet-grid is-<?= h($vue) ?>">
                     <?php foreach ($epingles as $s): View::partial('signets/_card', ['s' => $s]); endforeach; ?>
@@ -220,7 +220,7 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
             <details class="signet-section" open data-section="cat-<?= $catId ?>" data-drop-categorie="<?= $catId ?>">
                 <summary>
                     <span class="signet-section-title"><?= h(__($categorieNom)) ?></span>
-                    <span class="signet-section-count"><?= count($signets) ?></span>
+                    <span class="chip chip-count"><?= count($signets) ?></span>
                 </summary>
                 <div class="signet-grid is-<?= h($vue) ?>">
                     <?php foreach ($signets as $s): View::partial('signets/_card', ['s' => $s]); endforeach; ?>

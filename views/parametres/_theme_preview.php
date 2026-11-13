@@ -22,7 +22,7 @@
                     <button type="button" class="btn btn-primary" tabindex="-1"><?= __h('Bouton principal') ?></button>
                     <button type="button" class="btn" tabindex="-1"><?= __h('Bouton secondaire') ?></button>
                     <button type="button" class="btn btn-danger" tabindex="-1"><?= __h('Bouton danger') ?></button>
-                    <span class="badge" style="--badge-color:#2563eb"><?= __h('Exemple de badge') ?></span>
+                    <span class="badge theme-preview-badge"><?= __h('Exemple de badge') ?></span>
                 </div>
                 <div class="table-scroll">
                 <table>

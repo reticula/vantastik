@@ -88,29 +88,29 @@ $totalEngage = array_sum(array_column($engage, 'montant'));
         ],
     ]); ?>
 
-    <section class="card pieces-engage syn-teinte syn-5">
+    <section class="card syn-teinte syn-5">
         <div class="card-head"><h3><?= __h('Engagement du budget') ?></h3></div>
-        <div class="pieces-engage-total"><?= euros($totalEngage) ?></div>
+        <div class="stat stat-xl mt-3"><?= euros($totalEngage) ?></div>
         <p class="pieces-engage-sous"><?= __h('de pièces au total, au prix réel quand il est connu, sinon au prix prévu') ?></p>
         <div class="pieces-engage-barre" role="img" aria-label="<?= h(implode(' · ', array_map(fn($e) => $e['label'] . ' ' . euros($e['montant']), $engage))) ?>">
             <?php foreach ($engage as $cle => $e): ?>
                 <span class="pieces-engage-part is-<?= h($cle) ?>" style="flex-grow:<?= $totalEngage > 0 ? round($e['montant'] / $totalEngage * 100, 2) : 0 ?>"></span>
             <?php endforeach; ?>
         </div>
-        <ul class="pieces-engage-liste">
+        <ul class="stack pieces-engage-liste">
             <?php foreach ($engage as $cle => $e): ?>
                 <li>
                     <span class="pieces-engage-point is-<?= h($cle) ?>"></span>
-                    <span class="pieces-engage-nom"><?= h($e['label']) ?> <small><?= h(_nf('%d pièce', '%d pièces', $e['nb'])) ?></small></span>
+                    <span class="pieces-engage-nom truncate"><?= h($e['label']) ?> <small><?= h(_nf('%d pièce', '%d pièces', $e['nb'])) ?></small></span>
                     <strong><?= euros($e['montant']) ?></strong>
                     <small class="pieces-engage-pct"><?= $totalEngage > 0 ? pct(round($e['montant'] / $totalEngage * 100)) : '—' ?></small>
                 </li>
             <?php endforeach; ?>
         </ul>
         <div class="pieces-engage-reste">
-            <div class="pieces-engage-reste-tete">
+            <div class="row-split pieces-engage-reste-tete">
                 <span><?= __h('Reste à commander') ?> <small><?= h(_nf('%d pièce', '%d pièces', count($aCommander))) ?></small></span>
-                <strong><?= euros($resteACommander) ?></strong>
+                <strong class="stat"><?= euros($resteACommander) ?></strong>
             </div>
             <?php if ($aCommander): ?>
                 <ul class="pieces-apayer-liste">
@@ -118,7 +118,7 @@ $totalEngage = array_sum(array_column($engage, 'montant'));
                         <li>
                             <button type="button" class="row-nom-btn pieces-apayer-ligne" data-open-popover="edit-piece-<?= (int)$p['id'] ?>" title="<?= h(__f('Modifier « %s »', $p['nom'])) ?>">
                                 <?= categorie_pastille($p['categorie_couleur'] ?? null) ?>
-                                <span class="pieces-apayer-nom"><?= h($p['nom']) ?></span>
+                                <span class="truncate"><?= h($p['nom']) ?></span>
                                 <span class="pieces-apayer-prix<?= $p['total_reel'] === null ? ' is-prevu' : '' ?>"><?= $p['total_reel'] === null ? '~' : '' ?><?= euros($montant($p)) ?></span>
                             </button>
                         </li>
@@ -128,26 +128,26 @@ $totalEngage = array_sum(array_column($engage, 'montant'));
                     <a href="/pieces?<?= h(http_build_query(['vue' => 'liste', 'statut' => [$aCommander[0]['statut']]])) ?>" class="card-link"><?= h(_nf('+ %d autre pièce', '+ %d autres pièces', count($aCommander) - 3)) ?> <?= icon('chevron-right') ?></a>
                 <?php endif; ?>
             <?php else: ?>
-                <p class="pieces-apayer-ok"><?= icon('check-circle') ?> <?= __h('Tout est commandé.') ?></p>
+                <p class="ok-note is-success"><?= icon('check-circle') ?> <?= __h('Tout est commandé.') ?></p>
             <?php endif; ?>
         </div>
     </section>
 
     <div class="syn-col syn-4">
-            <section class="card pieces-depassements">
+            <section class="card syn-ink pieces-depassements">
                 <div class="card-head"><h3><?= __h('Postes en dépassement') ?></h3></div>
                 <?php if ($depassements): ?>
-                    <div class="couts-depassements-nb"><?= count($depassements) ?></div>
-                    <ul class="couts-depassements-liste">
+                    <div class="stat stat-lg mt-3"><?= count($depassements) ?></div>
+                    <ul class="stack stack-sm couts-depassements-liste">
                         <?php foreach (array_slice($depassements, 0, 4) as $d): ?>
-                            <li><span class="couts-depassements-nom"><?= categorie_pastille($d['couleur'] ?? null) ?> <?= h(__($d['label'])) ?></span><strong>+<?= euros((float)$d['reel'] - (float)$d['prevu']) ?></strong></li>
+                            <li class="row-split"><span class="truncate"><?= categorie_pastille($d['couleur'] ?? null) ?> <?= h(__($d['label'])) ?></span><strong>+<?= euros((float)$d['reel'] - (float)$d['prevu']) ?></strong></li>
                         <?php endforeach; ?>
                     </ul>
                 <?php else: ?>
-                    <p class="couts-depassements-ok"><?= icon('check-circle') ?> <?= __h('Aucun poste en dépassement.') ?></p>
+                    <p class="ok-note"><?= icon('check-circle') ?> <?= __h('Aucun poste en dépassement.') ?></p>
                 <?php endif; ?>
             </section>
-            <section class="card pieces-statuts">
+            <section class="card">
                 <div class="card-head"><h3><?= __h('Statuts des pièces') ?></h3></div>
                 <div class="ps-corps">
                 <div class="ps-anneau" role="img" aria-label="<?= h(__f('%d/%d pièces livrées', $nbLivrees, $nb)) ?>">

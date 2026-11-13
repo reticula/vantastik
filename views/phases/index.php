@@ -48,7 +48,6 @@ $toutTermine = $nbPhases > 0 && !$phasesEnCours && $phaseSuivante === null;
 <?php endif; ?>
 
 <?php if ($vue !== 'synthese'): ?>
-<div class="phases-list-col">
 <?php if ($vue === 'timeline'): ?>
 
     <?php if (empty($phases)): ?>
@@ -110,9 +109,9 @@ $toutTermine = $nbPhases > 0 && !$phasesEnCours && $phaseSuivante === null;
                         </div>
                     </div>
                 </div>
-                <div class="progress-cell">
-                    <div class="progress-track"><div class="progress-fill" style="width:<?= $pct ?>%"></div></div>
-                    <span class="phases-etape-pct" aria-label="<?= h(pct($pct)) ?>"><?= $pct ?><small><?= h($pctSuffix) ?></small></span>
+                <div class="phases-etape-avancement">
+                    <div class="bar bar-md"><span class="bar-fill" style="width:<?= $pct ?>%"></span></div>
+                    <span class="phases-etape-pct stat stat-lg" aria-label="<?= h(pct($pct)) ?>"><?= $pct ?><small><?= h($pctSuffix) ?></small></span>
                 </div>
                 <div class="phases-etape-pied">
                     <div class="phases-etape-dates">
@@ -162,7 +161,6 @@ $toutTermine = $nbPhases > 0 && !$phasesEnCours && $phaseSuivante === null;
 </ol>
 <?php endif; ?>
 
-</div>
 <?php endif; ?>
 
 <?php /* Bouton flottant en bas à gauche, sur toutes les vues : ouvre la fenêtre d'ajout d'une phase. */ ?>
@@ -178,26 +176,18 @@ $toutTermine = $nbPhases > 0 && !$phasesEnCours && $phaseSuivante === null;
 </dialog>
 
 <?php if ($vue === 'synthese' && !empty($phases)): ?>
-<div class="phases-top phases-top-synthese">
+<div class="page-top phases-synthese">
 
-    <section class="card phases-side phases-global">
-        <div class="card-head"><h3><?= __h('Avancement global') ?></h3></div>
-        <div class="phases-avancement">
-            <?= Charts::progressGauge($pctGlobal, __f('Avancement global des phases : %s', pct($pctGlobal))) ?>
-            <div class="phases-chips">
-                <div class="phases-chip">
-                    <div class="phases-chip-head"><?= icon('list-checks') ?> <strong><?= $totalTerminees ?> / <?= $totalTaches ?></strong> <?= __h('tâches terminées') ?></div>
-                    <div class="progress-track"><div class="progress-fill" style="width:<?= $pctGlobal ?>%"></div></div>
-                </div>
-                <div class="phases-chip">
-                    <div class="phases-chip-head"><?= icon('layers') ?> <strong><?= $nbPhasesTerminees ?> / <?= $nbPhases ?></strong> <?= __h('phases terminées') ?></div>
-                    <div class="progress-track"><div class="progress-fill" style="width:<?= $pctPhases ?>%"></div></div>
-                </div>
-            </div>
-        </div>
-    </section>
+    <?php // Avancement global : même tuile pleine que les autres synthèses (jauge puis deux repères avec leur barre). ?>
+    <?php View::partial('_syn_jauge', [
+        'titre' => __('Avancement global'), 'pct' => $pctGlobal, 'label' => __f('Avancement global des phases : %s', pct($pctGlobal)), 'classe' => 'phases-global card-cell',
+        'reperes' => [
+            ['icone' => 'list-checks', 'valeur' => $totalTerminees . ' / ' . $totalTaches, 'texte' => __('tâches terminées'), 'pct' => $pctGlobal],
+            ['icone' => 'layers', 'valeur' => $nbPhasesTerminees . ' / ' . $nbPhases, 'texte' => __('phases terminées'), 'pct' => $pctPhases],
+        ],
+    ]); ?>
 
-    <section class="card phases-now">
+    <section class="card card-cell phases-now">
         <div class="card-head">
             <h3><?= $toutTermine ? __h('Prêt à rouler') : (count($phasesEnCours) > 1 ? __h('Phases en cours') : ($phasesEnCours ? __h('Phase en cours') : __h('Prochaine phase :'))) ?></h3>
         </div>
@@ -216,22 +206,22 @@ $toutTermine = $nbPhases > 0 && !$phasesEnCours && $phaseSuivante === null;
                 $tachesAFaire = array_values(array_filter($tachesParPhase[$ph['id']] ?? [], fn($t) => !Vocab::is($t['statut'], 'done')));
         ?>
             <div class="phases-now-bloc<?= $n > 0 ? ' phases-now-bloc-sep' : '' ?>">
-                <div class="phases-now-top">
+                <div class="row-split">
                     <button type="button" class="phases-now-name" data-open-popover="edit-phase-<?= (int)$ph['id'] ?>"><?= h($ph['nom']) ?></button>
-                    <div class="phases-now-pct"><?= $pctCourant ?><small><?= h($pctSuffix) ?></small></div>
+                    <div class="stat stat-lg"><?= $pctCourant ?><small><?= h($pctSuffix) ?></small></div>
                 </div>
-                <div class="meter"><span style="width:<?= $pctCourant ?>%"></span></div>
+                <div class="bar bar-md mt-3"><span class="bar-fill" style="width:<?= $pctCourant ?>%"></span></div>
                 <div class="phases-now-chips">
                     <?php if (!empty($ph['date_debut']) || !empty($ph['date_fin'])): ?>
-                        <span class="phase-chip"><?= icon('calendar') ?> <?= format_date($ph['date_debut']) ?> → <?= format_date($ph['date_fin']) ?></span>
+                        <span class="chip"><?= icon('calendar') ?> <?= format_date($ph['date_debut']) ?> → <?= format_date($ph['date_fin']) ?></span>
                     <?php endif; ?>
                     <?php if ($joursFin !== null): ?>
-                        <span class="phase-chip <?= $joursFin < 0 ? 'phase-chip-late' : ($joursFin <= 3 ? 'phase-chip-soon' : '') ?>"><?= icon('timer') ?>
+                        <span class="chip <?= $joursFin < 0 ? 'chip-danger' : ($joursFin <= 3 ? 'chip-warm' : '') ?>"><?= icon('timer') ?>
                             <?= h($joursFin < 0 ? _nf('Dépassée de %d j', 'Dépassée de %d j', abs($joursFin)) : ($joursFin === 0 ? __('Se termine aujourd\'hui') : _nf('Plus que %d j', 'Plus que %d j', $joursFin))) ?></span>
                     <?php elseif ($joursDebut !== null && $joursDebut >= 0): ?>
-                        <span class="phase-chip"><?= icon('timer') ?> <?= h(__f('À partir du %s', format_date($ph['date_debut']))) ?></span>
+                        <span class="chip"><?= icon('timer') ?> <?= h(__f('À partir du %s', format_date($ph['date_debut']))) ?></span>
                     <?php endif; ?>
-                    <a href="/taches?vue=liste&amp;phase_id%5B%5D=<?= (int)$ph['id'] ?>" class="phase-chip phase-chip-link"><?= __h('Voir dans Tâches') ?> <?= icon('chevron-right') ?></a>
+                    <a href="/taches?vue=liste&amp;phase_id%5B%5D=<?= (int)$ph['id'] ?>" class="chip chip-primary"><?= __h('Voir dans Tâches') ?> <?= icon('chevron-right') ?></a>
                 </div>
                 <?php if ($tachesAFaire): ?>
                     <ul class="phases-etape-taches-liste phases-now-taches">
@@ -258,44 +248,44 @@ $toutTermine = $nbPhases > 0 && !$phasesEnCours && $phaseSuivante === null;
     // n'est stocké — un trophée se reperd si l'avancement redescend).
     $nbPhasesBloquees = count(array_filter($phases, fn($p) => Vocab::is($p['statut'], 'blocked')));
     $nbPhasesDatees = count(array_filter($phases, fn($p) => !empty($p['date_debut']) && !empty($p['date_fin'])));
-    // [icône, titre, couleur, comment l'obtenir, ce qui l'a débloqué, débloqué ?, progression (actuel, cible) ou null,
+    // [icône, titre, comment l'obtenir, ce qui l'a débloqué, débloqué ?, progression (actuel, cible) ou null,
     //  indice affiché quand il n'y a pas de compteur]
     $trophees = [
-        ['zap', __('Premier tour de clé'), '#d97706', __('Terminez votre première tâche.'), __('Vous avez terminé votre première tâche : le chantier est lancé !'), $totalTerminees >= 1, [$totalTerminees, 1], null],
-        ['check-circle', __('Phase bouclée'), '#16a34a', __('Terminez une phase entière.'), __('Une phase est terminée : une étape de moins avant la route !'), $nbPhasesTerminees >= 1, [$nbPhasesTerminees, 1], null],
-        ['timer', __('Quart de tour'), '#0ea5e9', __('Atteignez 25 % d\'avancement global.'), __('Le premier quart du chemin est parcouru.'), $pctGlobal >= 25, [$pctGlobal, 25], null],
-        ['gauge', __('Mi-parcours'), '#2563eb', __('Atteignez 50 % d\'avancement global.'), __('La moitié du chemin est faite, plus qu\'à continuer !'), $pctGlobal >= 50, [$pctGlobal, 50], null],
-        ['trending-up', __('Ligne droite'), '#7c3aed', __('Atteignez 75 % d\'avancement global.'), __('Trois quarts du chemin : la ligne d\'arrivée est en vue.'), $pctGlobal >= 75, [$pctGlobal, 75], null],
-        ['sparkles', __('Série de 5'), '#eab308', __('Terminez 5 tâches.'), __('Au moins 5 tâches terminées : vous êtes en rythme !'), $totalTerminees >= 5, [$totalTerminees, 5], null],
-        ['calendar', __('Bien planifié'), '#db2777', __('Donnez des dates de début et de fin à toutes vos phases.'), __('Toutes vos phases ont leurs dates : le planning est calé.'), $nbPhases > 0 && $nbPhasesDatees === $nbPhases, [$nbPhasesDatees, $nbPhases], null],
-        ['shield-check', __('Route dégagée'), '#0d9488', __('Aucune de vos phases ne doit être bloquée.'), __('Aucune phase n\'est bloquée : la route est dégagée.'), $nbPhasesBloquees === 0, null, _nf('%d phase bloquée en ce moment', '%d phases bloquées en ce moment', $nbPhasesBloquees)],
-        ['van', __('Prêt à rouler'), '#d4805f', __('Terminez toutes les tâches (100 %).'), __('Tout est terminé : le van est prêt à prendre la route !'), $totalTaches > 0 && $pctGlobal >= 100, [$totalTerminees, $totalTaches], null],
+        ['zap', __('Premier tour de clé'), __('Terminez votre première tâche.'), __('Vous avez terminé votre première tâche : le chantier est lancé !'), $totalTerminees >= 1, [$totalTerminees, 1], null],
+        ['check-circle', __('Phase bouclée'), __('Terminez une phase entière.'), __('Une phase est terminée : une étape de moins avant la route !'), $nbPhasesTerminees >= 1, [$nbPhasesTerminees, 1], null],
+        ['timer', __('Quart de tour'), __('Atteignez 25 % d\'avancement global.'), __('Le premier quart du chemin est parcouru.'), $pctGlobal >= 25, [$pctGlobal, 25], null],
+        ['gauge', __('Mi-parcours'), __('Atteignez 50 % d\'avancement global.'), __('La moitié du chemin est faite, plus qu\'à continuer !'), $pctGlobal >= 50, [$pctGlobal, 50], null],
+        ['trending-up', __('Ligne droite'), __('Atteignez 75 % d\'avancement global.'), __('Trois quarts du chemin : la ligne d\'arrivée est en vue.'), $pctGlobal >= 75, [$pctGlobal, 75], null],
+        ['sparkles', __('Série de 5'), __('Terminez 5 tâches.'), __('Au moins 5 tâches terminées : vous êtes en rythme !'), $totalTerminees >= 5, [$totalTerminees, 5], null],
+        ['calendar', __('Bien planifié'), __('Donnez des dates de début et de fin à toutes vos phases.'), __('Toutes vos phases ont leurs dates : le planning est calé.'), $nbPhases > 0 && $nbPhasesDatees === $nbPhases, [$nbPhasesDatees, $nbPhases], null],
+        ['shield-check', __('Route dégagée'), __('Aucune de vos phases ne doit être bloquée.'), __('Aucune phase n\'est bloquée : la route est dégagée.'), $nbPhasesBloquees === 0, null, _nf('%d phase bloquée en ce moment', '%d phases bloquées en ce moment', $nbPhasesBloquees)],
+        ['van', __('Prêt à rouler'), __('Terminez toutes les tâches (100 %).'), __('Tout est terminé : le van est prêt à prendre la route !'), $totalTaches > 0 && $pctGlobal >= 100, [$totalTerminees, $totalTaches], null],
     ];
-    $nbDebloques = count(array_filter($trophees, fn($t) => $t[5]));
+    $nbDebloques = count(array_filter($trophees, fn($t) => $t[4]));
     ?>
-    <section class="card phases-side phases-trophees-card">
+    <section class="card card-cell phases-trophees-card">
         <div class="phases-trophees<?= $nbDebloques === count($trophees) ? ' is-complet' : '' ?>">
             <h4><?= __h('Trophées') ?> <span class="text-muted"><?= $nbDebloques ?> / <?= count($trophees) ?></span></h4>
             <ul class="phases-trophees-liste">
-                <?php foreach ($trophees as $k => [$iconeNom, $titre, $couleurTrophee, $comment, $obtenu, $debloque, $progression, $indice]):
+                <?php foreach ($trophees as $k => [$iconeNom, $titre, $comment, $obtenu, $debloque, $progression, $indice]):
                     $bulleId = 'trophee-bulle-' . $k;
                     $ratio = $progression && $progression[1] > 0 ? (int)min(100, round($progression[0] / $progression[1] * 100)) : 0;
                 ?>
-                    <li class="phases-trophee<?= $debloque ? ' is-debloque' : '' ?>" style="--trophee-couleur:<?= h($couleurTrophee) ?>" tabindex="0" aria-describedby="<?= $bulleId ?>">
+                    <li class="phases-trophee<?= $debloque ? ' is-debloque' : '' ?>" tabindex="0" aria-describedby="<?= $bulleId ?>">
                         <span class="phases-trophee-icone">
                             <?= icon($iconeNom) ?>
                             <?php if (!$debloque): ?><span class="phases-trophee-cadenas"><?= icon('lock') ?></span><?php endif; ?>
                         </span>
                         <span class="phases-trophee-nom"><?= h($titre) ?></span>
                         <?php if (!$debloque && $progression): ?>
-                            <span class="phases-trophee-mini" aria-hidden="true"><span class="phases-trophee-mini-barre"><span style="width:<?= $ratio ?>%"></span></span><?= (int)$progression[0] ?> / <?= (int)$progression[1] ?></span>
+                            <span class="phases-trophee-mini" aria-hidden="true"><span class="bar bar-sm"><span class="bar-fill" style="width:<?= $ratio ?>%"></span></span><?= (int)$progression[0] ?> / <?= (int)$progression[1] ?></span>
                         <?php endif; ?>
                         <span class="phases-trophee-bulle" role="tooltip" id="<?= $bulleId ?>">
                             <strong><?= h($titre) ?></strong>
                             <span class="phases-trophee-etat"><?= $debloque ? __h('Obtenu') : __h('À débloquer') ?></span>
                             <span><?= h($debloque ? $obtenu : $comment) ?></span>
                             <?php if (!$debloque && $progression): ?>
-                                <span class="phases-trophee-prog"><span class="phases-trophee-prog-barre"><span style="width:<?= $ratio ?>%"></span></span><?= (int)$progression[0] ?> / <?= (int)$progression[1] ?></span>
+                                <span class="phases-trophee-prog"><span class="bar bar-sm"><span class="bar-fill" style="width:<?= $ratio ?>%"></span></span><?= (int)$progression[0] ?> / <?= (int)$progression[1] ?></span>
                             <?php elseif (!$debloque && $indice): ?>
                                 <span class="phases-trophee-prog"><?= h($indice) ?></span>
                             <?php endif; ?>
@@ -325,7 +315,7 @@ $toutTermine = $nbPhases > 0 && !$phasesEnCours && $phaseSuivante === null;
         <?php $tachesPhase = $tachesParPhase[$phase['id']] ?? []; ?>
         <section class="pf-taches">
             <div class="pf-taches-tete">
-                <h4><?= __h('Tâches liées') ?><?php if ($tachesPhase): ?> <span class="pf-taches-compte"><?= count($tachesPhase) ?></span><?php endif; ?></h4>
+                <h4><?= __h('Tâches liées') ?><?php if ($tachesPhase): ?> <span class="chip chip-count pf-taches-compte"><?= count($tachesPhase) ?></span><?php endif; ?></h4>
                 <a href="/taches?vue=liste&phase_id%5B%5D=<?= $phase['id'] ?>" class="btn btn-sm"><?= __h('Voir dans Tâches') ?> <?= icon('chevron-right') ?></a>
             </div>
             <?php if (empty($tachesPhase)): ?>
@@ -338,7 +328,7 @@ $toutTermine = $nbPhases > 0 && !$phasesEnCours && $phaseSuivante === null;
                             <span class="pf-tache-titre" title="<?= h($t['titre']) ?>"><?= h($t['titre']) ?></span>
                             <?= badge_select('statut_tache', $t['statut'], '/taches/' . $t['id'] . '/statut') ?>
                             <span class="pf-tache-echeance"><?= $t['echeance'] ? french_date($t['echeance']) : '—' ?></span>
-                            <span class="pf-tache-avancement"><span class="tf-piste" role="img" aria-label="<?= h(pct($pctT)) ?>"><span style="width:<?= $pctT ?>%"></span></span><small><?= pct($pctT) ?></small></span>
+                            <span class="pf-tache-avancement"><span class="bar bar-sm" role="img" aria-label="<?= h(pct($pctT)) ?>"><span class="bar-fill" style="width:<?= $pctT ?>%"></span></span><small><?= pct($pctT) ?></small></span>
                         </li>
                     <?php endforeach; ?>
                 </ul>

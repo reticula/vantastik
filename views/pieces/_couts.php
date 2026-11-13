@@ -67,54 +67,54 @@ $etats = [
 <?php if (empty($rows)): ?>
     <div class="card empty-state"><?= __h("Aucune pièce enregistrée pour l'instant.") ?></div>
 <?php else: ?>
-<div class="couts-top">
-    <section class="card couts-tuile couts-tuile-prevu">
+<div class="page-top">
+    <section class="card card-cell couts-tuile">
         <div class="card-head"><h3><?= __h('Budget prévu') ?></h3></div>
-        <div class="couts-tuile-chiffre"><?= euros($totalPrevu) ?></div>
+        <div class="stat stat-lg mt-3"><?= euros($totalPrevu) ?></div>
         <p class="couts-tuile-sous"><?= h(_nf('%d poste', '%d postes', count($rows))) ?></p>
     </section>
-    <section class="card couts-tuile couts-tuile-reel">
+    <section class="card card-cell couts-tuile couts-tuile-reel">
         <div class="card-head"><h3><?= __h('Dépense réelle') ?></h3></div>
-        <div class="couts-tuile-chiffre"><?= $totalReelCount > 0 ? euros($totalReel) : '—' ?></div>
+        <div class="stat stat-lg mt-3"><?= $totalReelCount > 0 ? euros($totalReel) : '—' ?></div>
         <div class="couts-tuile-barre" role="img" aria-label="<?= h(pct($pctConso)) ?>">
-            <span class="cp-barre"><span style="width:<?= $pctConso ?>%"></span></span>
-            <span class="couts-tuile-pct"><?= $pctConso ?><small><?= h($pctSuffix) ?></small></span>
+            <div class="bar bar-md"><span class="bar-fill" style="width:<?= $pctConso ?>%"></span></div>
+            <span class="stat"><?= $pctConso ?><small><?= h($pctSuffix) ?></small></span>
         </div>
     </section>
-    <section class="card couts-tuile couts-tuile-ecart" title="<?= __h('Dépense réelle comparée au prévu des seules pièces déjà achetées') ?>">
+    <section class="card card-cell couts-tuile couts-tuile-ecart" title="<?= __h('Dépense réelle comparée au prévu des seules pièces déjà achetées') ?>">
         <div class="card-head"><h3><?= __h('Écart') ?></h3></div>
-        <div class="couts-tuile-chiffre"><?= $totalReelCount > 0 ? ($totalEcart > 0 ? '+' : '') . euros($totalEcart) : '—' ?></div>
+        <div class="stat stat-lg mt-3"><?= $totalReelCount > 0 ? ($totalEcart > 0 ? '+' : '') . euros($totalEcart) : '—' ?></div>
         <p class="couts-tuile-sous"><?= h(__f('Budget restant : %s', euros($resteBudget))) ?></p>
     </section>
-    <section class="card couts-tuile couts-tuile-depassements">
+    <section class="card card-cell syn-ink couts-tuile">
         <div class="card-head"><h3><?= __h('Postes en dépassement') ?></h3></div>
         <?php if ($depassements): ?>
-            <div class="couts-depassements-nb"><?= count($depassements) ?></div>
-            <ul class="couts-depassements-liste">
+            <div class="stat stat-lg mt-2"><?= count($depassements) ?></div>
+            <ul class="stack stack-sm couts-depassements-liste">
                 <?php foreach (array_slice($depassements, 0, 3) as $d): ?>
-                    <li><span class="couts-depassements-nom"><?= categorie_pastille($d['couleur'] ?? null) ?> <?= h(__($d['label'])) ?></span><strong>+<?= euros((float)$d['reel'] - (float)$d['prevu']) ?></strong></li>
+                    <li class="row-split"><span class="truncate"><?= categorie_pastille($d['couleur'] ?? null) ?> <?= h(__($d['label'])) ?></span><strong>+<?= euros((float)$d['reel'] - (float)$d['prevu']) ?></strong></li>
                 <?php endforeach; ?>
             </ul>
         <?php else: ?>
-            <p class="couts-depassements-ok"><?= icon('check-circle') ?> <?= __h('Aucun poste en dépassement.') ?></p>
+            <p class="ok-note"><?= icon('check-circle') ?> <?= __h('Aucun poste en dépassement.') ?></p>
         <?php endif; ?>
     </section>
 </div>
 
-<form method="get" action="/pieces" class="filters cp-filtres">
+<form method="get" action="/pieces" class="filters">
     <input type="hidden" name="vue" value="couts">
     <?php if ($etat !== ''): ?><input type="hidden" name="etat" value="<?= h($etat) ?>"><?php endif; ?>
     <div class="liste-statuts" role="group" aria-label="<?= __h('État') ?>">
-        <a class="liste-chip<?= $etat === '' ? ' is-actif' : '' ?>" href="<?= h($baseUrl(['etat' => ''])) ?>"><?= __h('Tous') ?> <b><?= count($rows) ?></b></a>
+        <a class="liste-chip<?= $etat === '' ? ' is-actif' : '' ?>" href="<?= h($baseUrl(['etat' => ''])) ?>"><?= __h('Tous') ?> <b class="chip chip-count"><?= count($rows) ?></b></a>
         <?php foreach ($etats as $cle => [$libelle, $couleurEtat]): ?>
-            <a class="liste-chip<?= $etat === $cle ? ' is-actif' : '' ?><?= $comptes[$cle] === 0 && $etat !== $cle ? ' is-vide' : '' ?>" style="--chip-couleur:<?= $couleurEtat ?>" href="<?= h($baseUrl(['etat' => $etat === $cle ? '' : $cle])) ?>" aria-pressed="<?= $etat === $cle ? 'true' : 'false' ?>"><span class="liste-chip-point"></span><?= h($libelle) ?> <b><?= $comptes[$cle] ?></b></a>
+            <a class="liste-chip<?= $etat === $cle ? ' is-actif' : '' ?><?= $comptes[$cle] === 0 && $etat !== $cle ? ' is-vide' : '' ?>" style="--chip-couleur:<?= $couleurEtat ?>" href="<?= h($baseUrl(['etat' => $etat === $cle ? '' : $cle])) ?>" aria-pressed="<?= $etat === $cle ? 'true' : 'false' ?>"><span class="liste-chip-point"></span><?= h($libelle) ?> <b class="chip chip-count"><?= $comptes[$cle] ?></b></a>
         <?php endforeach; ?>
     </div>
     <?= single_select_filter('tri', __('Trier'), ['budget' => __('Budget'), 'depense' => __('Dépense'), 'ecart' => __('Écart'), 'nom' => __('Nom')], $tri) ?>
 </form>
 
-<div class="cp-bas">
-<div class="card cp-liste-carte">
+<div class="layout cp-bas">
+<div class="card card-cell">
     <div class="table-scroll">
     <table class="cp-table" data-cartes="titre,cprevu,creel,avanc,ecart" style="--budget:<?= $posBudget ?>%">
         <thead>
@@ -148,9 +148,9 @@ $etats = [
                 <td class="num cout-reel-col"><?= $r['reel_count'] > 0 ? '<strong>' . euros($reel) . '</strong>' : '<span class="text-muted">—</span>' ?></td>
                 <td class="cp-conso">
                     <?php if ($etatR === 'a_venir'): ?>
-                        <span class="cp-etat"><?= __h('À venir') ?></span>
+                        <span class="chip"><?= __h('À venir') ?></span>
                     <?php else: ?>
-                        <span class="cp-jauge" role="img" aria-label="<?= h(pct((int)round($ratio))) ?>"><span class="cp-jauge-ok" style="width:<?= round($largeurOk, 2) ?>%"></span><?php if ($largeurSur > 0): ?><span class="cp-jauge-sur" style="left:<?= $posBudget ?>%;width:<?= round($largeurSur, 2) ?>%"></span><?php endif; ?></span>
+                        <span class="bar bar-md cp-jauge" role="img" aria-label="<?= h(pct((int)round($ratio))) ?>"><span class="bar-fill" style="width:<?= round($largeurOk, 2) ?>%"></span><?php if ($largeurSur > 0): ?><span class="cp-jauge-sur" style="left:<?= $posBudget ?>%;width:<?= round($largeurSur, 2) ?>%"></span><?php endif; ?></span>
                         <span class="cp-conso-pct<?= $etatR === 'depasse' ? ' is-depasse' : '' ?>"><?= $etatR === 'depasse' ? '+' . (int)round($ratio - 100) : (int)round($ratio) ?><?= h($pctSuffix) ?></span>
                     <?php endif; ?>
                 </td>
@@ -158,7 +158,7 @@ $etats = [
                     <?php if ($ecart === null || abs($ecart) < 0.005): ?>
                         <span class="text-muted">—</span>
                     <?php else: ?>
-                        <span class="liste-ecart <?= $ecart > 0 ? 'is-hausse' : 'is-baisse' ?>"><?= $ecart > 0 ? '+' : '' ?><?= euros($ecart) ?></span>
+                        <span class="chip chip-count <?= $ecart > 0 ? 'chip-danger' : 'chip-success' ?>"><?= $ecart > 0 ? '+' : '' ?><?= euros($ecart) ?></span>
                     <?php endif; ?>
                 </td>
             </tr>
@@ -180,12 +180,12 @@ $etats = [
     </div>
 </div>
 
-<aside class="card cp-repartition">
+<aside class="card card-cell cp-repartition">
     <div class="card-head"><h3><?= __h('Répartition du budget prévu') ?></h3></div>
     <?= Charts::donut($segments, 320, euros($totalPrevu), __('prévu'), 64) ?>
     <ul class="couts-legend">
     <?php foreach ($segments as $seg): ?>
-        <li><span class="color-dot" style="background:<?= h($seg['color']) ?>"></span><span class="couts-legend-label"><?= h($seg['label']) ?></span><span class="couts-legend-pct"><?= pct($totalPrevu > 0 ? $seg['value'] / $totalPrevu * 100 : 0, 1) ?></span></li>
+        <li><span class="color-dot" style="background:<?= h($seg['color']) ?>"></span><span class="truncate"><?= h($seg['label']) ?></span><span class="couts-legend-pct"><?= pct($totalPrevu > 0 ? $seg['value'] / $totalPrevu * 100 : 0, 1) ?></span></li>
     <?php endforeach; ?>
     </ul>
 </aside>

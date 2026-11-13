@@ -14,23 +14,23 @@ $reperes = $reperes ?? [];
 ?>
 <section class="card syn-jauge syn-plein<?= !empty($compact) ? ' is-compact' : '' ?> <?= h($classe ?? '') ?>">
     <div class="card-head"><h3><?= h($titre) ?></h3></div>
-    <div class="phases-avancement">
+    <div class="syn-jauge-corps">
         <div class="syn-jauge-ligne">
             <?= Charts::progressGauge($pct, $label) ?>
             <?php if (!empty($chiffre)): ?>
                 <div class="syn-jauge-texte">
-                    <div class="syn-jauge-chiffre"><?= h($chiffre) ?></div>
+                    <div class="stat syn-jauge-chiffre"><?= h($chiffre) ?></div>
                     <?php if (!empty($sous)): ?><p class="syn-jauge-sous"><?= h($sous) ?></p><?php endif; ?>
                 </div>
             <?php endif; ?>
         </div>
         <?php if ($reperes): ?>
-            <div class="phases-chips">
+            <div class="syn-jauge-reperes">
                 <?php foreach ($reperes as $r): ?>
-                    <div class="phases-chip">
-                        <div class="phases-chip-head"><?= !empty($r['icone']) ? icon($r['icone']) : '' ?> <strong><?= h($r['valeur']) ?></strong> <?= h($r['texte']) ?></div>
+                    <div class="syn-jauge-repere">
+                        <div class="syn-jauge-repere-tete"><?= !empty($r['icone']) ? icon($r['icone']) : '' ?> <strong><?= h($r['valeur']) ?></strong> <?= h($r['texte']) ?></div>
                         <?php if (isset($r['pct'])): ?>
-                            <div class="progress-track" role="img" aria-label="<?= h(pct((int)$r['pct'])) ?>"><div class="progress-fill" style="width:<?= max(0, min(100, (int)$r['pct'])) ?>%"></div></div>
+                            <div class="bar" role="img" aria-label="<?= h(pct((int)$r['pct'])) ?>"><div class="bar-fill" style="width:<?= max(0, min(100, (int)$r['pct'])) ?>%"></div></div>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>

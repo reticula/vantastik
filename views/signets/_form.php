@@ -60,7 +60,7 @@
             <?php endforeach; ?>
         </select>
         <div class="tf-chips" role="group" aria-label="<?= __h('Catégorie') ?>" data-tf-chips="categorie_id">
-            <button type="button" class="tf-chip" data-tf-valeur="" aria-pressed="true" style="--chip-couleur:var(--text-muted)"><span class="tf-chip-point"></span><?= __h('Aucune') ?></button>
+            <button type="button" class="tf-chip signet-chip-aucune" data-tf-valeur="" aria-pressed="true"><span class="tf-chip-point"></span><?= __h('Aucune') ?></button>
             <?php foreach ($categories as $c): ?>
                 <button type="button" class="tf-chip" data-tf-valeur="<?= (int)$c['id'] ?>" aria-pressed="false" style="--chip-couleur:<?= h($c['couleur'] ?: 'var(--primary)') ?>"><span class="tf-chip-point"></span><?= h(__($c['nom'])) ?></button>
             <?php endforeach; ?>
@@ -95,7 +95,7 @@
         <div class="field">
             <label class="tf-etiquette" for="se-image"><?= __h('Illustration') ?></label>
             <div class="signet-form-image" id="signet-edit-image" hidden>
-                <img src="" alt="">
+                <img class="cover" src="" alt="">
                 <label class="signet-form-image-remove">
                     <input type="checkbox" name="supprimer_image"> <?= __h('Retirer l\'illustration') ?>
 

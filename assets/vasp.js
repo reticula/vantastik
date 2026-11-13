@@ -165,7 +165,8 @@
             choix.setAttribute('role', 'group');
             choix.setAttribute('aria-label', __('Statut : %s', p.libelle));
             STATUTS.forEach(function (s) {
-                var b = el('button', 'vasp-statut-btn vasp-statut-' + (s[0] || 'afaire') + (s[0] === statut ? ' active' : ''));
+                var b = el('button', 'vasp-statut-btn' + (s[0] === statut ? ' active' : ''));
+                b.setAttribute('data-statut', s[0] || 'afaire');
                 b.innerHTML = ((icones.statuts && icones.statuts[s[0]]) || '') + ' ';
                 b.appendChild(document.createTextNode(s[1]));
                 b.type = 'button';
@@ -202,7 +203,7 @@
                 pastille.innerHTML = iconeCat(cat);
                 titre.appendChild(pastille);
                 titre.appendChild(el('span', 'vasp-cat-nom', liste[cat][0]));
-                titre.appendChild(el('span', 'vasp-cat-compte'));
+                titre.appendChild(el('span', 'chip chip-primary chip-count vasp-cat-compte'));
                 section.appendChild(titre);
                 var corpsCat = el('div', 'vasp-cat-corps');
                 points(cat).forEach(function (p) { corpsCat.appendChild(renderPoint(p)); });

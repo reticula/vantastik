@@ -23,7 +23,7 @@
                 </div>
             </div>
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary" style="width:100%"><?= __h('Changer le mot de passe') ?></button>
+                <button type="submit" class="btn btn-primary"><?= __h('Changer le mot de passe') ?></button>
             </div>
         </form>
     </div>

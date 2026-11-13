@@ -27,7 +27,7 @@
                 <span class="field-hint"><?= __h('À réserver aux ordinateurs de confiance : reste connecté jusqu\'à 30 jours sans nouvelle visite.') ?></span>
             </div>
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary" style="width:100%"><?= __h('Se connecter') ?></button>
+                <button type="submit" class="btn btn-primary"><?= __h('Se connecter') ?></button>
             </div>
         </form>
     </div>

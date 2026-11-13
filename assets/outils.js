@@ -176,10 +176,10 @@
         for (var i = 0; i < stats.length; i++) {
             var s = stats[i];
             if (!s.getClientRects().length) continue;
-            var valeur = s.querySelector('.wva-stat-value');
+            var valeur = s.querySelector('.stat');
             var v = valeur ? valeur.textContent.replace(/\s+/g, ' ').trim() : '';
             if (!v || v === '—') continue;
-            var libelle = s.querySelector('.wva-stat-label');
+            var libelle = s.querySelector('.eyebrow');
             return { l: libelle ? libelle.textContent.replace(/\s+/g, ' ').trim() : '', v: v };
         }
         return null;
@@ -1922,7 +1922,7 @@
                     '</div>' +
                     '<label class="aer-rond">' + esc(__('Rond')) + ' <span class="toggle-switch"><input type="checkbox" data-aer-rond' + (r.rond ? ' checked' : '') + ' aria-label="' + esc(__('Ouverture ronde')) + '">' +
                         '<span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></span></label>' +
-                    '<div class="aer-card-surface"><span class="wva-stat-label">' + esc(__('Surface')) + '</span><span class="aer-card-surface-value" data-aer-surface>—</span></div>' +
+                    '<div class="aer-card-surface"><span class="eyebrow">' + esc(__('Surface')) + '</span><span class="aer-card-surface-value" data-aer-surface>—</span></div>' +
                     '<button type="button" class="btn btn-sm btn-icon" data-aer-remove aria-label="' + esc(__('Retirer l\'ouverture')) + '" title="' + esc(__('Retirer l\'ouverture')) + '">' + ICON_TRASH + '</button>' +
                 '</div>' +
                 '<div class="wva-block-row">' +
@@ -2044,7 +2044,7 @@
 
         // Dès qu'une des deux aérations est non conforme, tout le panneau (bordure, fond, icône)
         // passe en alerte — seule la carte individuelle qui reste correcte garde son vert (voir
-        // .wva-stat.is-ok .wva-stat-value dans assets/style.css, qui doit l'emporter sur la teinte
+        // .wva-stat.is-ok .stat dans assets/style.css, qui doit l'emporter sur la teinte
         // du panneau).
         setState(panel, pire);
     }

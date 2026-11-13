@@ -106,7 +106,7 @@ $ouvrir = fn(array $l): string => 'data-open-popover="edit-livraison-' . (int)$l
         <?php if ($avenir): ?>
             <div class="liv-avenir-bilan">
                 <div class="liv-avenir-texte">
-                    <span class="liv-avenir-chiffre"><?= $semaineAVenir ?></span>
+                    <span class="stat stat-xl"><?= $semaineAVenir ?></span>
                     <span class="liv-avenir-sous"><?= h(_nf('arrivée prévue dans les 7 jours', 'arrivées prévues dans les 7 jours', $semaineAVenir)) ?></span>
                 </div>
                 <div class="liv-avenir-frise" aria-hidden="true">
@@ -115,10 +115,10 @@ $ouvrir = fn(array $l): string => 'data-open-popover="edit-livraison-' . (int)$l
                             <span class="liv-avenir-barre<?= $i === 0 ? ' is-today' : '' ?><?= $n ? ' has-arrivees' : '' ?>"><i style="height:<?= $n ? max(22, round($n / $maxJour14 * 100)) : 6 ?>%"></i></span>
                         <?php endforeach; ?>
                     </div>
-                    <div class="liv-avenir-reperes"><span><?= __h('Aujourd\'hui') ?></span><span><?= h(format_date(date('Y-m-d', strtotime('+13 day')))) ?></span></div>
+                    <div class="row-split liv-avenir-reperes"><span><?= __h('Aujourd\'hui') ?></span><span><?= h(format_date(date('Y-m-d', strtotime('+13 day')))) ?></span></div>
                 </div>
             </div>
-            <ul class="liv-agenda">
+            <ul class="stack stack-sm liv-agenda">
                 <?php foreach (array_slice($avenir, 0, 5) as $k => $l):
                     $d = new DateTimeImmutable($l['date_livraison_prevue']);
                     $reste = max(0, (int)$joursAvant($l['date_livraison_prevue']));
@@ -126,10 +126,10 @@ $ouvrir = fn(array $l): string => 'data-open-popover="edit-livraison-' . (int)$l
                 ?>
                     <li style="--i:<?= $k ?>">
                         <button type="button" class="row-nom-btn liv-agenda-ligne<?= $proche ? ' is-proche' : '' ?>" <?= $ouvrir($l) ?>>
-                            <span class="liv-agenda-delai"><b><?= $reste ?></b><small><?= h(_nf('jour', 'jours', $reste)) ?></small></span>
+                            <span class="liv-agenda-delai"><b class="stat"><?= $reste ?></b><small><?= h(_nf('jour', 'jours', $reste)) ?></small></span>
                             <span class="liv-agenda-texte">
-                                <strong><?= h($l['article']) ?></strong>
-                                <small><span class="color-dot" style="background:<?= h($statuts[$l['statut']] ?? 'var(--text-muted)') ?>"></span><?= h(__($l['statut'])) ?><?= trim((string)$l['fournisseur']) !== '' ? ' · ' . h(fournisseur_groupe($l['fournisseur'])[1]) : '' ?></small>
+                                <strong class="truncate"><?= h($l['article']) ?></strong>
+                                <small class="truncate"><span class="color-dot" style="background:<?= h($statuts[$l['statut']] ?? 'var(--text-muted)') ?>"></span><?= h(__($l['statut'])) ?><?= trim((string)$l['fournisseur']) !== '' ? ' · ' . h(fournisseur_groupe($l['fournisseur'])[1]) : '' ?></small>
                             </span>
                             <span class="liv-agenda-quand"><b><?= h($echeance($joursAvant($l['date_livraison_prevue']))) ?></b><small><?= h(weekday_name((int)$d->format('N'), true) . ' ' . $d->format('j') . ' ' . month_name((int)$d->format('n'), true)) ?></small></span>
                         </button>
@@ -150,28 +150,28 @@ $ouvrir = fn(array $l): string => 'data-open-popover="edit-livraison-' . (int)$l
                 <div class="card-head"><h3><?= __h('En retard') ?></h3></div>
                 <?php if ($retards): ?>
                     <div class="liv-retards-tete">
-                        <span class="liv-retards-chiffre"><?= count($retards) ?></span>
+                        <span class="stat stat-lg liv-retards-chiffre"><?= count($retards) ?></span>
                         <span class="liv-retards-sous"><?= h(_nf('livraison à relancer', 'livraisons à relancer', count($retards))) ?></span>
                     </div>
-                    <ul class="liv-liste liv-retards-liste">
+                    <ul class="stack stack-sm liv-retards-liste">
                         <?php foreach (array_slice($retards, 0, 4) as $k => $l): $jr = (int)$l['jours_retard']; ?>
                             <li style="--i:<?= $k ?>">
-                                <button type="button" class="row-nom-btn liv-liste-ligne liv-retard-ligne<?= $k === 0 ? ' is-pire' : '' ?>" <?= $ouvrir($l) ?>>
-                                    <span class="liv-retard-jours"><b><?= $jr ?></b><small><?= h(_nf('jour', 'jours', $jr)) ?></small></span>
+                                <button type="button" class="row-nom-btn liv-retard-ligne<?= $k === 0 ? ' is-pire' : '' ?>" <?= $ouvrir($l) ?>>
+                                    <span class="liv-retard-jours"><b class="stat"><?= $jr ?></b><small><?= h(_nf('jour', 'jours', $jr)) ?></small></span>
                                     <span class="liv-retard-texte">
-                                        <strong><?= h($l['article']) ?></strong>
-                                        <small><?= trim((string)$l['fournisseur']) !== '' ? h(fournisseur_groupe($l['fournisseur'])[1]) . ' · ' : '' ?><?= $l['date_livraison_prevue'] ? h(__f('prévue le %s', format_date($l['date_livraison_prevue']))) : '' ?></small>
-                                        <span class="liv-retard-gravite" aria-hidden="true"><i style="width:<?= max(8, round($jr / $maxRetard * 100)) ?>%"></i></span>
+                                        <strong class="truncate"><?= h($l['article']) ?></strong>
+                                        <small class="truncate"><?= trim((string)$l['fournisseur']) !== '' ? h(fournisseur_groupe($l['fournisseur'])[1]) . ' · ' : '' ?><?= $l['date_livraison_prevue'] ? h(__f('prévue le %s', format_date($l['date_livraison_prevue']))) : '' ?></small>
+                                        <span class="bar bar-xs liv-retard-gravite" aria-hidden="true"><span class="bar-fill" style="width:<?= max(8, round($jr / $maxRetard * 100)) ?>%"></span></span>
                                     </span>
                                 </button>
                             </li>
                         <?php endforeach; ?>
                     </ul>
                 <?php else: ?>
-                    <p class="liv-ok"><?= icon('check-circle') ?> <?= __h('Aucune livraison en retard.') ?></p>
+                    <p class="ok-note is-success"><?= icon('check-circle') ?> <?= __h('Aucune livraison en retard.') ?></p>
                 <?php endif; ?>
             </section>
-            <section class="card liv-statuts">
+            <section class="card">
                 <div class="card-head"><h3><?= __h('Statuts') ?></h3></div>
                 <div class="ps-corps">
                 <div class="ps-anneau" role="img" aria-label="<?= h(__f('%d/%d livrées', count($livrees), $nb)) ?>">

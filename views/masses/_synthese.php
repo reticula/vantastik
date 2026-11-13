@@ -32,19 +32,19 @@
                 $lourdes = array_slice($plusLourdes, 0, 4);
                 $partLourdes = $poidsAjoute > 0 ? (int)min(100, round(array_sum(array_column($lourdes, 'poids')) / $poidsAjoute * 100)) : 0;
                 ?>
-    <section class="card mas-lourdes syn-teinte syn-5">
+    <section class="card syn-teinte syn-5">
                     <div class="card-head"><h3><?= __h('Pièces les plus lourdes') ?></h3></div>
                     <?php if ($lourdes): ?>
-                        <div class="mas-lourdes-lead"><?= pct($partLourdes) ?></div>
+                        <div class="stat stat-lg mt-3"><?= pct($partLourdes) ?></div>
                         <p class="mas-lourdes-sous"><?= h(_nf('du poids ajouté dans cette pièce', 'du poids ajouté dans ces %d pièces', count($lourdes))) ?></p>
                         <ul class="mas-lourdes-liste">
                             <?php foreach ($lourdes as $k => $l): ?>
                                 <li>
-                                    <div class="mas-lourdes-ligne">
-                                        <span class="mas-lourdes-nom"><?= h($l['nom']) ?></span>
+                                    <div class="mas-lourdes-ligne row-split">
+                                        <span class="mas-lourdes-nom truncate"><?= h($l['nom']) ?></span>
                                         <strong><?= $poidsAffiche($l['poids']) ?></strong>
                                     </div>
-                                    <div class="mas-lourdes-barre<?= $k === 0 ? ' is-top' : '' ?>" role="img" aria-label="<?= h(pct((int)round($l['poids'] / $maxLourde * 100))) ?>"><span style="width:<?= round($l['poids'] / $maxLourde * 100, 1) ?>%"></span></div>
+                                    <div class="bar bar-lg mas-lourdes-barre<?= $k === 0 ? ' is-top' : '' ?>" role="img" aria-label="<?= h(pct((int)round($l['poids'] / $maxLourde * 100))) ?>"><span class="bar-fill" style="width:<?= round($l['poids'] / $maxLourde * 100, 1) ?>%"></span></div>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
@@ -61,11 +61,11 @@
         <section class="card mas-reste">
                         <div class="card-head"><h3><?= __h('À compléter') ?></h3></div>
                         <?php if ($resume['nbACompleter'] > 0): ?>
-                            <div class="mas-reste-chiffre"><?= (int)$resume['nbACompleter'] ?></div>
+                            <div class="stat stat-xl mt-3"><?= (int)$resume['nbACompleter'] ?></div>
                             <p class="mas-reste-sous"><?= h(_nf('pièce sans poids ou sans zone', 'pièces sans poids ou sans zone', $resume['nbACompleter'])) ?></p>
                             <div class="mas-reste-avancement">
-                                <div class="mas-reste-tete"><span><?= __h('Renseignées') ?></span><strong><?= $resume['nbActives'] - $resume['nbACompleter'] ?> / <?= (int)$resume['nbActives'] ?></strong></div>
-                                <div class="progress-track" role="img" aria-label="<?= h(pct($pctRenseignees)) ?>"><div class="progress-fill" style="width:<?= $pctRenseignees ?>%"></div></div>
+                                <div class="mas-reste-tete row-split"><span><?= __h('Renseignées') ?></span><strong><?= $resume['nbActives'] - $resume['nbACompleter'] ?> / <?= (int)$resume['nbActives'] ?></strong></div>
+                                <div class="bar bar-md" role="img" aria-label="<?= h(pct($pctRenseignees)) ?>"><div class="bar-fill" style="width:<?= $pctRenseignees ?>%"></div></div>
                             </div>
                             <a href="?onglet=a-completer" class="btn btn-primary mas-reste-cta"><?= __h('Compléter les pièces') ?> <?= icon('chevron-right') ?></a>
                         <?php else: ?>

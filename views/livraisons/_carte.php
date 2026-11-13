@@ -51,9 +51,9 @@ $maxPieces = 3;
         <div class="livraison-carte-suivi"><?= icon('truck') ?> <?= fournisseur_display($l['fournisseur']) ?></div>
     <?php endif; ?>
 
-    <div class="livraison-delai<?= $enRetard ? ' is-late' : '' ?>">
-        <div class="livraison-delai-barre" role="img" aria-label="<?= h(pct($pct)) ?>"><span style="width:<?= $pct ?>%"></span></div>
-        <div class="livraison-delai-dates">
+    <div class="stack stack-sm livraison-delai<?= $enRetard ? ' is-late' : '' ?>">
+        <div class="bar bar-sm" role="img" aria-label="<?= h(pct($pct)) ?>"><span class="bar-fill" style="width:<?= $pct ?>%"></span></div>
+        <div class="row-split livraison-delai-dates">
             <div>
                 <small><?= __h('Commandé le') ?></small>
                 <b><?= h(format_date($l['date_commande'])) ?></b>
@@ -66,19 +66,19 @@ $maxPieces = 3;
     </div>
 
     <?php if ($enRetard): ?>
-        <div class="livraison-carte-retard"><?= icon('alert-triangle') ?> <?= h(__f('%d j de retard', (int)$l['jours_retard'])) ?></div>
+        <div class="chip chip-danger"><?= icon('alert-triangle') ?> <?= h(__f('%d j de retard', (int)$l['jours_retard'])) ?></div>
     <?php elseif ($echeance !== ''): ?>
-        <div class="livraison-carte-echeance"><?= icon('calendar') ?> <?= h($echeance) ?></div>
+        <div class="chip chip-primary"><?= icon('calendar') ?> <?= h($echeance) ?></div>
     <?php endif; ?>
 
     <?php /* Pas de pastille quand l'unique pièce liée porte déjà le nom de l'article (cas courant, rempli automatiquement) : elle ne ferait que le répéter. */ ?>
     <?php if ($pieceLiees && !(count($pieceLiees) === 1 && $pieceLiees[0]['nom'] === $l['article'])): ?>
         <div class="livraison-carte-pieces" title="<?= h(implode(', ', array_column($pieceLiees, 'nom'))) ?>">
             <?php foreach (array_slice($pieceLiees, 0, $maxPieces) as $p): ?>
-                <span class="livraison-carte-piece"><?= h($p['nom']) ?></span>
+                <span class="chip truncate"><?= h($p['nom']) ?></span>
             <?php endforeach; ?>
             <?php if (count($pieceLiees) > $maxPieces): ?>
-                <span class="livraison-carte-piece is-more">+<?= count($pieceLiees) - $maxPieces ?></span>
+                <span class="chip is-more">+<?= count($pieceLiees) - $maxPieces ?></span>
             <?php endif; ?>
         </div>
     <?php endif; ?>

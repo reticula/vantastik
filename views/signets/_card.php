@@ -6,20 +6,20 @@ $source = $s['site_nom'] ?: $s['titre'];
 $initiale = mb_strtoupper(mb_substr((string)$source, 0, 1));
 $prix = signet_prix_display($s['prix']);
 ?>
-<article class="signet-card is-statut-<?= h($s['statut']) ?><?= $s['epingle'] ? ' is-epingle' : '' ?>" draggable="true"
+<article class="card card-cell signet-card is-statut-<?= h($s['statut']) ?><?= $s['epingle'] ? ' is-epingle' : '' ?>" draggable="true"
          data-signet-id="<?= $id ?>"
          data-signet="<?= h((string)json_encode($s['edit_data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
     <div class="signet-card-media">
         <a href="<?= h($s['url']) ?>" target="_blank" rel="noopener noreferrer" class="signet-card-image" tabindex="-1" aria-hidden="true" draggable="false">
             <?php if ($s['image_miniature']): ?>
-                <img src="<?= h($s['image_miniature']) ?>" alt="" loading="lazy" draggable="false">
+                <img class="cover" src="<?= h($s['image_miniature']) ?>" alt="" loading="lazy" draggable="false">
             <?php else: ?>
                 <span class="signet-card-fallback" style="--teinte: <?= (int)$s['teinte'] ?>"><span class="signet-card-initial"><?= h($initiale) ?></span></span>
             <?php endif; ?>
         </a>
-        <?php if ($s['epingle']): ?><span class="signet-card-pinned" title="<?= __h('Épinglé') ?>"><?= icon('pin') ?></span><?php endif; ?>
-        <?php if ($s['site_nom']): ?><span class="signet-card-site"><?= icon('external-link') ?> <?= h($s['site_nom']) ?></span><?php endif; ?>
-        <?php if ($prix !== ''): ?><span class="signet-card-prix"><?= h($prix) ?></span><?php endif; ?>
+        <?php if ($s['epingle']): ?><span class="chip chip-warm signet-card-pinned" title="<?= __h('Épinglé') ?>"><?= icon('pin') ?></span><?php endif; ?>
+        <?php if ($s['site_nom']): ?><span class="chip chip-overlay signet-card-site"><?= icon('external-link') ?> <span class="truncate"><?= h($s['site_nom']) ?></span></span><?php endif; ?>
+        <?php if ($prix !== ''): ?><span class="chip signet-card-prix"><?= h($prix) ?></span><?php endif; ?>
 
         <div class="signet-card-actions">
             <form method="post" action="/signets/<?= $id ?>/epingle" class="signet-act-form">

@@ -10,7 +10,7 @@
 
 <div data-tab-panel="categories">
   <form id="form-listes" method="post" action="/parametres/enregistrer-listes"><?= Csrf::field() ?></form>
-  <div class="parametres-cols">
+  <div class="layout parametres-cols">
     <div class="card parametres-cats">
         <h3 class="mt-0 sec-titre"><span class="sec-titre-icone"><?= icon('tag') ?></span> <?= __h('Postes / catégories budgétaires') ?></h3>
         <p class="text-muted"><?= __h('Utilisées à la fois par « Pièces & coûts » et pour classer les tâches dans la vue liste. Communes à tous les véhicules.') ?></p>
@@ -46,7 +46,7 @@
         </table>
         </div>
 
-        <details class="card ajout-carte" style="margin-top:1rem">
+        <details class="card ajout-carte mt-4">
             <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> <?= __h('Ajouter une catégorie') ?></summary>
             <form method="post" action="/parametres/categories" class="form-grid cols-2 ajout-carte-form">
                 <?= Csrf::field() ?>
@@ -94,7 +94,7 @@
             </tbody>
         </table>
         </div>
-        <details class="card ajout-carte" style="margin-top:1rem">
+        <details class="card ajout-carte mt-4">
             <summary><span class="ajout-carte-plus" aria-hidden="true"><?= icon('plus') ?></span> <?= __h('Ajouter une valeur') ?></summary>
             <form method="post" action="/parametres/listes" class="form-grid cols-3 ajout-carte-form">
                 <?= Csrf::field() ?>
@@ -119,7 +119,7 @@
 
 <div data-tab-panel="personnalisation" class="perso">
   <div class="perso-bloc perso-langue">
-    <div class="card perso-carte">
+    <div class="card card-cell">
         <form method="post" action="/parametres/regional" class="form-grid cols-2 regional-grid" data-regional-form>
             <?= Csrf::field() ?>
             <?php
@@ -177,8 +177,8 @@
         </form>
     </div>
     <div class="demo-tuile perso-tuile">
-        <h3 class="demo-etiq"><?= icon('globe') ?> <?= __h('Langue et formats') ?></h3>
-        <strong class="demo-nom perso-nom"><?= h(I18n::LANGS[I18n::lang()] ?? '') ?></strong>
+        <h3 class="tile-label"><?= icon('globe') ?> <?= __h('Langue et formats') ?></h3>
+        <strong class="stat stat-xl"><?= h(I18n::LANGS[I18n::lang()] ?? '') ?></strong>
         <div class="perso-puces">
             <?php foreach ($groupes as [$nomGroupe, $titreGroupe, $actuelGroupe, $optionsGroupe]): ?>
                 <span class="demo-statut"><?= h(preg_replace('/\s*\(.*$/', '', (string)($optionsGroupe[$actuelGroupe] ?? ''))) ?></span>
@@ -192,7 +192,7 @@
         <form method="post" action="/parametres/personnalisation" class="perso-form">
             <?= Csrf::field() ?>
             <div class="demo-tuile perso-tuile perso-tuile-couleurs">
-                <h3 class="demo-etiq"><?= icon('paint-roller') ?> <?= __h('Couleurs du site') ?></h3>
+                <h3 class="tile-label"><?= icon('paint-roller') ?> <?= __h('Couleurs du site') ?></h3>
                 <p class="perso-intro"><?= __h('S\'applique à toute l\'application (boutons, liens actifs, fond de page…).') ?></p>
                 <p class="demo-texte perso-aide"><?= __h('Aperçu en direct de chaque palette — rien n\'est enregistré tant que vous n\'avez pas cliqué sur « Enregistrer ». Passez la souris sur le bouton principal pour voir sa couleur sombre, et le fond des lignes de tableau : tous deux sont dérivés automatiquement des couleurs principale et de fond.') ?></p>
                 <div class="perso-actions">
@@ -255,24 +255,24 @@
   <div class="maj-gauche">
     <div class="maj-tuile">
         <div class="maj-bloc">
-            <h3 class="maj-tuile-etiq"><?= icon('package') ?> <?= __h('Version installée') ?></h3>
-            <strong class="maj-tuile-val">v<?= h(APP_VERSION) ?></strong>
+            <h3 class="tile-label"><?= icon('package') ?> <?= __h('Version installée') ?></h3>
+            <strong class="stat stat-xl">v<?= h(APP_VERSION) ?></strong>
         </div>
         <?php if ($updateInfo): ?>
             <div class="maj-bloc maj-bloc-etat">
-                <h3 class="maj-tuile-etiq"><?= icon('arrow-up-circle') ?> <?= h(__f('Mise à jour disponible : v%s', $updateInfo['version'])) ?></h3>
+                <h3 class="tile-label"><?= icon('arrow-up-circle') ?> <?= h(__f('Mise à jour disponible : v%s', $updateInfo['version'])) ?></h3>
                 <span class="maj-tuile-sous"><?= __f('Archive détectée à la racine du site : <code>%s</code>', h($updateInfo['filename'])) ?></span>
             </div>
         <?php else: ?>
             <div class="maj-bloc maj-bloc-etat">
-                <h3 class="maj-tuile-etiq"><?= icon('check-circle') ?> <?= __h('Aucune mise à jour en attente') ?></h3>
+                <h3 class="tile-label"><?= icon('check-circle') ?> <?= __h('Aucune mise à jour en attente') ?></h3>
                 <span class="maj-tuile-sous"><?= __h('Aucune archive de mise à jour valide n\'a été détectée à la racine du site.') ?></span>
             </div>
         <?php endif; ?>
     </div>
 
     <?php if ($updateInfo): ?>
-        <div class="card maj-carte">
+        <div class="card card-cell">
             <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('refresh-cw') ?></span> <?= __h('Mise à jour de l\'application') ?></h3>
             <p class="maj-note">
                 <?= __h('Cette opération remplace les fichiers de l\'application et applique les éventuels ajustements de structure de base de données. Les mises à jour sont conçues pour ne jamais supprimer ni modifier vos données existantes (véhicules, tâches, pièces, livraisons, photos…) — mais en cas d\'incompatibilité imprévue avec une version très différente, une sauvegarde de votre base de données avant mise à jour reste recommandée par précaution. Seules les données d\'exemple (« Bertha »), si elles sont chargées, sont régénérées automatiquement pour rester à jour.') ?>
@@ -289,7 +289,7 @@
             </form>
         </div>
     <?php else: ?>
-        <div class="card maj-carte">
+        <div class="card card-cell">
             <h3 class="maj-titre"><?= __h('Archive de mise à jour (.zip)') ?></h3>
             <form method="post" action="/parametres/maj/uploader" enctype="multipart/form-data" class="maj-envoi">
                 <?= Csrf::field() ?>
@@ -305,7 +305,7 @@
     <?php endif; ?>
   </div>
 
-    <div class="card maj-carte maj-droite">
+    <div class="card card-cell">
         <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('list-checks') ?></span> <?= __h('Journal des modifications') ?></h3>
         <div class="maj-journal"><?= changelog_html($updateInfo && $updateInfo['changelog'] ? $updateInfo['changelog'] : $changelog) ?></div>
     </div>
@@ -315,8 +315,8 @@
     <?php $demoActif = $demoDataExists && current_vehicule_id() === $demoDataId; ?>
     <div class="demo-gauche">
         <div class="demo-tuile">
-            <h3 class="demo-etiq"><?= icon('van') ?> <?= __h('Van d\'exemple') ?></h3>
-            <strong class="demo-nom">Bertha</strong>
+            <h3 class="tile-label"><?= icon('van') ?> <?= __h('Van d\'exemple') ?></h3>
+            <strong class="stat stat-xl">Bertha</strong>
             <span class="demo-statut<?= $demoDataExists ? ' est-charge' : '' ?>"><?= $demoDataExists ? h(__f('Chargé le %s', format_date($demoDataCreeLe))) : __h('Non chargé') ?></span>
             <p class="demo-texte"><?= __h('Un van d\'exemple « Bertha » peut être chargé pour découvrir l\'application. Il reste totalement séparé de vos propres véhicules.') ?></p>
             <?php if ($demoDataExists): ?>
@@ -348,7 +348,7 @@
         <?php endif; ?>
     </div>
 
-    <div class="card demo-contenu<?= $demoDataExists ? '' : ' est-apercu' ?>">
+    <div class="card card-cell<?= $demoDataExists ? '' : ' est-apercu' ?>">
         <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('package') ?></span> <?= $demoDataExists ? __h('Contenu du van d\'exemple') : __h('Ce que contiendra le van d\'exemple') ?></h3>
         <div class="demo-compteurs">
             <?php foreach ([
@@ -361,7 +361,7 @@
             ] as [$cle, $pictogramme, $libelle, $page]):
                 $valeur = $demoDataExists ? (int)($demoDataCounts[$cle] ?? 0) : (isset($demoDataPrevus[$cle]) ? (int)$demoDataPrevus[$cle] : '–');
                 $contenu = '<span class="demo-compteur-etiq">' . icon($pictogramme) . ' ' . __h($libelle) . '</span>'
-                    . '<strong class="demo-compteur-val">' . $valeur . '</strong>'; ?>
+                    . '<strong class="stat stat-xl">' . $valeur . '</strong>'; ?>
                 <?php if ($demoDataExists): ?>
                     <a class="demo-compteur est-lien" href="/vehicule/activer/<?= (int)$demoDataId ?>?vers=<?= h($page) ?>" title="<?= __h('Ouvrir dans Bertha') ?>"><?= $contenu ?><span class="demo-compteur-ouvrir"><?= __h('Ouvrir') ?> &rarr;</span></a>
                 <?php else: ?>
@@ -376,12 +376,12 @@
 <div data-tab-panel="securite" class="sec">
     <div class="demo-tuile sec-tuile">
         <div class="maj-bloc">
-            <h3 class="demo-etiq"><?= icon('shield-check') ?> <?= __h('Compte de connexion') ?></h3>
-            <strong class="sec-email"><?= h($adminEmail) ?></strong>
+            <h3 class="tile-label"><?= icon('shield-check') ?> <?= __h('Compte de connexion') ?></h3>
+            <strong class="stat stat-lg sec-email"><?= h($adminEmail) ?></strong>
         </div>
     </div>
     <div class="sec-colonne">
-    <div class="card sec-carte sec-carte-email">
+    <div class="card card-cell sec-carte-email">
         <h3 class="sec-titre"><span class="sec-titre-icone"><?= icon('mail') ?></span> <?= __h('Changez votre adresse e-mail') ?></h3>
         <?php $emailEnAttente = $_SESSION['email_change'] ?? null; if ($emailEnAttente && $emailEnAttente['expires'] < time()) { $emailEnAttente = null; } ?>
         <?php if ($emailEnAttente): ?>
@@ -417,7 +417,7 @@
         </form>
         <?php endif; ?>
         <div class="sec-validation">
-            <span class="sec-validation-etiq"><?= icon(Mailer::isAvailable() ? 'mail' : 'alert-triangle') ?> <?= Mailer::isAvailable() ? __h('Validation par code e-mail active') : __h('Validation par code e-mail indisponible') ?></span>
+            <span class="tile-label"><?= icon(Mailer::isAvailable() ? 'mail' : 'alert-triangle') ?> <?= Mailer::isAvailable() ? __h('Validation par code e-mail active') : __h('Validation par code e-mail indisponible') ?></span>
             <span class="sec-validation-sous"><?= Mailer::isAvailable()
                 ? __h('Un code à 6 chiffres est envoyé à la nouvelle adresse pour valider tout changement d\'e-mail.')
                 : __h('Aucun serveur d\'e-mails n\'est disponible : le changement d\'adresse est appliqué directement, sans code de validation.') ?></span>
@@ -425,7 +425,7 @@
     </div>
     </div>
 
-    <div class="card sec-carte sec-carte-mdp">
+    <div class="card card-cell">
         <h3 class="sec-titre"><span class="sec-titre-icone"><?= icon('lock') ?></span> <?= __h('Changez votre mot de passe') ?></h3>
         <form method="post" action="/parametres/mot-de-passe" class="form-grid cols-2">
             <?= Csrf::field() ?>

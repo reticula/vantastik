@@ -29,7 +29,7 @@ $qte = (float)$p['quantite'];
         <?php endif; ?>
     </td>
     <td class="liste-cat"><span class="liste-cat-pastille"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h(__($p['categorie_nom'])) ?></span></td>
-    <td class="liste-fournisseur"><?= fournisseur_display($p['fournisseur']) ?></td>
+    <td class="liste-fournisseur truncate"><?= fournisseur_display($p['fournisseur']) ?></td>
     <td class="num poids-col"><?= (float)$p['poids_total'] > 0 ? piece_poids_fmt((float)$p['poids_total']) : '<span class="text-muted">—</span>' ?></td>
     <td class="num cout-prevu-col"><?= euros($p['total_prevu']) ?></td>
     <td class="num cout-reel-col">
@@ -43,7 +43,7 @@ $qte = (float)$p['quantite'];
         <?php if ($ecart === null || abs($ecart) < 0.005): ?>
             <span class="text-muted">—</span>
         <?php else: ?>
-            <span class="liste-ecart <?= $ecart > 0 ? 'is-hausse' : 'is-baisse' ?>"><?= $ecart > 0 ? '+' : '' ?><?= euros($ecart) ?></span>
+            <span class="chip chip-count <?= $ecart > 0 ? 'chip-danger' : 'chip-success' ?>"><?= $ecart > 0 ? '+' : '' ?><?= euros($ecart) ?></span>
         <?php endif; ?>
     </td>
     <td class="statut-col"><?= badge_select('statut_piece', $p['statut'], '/pieces/' . $p['id'] . '/statut') ?></td>

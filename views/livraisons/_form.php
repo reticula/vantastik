@@ -87,10 +87,10 @@ $statutCourant = $livraison['statut'] ?? Vocab::stored(db(), 'statut_livraison',
     <section class="tf-panneau livraison-pieces-bloc" data-livraison-pieces data-couts="<?= h(json_encode($couts)) ?>">
         <label class="tf-etiquette"><?= icon('shopping-cart') ?> <?= __h('Pièces liées') ?></label>
         <?= multi_select_filter('piece_ids', __('Aucune pièce liée'), $optionsPieces, $pieceLieeIds, false, true, __('Rechercher une pièce suivie…'), [], $groupesPieces) ?>
-        <div class="livraison-pieces-list" data-livraison-pieces-list>
+        <div class="stack stack-sm livraison-pieces-list" data-livraison-pieces-list>
             <?php foreach ($pieceLiees as $p): ?>
                 <div class="livraison-piece-row" data-livraison-piece-row data-piece-id="<?= $p['id'] ?>">
-                    <a class="livraison-piece-nom" href="/pieces#piece-<?= (int)$p['id'] ?>" title="<?= __h('Voir la pièce') ?>"><?= h($p['nom']) ?></a>
+                    <a class="livraison-piece-nom truncate" href="/pieces#piece-<?= (int)$p['id'] ?>" title="<?= __h('Voir la pièce') ?>"><?= h($p['nom']) ?></a>
                     <label class="livraison-piece-cout"><?= __h('Coût réel') ?>
 
                         <input type="number" step="0.01" min="0" name="cout_reel[<?= $p['id'] ?>]" placeholder="—" value="<?= $p['cout_unit_reel'] !== null ? h((string)$p['cout_unit_reel']) : '' ?>">€

@@ -64,7 +64,7 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
         <p class="aide-hero-texte"><?= __f('Le fonctionnement de chaque page de %s, avec les automatismes qui relient les pages entre elles. Utilisez le sommaire ou la recherche pour aller directement à ce qui vous intéresse.', h(APP_NAME)) ?></p>
     </div>
     <div class="card aide-hero-acces">
-        <span class="demo-etiq"><?= __h('Accès rapide') ?></span>
+        <span class="tile-label"><?= __h('Accès rapide') ?></span>
         <div class="aide-hero-puces">
             <?php foreach ($accesRapide as $ancre): [$titreRapide, $iconeRapide] = $sections[$ancre]; ?>
                 <a href="#<?= h($ancre) ?>" class="aide-puce"><?= icon($iconeRapide) ?> <?= h($titreRapide) ?></a>
@@ -73,7 +73,7 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
     </div>
 </div>
 
-<div class="aide-layout">
+<div class="layout aide-cols">
     <aside class="aide-sommaire">
         <div class="search-field aide-search">
             <input type="search" placeholder="<?= __h('Rechercher dans l\'aide…') ?>" data-aide-search aria-label="<?= __h('Rechercher dans l\'aide') ?>">

@@ -33,7 +33,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
     <?= Csrf::field() ?>
 
     <?php /* Profil : photo et caractéristiques en haut, puis identification, achat et poids / charge utile en trois tuiles. */ ?>
-    <div class="pf-haut">
+    <div class="page-top pf-haut">
         <section class="card pf-photo">
             <div class="pf-photo-cadre" id="pf-photo-cadre">
                 <?php if (!empty($vehicule['photo'])): ?>
@@ -144,12 +144,12 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
         </div>
     <?php endif; ?>
 
-    <div class="pf-bas">
+    <div class="page-top pf-bas">
         <section class="card pf-ident">
             <h3 class="pf-titre sec-titre"><span class="sec-titre-icone"><?= icon('shield-check') ?></span> <?= __('Identification') ?></h3>
             <div class="field">
                 <label for="numero_chassis"><?= __('Numéro de châssis (VIN)') ?></label>
-                <input type="text" id="numero_chassis" name="numero_chassis" maxlength="17" class="input-mono" style="text-transform:uppercase"
+                <input type="text" id="numero_chassis" name="numero_chassis" maxlength="17" class="input-mono vehicule-vin"
                        pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" title="<?= __h('17 caractères, lettres et chiffres, sans I, O ni Q') ?>"
                        placeholder="<?= __h('17 caractères') ?>" value="<?= h($vehicule['numero_chassis'] ?? '') ?>">
                 <span class="field-hint" id="vin-hint"></span>
@@ -192,12 +192,12 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
             <h3 class="pf-titre sec-titre"><span class="sec-titre-icone"><?= icon('weight') ?></span> <?= __('Poids & charge utile') ?></h3>
             <div class="pf-poids-corps">
                 <div class="pf-jauge" aria-live="polite">
-                    <svg class="progress-gauge pf-gauge" id="charge-utile-gauge" viewBox="0 0 140 80" role="img" aria-label="<?= __h('Charge utile disponible') ?>" style="--pct:0">
+                    <svg class="progress-gauge pf-gauge" id="charge-utile-gauge" viewBox="0 0 140 80" role="img" aria-label="<?= __h('Charge utile disponible') ?>">
                         <path class="progress-gauge-track" d="M16 70 A54 54 0 0 1 124 70" pathLength="100"/>
                         <path class="progress-gauge-arc" d="M16 70 A54 54 0 0 1 124 70" pathLength="100"/>
                         <text class="progress-gauge-value" x="70" y="68"><tspan id="charge-utile-pct">—</tspan><tspan class="progress-gauge-pct" dx="1.5">%</tspan></text>
                     </svg>
-                    <div class="pf-jauge-legende"><strong id="charge-utile-chiffre">—</strong><span><?= __h('Charge utile disponible') ?></span></div>
+                    <div class="pf-jauge-legende"><strong class="stat stat-lg" id="charge-utile-chiffre">—</strong><span><?= __h('Charge utile disponible') ?></span></div>
                 </div>
                 <input type="text" id="charge-utile-output" value="—" disabled hidden>
                 <div class="pf-poids-champs">
@@ -214,17 +214,17 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
         </section>
     </div>
 
-    <?php /* Actions : pilule flottante en bas à droite, comme la barre de navigation de la frise des tâches (.gantt-flottant). */ ?>
-    <div class="form-actions pf-flottant" role="toolbar" aria-label="<?= __h('Actions') ?>" data-bulle="<?= __h("Enregistrez ou annulez vos modifications ici") ?>" data-bulle-cote="droite" data-bulle-cle="vehicule-fiche">
-        <button type="submit" class="pf-flottant-btn is-principal"><?= icon('save') ?> <span><?= __('Enregistrer') ?></span></button>
+    <?php /* Actions : pilule flottante en bas à droite, comme la barre de navigation de la frise des tâches (.float-bar[data-gantt-nav]). */ ?>
+    <div class="form-actions float-bar" role="toolbar" aria-label="<?= __h('Actions') ?>" data-bulle="<?= __h("Enregistrez ou annulez vos modifications ici") ?>" data-bulle-cote="droite" data-bulle-cle="vehicule-fiche">
+        <button type="submit" class="float-btn is-primary"><?= icon('save') ?> <span><?= __('Enregistrer') ?></span></button>
         <?php if (!empty($vehicule)): ?>
             <?php if ($peutSupprimer): ?>
-                <span class="pf-flottant-sep"></span>
-                <button type="button" class="pf-flottant-btn is-danger" data-open-popover="confirm-delete-vehicule" title="<?= __h('Supprimer ce véhicule') ?>"><?= icon('trash-2') ?> <span><?= __('Supprimer') ?></span></button>
+                <span class="float-bar-sep"></span>
+                <button type="button" class="float-btn is-danger" data-open-popover="confirm-delete-vehicule" title="<?= __h('Supprimer ce véhicule') ?>"><?= icon('trash-2') ?> <span><?= __('Supprimer') ?></span></button>
             <?php endif; ?>
         <?php else: ?>
-            <span class="pf-flottant-sep"></span>
-            <a href="/" class="pf-flottant-btn"><?= icon('x-circle') ?> <span><?= __('Annuler') ?></span></a>
+            <span class="float-bar-sep"></span>
+            <a href="/" class="float-btn"><?= icon('x-circle') ?> <span><?= __('Annuler') ?></span></a>
         <?php endif; ?>
     </div>
 </form>
@@ -272,7 +272,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
 <div class="vk-panneau" data-tab-panel="kilometrage">
     <?php View::partial('_ajout_flottant', ['id' => 'ajouter-releve', 'label' => __('Ajouter un relevé'), 'bulle' => __("Ajoutez un relevé d'un clic, ici")]); ?>
 
-    <div class="vk-corps">
+    <div class="layout vk-corps">
         <section class="card vk-historique">
             <div class="card-head"><h3><?= __h('Historique des relevés') ?> <span class="tab-n"><?= count($releves) ?></span></h3></div>
             <?php if (!$lignes): ?>
@@ -313,20 +313,20 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
         </section>
 
         <div class="vk-droite">
-    <div class="vk-top">
+    <div class="page-top vk-top">
         <section class="card vk-actuel">
             <div class="card-head"><h3><?= __h('Kilométrage actuel') ?></h3></div>
-            <div class="vk-chiffre"><?= $dernierReleve ? h($fmtKm((float)$dernierReleve['kilometrage'])) : '—' ?></div>
+            <div class="stat stat-xl mt-3"><?= $dernierReleve ? h($fmtKm((float)$dernierReleve['kilometrage'])) : '—' ?></div>
             <p class="vk-sous"><?= $dernierReleve ? h(__f('au %s', french_date($dernierReleve['date_releve']))) : h(__("Aucun relevé pour l'instant.")) ?></p>
         </section>
         <section class="card vk-parcouru">
             <div class="card-head"><h3><?= $depuisAchat ? __h("Depuis l'achat") : __h('Depuis le premier relevé') ?></h3></div>
-            <div class="vk-chiffre"><?= $parcouru !== null ? '+' . h($fmtKm($parcouru)) : '—' ?></div>
+            <div class="stat stat-xl mt-3"><?= $parcouru !== null ? '+' . h($fmtKm($parcouru)) : '—' ?></div>
             <p class="vk-sous"><?= $premierReleve && $parcouru !== null ? h(__f('depuis le %s (%s)', french_date($premierReleve['date_releve']), $fmtKm((float)$premierReleve['kilometrage']))) : '&nbsp;' ?></p>
         </section>
         <section class="card vk-rythme">
             <div class="card-head"><h3><?= __h('Rythme') ?></h3></div>
-            <div class="vk-chiffre"><?= $parMois !== null ? '≈ ' . h(format_number(unit_val('distance', $parMois), 0)) . ' <small>' . h(unit_label('distance')) . '/' . h(__('mois')) . '</small>' : '—' ?></div>
+            <div class="stat stat-xl mt-3"><?= $parMois !== null ? '≈ ' . h(format_number(unit_val('distance', $parMois), 0)) . ' <small>' . h(unit_label('distance')) . '/' . h(__('mois')) . '</small>' : '—' ?></div>
             <p class="vk-sous"><?= $parMois !== null ? h(_nf('sur %d jour', 'sur %d jours', $jours)) : h(__("Disponible dès que deux relevés sont espacés d'un mois.")) ?></p>
         </section>
     </div>

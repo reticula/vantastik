@@ -5,8 +5,8 @@
 
 // Grille de vignettes par thématique : chaque vignette, entièrement cliquable, mène à la page
 // dédiée du calculateur (/outils/{id}, voir views/outils/show.php et
-// src/Controllers/OutilsController.php). Chaque thématique a sa couleur (.outils-theme-{ancre}
-// dans style.css) et le picto s'anime au survol selon l'outil (data-anim). Le dernier résultat
+// src/Controllers/OutilsController.php). Chaque thématique peut avoir sa couleur
+// (--theme, posée sur .outils-section dans style.css) et le picto s'anime au survol selon l'outil (data-anim). Le dernier résultat
 // calculé sur cet appareil est ajouté par assets/outils.js dans [data-outil-apercu].
 ?>
 <div class="toolbar">
@@ -22,30 +22,30 @@
 <div class="outils-tabs" role="navigation" aria-label="<?= __h('Thématiques') ?>">
 <div class="tabs">
     <?php $premier = true; foreach ($thematiques as $ancre => [$libelle, $icone]): ?>
-        <a href="#<?= h($ancre) ?>" class="outils-theme-<?= h($ancre) ?><?= $premier ? ' active' : '' ?>" data-outils-tab><?= icon($icone) ?> <?= h($libelle) ?></a>
+        <a href="#<?= h($ancre) ?>"<?= $premier ? ' class="active"' : '' ?> data-outils-tab><?= icon($icone) ?> <?= h($libelle) ?></a>
     <?php $premier = false; endforeach; ?>
 </div>
 </div>
 
 <div class="outils-page-liste">
 <?php foreach ($thematiques as $ancre => [$libelle, $icone, $outils, $descTheme]): ?>
-<section class="outils-section outils-theme-<?= h($ancre) ?>" id="<?= h($ancre) ?>" data-outils-groupe>
+<section class="outils-section" id="<?= h($ancre) ?>" data-outils-groupe>
     <header class="outils-section-tete">
         <span class="outils-section-icon"><?= icon($icone) ?></span>
         <div class="outils-section-texte">
-            <h2 class="outils-section-title"><?= h($libelle) ?> <span class="outils-section-nb"><?= h(_nf('%d outil', '%d outils', count($outils))) ?></span></h2>
+            <h2 class="outils-section-title"><?= h($libelle) ?> <span class="chip chip-count"><?= h(_nf('%d outil', '%d outils', count($outils))) ?></span></h2>
             <p class="outils-section-desc"><?= h($descTheme) ?></p>
         </div>
     </header>
     <div class="outils-grid">
         <?php foreach ($outils as $o): ?>
         <?php $nouveau = $seuilNouveau !== '' && ($o['ajout'] ?? '') >= $seuilNouveau; ?>
-        <a href="/outils/<?= h($o['id']) ?>" class="card outil-tile" data-outils-element data-outil-tile="<?= h($o['id']) ?>" data-anim="<?= h($o['icon']) ?>">
+        <a href="/outils/<?= h($o['id']) ?>" class="card card-cell outil-tile" data-outils-element data-outil-tile="<?= h($o['id']) ?>" data-anim="<?= h($o['icon']) ?>">
             <span class="outil-tile-head">
                 <span class="outil-tile-icon"><?= icon($o['icon']) ?></span>
                 <span class="outil-tile-badges">
-                    <?php if ($nouveau): ?><span class="outil-badge outil-badge-new"><?= __h('Nouveau') ?></span><?php endif; ?>
-                    <span class="outil-badge outil-badge-used" data-outil-utilise hidden><?= icon('check') ?> <?= __h('Utilisé') ?></span>
+                    <?php if ($nouveau): ?><span class="chip chip-solid outil-tile-new"><?= __h('Nouveau') ?></span><?php endif; ?>
+                    <span class="chip chip-success" data-outil-utilise hidden><?= icon('check') ?> <?= __h('Utilisé') ?></span>
                 </span>
             </span>
             <h3 class="outil-tile-title"><?= h($o['nom']) ?></h3>

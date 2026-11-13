@@ -664,7 +664,7 @@
         if (fleche) contenu.appendChild(fleche.cloneNode(true));
         if (titre) contenu.appendChild(titre.cloneNode(true));
         var pct = document.createElement('span');
-        pct.className = 'gantt-phase-pct';
+        pct.className = 'chip chip-progress';
         pct.appendChild(document.createElement('span'));
         contenu.appendChild(pct);
         if (compte) contenu.appendChild(compte.cloneNode(true));
@@ -768,7 +768,7 @@
                 somme += b.classList.contains('is-done') ? 100 : (parseInt(b.getAttribute('data-tip-pct'), 10) || 0);
             });
             var moyenne = Math.round(somme / bars.length);
-            var pctEl = phaseBar.querySelector('.gantt-phase-pct');
+            var pctEl = phaseBar.querySelector('.chip-progress');
             if (pctEl) {
                 pctEl.style.setProperty('--p', moyenne + '%');
                 var pctTexte = pctEl.querySelector('span');
@@ -1588,7 +1588,7 @@
             var today = new Date();
             var todayIso = today.getFullYear() + '-' + pad2(today.getMonth() + 1) + '-' + pad2(today.getDate());
             if (iso < todayIso && !chip.classList.contains('is-done')) {
-                chip.classList.add('is-solid', 'is-late');
+                chip.classList.add('is-late');
                 chip.style.setProperty('--bar-color', '#e92426');
                 chip.style.setProperty('--bar-ink', '#fff');
                 chip.setAttribute('data-tip-couleur', '#e92426');
@@ -1746,7 +1746,7 @@
             return I18N.formatDateLong(date, { day: 'numeric', month: 'short' });
         }
         function chip(text, extraClass, dotColor) {
-            var c = el('span', 'gantt-tip-chip' + (extraClass ? ' ' + extraClass : ''));
+            var c = el('span', 'chip' + (extraClass ? ' ' + extraClass : ''));
             if (dotColor) {
                 var dot = el('span', 'gantt-tip-dot');
                 dot.style.background = dotColor;
@@ -1783,7 +1783,7 @@
 
             var dates = el('div', 'gantt-tip-chips');
             dates.appendChild(chip(!datee ? __('Sans date') : days > 1 ? fmt(start) + ' – ' + fmt(end) + ' · ' + __('%d j', days) : fmt(start)));
-            if (lateDays > 0) dates.appendChild(chip(__('En retard de %d j', lateDays), 'is-late'));
+            if (lateDays > 0) dates.appendChild(chip(__('En retard de %d j', lateDays), 'chip-danger'));
             ganttTip.appendChild(dates);
 
             // Priorité puis statut sur la même ligne : les badges des vues planning et liste (classe .badge,
@@ -1791,9 +1791,8 @@
             var badges = el('div', 'gantt-tip-chips');
             if (d.tipPriorite) {
                 var badgePrio = document.createElement('span');
-                badgePrio.className = 'badge badge-plein';
+                badgePrio.className = 'badge';
                 badgePrio.style.setProperty('--badge-color', d.tipPrioriteCouleur || '#64748b');
-                badgePrio.style.setProperty('--badge-ink', d.tipPrioriteEncre || '#fff');
                 badgePrio.textContent = __('Priorité %s', I18N.lang === 'fr' ? __(d.tipPriorite).toLowerCase() : __(d.tipPriorite));
                 badges.appendChild(badgePrio);
             }
@@ -1806,7 +1805,7 @@
 
             var autres = el('div', 'gantt-tip-chips');
             if (d.tipPoste) autres.appendChild(chip(__('Poste : %s', __(d.tipPoste))));
-            if (d.tipAlerte) autres.appendChild(chip(__('Alerte activée'), lateDays > 0 ? 'is-late' : ''));
+            if (d.tipAlerte) autres.appendChild(chip(__('Alerte activée'), lateDays > 0 ? 'chip-danger' : ''));
             if (autres.children.length) ganttTip.appendChild(autres);
 
             if (d.tipNotes) ganttTip.appendChild(el('div', 'gantt-tip-notes', d.tipNotes));
@@ -3844,11 +3843,11 @@
         var mesure = function (dim, nom, valeur, titre) {
             return '<div class="fc-mesure" tabindex="0" data-dim="' + dim + '"' + (titre ? ' title="' + titre + '"' : '') + '><i class="fc-badge">' + ({ L: 'A', W: 'B', H: 'C', D: 'G', cL: 'D', cW: 'E', cH: 'F' }[dim]) + '</i><span class="fc-mesure-nom">' + nom + '</span><strong>' + valeur + '</strong></div>';
         };
-        // Jauge « part de l'encombrement » : le remplissage est plus épais que le fond (voir « Jauges » dans style.css).
+        // Jauge « part de l'encombrement » : le remplissage est plus épais que le fond (voir .bar dans style.css).
         var ligneJauge = function (nom, exterieur, vraie) {
             var pct = ok(exterieur) ? Math.min(100, Math.round(vraie / exterieur * 100)) : null;
             return '<div class="fc-col"><span class="fc-col-nom">' + nom + '</span><strong class="fc-col-valeur">' + formatM(vraie) + '</strong>' +
-                (pct !== null ? '<div class="fc-vjauge" role="img" aria-label="' + pct + ' %"><span style="width:' + pct + '%"></span></div><span class="fc-pct">' + pct + '<small>%</small></span>' : '') + '</div>';
+                (pct !== null ? '<div class="bar bar-md fc-jauge" role="img" aria-label="' + pct + ' %"><span class="bar-fill" style="width:' + pct + '%"></span></div><span class="fc-pct">' + pct + '<small>%</small></span>' : '') + '</div>';
         };
         // Cotes d'un schéma : trait fléché (petits traits aux extrémités), horizontal ou vertical.
         var coteH = function (x1, x2, y) {
@@ -3907,7 +3906,7 @@
                         (ok(u.largeur_entre_roues_m) ? mesure('D', __('Entre roues'), formatM(u.largeur_entre_roues_m), __('Entre les passages de roues')) : '') + '</div>' : '') + '</div></section>';
             }
             if (ok(u.volume_m3)) {
-                out += '<section class="fc-tuile fc-volume"><h4>' + __('Volume utile') + '</h4><div class="fc-volume-chiffre">' + formatM(u.volume_m3, 'm³') + '</div>' +
+                out += '<section class="fc-tuile fc-volume"><h4>' + __('Volume utile') + '</h4><div class="stat stat-xl mt-3 fc-volume-chiffre">' + formatM(u.volume_m3, 'm³') + '</div>' +
                     (I18N.imperial() ? '' : '<p>≈ ' + I18N.formatNumber(Math.round(u.volume_m3 * 1000), 0) + ' ' + __('litres') + '</p>') +
                     (ok(u.longueur_m) || ok(u.largeur_m) || ok(u.hauteur_m) ? '<p class="fc-aide">' + __("Zone de chargement, part de l'encombrement hors tout") + '</p><div class="fc-colonnes">' +
                         (ok(u.longueur_m) ? ligneJauge(__('Longueur'), d.longueur_m, u.longueur_m) : '') +
@@ -4711,7 +4710,7 @@
             row.className = 'livraison-piece-row';
             row.setAttribute('data-livraison-piece-row', '');
             row.setAttribute('data-piece-id', id);
-            row.innerHTML = '<a class="livraison-piece-nom" href="/pieces#piece-' + id + '"></a>' +
+            row.innerHTML = '<a class="livraison-piece-nom truncate" href="/pieces#piece-' + id + '"></a>' +
                 '<label class="livraison-piece-cout">' + __('Coût réel') +
                 '<input type="number" step="0.01" min="0" name="cout_reel[' + id + ']" placeholder="—">€</label>' +
                 '<button type="button" class="livraison-piece-remove" data-remove-piece="' + id + '" title="' + __('Retirer cette pièce de la livraison') + '" aria-label="' + __('Retirer cette pièce de la livraison') + '">' +
@@ -5101,13 +5100,13 @@
 
         var setPhaseFilter = function (phase) {
             galerieState.phase = phase;
-            document.querySelectorAll('.galerie-chip').forEach(function (chip) {
+            document.querySelectorAll('[data-phase-filter]').forEach(function (chip) {
                 chip.classList.toggle('is-active', chip.getAttribute('data-phase-filter') === phase);
             });
             applyGalerieFilters();
         };
 
-        document.querySelectorAll('.galerie-chip').forEach(function (chip) {
+        document.querySelectorAll('[data-phase-filter]').forEach(function (chip) {
             chip.addEventListener('click', function () { setPhaseFilter(chip.getAttribute('data-phase-filter')); });
         });
         var sortSelect = document.getElementById('galerie-sort');
@@ -5163,7 +5162,6 @@
             });
         });
 
-        document.documentElement.classList.remove('galerie-only-fav');
     }
 
     // Comparateur avant/après : au moins deux photos cochées ; on choisit laquelle est « avant » et
@@ -5455,6 +5453,7 @@
             if (index === 0) input.checked = true;
             input.addEventListener('change', function () { afficherHero(src); });
             var img = document.createElement('img');
+            img.className = 'cover';
             img.src = src;
             img.alt = '';
             img.loading = 'lazy';

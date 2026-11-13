@@ -118,7 +118,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
                     <h2><?= __('Créez votre van : identification') ?></h2>
                     <div class="field">
                         <label for="numero_chassis"><?= __('Numéro de châssis (VIN)') ?></label>
-                        <input type="text" id="numero_chassis" name="numero_chassis" maxlength="17" style="text-transform:uppercase"
+                        <input type="text" id="numero_chassis" name="numero_chassis" maxlength="17" class="vehicule-vin"
                                pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" title="<?= __h('17 caractères, lettres et chiffres, sans I, O ni Q') ?>"
                                placeholder="<?= __h('17 caractères') ?>">
                         <span class="field-hint" id="vin-hint"><?= __('Décodage local (pays / constructeur), sans aucun service externe.') ?></span>

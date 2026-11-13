@@ -136,7 +136,7 @@ foreach ($segmentsStatut as $seg) {
                     <p class="text-muted"><?= __h('Aucune échéance à venir.') ?></p>
                 <?php endif; ?>
             </section>
-        <section class="card taches-statuts">
+        <section class="card">
             <div class="card-head"><h3><?= __h('Statuts des tâches') ?></h3></div>
             <div class="ps-corps">
                 <div class="ps-anneau" role="img" aria-label="<?= h(__f('%d/%d tâches terminées', $termineesBilan, $totalBilan)) ?>">
@@ -170,11 +170,11 @@ foreach ($segmentsStatut as $seg) {
     $totalSemaine = array_sum(array_map(fn($j) => count($j['taches']), $semaine));
     $maxJour = max(1, ...array_map(fn($j) => count($j['taches']), $semaine));
     ?>
-    <section class="card taches-semaine syn-4">
+    <section class="card syn-4">
         <div class="card-head"><h3><?= __h('Cette semaine') ?></h3></div>
         <div class="semaine-bilan">
             <div class="semaine-bilan-texte">
-                <span class="semaine-bilan-chiffre"><?= $totalSemaine ?></span>
+                <span class="stat stat-xl"><?= $totalSemaine ?></span>
                 <span class="semaine-bilan-sous"><?= h(_nf('tâche à échéance dans les 7 jours', 'tâches à échéance dans les 7 jours', $totalSemaine)) ?></span>
             </div>
             <div class="semaine-barres" aria-hidden="true">
@@ -195,7 +195,7 @@ foreach ($segmentsStatut as $seg) {
                             <?php foreach (array_slice($duJour, 0, 2) as $t): ?>
                                 <span class="semaine-tache"><span class="color-dot" style="background:<?= h($priorites[$t['priorite']] ?? 'var(--text-muted)') ?>" title="<?= h(__($t['priorite'])) ?>"></span><?= $ouvrirTache($t, h($t['titre'])) ?></span>
                             <?php endforeach; ?>
-                            <?php if (count($duJour) > 2): ?><span class="semaine-plus">+<?= count($duJour) - 2 ?></span><?php endif; ?>
+                            <?php if (count($duJour) > 2): ?><span class="chip chip-primary">+<?= count($duJour) - 2 ?></span><?php endif; ?>
                         <?php else: ?>
                             <span class="semaine-vide"><?= __h('Rien de prévu') ?></span>
                         <?php endif; ?>
@@ -281,10 +281,10 @@ foreach ($segmentsStatut as $seg) {
                 $tasksInPhase
             )) / max(1, count($tasksInPhase)));
             ?>
-            <div class="phase-gelule" style="--bar-color:<?= h($phCouleur) ?>;--bar-ink:<?= h(couleur_texte_sur($phCouleur)) ?>">
-                <span class="phase-gelule-titre"><?= h($phaseNom === 'Sans phase' ? $phaseLabel : __f('Phase %s', $phaseNom)) ?></span>
-                <span class="phase-gelule-pct" style="--p:<?= $phPct ?>%"><span><?= $phPct ?> %</span></span>
-                <span class="phase-gelule-compte"><?= h(_nf('%d tâche', '%d tâches', count($tasksInPhase))) ?></span>
+            <div class="card-phase-tete" style="--bar-color:<?= h($phCouleur) ?>;--bar-ink:<?= h(couleur_texte_sur($phCouleur)) ?>">
+                <span class="card-phase-titre"><?= h($phaseNom === 'Sans phase' ? $phaseLabel : __f('Phase %s', $phaseNom)) ?></span>
+                <span class="chip chip-progress" style="--p:<?= $phPct ?>%"><span><?= $phPct ?> %</span></span>
+                <span class="card-phase-compte"><?= h(_nf('%d tâche', '%d tâches', count($tasksInPhase))) ?></span>
             </div>
             <div class="table-scroll">
             <table class="table-planning" data-cartes="titre,prio,debut,fin,duree,statut,avanc,notes,actions">
@@ -332,7 +332,7 @@ foreach ($segmentsStatut as $seg) {
                         <td class="num duree-col"><?= $t['duree_jours'] !== null ? h(__f('%d j', (int)$t['duree_jours'])) : '—' ?></td>
                         <td class="num"><?= badge_select('statut_tache', $t['statut'], '/taches/' . $t['id'] . '/statut') ?></td>
                         <td class="num">
-                            <div class="progress-track"><div class="progress-fill" style="width:<?= (int)$t['pct_termine'] ?>%"></div></div>
+                            <div class="bar bar-md"><span class="bar-fill" style="width:<?= (int)$t['pct_termine'] ?>%"></span></div>
                         </td>
                         <td class="notes-cell" title="<?= h($t['notes']) ?>"><?= h($t['notes']) ?></td>
                         <td class="row-actions">
@@ -354,7 +354,7 @@ foreach ($segmentsStatut as $seg) {
             </table>
             </div>
             <?php $phaseId = (int)($tasksInPhase[0]['phase_id'] ?? 0); ?>
-            <div class="taches-phase-add">
+            <div class="card-phase-add">
                 <button type="button" class="btn btn-sm" data-open-popover="ajouter-tache-phase-<?= $phaseId ?>"><?= __h('+ Ajouter une tâche') ?></button>
             </div>
         </div>
@@ -397,11 +397,11 @@ foreach ($segmentsStatut as $seg) {
             <?= Charts::gantt($groups, $statuts, $priorites, $zoom) ?>
         </div>
         <?php /* Barre flottante en bas à droite : zoom (W/M/Q/A), sélecteur de mois, retour à aujourd'hui (T) — assets/app.js, initGanttNavigation(). */ ?>
-        <div class="gantt-flottant" data-gantt-nav role="toolbar" aria-label="<?= __h('Navigation de la frise') ?>" data-bulle="<?= __h("Zoom, mois et retour à aujourd'hui : la navigation de la frise est ici") ?>" data-bulle-cote="droite">
-            <button type="button" class="gantt-flottant-btn" data-gantt-terminees title="<?= __h('Masquer les phases terminées') ?>" aria-pressed="false" data-label-masquer="<?= __h('Masquer les phases terminées') ?>" data-label-afficher="<?= __h('Afficher les phases terminées') ?>"><span class="gantt-terminees-icone is-masquer"><?= icon('eye-off') ?></span><span class="gantt-terminees-icone is-afficher"><?= icon('eye') ?></span><span class="sr-only" data-gantt-terminees-texte><?= __h('Masquer les phases terminées') ?></span></button>
-            <span class="gantt-flottant-sep"></span>
-            <div class="gantt-flottant-item">
-                <button type="button" class="gantt-flottant-btn" id="gantt-zoom-btn" data-gantt-menu="zoom" aria-haspopup="menu" aria-expanded="false" aria-controls="gantt-zoom-menu" aria-label="<?= h(__f('Niveau de zoom : %s', ['semaine' => __('Semaine'), 'mois' => __('Mois'), 'trimestre' => __('3 mois'), 'annee' => __('Année')][$zoom] ?? __('Mois'))) ?>" title="<?= __h('Niveau de zoom') ?>"><?= icon('zoom-in') ?></button>
+        <div class="float-bar" data-gantt-nav role="toolbar" aria-label="<?= __h('Navigation de la frise') ?>" data-bulle="<?= __h("Zoom, mois et retour à aujourd'hui : la navigation de la frise est ici") ?>" data-bulle-cote="droite">
+            <button type="button" class="float-btn" data-gantt-terminees title="<?= __h('Masquer les phases terminées') ?>" aria-pressed="false" data-label-masquer="<?= __h('Masquer les phases terminées') ?>" data-label-afficher="<?= __h('Afficher les phases terminées') ?>"><span class="gantt-terminees-icone is-masquer"><?= icon('eye-off') ?></span><span class="gantt-terminees-icone is-afficher"><?= icon('eye') ?></span><span class="sr-only" data-gantt-terminees-texte><?= __h('Masquer les phases terminées') ?></span></button>
+            <span class="float-bar-sep"></span>
+            <div class="gantt-nav-item">
+                <button type="button" class="float-btn" id="gantt-zoom-btn" data-gantt-menu="zoom" aria-haspopup="menu" aria-expanded="false" aria-controls="gantt-zoom-menu" aria-label="<?= h(__f('Niveau de zoom : %s', ['semaine' => __('Semaine'), 'mois' => __('Mois'), 'trimestre' => __('3 mois'), 'annee' => __('Année')][$zoom] ?? __('Mois'))) ?>" title="<?= __h('Niveau de zoom') ?>"><?= icon('zoom-in') ?></button>
                 <div class="gantt-menu" id="gantt-zoom-menu" data-gantt-popup="zoom" role="menu" aria-labelledby="gantt-zoom-titre" hidden>
                     <div class="gantt-menu-titre" id="gantt-zoom-titre"><?= __h('Niveaux de zoom') ?></div>
                     <?php foreach ([['semaine', 'W', __('Semaine')], ['mois', 'M', __('Mois')], ['trimestre', 'Q', __('3 mois')], ['annee', 'A', __('Année')]] as [$cle, $touche, $libelle]): ?>
@@ -409,21 +409,21 @@ foreach ($segmentsStatut as $seg) {
                     <?php endforeach; ?>
                 </div>
             </div>
-            <span class="gantt-flottant-sep"></span>
-            <div class="gantt-flottant-item">
-                <button type="button" class="gantt-flottant-btn gantt-flottant-date" id="gantt-mois-btn" data-gantt-menu="mois" aria-haspopup="dialog" aria-expanded="false" aria-controls="gantt-mois-popup" title="<?= __h('Aller à un mois') ?>"><?= icon('calendar') ?> <span data-gantt-annee></span><span class="sr-only"> <?= __h('— aller à un mois') ?></span></button>
+            <span class="float-bar-sep"></span>
+            <div class="gantt-nav-item">
+                <button type="button" class="float-btn gantt-nav-date" id="gantt-mois-btn" data-gantt-menu="mois" aria-haspopup="dialog" aria-expanded="false" aria-controls="gantt-mois-popup" title="<?= __h('Aller à un mois') ?>"><?= icon('calendar') ?> <span data-gantt-annee></span><span class="sr-only"> <?= __h('— aller à un mois') ?></span></button>
                 <div class="gantt-menu gantt-menu-mois" id="gantt-mois-popup" data-gantt-popup="mois" role="dialog" aria-label="<?= __h('Choisir un mois') ?>" hidden>
                     <div class="gantt-mois-entete">
-                        <button type="button" class="gantt-flottant-btn" data-gantt-annee-prec aria-label="<?= __h('Année précédente') ?>" title="<?= __h('Année précédente') ?>"><?= icon('chevron-left') ?></button>
+                        <button type="button" class="float-btn" data-gantt-annee-prec aria-label="<?= __h('Année précédente') ?>" title="<?= __h('Année précédente') ?>"><?= icon('chevron-left') ?></button>
                         <strong data-gantt-annee-titre aria-live="polite"></strong>
-                        <button type="button" class="gantt-flottant-btn" data-gantt-annee-suiv aria-label="<?= __h('Année suivante') ?>" title="<?= __h('Année suivante') ?>"><?= icon('chevron-right') ?></button>
+                        <button type="button" class="float-btn" data-gantt-annee-suiv aria-label="<?= __h('Année suivante') ?>" title="<?= __h('Année suivante') ?>"><?= icon('chevron-right') ?></button>
                     </div>
                     <div class="gantt-mois-grille" data-gantt-mois-grille></div>
                     <button type="button" class="gantt-mois-courant" data-gantt-mois-courant><?= icon('calendar') ?> <?= __h('Aller au mois courant') ?></button>
                 </div>
             </div>
-            <span class="gantt-flottant-sep"></span>
-            <button type="button" class="gantt-flottant-btn" data-gantt-today aria-keyshortcuts="T" title="<?= __("Revenir à aujourd'hui (T)") ?>"><kbd aria-hidden="true">T</kbd><span class="gantt-flottant-pictos"><?= icon('locate') ?></span> <span class="gantt-flottant-lib"><?= __("Aujourd'hui") ?></span></button>
+            <span class="float-bar-sep"></span>
+            <button type="button" class="float-btn" data-gantt-today aria-keyshortcuts="T" title="<?= __("Revenir à aujourd'hui (T)") ?>"><kbd aria-hidden="true">T</kbd><span class="gantt-nav-pictos"><?= icon('locate') ?></span> <span class="gantt-nav-lib"><?= __("Aujourd'hui") ?></span></button>
             <span class="sr-only" role="status" aria-live="polite" data-gantt-statut></span>
         </div>
         <?php /* Clic sur un espace vide de la frise : ouvre cette popover, phase et période préremplies (assets/app.js). */ ?>
@@ -549,7 +549,7 @@ foreach ($segmentsStatut as $seg) {
                     </td>
                     <td class="num"><?= badge_select('statut_tache', $t['statut'], '/taches/' . $t['id'] . '/statut') ?></td>
                     <td class="num">
-                        <div class="progress-track"><div class="progress-fill" style="width:<?= (int)$t['pct_termine'] ?>%"></div></div>
+                        <div class="bar bar-md"><span class="bar-fill" style="width:<?= (int)$t['pct_termine'] ?>%"></span></div>
                     </td>
                     <td class="notes-cell" title="<?= h($t['notes']) ?>"><?= h($t['notes']) ?></td>
                     <td class="row-actions">

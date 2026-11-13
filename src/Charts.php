@@ -1006,7 +1006,7 @@ final class Charts
                                     $phWidth = max($dayWidth - 2, ($phStart->diff($phEnd)->days + 1) * $dayWidth - 2);
                                 ?>
                                     <div class="gantt-bar gantt-bar-phase gantt-bar-readonly" title="<?= h($phLabel) ?> — <?= pct($phPct) ?> — <?= h(french_date($phStart->format('Y-m-d'))) ?> → <?= h(french_date($phEnd->format('Y-m-d'))) ?>" style="left:<?= $phLeft ?>px;width:<?= $phWidth ?>px;<?= $phVars ?>">
-                                        <span class="gantt-bar-content"><?= $phToggle ?><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-pct" style="--p:<?= $phPct ?>%"><span><?= pct($phPct) ?></span></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
+                                        <span class="gantt-bar-content"><?= $phToggle ?><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="chip chip-progress" style="--p:<?= $phPct ?>%"><span><?= pct($phPct) ?></span></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
                                     </div>
                                 <?php else: ?>
                                     <span class="gantt-phase-pill" style="<?= $phVars ?>"><?= $phToggle ?><span class="gantt-phase-title"><?= h($phLabel) ?></span><span class="gantt-phase-count"><?= $phCompte ?></span></span>
@@ -1089,8 +1089,7 @@ final class Charts
                             // à liseré de couleur sinon, estompée une fois terminée.
                             $barClass = match (true) {
                                 $termine => 'is-done',
-                                $echue => 'is-solid is-late',
-                                Vocab::is($t['statut'], 'in_progress') => 'is-solid',
+                                $echue => 'is-late',
                                 default => '',
                             };
                             $hasAlerte = !empty($t['alerte_active']);
@@ -1136,7 +1135,7 @@ final class Charts
                                         $pct = max(0, min(100, (int)$t['pct_termine']));
                                         $notes = trim((string)($t['notes'] ?? ''));
                                         $hasAlerte = !empty($t['alerte_active']);
-                                        $barClass = $termine ? 'is-done' : (Vocab::is($t['statut'], 'in_progress') ? 'is-solid' : '');
+                                        $barClass = $termine ? 'is-done' : '';
                                     ?>
                                         <div class="gantt-bar gantt-bar-undated <?= $barClass ?><?= $hasAlerte ? ' has-alerte' : '' ?><?= $notes !== '' ? ' has-notes' : '' ?>" data-open-popover="edit-task-<?= $t['id'] ?>"
                                              data-tip-titre="<?= h($t['titre']) ?>" data-tip-statut="<?= h($t['statut']) ?>" data-tip-pct="<?= $pct ?>" data-tip-phase="<?= h((string)($t['phase_nom'] ?? '')) ?>" data-tip-poste="<?= h((string)($t['categorie_nom'] ?? '')) ?>" data-tip-priorite="<?= h((string)$t['priorite']) ?>" data-tip-priorite-couleur="<?= h($prioriteColors[$t['priorite']] ?? '#64748b') ?>" data-tip-priorite-encre="<?= h(couleur_texte_sur($prioriteColors[$t['priorite']] ?? '#64748b')) ?>" data-tip-statut-couleur="<?= h($statutColors[$t['statut']] ?? '#64748b') ?>" data-tip-notes="<?= h(mb_strimwidth($notes, 0, 200, '…')) ?>" data-tip-couleur="<?= h($couleur) ?>"<?= $hasAlerte ? ' data-tip-alerte="1"' : '' ?>

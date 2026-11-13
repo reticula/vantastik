@@ -48,8 +48,8 @@
 <template id="galerie-upload-item-template">
     <section class="tf-panneau galerie-upload-item">
         <div class="galerie-upload-item-header">
-            <img class="galerie-upload-item-thumb" src="" alt="">
-            <strong class="galerie-upload-item-name"></strong>
+            <img class="cover galerie-upload-item-thumb" src="" alt="">
+            <strong class="truncate galerie-upload-item-name"></strong>
             <button type="button" class="btn btn-sm kebab-item-danger galerie-upload-item-remove" title="<?= __h('Retirer cette photo du lot') ?>"><?= icon('trash-2') ?> <?= __h('Retirer') ?></button>
         </div>
         <div class="galerie-upload-item-champs">

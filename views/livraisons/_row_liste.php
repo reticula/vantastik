@@ -29,7 +29,7 @@ $couleurStatut = couleur_hex_valide($statuts[$l['statut']] ?? null);
             <p class="liste-notes" title="<?= h($l['notes']) ?>"><?= h($l['notes']) ?></p>
         <?php endif; ?>
     </td>
-    <td class="liste-fournisseur"><?= fournisseur_display($l['fournisseur']) ?></td>
+    <td class="liste-fournisseur truncate"><?= fournisseur_display($l['fournisseur']) ?></td>
     <?php if ($datesFigees): ?>
         <td class="date-static"><?= french_date($l['date_commande']) ?></td>
         <td class="date-static"><?= french_date($l['date_livraison_prevue']) ?></td>
@@ -50,7 +50,7 @@ $couleurStatut = couleur_hex_valide($statuts[$l['statut']] ?? null);
     <?php endif; ?>
     <td class="num retard-col">
         <?php if ((int)$l['jours_retard'] > 0): ?>
-            <span class="liste-ecart is-hausse"><?= h(sprintf(_x('%d j', 'livraison'), (int)$l['jours_retard'])) ?></span>
+            <span class="chip chip-count chip-danger"><?= h(sprintf(_x('%d j', 'livraison'), (int)$l['jours_retard'])) ?></span>
         <?php else: ?>
             <span class="text-muted">—</span>
         <?php endif; ?>

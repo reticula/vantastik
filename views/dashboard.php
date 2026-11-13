@@ -88,7 +88,7 @@
 <?php else: ?>
     <div class="card dash-id">
         <span class="text-muted"><?= __h('Aucune information véhicule renseignée.') ?></span>
-        <a href="/vehicule/nouveau" class="btn btn-sm" style="margin-left:.5rem"><?= __h('Renseigner le véhicule') ?></a>
+        <a href="/vehicule/nouveau" class="btn btn-sm"><?= __h('Renseigner le véhicule') ?></a>
     </div>
 <?php endif; ?>
 
@@ -113,11 +113,11 @@
 
     <section class="card dash-budget syn-teinte syn-4">
         <div class="card-head"><h3><?= __h('Budget') ?></h3><a href="/pieces?vue=synthese" class="card-link card-link-head"><?= __h('Détail') ?> <?= icon('chevron-right') ?></a></div>
-        <div class="syn-chiffre <?= $budgetTon ?>"><?= euros($budgetRestant) ?></div>
+        <div class="stat stat-xl <?= $budgetTon ?>"><?= euros($budgetRestant) ?></div>
         <p class="syn-sous"><?= h($budgetRestant < 0 ? __f('de dépassement sur %s prévus', euros($budgetPrevu)) : __f('restants sur %s prévus', euros($budgetPrevu))) ?></p>
         <div class="dash-budget-barre" role="img" aria-label="<?= h(__f('Budget dépensé : %s', pct($pctDepenseArr))) ?>">
-            <div class="progress-track"><div class="progress-fill<?= $depenseReelle > $budgetPrevu ? ' is-over' : '' ?>" style="width:<?= (int)min(100, $pctDepenseArr) ?>%"></div></div>
-            <span class="dash-budget-pct"><?= $pctDepenseArr ?><small><?= h($pctSuffix) ?></small></span>
+            <div class="bar<?= $depenseReelle > $budgetPrevu ? ' is-danger' : '' ?>"><div class="bar-fill" style="width:<?= (int)min(100, $pctDepenseArr) ?>%"></div></div>
+            <span class="stat dash-budget-pct"><?= $pctDepenseArr ?><small><?= h($pctSuffix) ?></small></span>
         </div>
         <?php if ($postesEnDepassement > 0): ?>
             <a href="/pieces?vue=couts" class="dash-alerte"><?= icon('alert-triangle') ?> <strong><?= (int)$postesEnDepassement ?></strong> <?= h(_nf('poste en dépassement', 'postes en dépassement', (int)$postesEnDepassement)) ?> <?= icon('chevron-right') ?></a>
@@ -130,10 +130,10 @@
     <section class="card dash-homo syn-ink">
         <div class="card-head"><h3><?= __h('Homologation') ?></h3><a href="/homologation" class="card-link card-link-head"><?= __h('Ouvrir') ?> <?= icon('chevron-right') ?></a></div>
         <div class="dash-homo-tete">
-            <div class="syn-chiffre"><?= (int)$homologation['pct'] ?><small><?= h($pctSuffix) ?></small></div>
+            <div class="stat stat-xl"><?= (int)$homologation['pct'] ?><small><?= h($pctSuffix) ?></small></div>
             <p class="syn-sous"><?= h(_nf('%d point validé sur %d', '%d points validés sur %d', (int)$homologation['faits'], (int)$homologation['concernes'])) ?></p>
         </div>
-        <div class="progress-track" role="img" aria-label="<?= h(pct((int)$homologation['pct'])) ?>"><div class="progress-fill" style="width:<?= (int)$homologation['pct'] ?>%"></div></div>
+        <div class="bar" role="img" aria-label="<?= h(pct((int)$homologation['pct'])) ?>"><div class="bar-fill" style="width:<?= (int)$homologation['pct'] ?>%"></div></div>
         <ul class="dash-homo-cats">
             <?php foreach (array_slice($homologation['categories'], 0, 4) as $cat): ?>
                 <?php $complet = $cat['concernes'] > 0 && $cat['faits'] >= $cat['concernes']; ?>
@@ -166,9 +166,9 @@
                     <span class="dash-phase-corps">
                         <span class="dash-phase-nom"><?= h($phase['nom']) ?></span>
                         <span class="dash-phase-chips">
-                            <?php if ($progress): ?><span class="phase-chip"><?= icon('list-checks') ?> <?= h(__f('%d/%d tâches terminées', $progress['termine'], $progress['total'])) ?></span><?php endif; ?>
+                            <?php if ($progress): ?><span class="chip"><?= icon('list-checks') ?> <?= h(__f('%d/%d tâches terminées', $progress['termine'], $progress['total'])) ?></span><?php endif; ?>
                             <?php if ($joursFin !== null): ?>
-                                <span class="phase-chip <?= $joursFin < 0 ? 'phase-chip-late' : ($joursFin <= 3 ? 'phase-chip-soon' : '') ?>"><?= icon('timer') ?>
+                                <span class="chip <?= $joursFin < 0 ? 'chip-danger' : ($joursFin <= 3 ? 'chip-warm' : '') ?>"><?= icon('timer') ?>
                                     <?= h($joursFin < 0 ? _nf('Dépassée de %d j', 'Dépassée de %d j', abs($joursFin)) : ($joursFin === 0 ? __('Se termine aujourd\'hui') : _nf('Plus que %d j', 'Plus que %d j', $joursFin))) ?></span>
                             <?php endif; ?>
                         </span>
@@ -227,9 +227,9 @@
         <section class="card dash-charge is-seule <?= $tonChargeDash ?>">
             <div class="card-head"><h3><?= __h('Charge utile') ?></h3><a href="/repartition-masses?onglet=synthese" class="card-link card-link-head"><?= __h('Détail') ?> <?= icon('chevron-right') ?></a></div>
             <div class="dash-charge-barre">
-                <div class="dash-charge-pct <?= $tonChargeDash ?>"><?= $pctUtiliseDash ?><small><?= h($pctSuffix) ?></small></div>
+                <div class="stat stat-xl dash-charge-pct <?= $tonChargeDash ?>"><?= $pctUtiliseDash ?><small><?= h($pctSuffix) ?></small></div>
                 <p class="syn-sous"><?= __h('de la charge utile utilisée') ?></p>
-                <div class="progress-track" role="img" aria-label="<?= h(__f('Charge utile utilisée : %s', pct($pctUtiliseDash))) ?>"><div class="progress-fill" style="width:<?= min(100, $pctUtiliseDash) ?>%"></div></div>
+                <div class="bar" role="img" aria-label="<?= h(__f('Charge utile utilisée : %s', pct($pctUtiliseDash))) ?>"><div class="bar-fill" style="width:<?= min(100, $pctUtiliseDash) ?>%"></div></div>
             </div>
             <dl class="dash-charge-chiffres">
                 <div><dt><?= __h('Ajoutés') ?></dt><dd><?= unit_fmt('mass', $poidsAjoute, 1) ?></dd></div>
@@ -250,7 +250,7 @@
             $kpis[] = ['/pieces?vue=synthese', (int)$piecesACommander, _nf('pièce à commander', 'pièces à commander', (int)$piecesACommander), 'is-violet'];
         ?>
         <?php foreach ($kpis as [$lien, $valeur, $libelle, $ton]): ?>
-            <a href="<?= h($lien) ?>" class="card dash-kpi <?= $ton ?>"><span class="dash-kpi-val"><?= h((string)$valeur) ?></span><span class="dash-kpi-lib"><?= h($libelle) ?></span></a>
+            <a href="<?= h($lien) ?>" class="card dash-kpi <?= $ton ?>"><span class="stat stat-display"><?= h((string)$valeur) ?></span><span class="dash-kpi-lib"><?= h($libelle) ?></span></a>
         <?php endforeach; ?>
     </div>
 
@@ -281,8 +281,8 @@
                             <td><?= format_date($t['echeance']) ?></td>
                             <td>
                                 <div class="progress-cell">
-                                    <span class="text-muted" style="font-size:.78rem"><?= pct((int)$t['pct_termine']) ?></span>
-                                    <div class="progress-track"><div class="progress-fill" style="width:<?= (int)$t['pct_termine'] ?>%"></div></div>
+                                    <span class="text-muted dash-avancement-pct"><?= pct((int)$t['pct_termine']) ?></span>
+                                    <div class="bar"><div class="bar-fill" style="width:<?= (int)$t['pct_termine'] ?>%"></div></div>
                                 </div>
                             </td>
                         </tr>

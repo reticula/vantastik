@@ -11,7 +11,7 @@
     <h1><?= icon('clipboard-check') ?> <?= __h('Homologation') ?></h1>
 </div>
 
-<div class="vasp-layout">
+<div class="layout vasp-layout">
     <div class="vasp-list-col">
         <p class="vasp-intro"><?= h(__f('Liste indicative des points couramment vérifiés pour une réception VASP « autocaravane ». Les exigences précises (dimensions, documents à fournir) varient d\'une DREAL à l\'autre : renseignez-vous auprès de la vôtre et ajoutez vos propres points si besoin. L\'avancement est enregistré pour %s et retrouvé sur tous vos appareils.', $vehiculeNom)) ?></p>
 
@@ -53,7 +53,7 @@
                             <circle class="vasp-anneau-fond" cx="60" cy="60" r="52"/>
                             <circle class="vasp-anneau-val" data-vasp-anneau cx="60" cy="60" r="52" transform="rotate(-90 60 60)"/>
                         </svg>
-                        <span class="vasp-pct" data-out="vasp-pct">—</span>
+                        <span class="vasp-pct stat" data-out="vasp-pct">—</span>
                     </div>
                     <div class="vasp-avancement-texte">
                         <span class="vasp-compte" data-out="vasp-compte"></span>
@@ -69,7 +69,7 @@
 
             <section class="card vasp-prochaine">
                 <div class="vasp-reste" data-vasp-reste-bloc>
-                    <h3><?= __h('Prochaine étape') ?> <span class="vasp-reste-nb" data-out="vasp-reste-nb"></span></h3>
+                    <h3><?= __h('Prochaine étape') ?> <span class="chip chip-count chip-warm" data-out="vasp-reste-nb"></span></h3>
                     <ul data-vasp-reste></ul>
                 </div>
             </section>
@@ -95,7 +95,7 @@
         <?php /* Mêmes briques que la fenêtre de livraison (.tache-form : titre en grand, panneaux, pastilles) ; jamais soumis :
                  assets/vasp.js ajoute le point et l'enregistre (Entrée dans le libellé incluse). Le <select> catégorie reste la source
                  de vérité, piloté par les pastilles (data-tf-chips, assets/app.js). */ ?>
-        <form class="tache-form vasp-point-form" data-tache-form onsubmit="return false" style="--statut-couleur: var(--primary)">
+        <form class="tache-form vasp-point-form" data-tache-form onsubmit="return false">
             <div class="tf-titre">
                 <label class="sr-only" for="vasp-ajout-libelle"><?= __h('Libellé') ?></label>
                 <input type="text" id="vasp-ajout-libelle" class="tf-titre-input" maxlength="200" autocomplete="off" autofocus placeholder="<?= __h('Libellé') ?>">
@@ -112,7 +112,7 @@
                 </select>
                 <div class="tf-chips" role="group" aria-label="<?= __h('Catégorie') ?>" data-tf-chips="categorie">
                     <?php foreach ($categoriesVasp as $cle => [$libelle]): ?>
-                        <button type="button" class="tf-chip" data-tf-valeur="<?= h($cle) ?>" aria-pressed="<?= $cle === $premiereCat ? 'true' : 'false' ?>" style="--chip-couleur: var(--primary)"><span class="tf-chip-point"></span><?= h($libelle) ?></button>
+                        <button type="button" class="tf-chip" data-tf-valeur="<?= h($cle) ?>" aria-pressed="<?= $cle === $premiereCat ? 'true' : 'false' ?>"><span class="tf-chip-point"></span><?= h($libelle) ?></button>
                     <?php endforeach; ?>
                 </div>
             </section>

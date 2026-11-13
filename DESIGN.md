@@ -233,6 +233,13 @@ Un composant est une classe partagée, pas un cas particulier de page. Avant d'e
 ### Cards / Containers
 - **Corner Style:** 16 px ; **Background:** blanc plan ; **Border:** 1 px `--hairline` ; **Shadow:** aucune ; **Padding:** `--card-pad`.
 - Tuiles de tableau de bord : même rayon, aplat violet (avancement), encre (homologation) ou rouge (retards) avec texte contrasté ; chiffre en 2xl à 4xl.
+- **Cellule de grille** (`.card.card-cell`) : carte sans marge basse qui peut rétrécir ; une page n'en redéfinit ni le rayon ni le padding. **Gros chiffre** (`.stat`, `.stat-lg`, `.stat-xl`, `.stat-display` 3 rem, `.stat-hero`). **Étiquette de tuile** (`.tile-label`) : pictogramme et libellé en 700, en titre (h3) elle passe en `--fs-lg`. **Barre** (`.bar`) : `--bar-h`, `--bar-track`, `--bar-color`, états `.is-ok`, `.is-warn`, `.is-danger`.
+
+### Mise en page et utilitaires
+- **Grille de page** (`.layout`) : une colonne sur téléphone, puis une classe de page pose les colonnes (`.masses-layout`, `.vasp-layout`, `.outil-wva`…) ; les enfants peuvent rétrécir (`min-width: 0`), un tableau large défile dans `.table-scroll` ou reçoit une colonne plus large.
+- **Bandeau de tuiles** (`.page-top`) : grille de 12 colonnes, les tuiles s'y posent avec `.card.card-cell` et une classe de colonnes locale. `.syn-top` (synthèses) est son parent historique : à y basculer quand ces vues sont retouchées.
+- **Ligne « libellé … valeur »** (`.row-split`), **nom tronqué** (`.truncate`), **pile verticale** (`.stack`, `.stack-sm`, `.stack-lg`), **marges** (`.mt-1` à `.mt-4`), **image de cadre** (`.cover`), **étiquette de capitales** (`.eyebrow`), **message de réussite** (`.ok-note`).
+- **Barre flottante** (`.float-bar`, `.float-btn`, `.float-bar-sep`) : pilule en bas à droite, au-dessus de la barre d'onglets sous 900 px ; bouton actif `.is-on`.
 
 ### Inputs / Fields
 - **Style:** hauteur `--hit`, rayon 10 px, bordure d'encre à 42 % (≥ 3:1, WCAG 1.4.11), fond blanc, texte 14 px ; menu déroulant natif habillé d'un chevron.
@@ -240,8 +247,9 @@ Un composant est une classe partagée, pas un cas particulier de page. Avant d'e
 - **Champ + libellé** (`.field`) : libellé au-dessus, aide en 12 px atténué, erreur en rouge avec pictogramme.
 
 ### Badges and Chips
-- **Badge** (`.badge`) : pilule, 12 px en 700, fond = couleur du statut à 12 % sur la surface, encre = couleur du statut mêlée à l'encre (lisible quelle que soit la couleur choisie) ; `.badge-plein` pour un fond plein.
+- **Badge** (`.badge`) : pilule, 12 px en 600, fond = couleur du statut (`--badge-color`) à 16 % sur la surface, filet de 1,5 px et pastille de cette couleur, texte d'encre (lisible quelle que soit la couleur choisie) ; `.badge-muted` pour l'absence de statut.
 - **Statut éditable** (`.badge-select`) : même habillage, menu natif.
+- **Pastille** (`.chip`) : pilule de 12 px en 600 pour une information courte (compteur `.chip-count`, date ou lieu posé sur une photo `.chip-overlay`, teintes `.chip-primary`, `.chip-warm`, `.chip-success`, `.chip-danger`). `.chip-progress` : pastille de pourcentage dont le fond se remplit de `--p` (gélules de phase du Gantt et du planning). `.chip-pick` en fait un bouton de filtre : bordure fine, survol violet, état choisi (`.is-active` ou `aria-pressed`) sur fond violet léger.
 
 ### Navigation
 - **Panneau latéral** : 268 px, fond blanc, filet à droite ; lien courant en fond violet léger, texte et pictogramme violets en gras ; rail de 76 px une fois replié (languette de repli sur le bord).

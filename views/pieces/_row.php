@@ -13,12 +13,12 @@ $rowClass = Vocab::is($p['statut'], 'delivered') ? 'row-livree' : '';
 ?>
 <tr class="<?= $rowClass ?>">
     <td class="<?= $colonnesFixes ? 'nom-col' : '' ?>">
-        <button type="button" class="row-nom-btn" data-open-popover="edit-piece-<?= $p['id'] ?>" title="<?= h(__f('Modifier « %s »', $p['nom'])) ?>">
+        <button type="button" class="row-nom-btn<?= $colonnesFixes ? ' truncate' : '' ?>" data-open-popover="edit-piece-<?= $p['id'] ?>" title="<?= h(__f('Modifier « %s »', $p['nom'])) ?>">
             <strong><?= h($p['nom']) ?></strong>
         </button>
     </td>
     <?php if ($showCategorie): ?>
-        <td class="<?= $colonnesFixes ? 'categorie-col' : '' ?>"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h(__($p['categorie_nom'])) ?></td>
+        <td class="<?= $colonnesFixes ? 'categorie-col truncate' : '' ?>"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h(__($p['categorie_nom'])) ?></td>
     <?php endif; ?>
     <td class="num qte-col"><?= piece_nombre_fmt((float)$p['quantite']) ?></td>
     <td class="num poids-col">
@@ -45,7 +45,7 @@ $rowClass = Vocab::is($p['statut'], 'delivered') ? 'row-livree' : '';
         <?php endif; ?>
     </td>
     <?php if ($showFournisseur): ?>
-        <td class="<?= $colonnesFixes ? 'fournisseur-col' : '' ?>"><?= fournisseur_display($p['fournisseur']) ?></td>
+        <td class="<?= $colonnesFixes ? 'fournisseur-col truncate' : '' ?>"><?= fournisseur_display($p['fournisseur']) ?></td>
     <?php endif; ?>
     <td><?= badge_select('statut_piece', $p['statut'], '/pieces/' . $p['id'] . '/statut') ?></td>
     <td class="paye-col"><?= $p['paye'] ? icon('check-circle', 'icon-success') : icon('x-circle', 'icon-muted') ?></td>

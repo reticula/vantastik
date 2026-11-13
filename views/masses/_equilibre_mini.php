@@ -20,7 +20,7 @@ $eq = $equilibre;
             </g>
         </svg>
         <div class="mas-eq-lecture">
-            <span class="mas-eq-etat is-<?= h($eq['niveau']) ?>"><?= h($eq['etat']) ?></span>
+            <span class="stat mas-eq-etat is-<?= h($eq['niveau']) ?>"><?= h($eq['etat']) ?></span>
             <?php if ($eq['detail']): ?><span class="mas-eq-detail"><?= h($eq['detail']) ?></span><?php endif; ?>
         </div>
     </div>

@@ -39,10 +39,10 @@
             };
         ?>
         <div class="liste-statuts" role="group" aria-label="<?= __h('Statut') ?>">
-            <a class="liste-chip<?= !$statutsActifs ? ' is-actif' : '' ?>" href="?<?= h(http_build_query($baseChips)) ?>"><?= __h('Tous') ?> <b><?= array_sum($comptesStatut) ?></b></a>
+            <a class="liste-chip<?= !$statutsActifs ? ' is-actif' : '' ?>" href="?<?= h(http_build_query($baseChips)) ?>"><?= __h('Tous') ?> <b class="chip chip-count"><?= array_sum($comptesStatut) ?></b></a>
             <?php foreach ($statuts as $valeurStatut => $couleurStatutChip): ?>
                 <?php $actifChip = in_array((string)$valeurStatut, $statutsActifs, true); ?>
-                <a class="liste-chip<?= $actifChip ? ' is-actif' : '' ?><?= empty($comptesStatut[$valeurStatut]) && !$actifChip ? ' is-vide' : '' ?>" style="--chip-couleur:<?= h($couleurStatutChip) ?>" href="<?= h($hrefStatut((string)$valeurStatut)) ?>" aria-pressed="<?= $actifChip ? 'true' : 'false' ?>"><span class="liste-chip-point"></span><?= h(__((string)$valeurStatut)) ?> <b><?= (int)($comptesStatut[$valeurStatut] ?? 0) ?></b></a>
+                <a class="liste-chip<?= $actifChip ? ' is-actif' : '' ?><?= empty($comptesStatut[$valeurStatut]) && !$actifChip ? ' is-vide' : '' ?>" style="--chip-couleur:<?= h($couleurStatutChip) ?>" href="<?= h($hrefStatut((string)$valeurStatut)) ?>" aria-pressed="<?= $actifChip ? 'true' : 'false' ?>"><span class="liste-chip-point"></span><?= h(__((string)$valeurStatut)) ?> <b class="chip chip-count"><?= (int)($comptesStatut[$valeurStatut] ?? 0) ?></b></a>
             <?php endforeach; ?>
         </div>
     <?php if ($filtreCategories || $filtreStatuts || $recherche !== ''): ?>
@@ -70,7 +70,7 @@
     <?php foreach ($groupes as $categorieNom => $piecesCategorie): ?>
         <?php $categorieId = (int)$piecesCategorie[0]['categorie_id']; ?>
         <?php $couleurCategorie = couleur_hex_valide($piecesCategorie[0]['categorie_couleur'] ?? null) ?? CATEGORIE_COULEUR_NEUTRE; ?>
-        <div class="card piece-groupe piece-groupe-colore" style="--cat-couleur:<?= h($couleurCategorie) ?>;--cat-ink:<?= h(couleur_texte_sur($couleurCategorie)) ?>">
+        <div class="card piece-groupe-colore" style="--cat-couleur:<?= h($couleurCategorie) ?>;--cat-ink:<?= h(couleur_texte_sur($couleurCategorie)) ?>">
             <?php View::partial('pieces/_groupe_header', ['titre' => __($categorieNom), 'pieces' => $piecesCategorie, 'cle' => 'categorie:' . $categorieId, 'couleur' => $couleurCategorie]); ?>
             <div class="piece-groupe-body">
             <div class="table-scroll">
@@ -111,7 +111,7 @@
                 </tfoot>
             </table>
             </div>
-            <div class="pieces-categorie-add">
+            <div class="mt-3">
                 <button type="button" class="btn btn-sm btn-primary" data-open-popover="ajouter-piece-cat-<?= $categorieId ?>"><?= __h('+ Ajouter une pièce') ?></button>
             </div>
             </div>
@@ -149,7 +149,7 @@
                     <h3 class="four-titre"><?php if ($siteUrl !== null): ?><a href="<?= h($siteUrl) ?>" target="_blank" rel="noopener noreferrer" title="<?= __h('Ouvrir la page du fournisseur') ?>"><?= h($libelleFournisseur) ?> <?= icon('external-link') ?></a><?php else: ?><?= h($libelleFournisseur) ?><?php endif; ?></h3>
                     <p class="four-sous"><?= h(_nf('%d pièce', '%d pièces', $nbPieces)) ?> · <?= h(__f('%d/%d payées', $groupe['nb_payees'], $nbPieces)) ?></p>
                 </div>
-                <div class="four-total"><?= euros($groupe['montant']) ?></div>
+                <div class="stat"><?= euros($groupe['montant']) ?></div>
             </header>
             <ul class="four-lignes">
             <?php foreach ($piecesFournisseur as $p): ?>
@@ -170,8 +170,8 @@
                         <input type="hidden" name="paye" value="<?= $p['paye'] ? '0' : '1' ?>">
                         <button type="submit" class="four-paye" aria-pressed="<?= $p['paye'] ? 'true' : 'false' ?>" title="<?= $p['paye'] ? __h('Marquer comme non payé') : __h('Marquer comme payé') ?>"><?= icon('check') ?></button>
                     </form>
-                    <div class="four-ligne-corps">
-                        <div class="four-ligne-haut">
+                    <div>
+                        <div class="row-split">
                             <button type="button" class="four-nom" data-open-popover="edit-piece-<?= $p['id'] ?>" title="<?= h(__f('Modifier « %s »', $p['nom'])) ?>"><?= $qte != 1.0 ? '<span class="four-qte">' . h(piece_nombre_fmt($qte)) . ' ×</span> ' : '' ?><?= h($p['nom']) ?></button>
                             <span class="four-prix<?= $estReel ? '' : ' is-prevu' ?>"<?= $estReel ? '' : ' title="' . __h('Coût prévu (pas encore de coût réel)') . '"' ?>><?= $estReel ? '' : '~' ?><?= euros($montant) ?></span>
                         </div>
@@ -188,12 +188,12 @@
                 </li>
             <?php endforeach; ?>
             </ul>
-            <footer class="four-pied">
-                <div class="progress-track" role="img" aria-label="<?= h(pct($pctPaye)) ?>"><div class="progress-fill" style="width:<?= $pctPaye ?>%"></div></div>
+            <footer class="stack stack-sm four-pied">
+                <div class="bar bar-md" role="img" aria-label="<?= h(pct($pctPaye)) ?>"><div class="bar-fill" style="width:<?= $pctPaye ?>%"></div></div>
                 <?php if ($groupe['a_payer'] > 0): ?>
-                    <p class="four-reste"><span><?= __h('Reste à payer') ?></span><strong><?= euros($groupe['a_payer']) ?></strong></p>
+                    <p class="row-split four-reste"><span><?= __h('Reste à payer') ?></span><strong><?= euros($groupe['a_payer']) ?></strong></p>
                 <?php else: ?>
-                    <p class="four-reste is-ok"><span><?= icon('check-circle') ?> <?= __h('Tout est payé.') ?></span></p>
+                    <p class="row-split four-reste is-ok"><span><?= icon('check-circle') ?> <?= __h('Tout est payé.') ?></span></p>
                 <?php endif; ?>
             </footer>
         </article>
@@ -202,7 +202,7 @@
 
 <?php else: ?>
 <?php $sortBase = array_filter(['vue' => 'liste', 'categorie_id' => $filtreCategories, 'statut' => $filtreStatuts, 'recherche' => $recherche]); ?>
-<div class="card liste-carte">
+<div class="card">
     <div class="table-scroll">
     <table class="liste-table" data-cartes="paye,titre,cat,fournisseur,poids,cprevu,creel,ecart,statut,actions">
         <thead>

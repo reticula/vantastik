@@ -187,8 +187,8 @@
 
     /** Aide d'un onglet : bouton flottant en bas à droite (comme la barre de la timeline des Tâches), le texte s'ouvre au-dessus. */
     function introHtml(detail) {
-        return '<div class="gantt-flottant cal-flottant cal-flottant-aide cal-noprint" role="toolbar" aria-label="' + esc(__('Aide')) + '" data-bulle="' + esc(__('Un doute ? « Comment ça marche ? » explique cet écran')) + '" data-bulle-cote="droite">'
-            + '<button type="button" class="gantt-flottant-btn" data-cal-aide aria-expanded="false">' + ICON['help-circle'] + ' <span>' + __('Comment ça marche ?') + '</span></button>'
+        return '<div class="float-bar cal-flottant-aide cal-noprint" role="toolbar" aria-label="' + esc(__('Aide')) + '" data-bulle="' + esc(__('Un doute ? « Comment ça marche ? » explique cet écran')) + '" data-bulle-cote="droite">'
+            + '<button type="button" class="float-btn" data-cal-aide aria-expanded="false">' + ICON['help-circle'] + ' <span>' + __('Comment ça marche ?') + '</span></button>'
             + '<div class="cal-aide-panneau" hidden>' + detail + '</div></div>';
     }
 
@@ -302,7 +302,7 @@
                 groupes.sort(function (a, b) { return (a.g.ordre || 0) - (b.g.ordre || 0); });
                 groupes.forEach(function (x) {
                     h += '<tr class="cal-grp-head"><td colspan="' + (cfg.columns.length + 1) + '">'
-                        + (cfg.groupHead ? cfg.groupHead(x) : '<strong>' + esc(x.g.label) + '</strong>' + (cfg.groupSummary ? ' <small>' + esc(cfg.groupSummary(x.rows)) + '</small>' : ''))
+                        + (cfg.groupHead ? cfg.groupHead(x) : '<strong class="chip chip-primary">' + esc(x.g.label) + '</strong>' + (cfg.groupSummary ? ' <small>' + esc(cfg.groupSummary(x.rows)) + '</small>' : ''))
                         + '</td></tr><tr class="cal-grp-cols">' + hdr + '</tr>';
                     x.idx.forEach(function (i) { h += rowHtml(cfg.rows[i], i, x.g); });
                 });
@@ -489,7 +489,7 @@
             + __('Vous pouvez coller des lignes copiées depuis un tableur (Ctrl+V dans une cellule) : les colonnes sont prises dans l\'ordre Meuble, Pièce, Longueur, Largeur, Qté, Matériau, Épaisseur, Pivotement.') + ' '
             + (IMP ? __('Les cotes sont en pouces (décimales ou fractions, ex. 12 1/2) ; la longueur suit le sens du fil du panneau.') : __('Les cotes sont en millimètres ; la longueur suit le sens du fil du panneau.')))
             + '<div id="cal-decoupes-alert"></div>'
-            + '<div class="card cal-card"><div id="cal-decoupes-grid"></div>'
+            + '<div class="card"><div id="cal-decoupes-grid"></div>'
             + '<div class="cal-actions"><button type="button" class="btn" id="cal-add-decoupe">' + ICON.plus + ' ' + __('Ajouter une pièce') + '</button>'
             + '<button type="button" class="btn" id="cal-gen">' + ICON['pencil-ruler'] + ' ' + __('Générer un meuble') + '</button>'
             + '<button type="button" class="btn" id="cal-import">' + ICON.upload + ' ' + __('Importer un fichier (CSV, Excel, DXF…)') + '</button>'
@@ -561,11 +561,11 @@
             groupHead: function (x) {
                 var resume = '<span class="cal-grp-resume">' + esc(cfg_decoupesResume(x.rows)) + '</span>';
                 if (x.g.vide) {
-                    return '<div class="cal-grp"><span class="cal-grp-nom is-vide">' + __('Aucun panneau choisi') + '</span>'
+                    return '<div class="cal-grp"><span class="chip">' + __('Aucun panneau choisi') + '</span>'
                         + '<span class="cal-grp-lien is-warn">' + __('Choisissez-le dans la colonne « Panneau » de chaque ligne.') + '</span>' + resume + '</div>';
                 }
                 if (!x.g.ok) {
-                    return '<div class="cal-grp"><span class="cal-grp-nom is-warn">' + esc(x.g.label) + '</span>'
+                    return '<div class="cal-grp"><span class="chip chip-warm">' + esc(x.g.label) + '</span>'
                         + '<a class="cal-grp-lien is-warn" href="/menuiserie?onglet=panneaux" data-goto="panneaux">' + ICON['alert-triangle'] + ' ' + __('Pas de panneau correspondant à l\'étape 1 : l\'ajouter') + '</a>' + resume + '</div>';
                 }
                 // Panneaux de l'étape 1 qui portent ce matériau et cette épaisseur.
@@ -578,7 +578,7 @@
                     var f = fmtDims(pn.longueur_mm, pn.largeur_mm);
                     if (!vus[f]) { vus[f] = 1; formats.push(f); }
                 });
-                return '<div class="cal-grp"><span class="cal-grp-nom">' + esc(x.g.label) + '</span>'
+                return '<div class="cal-grp"><span class="chip chip-solid">' + esc(x.g.label) + '</span>'
                     + '<a class="cal-grp-lien" href="/menuiserie?onglet=panneaux" data-goto="panneaux">' + ICON['link'] + ' ' + __('Débitées dans le panneau de l\'étape 1') + ' : ' + esc(formats.join(', ')) + (qte > 0 ? ' · ' + esc(__('%s en stock', fmt(qte, 0))) : '') + '</a>'
                     + resume + '</div>';
             },
@@ -656,9 +656,9 @@
         if (!host) return;
         var ms = poidsMeubles(), zones = S.zones || [], envoyes = S.meublesEnvoyes || {};
         if (!ms.length) { host.innerHTML = ''; return; }
-        var h = '<div class="card cal-card"><h3 class="cal-card-title">' + __('Poids des meubles') + '</h3>'
+        var h = '<div class="card"><div class="card-head"><h3>' + __('Poids des meubles') + '</h3></div>'
             + '<p class="text-muted cal-intro">' + __('Poids estimé des pièces à débiter (surface × épaisseur × densité du matériau). Choisissez la zone du van où chaque meuble sera installé, puis envoyez-le vers <a href="/pieces">Pièces &amp; coûts</a> : il apparaît dans la <a href="/repartition-masses">Répartition des masses</a>. Un meuble déjà envoyé est mis à jour tout seul quand ses découpes changent.') + '</p>'
-            + '<div class="cal-table-wrap"><table class="cal-table cal-masses"><thead><tr><th>' + __('Meuble') + '</th><th class="num">' + __('Pièces') + '</th><th class="num">' + __('Surface (%s)', I18N.unit.label('area')) + '</th><th class="num">' + __('Poids (%s)', I18N.unit.label('mass')) + '</th><th>' + __('Zone du van') + '</th><th></th></tr></thead><tbody>';
+            + '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Meuble') + '</th><th class="num">' + __('Pièces') + '</th><th class="num">' + __('Surface (%s)', I18N.unit.label('area')) + '</th><th class="num">' + __('Poids (%s)', I18N.unit.label('mass')) + '</th><th>' + __('Zone du van') + '</th><th></th></tr></thead><tbody>';
         ms.forEach(function (m, i) {
             var env = envoyes[m.nom], zone = massesZones[m.nom] !== undefined ? massesZones[m.nom] : (env ? String(env.zones || '').split(',')[0] : '');
             var kg = Math.round(m.kg * 10) / 10;
@@ -953,7 +953,7 @@
             + __('Cochez « Chute » pour un morceau récupéré.') + ' '
             + __('Le fil du bois est supposé suivre la longueur du panneau : c\'est la case « Pivot. » de chaque pièce, à l\'étape 2, qui décide si elle peut être tournée.')
             + '</p></details>'
-            + '<div class="card cal-card"><div id="cal-panneaux-grid"></div>'
+            + '<div class="card"><div id="cal-panneaux-grid"></div>'
             + '<div class="cal-actions">'
             + '<button type="button" class="btn btn-primary" id="cal-from-pieces">' + ICON['link'] + ' ' + __('Reprendre depuis Pièces &amp; coûts') + '</button>'
             + '<button type="button" class="btn" id="cal-add-panneau">' + ICON.plus + ' ' + __('Ajouter un panneau') + '</button></div>'
@@ -967,7 +967,7 @@
                 { key: 'nom', label: __('Panneau'), type: 'custom', cls: 'cal-w-nom', render: function (r) {
                     if (r.piece_id) {
                         return '<a class="cal-piece-link" href="/pieces/' + r.piece_id + '/edit" title="' + esc(__('Modifier la pièce liée dans Pièces & coûts')) + '">' + ICON['link'] + ' ' + esc(r.nom) + '</a>'
-                            + (r.piece_statut ? ' <span class="cal-statut">' + esc(r.piece_statut) + '</span>' : '');
+                            + (r.piece_statut ? ' <span class="chip">' + esc(r.piece_statut) + '</span>' : '');
                     }
                     return '<input type="text" data-k="nom" value="' + esc(r.nom) + '" placeholder="' + esc(__('ex. CP bouleau %s', IMP ? '3/4 in' : '18 mm')) + '" autocomplete="off" aria-label="' + esc(__('Panneau')) + '">';
                 } },
@@ -1037,7 +1037,7 @@
                 var def = !(L && W);
                 h += '<tr data-i="' + i + '"' + (c.linked ? ' class="is-linked"' : '') + '>'
                     + '<td><input type="checkbox" data-f="sel"' + (c.checked ? ' checked' : '') + (c.linked ? ' disabled' : '') + '></td>'
-                    + '<td><strong>' + esc(c.p.nom) + '</strong><div class="cal-sub">' + esc(c.p.categorie) + ' · ' + esc(c.p.statut) + ' · ' + esc(__('qté %s', fmt(c.p.quantite, 2))) + (c.linked ? ' · ' + __('déjà reprise') : '') + '</div></td>'
+                    + '<td><strong>' + esc(c.p.nom) + '</strong><div class="field-hint">' + esc(c.p.categorie) + ' · ' + esc(c.p.statut) + ' · ' + esc(__('qté %s', fmt(c.p.quantite, 2))) + (c.linked ? ' · ' + __('déjà reprise') : '') + '</div></td>'
                     + '<td><input type="text" data-f="mat" value="' + esc(Core.materiauDepuisNom(c.p.nom)) + '"></td>'
                     + '<td><input type="text" inputmode="decimal" data-f="L" class="' + (def ? 'is-default' : '') + '" value="' + dispVal(L || DEF_L) + '"></td>'
                     + '<td><input type="text" inputmode="decimal" data-f="W" class="' + (def ? 'is-default' : '') + '" value="' + dispVal(W || DEF_W) + '"></td>'
@@ -1132,13 +1132,13 @@
 
     function toolbarHtml() {
         function tb(act, icon, label, prio) {
-            return '<button type="button" class="cal-tb" data-act="' + act + '"' + (prio ? ' data-prio="' + prio + '"' : '') + ' title="' + esc(label) + '" aria-label="' + esc(label) + '" disabled>' + ICON[icon] + '</button>';
+            return '<button type="button" class="float-btn" data-act="' + act + '"' + (prio ? ' data-prio="' + prio + '"' : '') + ' title="' + esc(label) + '" aria-label="' + esc(label) + '" disabled>' + ICON[icon] + '</button>';
         }
-        var sep = '<span class="cal-tb-sep" role="separator"></span>';
-        return '<div class="cal-editbar gantt-flottant cal-flottant cal-noprint" id="cal-editbar" data-bulle="' + esc(__('Nouveau, enregistrer, annuler, calculer… : les outils du calepinage sont ici')) + '" data-bulle-cote="centre"><div class="cal-toolbar" role="toolbar" aria-label="' + esc(__('Outils du calepinage')) + '">'
+        var sep = '<span class="float-bar-sep" role="separator"></span>';
+        return '<div class="cal-editbar float-bar cal-noprint" id="cal-editbar" data-bulle="' + esc(__('Nouveau, enregistrer, annuler, calculer… : les outils du calepinage sont ici')) + '" data-bulle-cote="centre"><div class="cal-toolbar" role="toolbar" aria-label="' + esc(__('Outils du calepinage')) + '">'
             + '<div class="cal-combo">' + tb('combo', 'folder-open', __('Ouvrir un calepinage enregistré')).replace('<button ', '<button aria-haspopup="listbox" aria-expanded="false" aria-controls="cal-combo-menu" ')
             + '<div class="cal-combo-menu" id="cal-combo-menu" hidden></div>'
-            + '<span class="cal-nom" id="cal-nom" data-act="combo" title="' + esc(__('Nom du calepinage en cours')) + '"></span>'
+            + '<span class="cal-nom truncate" id="cal-nom" data-act="combo" title="' + esc(__('Nom du calepinage en cours')) + '"></span>'
             + '<span class="cal-nom-chev" data-act="combo" aria-hidden="true">' + ICON['chevron-down'] + '</span></div>'
             + tb('new', 'file-plus', __('Nouveau calepinage'), 15)
             + sep
@@ -1158,7 +1158,7 @@
             + tb('print', 'printer', __('Imprimer la feuille de découpe'), 12)
             + '<span class="cal-tb-spacer"></span>'
             + tb('help', 'help-circle', __('Aide : manipuler les pièces'), 5)
-            + '<button type="button" class="cal-tb cal-tb-more" data-more aria-haspopup="menu" aria-expanded="false" title="' + esc(__('Toutes les commandes')) + '" aria-label="' + esc(__('Toutes les commandes')) + '" hidden>' + ICON.ellipsis + '</button>'
+            + '<button type="button" class="float-btn cal-tb-more" data-more aria-haspopup="menu" aria-expanded="false" title="' + esc(__('Toutes les commandes')) + '" aria-label="' + esc(__('Toutes les commandes')) + '" hidden>' + ICON.ellipsis + '</button>'
             + '</div><div class="cal-more-menu" id="cal-more-menu" role="menu" hidden></div><div class="cal-help-pop" id="cal-help-pop" role="dialog" aria-label="' + esc(__('Aide : manipuler les pièces')) + '" hidden>' + hintHtml() + '</div>'
             + '<div class="cal-selbar" id="cal-selbar"></div></div>';
     }
@@ -1166,7 +1166,7 @@
     function updateToolbar() {
         var has = !!V.view;
         function set(act, off) {
-            var b = paneCal.querySelector('.cal-tb[data-act="' + act + '"]');
+            var b = paneCal.querySelector('.float-btn[data-act="' + act + '"]');
             if (b) b.disabled = !!off;
         }
         set('new', false); set('combo', false);
@@ -1178,9 +1178,9 @@
         }
         set('undo', !V.undo.length); set('redo', !V.redo.length);
         set('reopt', !has); set('tags', !has); set('seq', !has); set('autre', !has); set('task', !has); set('print', !has);
-        var hb = paneCal.querySelector('.cal-tb[data-act="help"]');
+        var hb = paneCal.querySelector('.float-btn[data-act="help"]');
         if (hb) { hb.disabled = false; hb.classList.toggle('is-on', V.helpOpen); }
-        var sb = paneCal.querySelector('.cal-tb[data-act="seq"]');
+        var sb = paneCal.querySelector('.float-btn[data-act="seq"]');
         if (sb) sb.classList.toggle('is-on', V.showSeq);
         var pop = paneCal.querySelector('#cal-help-pop');
         if (pop) pop.hidden = !V.helpOpen;
@@ -1217,14 +1217,14 @@
     function placerSeparateurs(bar) {
         var kids = Array.prototype.slice.call(bar.children).filter(function (k) { return !k.classList.contains('cal-tb-spacer') && !k.classList.contains('cal-tb-more') && !k.classList.contains('is-cache'); });
         kids.forEach(function (k, i) {
-            if (!k.classList.contains('cal-tb-sep')) return;
+            if (!k.classList.contains('float-bar-sep')) return;
             var prev = kids[i - 1], next = kids[i + 1];
-            k.classList.toggle('is-cache', !prev || prev.classList.contains('cal-tb-sep') || !next);
+            k.classList.toggle('is-cache', !prev || prev.classList.contains('float-bar-sep') || !next);
         });
     }
     function remplirMenuPlus(menu) {
         var h = '';
-        Array.prototype.forEach.call(paneCal.querySelectorAll('#cal-editbar .cal-tb[data-prio]'), function (b) {
+        Array.prototype.forEach.call(paneCal.querySelectorAll('#cal-editbar .float-btn[data-prio]'), function (b) {
             h += '<button type="button" class="cal-more-item" role="menuitem" data-act="' + b.getAttribute('data-act') + '"' + (b.disabled ? ' disabled' : '') + ' title="' + esc(b.getAttribute('title') || '') + '">'
                 + b.innerHTML + '<span>' + esc((b.getAttribute('title') || '').split(' : ')[0].replace(/ \(.*$/, '')) + '</span></button>';
         });
@@ -1232,15 +1232,15 @@
     }
     function initCalepinage() {
         paneCal.innerHTML =
-            '<div class="cal-top"><div class="cal-top-main"><div class="card cal-card cal-noprint"><h3 class="cal-card-title">' + __('Réglages du calcul') + '</h3><div class="cal-params">'
+            '<div><div><div class="card cal-noprint"><div class="card-head"><h3>' + __('Réglages du calcul') + '</h3></div><div class="cal-params">'
             + '<label for="cal-mode"><span>' + __('Mode de coupe') + aideParam('mode', __('Mode de coupe')) + '</span><select id="cal-mode"><option value="guillotine">' + __('Scie circulaire (coupes traversantes)') + '</option><option value="libre">' + __('Coupe libre (CNC, scie sauteuse)') + '</option></select></label>'
             + '<label for="cal-kerf"><span>' + __('Trait de scie (%s)', UL) + aideParam('kerf', __('Trait de scie')) + '</span><input type="text" inputmode="decimal" id="cal-kerf" size="4"></label>'
             + '<label for="cal-rognage"><span>' + __('Rognage des bords (%s)', UL) + aideParam('rognage', __('Rognage des bords')) + '</span><input type="text" inputmode="decimal" id="cal-rognage" size="4"></label>'
             + '<label class="cal-check"><input type="checkbox" id="cal-illimite"> ' + __('Ajouter des panneaux si le stock ne suffit pas') + aideParam('illimite', __('Ajouter des panneaux si le stock ne suffit pas')) + '</label>'
             + '<div class="cal-run"><button type="button" class="btn btn-primary" id="cal-run">' + ICON.play + ' ' + __('Calculer le calepinage') + '</button></div>'
-            + '</div><div class="cal-progress" id="cal-progress" hidden><div class="cal-progress-bar"><span id="cal-progress-fill"></span></div>'
+            + '</div><div class="cal-progress" id="cal-progress" hidden><div class="bar bar-md"><span class="bar-fill" id="cal-progress-fill"></span></div>'
             + '<button type="button" class="btn" id="cal-cancel">' + __('Annuler') + '</button></div></div>'
-            + '<div id="cal-result-main"></div></div><aside class="cal-top-aside" id="cal-result-aside"></aside></div>'
+            + '<div id="cal-result-main"></div></div><aside id="cal-result-aside"></aside></div>'
             + toolbarHtml()
             + '<div id="cal-result"></div>';
         var $ = function (id) { return paneCal.querySelector('#' + id); };
@@ -1273,7 +1273,7 @@
 
     function setCombo(open) {
         V.comboOpen = !!open;
-        var menu = paneCal.querySelector('#cal-combo-menu'), btn = paneCal.querySelector('.cal-tb[data-act="combo"]');
+        var menu = paneCal.querySelector('#cal-combo-menu'), btn = paneCal.querySelector('.float-btn[data-act="combo"]');
         if (menu) menu.hidden = !V.comboOpen;
         if (btn) btn.setAttribute('aria-expanded', V.comboOpen ? 'true' : 'false');
     }
@@ -1700,7 +1700,7 @@
             var m0 = paneCal.querySelector('#cal-result-main'), a0 = paneCal.querySelector('#cal-result-aside');
             if (m0) m0.innerHTML = '';
             if (a0) a0.innerHTML = '';
-            host.innerHTML = '<div class="cal-placeholder cal-vide">'
+            host.innerHTML = '<div class="empty-state cal-vide">'
                 + '<div class="cal-vide-intro">' + ICON['play'] + '<p>' + __('Renseignez vos panneaux et vos découpes, puis lancez le calcul : les pièces sont réparties dans les panneaux pour perdre le moins de matière possible.') + '</p></div>'
                 + '<div class="cal-vide-saved"><h3>' + __('Calepinages enregistrés') + '</h3>' + savedListHtml() + '</div></div>';
             return;
@@ -1735,28 +1735,28 @@
         });
 
         // Totaux : résumé compact ; le détail est dans l'en-tête de chaque matériau et de chaque panneau
-        function totRow(label, value, tone) { return '<div class="cal-tot-item"><dt>' + esc(label) + '</dt><dd' + (tone ? ' class="' + tone + '"' : '') + '>' + value + '</dd></div>'; }
+        function totRow(label, value, tone, kind) { return '<div class="kpi cal-tot-item' + (kind ? ' ' + kind : '') + '"><dt class="eyebrow">' + esc(label) + '</dt><dd class="stat' + (tone ? ' ' + tone : '') + '">' + value + '</dd></div>'; }
         var aAcheter = (st.achats || []).filter(function (a) { return !a.est_chute && a.manque > 0; });
         var nbAchat = aAcheter.reduce(function (t, a) { return t + a.manque; }, 0), coutAchat = aAcheter.reduce(function (t, a) { return t + (a.prix_unitaire > 0 ? a.manque * a.prix_unitaire : 0); }, 0);
         var notesHtml = '';
-        var totHtml = '<div class="card cal-card cal-totals"><strong>' + __('Total') + '</strong><dl>'
-            + totRow(__('Panneaux utilisés'), fmt(st.nbPanneaux, 0) + (st.nbSupplementaires ? ' <small>' + esc(__('dont %d en plus', st.nbSupplementaires)) + '</small>' : ''))
-            + totRow(__('À acheter en plus'), nbAchat ? '+' + nbAchat + (coutAchat > 0 ? ' <small>≈ ' + eur(coutAchat) + '</small>' : '') : __('rien'), nbAchat ? 'is-warn' : 'is-good')
+        var totHtml = '<div class="cal-totals"><strong class="sr-only">' + __('Total') + '</strong><dl>'
+            + totRow(__('Panneaux utilisés'), fmt(st.nbPanneaux, 0) + (st.nbSupplementaires ? ' <small>' + esc(__('dont %d en plus', st.nbSupplementaires)) + '</small>' : ''), '', 'is-primary')
+            + totRow(__('À acheter en plus'), nbAchat ? '+' + nbAchat + (coutAchat > 0 ? ' <small>≈ ' + eur(coutAchat) + '</small>' : '') : __('rien'), nbAchat ? 'is-warn' : 'is-good', 'is-soft')
             + totRow(__('Taux de chute'), pc(st.chutePct), st.chutePct <= 15 ? 'is-good' : (st.chutePct > 30 ? 'is-warn' : ''))
             + totRow(__('Perte réelle'), pc(st.pertePct))
             + totRow(__('Chutes réutilisables'), fmtArea(st.aireChutes))
-            + totRow(__('Débit à la scie'), st.guillotine ? __('réalisable') : __('non traversant'), st.guillotine ? 'is-good' : 'is-warn')
+            + totRow(__('Débit à la scie'), st.guillotine ? __('réalisable') : __('non traversant'), st.guillotine ? 'is-good' : 'is-warn', 'is-ink')
             + '</dl></div>';
         if (V.result && V.result.recherche && !V.edited && V.label === labelBest()) {
             var rch = V.result.recherche;
-            notesHtml += '<p class="cal-note">' + esc(__('%s dispositions testées en %s s', fmt(rch.essais, 0), fmt(rch.ms / 1000, 1)))
+            notesHtml += '<p class="cal-hint">' + esc(__('%s dispositions testées en %s s', fmt(rch.essais, 0), fmt(rch.ms / 1000, 1)))
                 + (rch.autre ? ' — ' + __('autre disposition, au même nombre de panneaux.') : '') + (rch.minimum ? ' — ' + __('<strong>minimum théorique de panneaux atteint</strong>, inutile de chercher plus longtemps.')
                     : (rch.explorer ? '' : rch.arret === 'delai' ? ' — ' + __('durée maximale atteinte ; %s peut améliorer le résultat.', '<button type="button" class="cal-linkbtn" data-act="plus-long">' + esc(__('Chercher plus longtemps (%s s)', DUREE_PLUS_LONGUE / 1000)) + '</button>') : ' — ' + __('arrêtée : plus d\'amélioration depuis un moment (le minimum théorique est une borne souvent inatteignable).'))) + '</p>';
         }
         if (V.label || V.edited) {
-            notesHtml += '<p class="cal-note"><strong>' + __('Disposition :') + '</strong> ' + esc(labelText(V.label)) + (V.edited ? ' · <strong>' + __('modifiée à la main') + '</strong>' : '') + '</p>';
+            notesHtml += '<p class="cal-hint"><strong>' + __('Disposition :') + '</strong> ' + esc(labelText(V.label)) + (V.edited ? ' · <strong>' + __('modifiée à la main') + '</strong>' : '') + '</p>';
         }
-        hAside += '<div class="cal-totals-row">' + totHtml + (notesHtml ? '<div class="card cal-card cal-notes"><strong>' + __('Recherche') + '</strong>' + notesHtml + '</div>' : '') + '</div>';
+        hAside += '<div class="cal-totals-row">' + totHtml + (notesHtml ? '<div class="card cal-notes"><strong>' + __('Recherche') + '</strong>' + notesHtml + '</div>' : '') + '</div>';
 
         // Panneaux nécessaires d'un matériau (affichés dans l'en-tête de ce matériau)
         function achatsHtml(g) {
@@ -1773,7 +1773,7 @@
                     else if (!a.id) action = '<span class="text-muted" title="' + esc(__('Rechargez la page : le panneau vient d\'être ajouté')) + '">—</span>';
                     else action = '<button type="button" class="btn btn-sm" data-act="sync" data-i="' + i + '">' + esc(a.piece_id ? __('Quantité → %s', a.utilises) : __('Créer la pièce (%s)', a.utilises)) + '</button>';
                 }
-                t += '<tr><td>' + nom + (a.est_chute ? ' <span class="cal-statut">' + __('chute') + '</span>' : '') + '</td>'
+                t += '<tr><td>' + nom + (a.est_chute ? ' <span class="chip">' + __('chute') + '</span>' : '') + '</td>'
                     + '<td>' + fmtPair(a.longueur_mm, a.largeur_mm) + '</td><td class="num">' + a.utilises + '</td><td class="num">' + fmt(a.stock, 0) + '</td>'
                     + '<td>' + (a.manque > 0 ? '<span class="cal-need">' + esc(__('+%s à acheter', a.manque)) + '</span>' + (a.prix_unitaire > 0 ? ' <span class="text-muted">(≈ ' + eur(a.manque * a.prix_unitaire) + ')</span>' : '') : '<span class="text-muted">' + __('Stock suffisant') + '</span>') + '</td>'
                     + '<td class="num">' + (pu ? ufmt('mass', pu, 1) : '—') + '</td><td class="cal-noprint">' + action + '</td></tr>';
@@ -1798,14 +1798,14 @@
         v.groupes.forEach(function (g, gi) {
             var gUsed = 0, gArea = 0, gCount = 0;
             g.panneaux.forEach(function (s0) { if (s0.placements.length) { gCount++; gArea += s0.aire; gUsed += s0.aireUtilisee; } });
-            h += '<section class="cal-groupe"><div class="card cal-card cal-group-card"><div class="cal-group-top"><h2 class="cal-group-title">' + esc(g.materiau || __('Panneaux')) + (g.epaisseur_mm ? ' · ' + fmtLen(g.epaisseur_mm) : '') + '</h2>'
-                + '<span class="cal-group-sum">' + esc(_n('%d panneau', '%d panneaux', gCount)) + ' · ' + esc(__('chute %s', pc(gArea > 0 ? (1 - gUsed / gArea) * 100 : 0))) + '</span></div>'
+            h += '<section class="cal-groupe"><div class="card cal-group-card"><div class="row-split cal-group-top"><h2 class="cal-group-title">' + esc(g.materiau || __('Panneaux')) + (g.epaisseur_mm ? ' · ' + fmtLen(g.epaisseur_mm) : '') + '</h2>'
+                + '<span class="chip chip-primary">' + esc(_n('%d panneau', '%d panneaux', gCount)) + ' · ' + esc(__('chute %s', pc(gArea > 0 ? (1 - gUsed / gArea) * 100 : 0))) + '</span></div>'
                 + '<p class="cal-group-legende">' + esc(gCount > 0 ? _n('Ce qu\'il faut pour ce matériau, puis le plan de découpe de son panneau ci-dessous.', 'Ce qu\'il faut pour ce matériau, puis le plan de découpe de chacun des %d panneaux ci-dessous.', gCount) : __('Aucun panneau de ce matériau n\'est utilisé.')) + '</p>'
                 + achatsHtml(g) + '</div>';
             if (g.nonPlacees.length) {
                 h += '<div class="cal-tray cal-noprint"><span class="cal-tray-title">' + __('Pièces non placées (glissez-les dans un panneau) :') + '</span>'
                     + g.nonPlacees.map(function (u) {
-                        return '<span class="cal-chip" data-uid="' + u.uid + '" style="background:' + meubleColor(u.meuble) + '" title="' + esc(u.raison === 'trop_grand' ? __('Plus grande que tout panneau') : (u.raison === 'retiree' ? __('Retirée du panneau') : __('Stock insuffisant'))) + '">'
+                        return '<span class="chip cal-tray-piece" data-uid="' + u.uid + '" style="background:' + meubleColor(u.meuble) + '" title="' + esc(u.raison === 'trop_grand' ? __('Plus grande que tout panneau') : (u.raison === 'retiree' ? __('Retirée du panneau') : __('Stock insuffisant'))) + '">'
                             + esc(u.nom || __('Pièce')) + ' <small>' + fmtDim(u.w) + '×' + fmtDim(u.h) + '</small></span>';
                     }).join('') + '</div>';
             }
@@ -1821,23 +1821,23 @@
                     var ep = s.def.epaisseur_mm || g.epaisseur_mm, dens = Core.densiteBois(s.def.materiau || g.materiau || s.def.nom);
                     var pPanneau = ep > 0 ? s.aire * ep / 1e9 * dens : null, pPieces = ep > 0 ? s.aireUtilisee * ep / 1e9 * dens : null;
                     var pill = function (label, value, tone, gauge) {
-                        return '<span class="cal-pill' + (tone ? ' ' + tone : '') + '"><span class="cal-pill-l">' + esc(label) + '</span><b>' + value + '</b>'
-                            + (gauge != null ? '<span class="cal-gauge"><i style="width:' + Math.max(0, Math.min(100, gauge)) + '%"></i></span>' : '') + '</span>';
+                        return '<span class="chip' + (tone ? ' ' + tone : '') + '"><span>' + esc(label) + '</span><b>' + value + '</b>'
+                            + (gauge != null ? '<span class="bar bar-sm"><span class="bar-fill" style="width:' + Math.max(0, Math.min(100, gauge)) + '%"></span></span>' : '') + '</span>';
                     };
                     pills = '<div class="cal-pills">'
-                        + pill(__('Utilisé'), pc(pct), pct >= 75 ? 'is-good' : (pct < 40 ? 'is-warn' : ''), pct)
-                        + pill(__('Chute'), pc(100 - pct), 100 - pct <= 25 ? 'is-good' : (100 - pct >= 55 ? 'is-warn' : ''))
-                        + pill(__('Perte réelle'), pc(perte), perte <= 5 ? 'is-good' : (perte >= 15 ? 'is-warn' : ''))
+                        + pill(__('Utilisé'), pc(pct), pct >= 75 ? 'chip-success' : (pct < 40 ? 'chip-warm' : ''), pct)
+                        + pill(__('Chute'), pc(100 - pct), 100 - pct <= 25 ? 'chip-success' : (100 - pct >= 55 ? 'chip-warm' : ''))
+                        + pill(__('Perte réelle'), pc(perte), perte <= 5 ? 'chip-success' : (perte >= 15 ? 'chip-warm' : ''))
                         + pill(__('Chutes réutilisables'), fmtArea(chutesArea) + (s.chutes.length ? ' <small>(' + s.chutes.length + ')</small>' : ''))
                         + (pPanneau ? pill(__('Poids'), __('≈ %s <small>dont pièces %s</small>', ufmt('mass', pPanneau, 1), ufmt('mass', pPieces, 1))) : '')
-                        + pill(__('Scie'), s.guillotine ? __('coupes traversantes') : __('non traversant'), s.guillotine ? 'is-good' : (P.mode === 'guillotine' ? 'is-warn' : ''))
+                        + pill(__('Scie'), s.guillotine ? __('coupes traversantes') : __('non traversant'), s.guillotine ? 'chip-success' : (P.mode === 'guillotine' ? 'chip-warm' : ''))
                         + '</div>';
                 }
-                h += '<div class="card cal-card cal-sheet-card' + (vide ? ' is-empty cal-noprint' : '') + '"><div class="cal-sheet-head"><strong>' + esc(vide ? __('Panneau vide') : __('Panneau %s sur %s', n, st.nbPanneaux)) + '</strong>'
+                h += '<div class="card cal-sheet-card' + (vide ? ' is-empty cal-noprint' : '') + '"><div class="cal-sheet-head"><strong class="chip chip-solid">' + esc(vide ? __('Panneau vide') : __('Panneau %s sur %s', n, st.nbPanneaux)) + '</strong>'
                     + editPanneauHtml(s, gi, si)
                     + '<span>' + fmtDims(s.def.longueur_mm, s.def.largeur_mm) + '</span>'
                     + (vide ? '<span class="text-muted">' + __('non compté — déposez-y des pièces') + '</span>' : '<span>' + esc(_n('%d pièce', '%d pièces', s.placements.length)) + '</span>')
-                    + (s.extra ? '<span class="cal-statut cal-statut-warn">' + __('supplémentaire') + '</span>' : '') + (s.def.est_chute ? '<span class="cal-statut">' + __('chute') + '</span>' : '')
+                    + (s.extra ? '<span class="chip chip-warm">' + __('supplémentaire') + '</span>' : '') + (s.def.est_chute ? '<span class="chip">' + __('chute') + '</span>' : '')
                     + (vide && s.extra ? '<button type="button" class="cal-icon-btn cal-noprint" data-act="remove-sheet" data-g="' + gi + '" data-s="' + si + '" title="' + esc(__('Retirer ce panneau')) + '">' + ICON['trash-2'] + '</button>' : '') + '</div>'
                     + pills
                     + '<div class="cal-sheet-body' + (vide ? '' : ' has-side') + '">' + (vide ? '' : '<div class="cal-sheet-side"><div class="cal-sel-slot" data-g="' + gi + '" data-s="' + si + '"></div>' + legendeSheet(s) + '</div>') + sheetSvg(s, P, gi, si) + '</div>'
@@ -1858,9 +1858,6 @@
         placeChuteBadges();
     }
 
-    function kpi(label, value, sub, tone) {
-        return '<div class="kpi ' + tone + '"><div class="kpi-label">' + esc(label) + '</div><div class="kpi-value">' + esc(value) + '</div><div class="cal-kpi-sub">' + esc(sub) + '</div></div>';
-    }
     // Édition manuelle --------------------------------------------------------------------------
 
     /** Retrouve une pièce par son uid : placée sur un panneau, ou dans la liste des pièces non placées. */
@@ -1922,7 +1919,7 @@
         Array.prototype.forEach.call(paneCal.querySelectorAll('.cal-piece'), function (el) {
             el.classList.toggle('is-selected', uid != null && +el.getAttribute('data-uid') === uid);
         });
-        Array.prototype.forEach.call(paneCal.querySelectorAll('.cal-chip'), function (el) {
+        Array.prototype.forEach.call(paneCal.querySelectorAll('.cal-tray-piece'), function (el) {
             el.classList.toggle('is-selected', uid != null && +el.getAttribute('data-uid') === uid);
         });
         renderSelBar();
@@ -1937,7 +1934,7 @@
         V.helpOpen = !!open;
         var pop = paneCal.querySelector('#cal-help-pop');
         if (pop) pop.hidden = !V.helpOpen;
-        var btn = paneCal.querySelector('.cal-tb[data-act="help"]');
+        var btn = paneCal.querySelector('.float-btn[data-act="help"]');
         if (btn) btn.classList.toggle('is-on', V.helpOpen);
     }
 
@@ -2334,7 +2331,7 @@
             d.moved = true;
             var orig = paneCal.querySelector('.cal-piece[data-uid="' + d.uid + '"]');
             if (orig) orig.classList.add('is-dragging');
-            var chip = paneCal.querySelector('.cal-chip[data-uid="' + d.uid + '"]');
+            var chip = paneCal.querySelector('.cal-tray-piece[data-uid="' + d.uid + '"]');
             if (chip) chip.classList.add('is-dragging');
         }
         clearGhost();
@@ -2381,7 +2378,7 @@
         host.addEventListener('pointerdown', function (e) {
             if (e.pointerType === 'mouse' && e.button !== 0) return;
             if (e.target.closest('.cal-rot-handle, .cal-lock-handle')) return;
-            var el = e.target.closest('.cal-piece, .cal-chip');
+            var el = e.target.closest('.cal-piece, .cal-tray-piece');
             if (!el) return;
             var uid = +el.getAttribute('data-uid'), f = findPiece(uid);
             if (!f) return;
@@ -2421,7 +2418,7 @@
             if (plusBtn) return;
             var b = e.target.closest('[data-act]');
             if (!b) {
-                if (host.contains(e.target) && !e.target.closest('.cal-piece, .cal-chip, input, label, kbd, .cal-selbar, .cal-help-pop, .cal-move-menu') && V.sel != null) select(null);
+                if (host.contains(e.target) && !e.target.closest('.cal-piece, .cal-tray-piece, input, label, kbd, .cal-selbar, .cal-help-pop, .cal-move-menu') && V.sel != null) select(null);
                 return;
             }
             var act = b.getAttribute('data-act');
@@ -2455,7 +2452,7 @@
         });
 
         host.addEventListener('dblclick', function (e) {
-            var el = e.target.closest('.cal-piece, .cal-chip');
+            var el = e.target.closest('.cal-piece, .cal-tray-piece');
             if (!el || e.target.closest('.cal-rot-handle, .cal-lock-handle, .cal-lock-badge')) return;
             select(+el.getAttribute('data-uid'));
             rotateSelected();
@@ -2988,9 +2985,9 @@
         });
         if (!noms.length) { host.innerHTML = ''; return; }
         var ouv = R.ouvertures.filter(function (o) { return o.l > 0 && o.h > 0; });
-        var h = '<div class="card cal-card"><h3 class="cal-card-title">' + __('Contrôle de passage') + '</h3>'
+        var h = '<div class="card"><div class="card-head"><h3>' + __('Contrôle de passage') + '</h3></div>'
             + '<p class="text-muted cal-intro">' + esc(__('Vérifiez qu\'un meuble monté passe par les ouvertures du véhicule (porte latérale, porte arrière…). Indiquez les ouvertures, puis les trois cotes montées de chaque meuble ; le calcul retient ses deux plus petites cotes et laisse %s de jeu. Les cotes proposées en grisé sont les plus grandes pièces : saisissez les cotes réelles du meuble assemblé.', fmtLen(JEU_PASSAGE))) + '</p>'
-            + '<div class="cal-table-wrap"><table class="cal-table cal-masses"><thead><tr><th>' + __('Ouverture') + '</th><th class="num">' + esc(__('Largeur (%s)', UL)) + '</th><th class="num">' + esc(__('Hauteur (%s)', UL)) + '</th><th></th></tr></thead><tbody>'
+            + '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Ouverture') + '</th><th class="num">' + esc(__('Largeur (%s)', UL)) + '</th><th class="num">' + esc(__('Hauteur (%s)', UL)) + '</th><th></th></tr></thead><tbody>'
             + (R.ouvertures.length ? R.ouvertures.map(function (o, i) {
                 return '<tr><td><input type="text" class="cal-mini cal-mini-nom" data-o="' + i + '" data-f="nom" value="' + esc(o.nom) + '" placeholder="' + esc(__('ex. Porte arrière')) + '" aria-label="' + esc(__('Nom de l\'ouverture')) + '"></td>'
                     + '<td class="num"><input type="text" inputmode="decimal" class="cal-mini" data-o="' + i + '" data-f="l" value="' + (o.l > 0 ? esc(dimIn(o.l)) : '') + '" aria-label="' + esc(__('Largeur de l\'ouverture')) + '"></td>'
@@ -2998,14 +2995,14 @@
                     + '<td><button type="button" class="cal-icon-btn" data-odel="' + i + '" title="' + esc(__('Supprimer cette ouverture')) + '" aria-label="' + esc(__('Supprimer cette ouverture')) + '">' + ICON['trash-2'] + '</button></td></tr>';
             }).join('') : '<tr><td colspan="4" class="text-muted">' + __('Aucune ouverture pour l\'instant.') + '</td></tr>')
             + '</tbody></table></div><div class="cal-actions"><button type="button" class="btn" id="cal-o-add">' + ICON.plus + ' ' + __('Ajouter une ouverture') + '</button></div>'
-            + '<div class="cal-table-wrap"><table class="cal-table cal-masses"><thead><tr><th>' + __('Meuble') + '</th><th class="num">' + esc(__('Cote %s (%s)', 1, UL)) + '</th><th class="num">' + esc(__('Cote %s (%s)', 2, UL)) + '</th><th class="num">' + esc(__('Cote %s (%s)', 3, UL)) + '</th><th>' + __('Passage') + '</th></tr></thead><tbody>'
+            + '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Meuble') + '</th><th class="num">' + esc(__('Cote %s (%s)', 1, UL)) + '</th><th class="num">' + esc(__('Cote %s (%s)', 2, UL)) + '</th><th class="num">' + esc(__('Cote %s (%s)', 3, UL)) + '</th><th>' + __('Passage') + '</th></tr></thead><tbody>'
             + noms.map(function (k, i) {
                 var c = R.meubles[k] || [0, 0, 0], ok3 = c[0] > 0 && c[1] > 0 && c[2] > 0, verdict;
                 if (!ok3) verdict = '<span class="text-muted">' + __('Renseignez les trois cotes.') + '</span>';
                 else if (!ouv.length) verdict = '<span class="text-muted">' + __('Ajoutez une ouverture.') + '</span>';
                 else verdict = ouv.map(function (o) {
                     var ok = passePar(c, o);
-                    return '<span class="cal-pass-pill ' + (ok ? 'cal-ok' : 'cal-ko') + '">' + (ok ? ICON.check : ICON.x) + esc(o.nom || (IMP ? fmtPair(o.l, o.h) : fmt(o.l, 0) + ' × ' + fmt(o.h, 0))) + '</span>';
+                    return '<span class="chip ' + (ok ? 'chip-success' : 'chip-danger') + '">' + (ok ? ICON.check : ICON.x) + esc(o.nom || (IMP ? fmtPair(o.l, o.h) : fmt(o.l, 0) + ' × ' + fmt(o.h, 0))) + '</span>';
                 }).join('');
                 function cell(j) {
                     return '<td class="num"><input type="text" inputmode="decimal" class="cal-mini" data-m="' + i + '" data-d="' + j + '" value="' + (c[j] > 0 ? esc(dimIn(c[j])) : '') + '"'

@@ -83,9 +83,9 @@ $poidsZero = '0 ' . unit_label('mass');
     'totalFiltre' => count($filtreZones) > 1 ? __f('Total : %s', $poidsAffiche($poidsTotalFiltre) ?? $poidsZero) : null,
 ]); ?>
 
-<div class="masses-layout">
+<div class="layout masses-layout">
     <div class="masses-side">
-        <section class="card mas-schema-synthese masses-schema-col">
+        <section class="card masses-schema-col">
             <div class="card-head">
                 <h3><?= __h('Schéma du van') ?></h3>
                 <form method="get" class="masses-passagers-toggle">
@@ -112,8 +112,8 @@ $poidsZero = '0 ' . unit_label('mass');
             <p class="field-hint mas-schema-aide"><?= __h('Plus une zone est foncée, plus elle est chargée.') ?> <?= __h('Le poids du conducteur est déjà compté dans le poids à vide.') ?></p>
             <?php if ($chargeUtileDisponible !== null): $pctU = $chargeUtileDisponible > 0 ? (int)round($poidsAjoute / $chargeUtileDisponible * 100) : 100; ?>
                 <div class="mas-charge-mini">
-                    <div class="mas-charge-mini-tete"><span><?= __h('Charge utile') ?></span><strong><?= unit_fmt('mass', $poidsAjoute, 1) ?> <small>/ <?= Units::imperial() || I18n::lang() !== 'fr' ? unit_fmt('mass', $chargeUtileDisponible, 0) : $chargeUtileDisponible . ' kg' ?></small></strong></div>
-                    <div class="progress-track" role="img" aria-label="<?= h(pct($pctU)) ?>"><div class="progress-fill" style="width:<?= min(100, $pctU) ?>%"></div></div>
+                    <div class="mas-charge-mini-tete row-split"><span><?= __h('Charge utile') ?></span><strong><?= unit_fmt('mass', $poidsAjoute, 1) ?> <small>/ <?= Units::imperial() || I18n::lang() !== 'fr' ? unit_fmt('mass', $chargeUtileDisponible, 0) : $chargeUtileDisponible . ' kg' ?></small></strong></div>
+                    <div class="bar bar-md" role="img" aria-label="<?= h(pct($pctU)) ?>"><div class="bar-fill" style="width:<?= min(100, $pctU) ?>%"></div></div>
                 </div>
             <?php endif; ?>
         </section>
@@ -123,7 +123,7 @@ $poidsZero = '0 ' . unit_label('mass');
         <?php if ($filtreZones): ?>
             <?php foreach ($filtreZones as $zoneId): $zd = $zonesDetail[$zoneId]; ?>
                 <?php $zonePct = $totalZones > 0 ? (int)round($zd['total'] / $totalZones * 100) : 0; ?>
-                <div class="card piece-groupe-colore masses-zone-card" style="--cat-couleur: var(--primary)">
+                <div class="card piece-groupe-colore masses-zone-card">
                     <div class="piece-groupe-header">
                         <div class="piece-groupe-id">
                             <?= van_schema_mini([$zoneId]) ?>
@@ -133,11 +133,11 @@ $poidsZero = '0 ' . unit_label('mass');
                         <dl class="piece-groupe-stats mas-stats">
                             <div class="pgs pgs-livrees" title="<?= __h('Part du poids ajouté') ?>">
                                 <dt><?= __h('Part du van') ?></dt>
-                                <dd><span class="progress-track" role="img" aria-label="<?= h(pct($zonePct)) ?>"><span class="progress-fill" style="width:<?= $zonePct ?>%"></span></span><b><?= h(pct($zonePct)) ?></b></dd>
+                                <dd><span class="bar bar-sm" role="img" aria-label="<?= h(pct($zonePct)) ?>"><span class="bar-fill" style="width:<?= $zonePct ?>%"></span></span><b><?= h(pct($zonePct)) ?></b></dd>
                             </div>
                             <div class="pgs">
                                 <dt><?= __h('Poids') ?></dt>
-                                <dd><b><?= $poidsAffiche($zd['total']) ?? $poidsZero ?></b></dd>
+                                <dd><b class="chip chip-primary"><?= $poidsAffiche($zd['total']) ?? $poidsZero ?></b></dd>
                             </div>
                         </dl>
                     </div>
@@ -167,7 +167,7 @@ $poidsZero = '0 ' . unit_label('mass');
                                     <td><span class="liste-cat-pastille"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h(__($p['categorie_nom'])) ?></span></td>
                                     <td class="num qte-col"><?= $fmtNum((float)$p['quantite']) ?></td>
                                     <td class="num poids-input-col"><?= poids_inline_input((float)$p['poids_unitaire_kg'], '/pieces/' . $p['id'] . '/poids') ?></td>
-                                    <td class="num poids-col"><?= $poidsAffiche($p['poids_zone']) ?? '—' ?><?php if ($zd['total'] > 0): ?><span class="mas-part" title="<?= h(pct(round($p['poids_zone'] / $zd['total'] * 100))) ?>"><span style="width:<?= round($p['poids_zone'] / $zd['total'] * 100, 1) ?>%"></span></span><?php endif; ?></td>
+                                    <td class="num poids-col"><?= $poidsAffiche($p['poids_zone']) ?? '—' ?><?php if ($zd['total'] > 0): ?><span class="bar bar-sm mas-part" title="<?= h(pct(round($p['poids_zone'] / $zd['total'] * 100))) ?>"><span class="bar-fill" style="width:<?= round($p['poids_zone'] / $zd['total'] * 100, 1) ?>%"></span></span><?php endif; ?></td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
@@ -179,7 +179,7 @@ $poidsZero = '0 ' . unit_label('mass');
             <?php endforeach; ?>
         <?php else: ?>
             <?php $pctPesees = $resume['nbActives'] > 0 ? (int)round($resume['nbPesees'] / $resume['nbActives'] * 100) : 0; ?>
-            <div class="card piece-groupe-colore masses-zone-card" style="--cat-couleur: var(--primary)">
+            <div class="card piece-groupe-colore masses-zone-card">
                 <div class="piece-groupe-header">
                     <div class="piece-groupe-id">
                         <h3><?= __h('Toutes les pièces pesées') ?></h3>
@@ -188,11 +188,11 @@ $poidsZero = '0 ' . unit_label('mass');
                     <dl class="piece-groupe-stats mas-stats">
                         <div class="pgs pgs-livrees" title="<?= __h('Pièces dont le poids est renseigné') ?>">
                             <dt><?= __h('Pesées') ?></dt>
-                            <dd><span class="progress-track" role="img" aria-label="<?= h(pct($pctPesees)) ?>"><span class="progress-fill" style="width:<?= $pctPesees ?>%"></span></span><b><?= (int)$resume['nbPesees'] ?>/<?= (int)$resume['nbActives'] ?></b></dd>
+                            <dd><span class="bar bar-sm" role="img" aria-label="<?= h(pct($pctPesees)) ?>"><span class="bar-fill" style="width:<?= $pctPesees ?>%"></span></span><b><?= (int)$resume['nbPesees'] ?>/<?= (int)$resume['nbActives'] ?></b></dd>
                         </div>
                         <div class="pgs">
                             <dt><?= __h('Poids') ?></dt>
-                            <dd><b><?= $poidsAffiche($totalZones) ?? $poidsZero ?></b></dd>
+                            <dd><b class="chip chip-primary"><?= $poidsAffiche($totalZones) ?? $poidsZero ?></b></dd>
                         </div>
                     </dl>
                 </div>
@@ -226,7 +226,7 @@ $poidsZero = '0 ' . unit_label('mass');
                                 <td><span class="liste-cat-pastille"><?= categorie_pastille($p['categorie_couleur'] ?? null) ?> <?= h(__($p['categorie_nom'])) ?></span></td>
                                 <td class="num qte-col"><?= $fmtNum((float)$p['quantite']) ?></td>
                                 <td class="num poids-input-col"><?= poids_inline_input((float)$p['poids_unitaire_kg'], '/pieces/' . $p['id'] . '/poids') ?></td>
-                                <td class="num poids-col"><?= $poidsAffiche($p['poids_total_piece']) ?? '—' ?><?php if ($poidsMax > 0): ?><span class="mas-part" title="<?= h($totalZones > 0 ? pct(round($p['poids_total_piece'] / $totalZones * 100)) : '') ?>"><span style="width:<?= round($p['poids_total_piece'] / $poidsMax * 100, 1) ?>%"></span></span><?php endif; ?></td>
+                                <td class="num poids-col"><?= $poidsAffiche($p['poids_total_piece']) ?? '—' ?><?php if ($poidsMax > 0): ?><span class="bar bar-sm mas-part" title="<?= h($totalZones > 0 ? pct(round($p['poids_total_piece'] / $totalZones * 100)) : '') ?>"><span class="bar-fill" style="width:<?= round($p['poids_total_piece'] / $poidsMax * 100, 1) ?>%"></span></span><?php endif; ?></td>
                                 <td class="zone-col">
                                     <?php if ($zoneIds): ?>
                                         <?= van_schema_mini($zoneIds) ?>

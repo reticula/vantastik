@@ -21,3 +21,4 @@ uploads/signets/*
 *.css.lock
 *.js.lock
 *.php.lock
+*.md.lock

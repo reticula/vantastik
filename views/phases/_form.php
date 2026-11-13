@@ -61,7 +61,7 @@ $pct = $avecAvancement ? (int)round((float)$phase['pct_moyen']) : 0;
                     <div class="tf-etiquette"><?= __h('Avancement') ?></div>
                     <span class="tf-pct"><?= pct($pct) ?></span>
                 </div>
-                <div class="tf-piste" role="img" aria-label="<?= h(pct($pct)) ?>"><span style="width:<?= $pct ?>%"></span></div>
+                <div class="bar bar-lg" role="img" aria-label="<?= h(pct($pct)) ?>"><span class="bar-fill" style="width:<?= $pct ?>%"></span></div>
             <?php endif; ?>
         </section>
     </div>
