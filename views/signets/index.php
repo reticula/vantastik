@@ -174,7 +174,7 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
 <?php endif; ?>
 
 <?php if ($totalSignets === 0): ?>
-    <div class="signet-etapes">
+    <div class="signet-etapes enter-stagger">
         <div class="card card-cell signet-etape">
             <span class="stat stat-xl signet-etape-num">1</span>
             <p><?= __('<strong>Trouvez</strong> un produit, un tuto ou une idée sur le web.') ?></p>
@@ -201,7 +201,7 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
                     <span class="signet-section-title"><?= icon('pin') ?> <?= __h('Épinglés') ?></span>
                     <span class="chip chip-count"><?= count($epingles) ?></span>
                 </summary>
-                <div class="signet-grid is-<?= h($vue) ?>">
+                <div class="signet-grid enter-stagger is-<?= h($vue) ?>">
                     <?php foreach ($epingles as $s): View::partial('signets/_card', ['s' => $s]); endforeach; ?>
                 </div>
             </details>
@@ -222,7 +222,7 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
                     <span class="signet-section-title"><?= h(__($categorieNom)) ?></span>
                     <span class="chip chip-count"><?= count($signets) ?></span>
                 </summary>
-                <div class="signet-grid is-<?= h($vue) ?>">
+                <div class="signet-grid enter-stagger is-<?= h($vue) ?>">
                     <?php foreach ($signets as $s): View::partial('signets/_card', ['s' => $s]); endforeach; ?>
                 </div>
             </details>

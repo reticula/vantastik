@@ -857,6 +857,21 @@ h3 { font-weight: 700; font-size: var(--fs-lg); margin: var(--sp-4) 0 var(--sp-2
     .page-top > :is(.span-3, .span-4, .span-5):nth-child(3) { grid-column: 1 / -1; }
 }
 
+/* Apparition échelonnée des enfants (tuiles du tableau de bord, des synthèses, cartes des signets) : glissement de 10 px et fondu,
+   60 ms d'écart entre deux éléments, au plus 8 crans. Désactivée si l'utilisateur demande moins de mouvement. */
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes tile-in { from { opacity: 0; transform: translateY(10px); } }
+    .enter-stagger > * { animation: tile-in var(--dur-slow) var(--ease-out) both; }
+    .enter-stagger > :nth-child(2) { animation-delay: 60ms; }
+    .enter-stagger > :nth-child(3) { animation-delay: 120ms; }
+    .enter-stagger > :nth-child(4) { animation-delay: 180ms; }
+    .enter-stagger > :nth-child(5) { animation-delay: 240ms; }
+    .enter-stagger > :nth-child(6) { animation-delay: 300ms; }
+    .enter-stagger > :nth-child(7) { animation-delay: 360ms; }
+    .enter-stagger > :nth-child(8) { animation-delay: 420ms; }
+    .enter-stagger > :nth-child(n+9) { animation-delay: 480ms; }
+}
+
 /* Libellé à gauche, valeur à droite, alignés sur la ligne de base. */
 .row-split { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
 
@@ -3953,10 +3968,6 @@ h3 > .tab-n { margin-left: var(--sp-2); vertical-align: middle; color: var(--tex
 .kebab-item .icon { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; color: var(--text-muted); }
 .kebab-item .tab-badge { margin-left: auto; }
 .kebab-menu .kebab-item[href] { white-space: nowrap; }
-@media (prefers-reduced-motion: no-preference) {
-    @keyframes fc-entree { from { opacity: 0; transform: translateY(10px); } }
-}
-
 dialog.popover.dlg-confirm,
 dialog.popover.dlg-suppr { max-width: 26rem; border-radius: var(--radius-lg); }
 dialog.popover.dlg-confirm::backdrop,
@@ -5872,9 +5883,6 @@ html { scrollbar-gutter: stable; }
 }
 .fc-tuile { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: var(--sp-4); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); }
 .fc-tuile h4 { margin: 0; font-size: var(--fs-md); font-weight: 700; }
-@media (prefers-reduced-motion: no-preference) {
-    .fc-tuile { animation: fc-entree var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
-}
 
 /* Tuile « Dimensions » : plan du véhicule vu de dessus (SVG) et mesures à côté (dessous sous 960 px). */
 .fc-hero { display: grid; grid-template-columns: minmax(0, 1fr) 11.5rem; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "tete tete" "plan mesures"; column-gap: var(--sp-4); align-items: stretch; }

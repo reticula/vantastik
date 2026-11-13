@@ -176,7 +176,7 @@ $toutTermine = $nbPhases > 0 && !$phasesEnCours && $phaseSuivante === null;
 </dialog>
 
 <?php if ($vue === 'synthese' && !empty($phases)): ?>
-<div class="page-top phases-synthese">
+<div class="page-top phases-synthese enter-stagger">
 
     <?php // Avancement global : même tuile pleine que les autres synthèses (jauge puis deux repères avec leur barre). ?>
     <?php View::partial('_syn_jauge', [

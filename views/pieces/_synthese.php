@@ -77,7 +77,7 @@ usort($aCommander, fn($x, $y) => $montant($y) <=> $montant($x));
 $resteACommander = array_sum(array_map($montant, $aCommander));
 $totalEngage = array_sum(array_column($engage, 'montant'));
 ?>
-<div class="page-top">
+<div class="page-top enter-stagger">
     <?php View::partial('_syn_jauge', [
         'titre' => __('Budget des pièces'), 'pct' => $pctBudget, 'label' => __f('Budget dépensé : %s', pct($pctBudget)), 'classe' => 'span-3',
         'chiffre' => euros($reel), 'sous' => __f('dépensés sur %s prévus', euros($prevu)),

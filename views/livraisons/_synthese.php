@@ -79,7 +79,7 @@ $topFournisseurs = array_slice($parFournisseur, 0, 6, true);
 
 $ouvrir = fn(array $l): string => 'data-open-popover="edit-livraison-' . (int)$l['id'] . '" title="' . h(__f('Modifier « %s »', $l['article'])) . '"';
 ?>
-<div class="page-top">
+<div class="page-top enter-stagger">
     <?php View::partial('_syn_jauge', [
         'titre' => __('Livraisons'), 'pct' => $nb > 0 ? (int)round(count($livrees) / $nb * 100) : 0, 'label' => __f('%d/%d livrées', count($livrees), $nb), 'classe' => 'span-3',
         'chiffre' => count($livrees) . ' / ' . $nb, 'sous' => __('livraisons reçues'),

@@ -18,7 +18,7 @@
     $pctUtilise = $chargeUtileDisponible !== null ? ($chargeUtileDisponible > 0 ? (int)round($poidsAjoute / $chargeUtileDisponible * 100) : 100) : 0;
     $depasse = $margeRestante !== null && $margeRestante < 0;
 ?>
-<div class="page-top">
+<div class="page-top enter-stagger">
     <?php View::partial('_syn_jauge', [
         'titre' => __('Charge utile'), 'pct' => min(100, $pctUtilise), 'label' => __f('Charge utile utilisée : %s', pct($pctUtilise)), 'classe' => 'span-3',
         'chiffre' => unit_fmt('mass', $poidsAjoute, 1), 'sous' => $chargeUtileDisponible !== null ? __f('ajoutés sur %s disponibles', Units::imperial() || I18n::lang() !== 'fr' ? unit_fmt('mass', $chargeUtileDisponible, 0) : $chargeUtileDisponible . ' kg') : __('Renseignez le PTAC et le poids à vide sur la fiche véhicule.'),

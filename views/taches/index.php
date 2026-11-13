@@ -71,7 +71,7 @@ foreach ($segmentsStatut as $seg) {
 }
 ?>
 <?php if ($vue === 'synthese' && $totalBilan > 0): ?>
-<div class="page-top">
+<div class="page-top enter-stagger">
 
 
 

@@ -29,7 +29,7 @@
 ?>
 <h1 class="dashboard-title"><?= icon('layout-dashboard') ?> <?= __h('Tableau de bord') ?></h1>
 
-<div class="dash-grid page-top">
+<div class="dash-grid page-top enter-stagger">
 
 <?php if (!empty($vehicule)): ?>
     <?php
