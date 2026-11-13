@@ -27,6 +27,7 @@ $ExcludePatterns = @(
     # Outils du design system (captures d'ecran, comparaison, controle des ecarts) et sa documentation :
     'scripts/ds-capture.js',
     'scripts/ds-diff.php',
+    'scripts/ds-unused.php',
     'scripts/design-check.php',
     'scripts/design-check.baseline.json',
     'DESIGN.md',

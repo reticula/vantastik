@@ -6,7 +6,7 @@
 // la ligne « const cfg » ci-dessous (modifiable par sed avant chaque lancement).
 // Sortie : H:/Stratis/van-snapshots/ds/<label>/<largeur>-<thème>/<page>.png
 async (page) => {
-    const cfg = { label: 'w2', widths: [375, 768, 1280], themes: ['light', 'dark'], only: null };
+    const cfg = { label: 'w3', widths: [375, 768, 1280], themes: ['light', 'dark'], only: null };
     const base = 'http://localhost:8020';
     const heights = { 375: 812, 768: 1024, 1280: 800 };
     const pages = [
