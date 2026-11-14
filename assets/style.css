@@ -98,6 +98,9 @@
     --sp-8: 4rem;
     --card-pad: var(--sp-5);
     --hit: 2.5rem;
+    /* Onglets en pilule : valeurs entières en px (la base de 15 px donne des demi-pixels qui décentrent la pilule active d'un pixel). */
+    --tab-inset: 4px;
+    --tab-h: 38px;
 
     --radius-xs: 4px;
     --radius-sm: 8px;
@@ -178,7 +181,7 @@
     --topbar-height: 64px;
 }
 @media (pointer: coarse) {
-    :root { --hit: 2.75rem; }
+    :root { --hit: 2.75rem; --tab-h: 44px; }
 }
 @media (max-width: 899px) {
     :root { --card-pad: var(--sp-4); }
@@ -1508,9 +1511,9 @@ body.is-dragging-carte * { cursor: grabbing !important; user-select: none; }
 .toolbar h1 { margin: 0; }
 
 /* Onglets : groupe en pilule (composant de tout le site). L'onglet actif prend le fond violet ; défile horizontalement. */
-.tabs { display: flex; width: fit-content; max-width: 100%; gap: var(--sp-1); margin-bottom: var(--sp-4); padding: var(--sp-1); border: 1px solid var(--hairline); border-radius: var(--pill); background: var(--surface); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.tabs { display: flex; width: fit-content; max-width: 100%; gap: var(--tab-inset); margin-bottom: var(--sp-4); padding: var(--tab-inset); border: 1px solid var(--hairline); border-radius: var(--pill); background: var(--surface); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-.tabs a { display: inline-flex; align-items: center; min-height: var(--hit); margin: 0; padding: var(--sp-2) var(--sp-4); border-radius: var(--pill); background: var(--surface); color: var(--text); font-size: var(--fs-md); font-weight: 600; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+.tabs a { display: inline-flex; align-items: center; height: var(--tab-h); margin: 0; padding: 0 var(--sp-4); border-radius: var(--pill); background: var(--surface); color: var(--text); font-size: var(--fs-md); font-weight: 600; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
 .tabs a:hover { background: color-mix(in srgb, var(--primary) 9%, var(--surface)); color: var(--text); }
 .tabs a:has(> .icon) { gap: var(--sp-2); }
 .tabs a.active { background: var(--primary); color: var(--primary-text); font-weight: 700; }
@@ -3354,7 +3357,7 @@ a.row-nom-btn:hover { color: var(--primary-accent); }
 /* Liste : sections par urgence. */
 @media (max-width: 699px) {
     .tabs { width: 100%; }
-    .tabs a { flex: 1 1 auto; justify-content: center; padding: var(--sp-2) var(--sp-2); font-size: var(--fs-sm); }
+    .tabs a { flex: 1 1 auto; justify-content: center; padding: 0 var(--sp-2); font-size: var(--fs-sm); }
 }
 
 /* ==========================================================================================================
