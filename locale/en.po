@@ -11,6 +11,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Nouveau : Mise à jour — une nouvelle version publiée sur GitHub est téléchargée et installée automatiquement à l'ouverture d'une page (désactivable avec UPDATE_AUTO=0 dans .env) ; le résultat de la dernière installation s'affiche dans la carte."
+msgstr "New: Update — a new version published on GitHub is downloaded and installed automatically when a page is opened (can be turned off with UPDATE_AUTO=0 in .env); the result of the last installation is shown in the card."
+
+#: CHANGELOG.txt:5
+msgid "Nouveau : Paramètres > Mise à jour — bouton « Installer la vX.Y.Z » pour télécharger et installer tout de suite la version publiée sur GitHub."
+msgstr "New: Settings > Update — “Install vX.Y.Z” button to download and install the version published on GitHub right away."
+
+#: CHANGELOG.txt:4
 msgid "Correctif : Mise à jour — la recherche d'une nouvelle version n'affiche plus d'avertissement PHP 8.4 sur les serveurs sans extension curl."
 msgstr "Fix: Update — looking for a new version no longer shows a PHP 8.4 warning on servers without the curl extension."
 
@@ -12200,10 +12208,6 @@ msgstr "Look for a new version"
 msgid "publiée le %s"
 msgstr "published on %s"
 
-#: views/parametres/index.php:289
-msgid "Téléchargez l'archive jointe à cette version sur GitHub, puis déposez-la ci-dessous pour l'appliquer."
-msgstr "Download the archive attached to this version on GitHub, then drop it below to apply it."
-
 #: views/parametres/index.php:294
 msgid "La version installée (v%1$s) est plus récente que la dernière version publiée (v%2$s)."
 msgstr "The installed version (v%1$s) is newer than the latest published version (v%2$s)."
@@ -13872,3 +13876,51 @@ msgstr "Next"
 #: views/vehicule/onboarding.php:207
 msgid "Enregistrer et continuer"
 msgstr "Save and continue"
+
+#: src/Controllers/SettingsController.php:465
+msgid "Aucune version plus récente n'est publiée sur GitHub."
+msgstr "No newer version is published on GitHub."
+
+#: src/Controllers/SettingsController.php:470
+msgid "Mise à jour v%s installée avec succès."
+msgstr "Update v%s installed successfully."
+
+#: src/UpdateManager.php:541
+msgid "Le téléchargement de l'archive depuis GitHub a échoué."
+msgstr "Downloading the archive from GitHub failed."
+
+#: src/UpdateManager.php:528
+msgid "Une mise à jour est déjà en cours."
+msgstr "An update is already in progress."
+
+#: src/UpdateManager.php:534
+msgid "Aucune archive .zip n'est jointe à cette version sur GitHub."
+msgstr "No .zip archive is attached to this release on GitHub."
+
+#: src/UpdateManager.php:537
+msgid "Le dossier storage/ n'est pas accessible en écriture."
+msgstr "The storage/ folder is not writable."
+
+#: src/UpdateManager.php:546
+msgid "L'archive téléchargée ne correspond pas à la version annoncée (v%s)."
+msgstr "The downloaded archive does not match the announced version (v%s)."
+
+#: views/parametres/index.php:313
+msgid "Échec de l'installation automatique : %s"
+msgstr "Automatic installation failed: %s"
+
+#: views/parametres/index.php:315
+msgid "Aucune archive n'est jointe à cette version : récupérez-la sur GitHub, puis déposez-la ci-dessous."
+msgstr "No archive is attached to this release: get it from GitHub, then drop it below."
+
+#: views/parametres/index.php:317
+msgid "Cette version s'installera automatiquement à l'ouverture d'une prochaine page, ou tout de suite avec le bouton ci-dessous."
+msgstr "This version will install itself the next time a page is opened, or right now with the button below."
+
+#: views/parametres/index.php:323
+msgid "Installer la v%s"
+msgstr "Install v%s"
+
+#: views/parametres/index.php:332
+msgid "Dernière installation : v%1$s le %2$s"
+msgstr "Last installation: v%1$s on %2$s"

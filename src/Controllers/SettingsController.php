@@ -449,18 +449,28 @@ function maj_appliquer(array $params): void
         redirect('/parametres#maj');
     }
 
-    // Données d'exemple seulement : elles sont synthétiques et peuvent être régénérées sans
-    // perte, contrairement aux véhicules/tâches/pièces réels de l'utilisateur, jamais touchés.
-    try {
-        if (demo_vehicule_exists(db())) {
-            clear_demo_data(db());
-            load_demo_data(db());
-        }
-    } catch (Throwable $e) {
-        // Non bloquant : la mise à jour du code a déjà réussi, le rechargement de la démo n'est qu'un bonus.
-    }
+    // Données d'exemple seulement : synthétiques, régénérées sans perte (jamais les données réelles).
+    update_post_apply();
 
     Flash::success(__f('Mise à jour v%s appliquée avec succès.', $info['version']));
+    redirect('/parametres#maj');
+}
+
+/** Télécharge sur GitHub la version publiée la plus récente, puis l'installe (même chemin que l'installation automatique). */
+function maj_installer(array $params): void
+{
+    Csrf::verifyOrFail();
+    $res = update_github_check(true);
+    if (empty($res['ok']) || empty($res['plus_recent'])) {
+        Flash::error(__('Aucune version plus récente n\'est publiée sur GitHub.'));
+        redirect('/parametres#maj');
+    }
+    $r = update_github_install($res['release']);
+    if ($r['ok']) {
+        Flash::success(__f('Mise à jour v%s installée avec succès.', $res['release']['version']));
+    } else {
+        Flash::error(__f('Échec de la mise à jour : %s', $r['erreur']));
+    }
     redirect('/parametres#maj');
 }
 

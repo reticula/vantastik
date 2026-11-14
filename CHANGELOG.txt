@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.22.4 (2026-11-14)
+- Nouveau : Mise à jour — une nouvelle version publiée sur GitHub est téléchargée et installée automatiquement à l'ouverture d'une page (désactivable avec UPDATE_AUTO=0 dans .env) ; le résultat de la dernière installation s'affiche dans la carte.
+- Nouveau : Paramètres > Mise à jour — bouton « Installer la vX.Y.Z » pour télécharger et installer tout de suite la version publiée sur GitHub.
+
 ## 0.22.3 (2026-11-14)
 - Correctif : Mise à jour — la recherche d'une nouvelle version n'affiche plus d'avertissement PHP 8.4 sur les serveurs sans extension curl.
 - Amélioration : Mise à jour — les boutons « Mettre à jour » et « Supprimer la mise à jour » tiennent sur une même ligne.

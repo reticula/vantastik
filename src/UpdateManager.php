@@ -214,8 +214,7 @@ function changelog_since(string $version, array $entries): array
  * Interroge l'API « dernière Release » du dépôt, au plus une fois toutes les 6 heures (le résultat est
  * mémorisé dans storage/update-check.json : l'API anonyme est limitée à 60 requêtes par heure et par
  * adresse, et une page Paramètres ne doit pas attendre GitHub à chaque ouverture). Une erreur est
- * mémorisée 15 minutes seulement. Ne télécharge ni n'installe rien : l'archive se récupère sur la page
- * de la Release puis se dépose comme d'habitude.
+ * mémorisée 15 minutes seulement. L'installation d'une version trouvée est décrite plus bas.
  *
  * Dépôt privé : l'API répond alors 404 sans jeton. UPDATE_GITHUB_TOKEN (dans .env) est un jeton GitHub en
  * lecture seule (permission « Contents : Read ») ; inutile pour un dépôt public. UPDATE_GITHUB_REPO
@@ -225,6 +224,12 @@ function changelog_since(string $version, array $entries): array
 const UPDATE_GITHUB_REPO = 'wvnz/vantastik';
 const UPDATE_CHECK_TTL = 21600;
 const UPDATE_CHECK_TTL_ERREUR = 900;
+
+function update_github_api(): string
+{
+    $api = rtrim(trim((string)getenv('UPDATE_GITHUB_API')), '/');
+    return $api !== '' ? $api : 'https://api.github.com';
+}
 
 function update_github_repo(): string
 {
@@ -241,54 +246,86 @@ function update_github_cache_path(): string
     return $dir . '/update-check.json';
 }
 
-/** Requête GET vers l'API GitHub. Retourne [statut HTTP, corps] ; statut 0 : aucune réponse. */
-function update_github_get(string $url): array
+/** En-têtes des requêtes vers GitHub ($accept : type de réponse demandé ; jeton joint s'il est configuré). */
+function update_github_headers(string $accept = 'application/vnd.github+json'): array
 {
-    $headers = ['Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28', 'User-Agent: Vantastik/' . APP_VERSION];
+    $headers = ['Accept: ' . $accept, 'X-GitHub-Api-Version: 2022-11-28', 'User-Agent: Vantastik/' . APP_VERSION];
     $token = trim((string)getenv('UPDATE_GITHUB_TOKEN'));
     if ($token !== '') {
         $headers[] = 'Authorization: Bearer ' . $token;
     }
+    return $headers;
+}
 
+/**
+ * Requête GET (curl, sinon flux PHP). Retourne [statut HTTP, corps, en-tête Location] ; statut 0 : aucune réponse.
+ * Sans $suivre, une redirection est renvoyée telle quelle (le jeton ne doit pas suivre vers un autre hôte).
+ */
+function update_http_get(string $url, array $headers, bool $suivre = true, int $delai = 5): array
+{
     if (function_exists('curl_init')) {
+        $location = '';
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_FOLLOWLOCATION => $suivre,
             CURLOPT_MAXREDIRS => 2,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_CONNECTTIMEOUT => 3,
-            CURLOPT_TIMEOUT => 5,
+            CURLOPT_TIMEOUT => $delai,
             CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_HEADERFUNCTION => function ($c, $ligne) use (&$location) {
+                if (stripos($ligne, 'location:') === 0) {
+                    $location = trim(substr($ligne, 9));
+                }
+                return strlen($ligne);
+            },
         ]);
         $body = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
-        return $body === false ? [0, ''] : [$status, (string)$body];
+        return $body === false ? [0, '', ''] : [$status, (string)$body, $location];
     }
 
     if (!filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
-        return [0, ''];
+        return [0, '', ''];
     }
-    $context = stream_context_create(['http' => ['timeout' => 5, 'header' => implode("\r\n", $headers), 'ignore_errors' => true]]);
+    $context = stream_context_create(['http' => [
+        'timeout' => $delai, 'header' => implode("\r\n", $headers), 'ignore_errors' => true,
+        'follow_location' => $suivre ? 1 : 0, 'max_redirects' => 3,
+    ]]);
     // Pas de $http_response_header (déprécié en PHP 8.4, signalé dès la compilation du fichier) : les en-têtes
     // viennent des métadonnées du flux, valables sur toutes les versions.
     $flux = @fopen($url, 'r', false, $context);
     if ($flux === false) {
-        return [0, ''];
+        return [0, '', ''];
     }
     $body = stream_get_contents($flux);
     $entetes = stream_get_meta_data($flux)['wrapper_data'] ?? [];
     fclose($flux);
     $status = 0;
+    $location = '';
     foreach ($entetes as $ligne) { // après une redirection, la dernière ligne « HTTP/… » est la réponse finale
-        if (is_string($ligne) && preg_match('#^HTTP/\S+\s+(\d{3})#', $ligne, $m)) {
+        if (!is_string($ligne)) {
+            continue;
+        }
+        if (preg_match('#^HTTP/\S+\s+(\d{3})#', $ligne, $m)) {
             $status = (int)$m[1];
+            $location = '';
+        } elseif (stripos($ligne, 'location:') === 0) {
+            $location = trim(substr($ligne, 9));
         }
     }
-    return $body === false ? [0, ''] : [$status, $body];
+    return $body === false ? [0, '', ''] : [$status, $body, $location];
+}
+
+/** Requête GET vers l'API GitHub. Retourne [statut HTTP, corps] ; statut 0 : aucune réponse. */
+function update_github_get(string $url): array
+{
+    [$status, $body] = update_http_get($url, update_github_headers());
+    return [$status, $body];
 }
 
 /**
@@ -297,9 +334,7 @@ function update_github_get(string $url): array
  */
 function update_github_fetch(): array
 {
-    $api = rtrim(trim((string)getenv('UPDATE_GITHUB_API')), '/');
-    $api = $api !== '' ? $api : 'https://api.github.com';
-    [$status, $body] = update_github_get($api . '/repos/' . update_github_repo() . '/releases/latest');
+    [$status, $body] = update_github_get(update_github_api() . '/repos/' . update_github_repo() . '/releases/latest');
 
     if ($status === 0) {
         $sortant = function_exists('curl_init') || filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN);
@@ -316,11 +351,20 @@ function update_github_fetch(): array
     if (!preg_match('/^\d+(\.\d+){1,3}$/', $version)) {
         return ['ok' => false, 'erreur' => 'reponse'];
     }
+    // Archive de mise à jour jointe à la Release (vantastik-vX.Y.Z.zip, ajoutée par le workflow de livraison).
+    $asset = null;
+    foreach ((array)($d['assets'] ?? []) as $a) {
+        if (is_array($a) && preg_match('/^vantastik-v[\d.]+\.zip$/', (string)($a['name'] ?? '')) && (int)($a['id'] ?? 0) > 0) {
+            $asset = ['id' => (int)$a['id'], 'name' => (string)$a['name'], 'size' => (int)($a['size'] ?? 0)];
+            break;
+        }
+    }
     return ['ok' => true, 'release' => [
         'version' => $version,
         'url' => (string)($d['html_url'] ?? ''),
         'date' => substr((string)($d['published_at'] ?? ''), 0, 10),
         'notes' => (string)($d['body'] ?? ''),
+        'asset' => $asset,
     ]];
 }
 
@@ -356,7 +400,9 @@ function update_github_check(bool $force = false): array
 /**
  * Pour la pastille « MAJ disponible » de la barre du haut, présente sur toutes les pages : ne lit que le cache
  * (aucune requête réseau pendant l'affichage). Si le cache est absent ou périmé, le renouvellement est fait
- * après l'envoi de la page. Retourne ['version' => …] si une version plus récente est publiée, sinon null.
+ * après l'envoi de la page ; si une version plus récente est publiée et que l'installation automatique est
+ * active, elle est téléchargée et installée à ce moment-là (voir update_github_install()).
+ * Retourne ['version' => …] si une version plus récente est publiée, sinon null.
  */
 function update_github_badge(): ?array
 {
@@ -366,20 +412,30 @@ function update_github_badge(): ?array
     $valide = is_array($cache) && ($cache['repo'] ?? '') === update_github_repo() && isset($cache['checked_at']);
 
     $ttl = $valide && !empty($cache['ok']) ? UPDATE_CHECK_TTL : UPDATE_CHECK_TTL_ERREUR;
-    if (!$planifie && (!$valide || time() - (int)$cache['checked_at'] >= $ttl)) {
+    $aRenouveler = !$valide || time() - (int)$cache['checked_at'] >= $ttl;
+    $plusRecent = $valide && !empty($cache['ok']) && version_compare($cache['release']['version'], APP_VERSION, '>');
+    $aInstaller = $plusRecent && update_auto_due($cache['release']);
+
+    if (!$planifie && ($aRenouveler || $aInstaller)) {
         $planifie = true;
         register_shutdown_function(function () {
+            ignore_user_abort(true);
             if (function_exists('fastcgi_finish_request')) {
                 fastcgi_finish_request();
+            } else {
+                while (ob_get_level() > 0) {
+                    @ob_end_flush();
+                }
+                flush();
             }
-            update_github_check(true);
+            $res = update_github_check(false);
+            if (!empty($res['ok']) && !empty($res['plus_recent']) && update_auto_due($res['release'])) {
+                update_github_install($res['release'], true);
+            }
         });
     }
 
-    if ($valide && !empty($cache['ok']) && version_compare($cache['release']['version'], APP_VERSION, '>')) {
-        return ['version' => $cache['release']['version']];
-    }
-    return null;
+    return $plusRecent ? ['version' => $cache['release']['version']] : null;
 }
 
 /** Notes d'une Release GitHub (lignes « - … » de sa section du journal), au format de changelog_html(). */
@@ -390,4 +446,118 @@ function update_github_changelog(array $release): array
         fn($l) => str_starts_with($l, '- ')
     ));
     return [['version' => $release['version'], 'date' => $release['date'], 'lignes' => $lignes]];
+}
+
+/* --------------------------------------------------------------------------------------------
+ * Installation d'une version publiée sur GitHub : téléchargement de l'archive jointe à la Release, puis
+ * apply_update() comme pour une archive déposée à la main. Déclenchée soit par le bouton « Installer »
+ * (Paramètres > Mise à jour), soit automatiquement (UPDATE_AUTO=0 dans .env pour la désactiver).
+ * ------------------------------------------------------------------------------------------ */
+
+const UPDATE_AUTO_RETRY = 3600;
+
+function update_auto_enabled(): bool
+{
+    return !in_array(strtolower(trim((string)getenv('UPDATE_AUTO'))), ['0', 'false', 'non', 'off'], true);
+}
+
+function update_auto_state_path(): string
+{
+    return dirname(update_github_cache_path()) . '/update-auto.json';
+}
+
+/** Dernier résultat d'installation : ['version' => …, 'ok' => bool, 'erreur' => …, 'at' => timestamp] ou []. */
+function update_auto_state(): array
+{
+    $path = update_auto_state_path();
+    $d = is_file($path) ? json_decode((string)file_get_contents($path), true) : null;
+    return is_array($d) ? $d : [];
+}
+
+/** L'installation automatique doit-elle être tentée pour cette Release ? (pas de nouvel essai pendant 1 h après un échec) */
+function update_auto_due(array $release): bool
+{
+    if (!update_auto_enabled() || empty($release['asset'])) {
+        return false;
+    }
+    $etat = update_auto_state();
+    $dejaEchoue = ($etat['version'] ?? '') === $release['version'] && empty($etat['ok']);
+    return !($dejaEchoue && time() - (int)($etat['at'] ?? 0) < UPDATE_AUTO_RETRY);
+}
+
+/**
+ * Télécharge l'archive jointe à la Release (l'API répond par une redirection vers le stockage de GitHub : le
+ * jeton n'est envoyé qu'à l'API). Retourne le contenu du zip, ou lève une RuntimeException présentable.
+ */
+function update_github_download(array $asset): string
+{
+    $url = update_github_api() . '/repos/' . update_github_repo() . '/releases/assets/' . (int)$asset['id'];
+    [$status, $body, $location] = update_http_get($url, update_github_headers('application/octet-stream'), false, 90);
+    if (in_array($status, [301, 302, 303, 307, 308], true) && preg_match('#^https?://#i', $location)) {
+        [$status, $body] = update_http_get($location, ['User-Agent: Vantastik/' . APP_VERSION], true, 90);
+    }
+    if ($status !== 200 || $body === '') {
+        throw new RuntimeException(__('Le téléchargement de l\'archive depuis GitHub a échoué.'));
+    }
+    return $body;
+}
+
+/** Régénère les données d'exemple (« Bertha ») après une mise à jour : synthétiques, jamais les données réelles. */
+function update_post_apply(): void
+{
+    try {
+        if (demo_vehicule_exists(db())) {
+            clear_demo_data(db());
+            load_demo_data(db());
+        }
+    } catch (Throwable $e) {
+        // Non bloquant : la mise à jour du code a déjà réussi, le rechargement de la démo n'est qu'un bonus.
+    }
+}
+
+/**
+ * Télécharge puis installe la version d'une Release. Retourne ['ok' => true] ou ['ok' => false, 'erreur' => message] ;
+ * le résultat est mémorisé (storage/update-auto.json). Un verrou évite deux installations simultanées.
+ */
+function update_github_install(array $release, bool $auto = false): array
+{
+    @set_time_limit(180);
+    $dir = dirname(update_github_cache_path());
+    $verrou = @fopen($dir . '/update.lock', 'c');
+    if ($verrou === false || !flock($verrou, LOCK_EX | LOCK_NB)) {
+        return ['ok' => false, 'erreur' => __('Une mise à jour est déjà en cours.')];
+    }
+
+    $zip = $dir . '/update-download.zip';
+    try {
+        if (empty($release['asset'])) {
+            throw new RuntimeException(__('Aucune archive .zip n\'est jointe à cette version sur GitHub.'));
+        }
+        if (!is_dir($dir) || !is_writable($dir)) {
+            throw new RuntimeException(__('Le dossier storage/ n\'est pas accessible en écriture.'));
+        }
+        $contenu = update_github_download($release['asset']);
+        if ($release['asset']['size'] > 0 && strlen($contenu) !== $release['asset']['size']) {
+            throw new RuntimeException(__('Le téléchargement de l\'archive depuis GitHub a échoué.'));
+        }
+        file_put_contents($zip, $contenu);
+        unset($contenu);
+        if (zip_peek_version($zip) !== $release['version']) {
+            throw new RuntimeException(__f('L\'archive téléchargée ne correspond pas à la version annoncée (v%s).', $release['version']));
+        }
+        apply_update($zip);
+        update_post_apply();
+        $res = ['ok' => true];
+    } catch (Throwable $e) {
+        @unlink($zip);
+        $res = ['ok' => false, 'erreur' => $e->getMessage()];
+    }
+
+    @file_put_contents(update_auto_state_path(), json_encode([
+        'version' => $release['version'], 'ok' => $res['ok'], 'erreur' => $res['erreur'] ?? '',
+        'auto' => $auto, 'at' => time(),
+    ]), LOCK_EX);
+    flock($verrou, LOCK_UN);
+    fclose($verrou);
+    return $res;
 }
