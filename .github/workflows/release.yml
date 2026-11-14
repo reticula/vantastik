@@ -1,0 +1,98 @@
+name: Release
+
+# Construit l'archive de livraison (vantastik-vX.Y.Z.zip) et la publie en Release GitHub.
+#
+#   git tag v0.22.1 && git push origin v0.22.1     -> contrôles, archive, Release avec les notes du journal
+#   Actions > Release > Run workflow               -> contrôles et archive seulement (artefact, pas de Release)
+#
+# La liste des fichiers exclus de l'archive est celle de .gitattributes (export-ignore), lue par git archive.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Version
+        id: v
+        run: |
+          version=$(sed -n "s/^const APP_VERSION = '\([0-9.]*\)';.*/\1/p" src/helpers.php)
+          [ -n "$version" ] || { echo "::error::APP_VERSION introuvable dans src/helpers.php"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à APP_VERSION ($version)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Syntaxe PHP
+        run: |
+          status=0
+          while IFS= read -r f; do
+            php -l "$f" > php-lint.txt 2>&1 || { cat php-lint.txt; status=1; }
+          done < <(git ls-files '*.php')
+          exit $status
+
+      - name: Traductions
+        run: |
+          php scripts/i18n.php check > i18n.txt || true
+          tail -n 3 i18n.txt
+          if grep -q '^MISSING' i18n.txt; then
+            grep '^MISSING' i18n.txt
+            echo "::error::Des textes d'interface n'ont pas d'entrée dans locale/en.po"
+            exit 1
+          fi
+
+      - name: Design system
+        run: php scripts/design-check.php
+
+      - name: Archive
+        id: zip
+        run: |
+          zip="vantastik-v${{ steps.v.outputs.version }}.zip"
+          git archive --format=zip -o "$zip" HEAD
+          unzip -Z1 "$zip" > contenu.txt
+          # Garde-fous : le code et les traductions sont livrés, les outils de développement non.
+          for requis in src/helpers.php src/I18n.php assets/i18n.js locale/en.po CHANGELOG.txt; do
+            grep -qx "$requis" contenu.txt || { echo "::error::$requis absent de l'archive"; exit 1; }
+          done
+          for interdit in scripts/i18n.php scripts/design-check.php DESIGN.md CLAUDE.md .github/workflows/release.yml; do
+            ! grep -qx "$interdit" contenu.txt || { echo "::error::$interdit ne doit pas être dans l'archive"; exit 1; }
+          done
+          echo "$(grep -vc '/$' contenu.txt) fichiers dans $zip"
+          echo "name=$zip" >> "$GITHUB_OUTPUT"
+
+      - name: Notes de version
+        run: |
+          awk -v v="${{ steps.v.outputs.version }}" '$0 ~ "^## " v " " {f=1; next} /^## / {f=0} f' CHANGELOG.txt > notes.md
+          [ -s notes.md ] || { echo "::error::Aucune section ${{ steps.v.outputs.version }} dans CHANGELOG.txt"; exit 1; }
+          cat notes.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.zip.outputs.name }}
+          path: ${{ steps.zip.outputs.name }}
+
+      - name: Publier la Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="${{ steps.zip.outputs.name }}"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$zip" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$zip" --title "Vantastik ${{ steps.v.outputs.version }}" --notes-file notes.md
+          fi

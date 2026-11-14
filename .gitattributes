@@ -1,0 +1,43 @@
+# Fichiers du dépôt qui ne sont pas livrés dans l'archive de mise à jour : `git archive` les ignore.
+# C'est la seule liste d'exclusions (le workflow .github/workflows/release.yml et scripts/build-release.ps1
+# n'en ont pas d'autre). Le site n'a besoin que de src/I18n.php, assets/i18n.js et locale/en.po pour les
+# traductions, qui restent livrés.
+
+# Poste de développement
+/.claude export-ignore
+/.github export-ignore
+/.gitattributes export-ignore
+/scripts/init-db.ps1 export-ignore
+/scripts/start-db.ps1 export-ignore
+/scripts/stop-db.ps1 export-ignore
+/scripts/start-server.ps1 export-ignore
+/scripts/build-release.ps1 export-ignore
+
+# Outils de traduction et de test (jamais appelés par le site)
+/scripts/i18n.php export-ignore
+/scripts/render-page.php export-ignore
+/scripts/snapshot-pages.sh export-ignore
+/scripts/fr-regression.sh export-ignore
+/scripts/make-test-db.php export-ignore
+/locale/messages.pot export-ignore
+/src/i18n-declare export-ignore
+
+# Design system : outils de captures, de comparaison et de contrôle des écarts, et documentation
+/scripts/ds-capture.js export-ignore
+/scripts/ds-capture-forms.js export-ignore
+/scripts/ds-diff.php export-ignore
+/scripts/ds-unused.php export-ignore
+/scripts/ds-edit.php export-ignore
+/scripts/design-check.php export-ignore
+/scripts/design-check.baseline.json export-ignore
+/DESIGN.md export-ignore
+/DESIGN-PROPOSITION.md export-ignore
+/CLAUDE.md export-ignore
+/PRODUCT.md export-ignore
+
+# Documentation du dépôt
+/README.md export-ignore
+/FONCTIONNALITES.md export-ignore
+
+# Archives de livraison (publiées en Release GitHub, plus commitées)
+/vantastik-v*.zip export-ignore
