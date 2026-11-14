@@ -4250,7 +4250,8 @@
     // Menus d'actions « kebab » (⋮) des tableaux : ouverture/fermeture et
     // positionnement en position fixed (le menu est déplacé dans <body> pendant
     // qu'il est ouvert) pour ne pas être rogné par le scroll horizontal des tableaux.
-    document.querySelectorAll('.kebab').forEach(function (wrap) {
+    // Exposée pour les menus ajoutés après le chargement (éléments du Bloc-notes, assets/bloc-notes.js).
+    function initKebab(wrap) {
         var btn = wrap.querySelector('.kebab-btn');
         var menu = wrap.querySelector('.kebab-menu');
         if (!btn || !menu) return;
@@ -4295,7 +4296,9 @@
             btn.setAttribute('aria-expanded', 'true');
             position();
         });
-    });
+    }
+    window.initKebab = initKebab;
+    document.querySelectorAll('.kebab').forEach(initKebab);
 
     function closeAllKebabMenus() {
         document.querySelectorAll('.kebab-menu.open').forEach(function (menu) {

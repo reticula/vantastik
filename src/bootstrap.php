@@ -71,6 +71,8 @@ ensure_galerie_photos_webp(db());
 ensure_vehicule_photos_webp(db());
 ensure_signets_table(db());
 ensure_signets_suivi_columns(db());
+ensure_bloc_notes_tables(db());
+ensure_listes_options_columns(db());
 ensure_kilometrages_table(db());
 ensure_tasks_alerte_columns(db());
 ensure_tasks_ligne_column(db());

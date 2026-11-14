@@ -205,6 +205,33 @@ CREATE TABLE IF NOT EXISTS signets (
     INDEX idx_signets_categorie (categorie_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Bloc-notes : listes libres (courses, à ne pas oublier...) dont les éléments se cochent, se réordonnent
+-- et peuvent devenir une tâche ou une pièce (voir BlocNotesController.php).
+CREATE TABLE IF NOT EXISTS listes (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    vehicule_id INT UNSIGNED NOT NULL,
+    titre VARCHAR(255) NOT NULL DEFAULT '',
+    epinglee TINYINT(1) NOT NULL DEFAULT 0,
+    couleur TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    rappel_at DATETIME NULL,
+    rappel_vu TINYINT(1) NOT NULL DEFAULT 0,
+    archivee TINYINT(1) NOT NULL DEFAULT 0,
+    libelles VARCHAR(500) NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_listes_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,
+    INDEX idx_listes_vehicule (vehicule_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS liste_items (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    liste_id INT UNSIGNED NOT NULL,
+    texte VARCHAR(500) NOT NULL,
+    fait TINYINT(1) NOT NULL DEFAULT 0,
+    ordre INT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_liste_items_liste FOREIGN KEY (liste_id) REFERENCES listes(id) ON DELETE CASCADE,
+    INDEX idx_liste_items_liste (liste_id, fait, ordre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Relevés de kilométrage (un ou plusieurs par véhicule, pour suivre l'évolution dans le temps
 -- et projeter le kilométrage annuel sur le dashboard — voir Charts::mileageLine()).
 CREATE TABLE IF NOT EXISTS kilometrages (

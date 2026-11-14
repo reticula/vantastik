@@ -657,3 +657,48 @@ function ensure_menuiserie_tables(PDO $pdo): void
         CONSTRAINT fk_menuiserie_reglages_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
+
+/**
+ * Crée les tables du Bloc-notes (listes et leurs éléments, voir BlocNotesController.php) pour les
+ * installations déjà en place ; CREATE TABLE IF NOT EXISTS la rend sans effet une fois en place.
+ */
+function ensure_bloc_notes_tables(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS listes (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    vehicule_id INT UNSIGNED NOT NULL,
+    titre VARCHAR(255) NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_listes_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicules(id) ON DELETE CASCADE,
+    INDEX idx_listes_vehicule (vehicule_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS liste_items (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    liste_id INT UNSIGNED NOT NULL,
+    texte VARCHAR(500) NOT NULL,
+    fait TINYINT(1) NOT NULL DEFAULT 0,
+    ordre INT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_liste_items_liste FOREIGN KEY (liste_id) REFERENCES listes(id) ON DELETE CASCADE,
+    INDEX idx_liste_items_liste (liste_id, fait, ordre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+
+/**
+ * Ajoute aux listes du Bloc-notes leurs options (épinglée, couleur, rappel, archivée, libellés) sur les
+ * installations où la table existait déjà sans elles.
+ */
+function ensure_listes_options_columns(PDO $pdo): void
+{
+    $existe = $pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'listes' AND COLUMN_NAME = 'epinglee'")->fetchColumn();
+    if ((int)$existe > 0) {
+        return;
+    }
+    $pdo->exec("ALTER TABLE listes
+        ADD COLUMN epinglee TINYINT(1) NOT NULL DEFAULT 0 AFTER titre,
+        ADD COLUMN couleur TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER epinglee,
+        ADD COLUMN rappel_at DATETIME NULL AFTER couleur,
+        ADD COLUMN rappel_vu TINYINT(1) NOT NULL DEFAULT 0 AFTER rappel_at,
+        ADD COLUMN archivee TINYINT(1) NOT NULL DEFAULT 0 AFTER rappel_vu,
+        ADD COLUMN libelles VARCHAR(500) NOT NULL DEFAULT '' AFTER archivee");
+}

@@ -16,12 +16,14 @@ $vehicules = [];
 $vehiculeActifId = null;
 $updateAvailable = null;
 $alertesActives = [];
+$rappelsListes = [];
 if (Auth::check()) {
     $vehicules = all_vehicules();
     $vehiculeActifId = current_vehicule_id();
     $updateAvailable = update_available();
     if ($vehiculeActifId) {
         $alertesActives = taches_alertes_actives($vehiculeActifId);
+        $rappelsListes = bloc_notes_rappels_actifs($vehiculeActifId);
     }
 }
 
@@ -30,6 +32,7 @@ $vehiculeEditPath = $vehiculeActifId ? "/vehicule/{$vehiculeActifId}/edit" : '/v
 $navItems = [
     '/' => [__('Tableau de bord'), 'layout-dashboard'],
     $vehiculeEditPath => [__('Véhicule'), 'van'],
+    '/bloc-notes' => [__('Bloc-notes'), 'notepad-text'],
     '/phases' => [__('Phases'), 'layers'],
     '/taches' => [__('Tâches'), 'list-checks'],
     '/pieces' => [__('Pièces & coûts'), 'shopping-cart'],
@@ -50,7 +53,7 @@ if (!homologation_active()) {
 // Regroupement du menu par moment du chantier ; les groupes sont séparés par un filet.
 $navGroups = [];
 foreach ([
-    ['/', $vehiculeEditPath],
+    ['/', $vehiculeEditPath, '/bloc-notes'],
     ['/phases', '/taches'],
     ['/pieces', '/livraisons'],
     ['/repartition-masses', '/homologation', '/menuiserie', '/outils'],
@@ -361,6 +364,26 @@ $tabbarPaths = ['/', '/taches', '/pieces', '/livraisons'];
                             <?= Csrf::field() ?>
                             <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
                             <button type="submit" class="btn btn-sm"><?= __h('Désactiver l\'alerte') ?></button>
+                        </form>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+        <?php if (!empty($rappelsListes)): ?>
+        <div class="alerte-echeance-banner">
+            <?php foreach ($rappelsListes as $r): ?>
+                <div class="alerte-echeance-item">
+                    <span class="alerte-echeance-icon"><?= icon('bell') ?></span>
+                    <div class="alerte-echeance-text">
+                        <a href="/bloc-notes"><strong><?= h($r['titre'] !== '' ? $r['titre'] : __('Liste sans titre')) ?></strong></a>
+                        <span><?= h(__f('Rappel : %s', format_datetime($r['rappel_at']))) ?></span>
+                    </div>
+                    <div class="alerte-echeance-actions">
+                        <form method="post" action="/bloc-notes/listes/<?= (int)$r['id'] ?>/rappel-ok">
+                            <?= Csrf::field() ?>
+                            <input type="hidden" name="_retour" value="<?= h(current_path_with_query()) ?>">
+                            <button type="submit" class="btn btn-sm"><?= __h('Terminé') ?></button>
                         </form>
                     </div>
                 </div>

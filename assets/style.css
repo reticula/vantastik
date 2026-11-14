@@ -48,6 +48,13 @@
     --tint-success: #e4f3e8;
     --tint-success-ink: #14502a;
     --tint-success-line: #9fcfae;
+    /* Couleurs des listes du Bloc-notes (bandeau en haut de la carte, choisies par l'utilisateur). */
+    --note-1: #e5675c;
+    --note-2: #e2a23b;
+    --note-3: #d9bf2f;
+    --note-4: #4caf7a;
+    --note-5: #4a90d9;
+    --note-6: #8a6fe0;
     --signal: #b23a06;
     --danger: #b3261e;
     --danger-solid: #b3261e; /* fond plein derrière du texte blanc : identique dans les deux thèmes */
@@ -203,6 +210,12 @@
     --tint-success: #1f3a2a;
     --tint-success-ink: #bfe9cc;
     --tint-success-line: #2f5a3f;
+    --note-1: #ff8a80;
+    --note-2: #f0b552;
+    --note-3: #e6d05a;
+    --note-4: #6fcf97;
+    --note-5: #7ab6f0;
+    --note-6: #b39dff;
     --signal: #f0905a;
     --danger: #ff8a80;
     --success: #6fd08c;
@@ -6757,3 +6770,50 @@ label.cal-check { flex-direction: row; align-items: center; gap: var(--sp-2); pa
 .cal-zone-btn:hover { border-color: var(--primary); }
 .cal-zone-btn .van-schema-mini { flex: 0 0 auto; }
 .cal-zone-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Pense-bête : listes à cocher (views/pense-bete, assets/pense-bete.js) ---------- */
+.pb-grille { display: grid; grid-template-columns: 1fr; gap: var(--sp-4); align-items: start; }
+@media (min-width: 700px) { .pb-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1180px) { .pb-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1440px) { .pb-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.pb-liste { position: relative; overflow: clip; display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3) var(--sp-3) var(--sp-1); }
+.pb-liste::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--note, transparent); pointer-events: none; }
+[data-couleur="1"] { --note: var(--note-1); }
+[data-couleur="2"] { --note: var(--note-2); }
+[data-couleur="3"] { --note: var(--note-3); }
+[data-couleur="4"] { --note: var(--note-4); }
+[data-couleur="5"] { --note: var(--note-5); }
+[data-couleur="6"] { --note: var(--note-6); }
+.pb-groupe + .pb-groupe { margin-top: var(--sp-5); }
+.pb-groupe > .eyebrow { margin-bottom: var(--sp-2); }
+.pb-filtres { margin-bottom: var(--sp-4); }
+.pb-meta { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.pb-epingle { color: var(--primary); }
+.pb-barre { display: flex; align-items: center; gap: 0; margin-top: 0; opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.pb-barre .btn { min-height: 0; padding: var(--sp-1); font-size: var(--fs-lg); border-color: transparent; background: transparent; color: var(--text-muted); }
+.pb-barre .btn:hover { background: transparent; border-color: transparent; color: var(--text); }
+.pb-barre > .kebab:last-child { margin-inline-start: auto; }
+.pb-liste:hover .pb-barre, .pb-liste:focus-within .pb-barre { opacity: 1; }
+@media (hover: none) { .pb-barre { opacity: 1; } }
+.kebab-menu.pb-couleurs.open { flex-direction: row; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2); max-width: 12rem; }
+.pb-pastille { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--hairline); border-radius: 50%; background: var(--note, var(--surface)); color: var(--text-muted); cursor: pointer; }
+.pb-pastille[aria-pressed="true"] { box-shadow: var(--ring-select); }
+.pb-liste[hidden] { display: none; }
+.pb-liste-tete { display: flex; align-items: center; gap: var(--sp-2); }
+.pb-titre, .pb-texte, .pb-ajout-champ { flex: 1; min-width: 0; border-color: transparent; background: transparent; }
+.pb-texte { min-height: 0; padding: var(--sp-1); }
+.pb-titre { font-size: var(--fs-lg); font-weight: 700; }
+.pb-titre:hover, .pb-texte:hover, .pb-ajout-champ:hover { border-radius: 0; border-color: transparent transparent var(--hairline); }
+.pb-titre:focus-visible, .pb-texte:focus-visible, .pb-ajout-champ:focus-visible { outline: none; border-radius: 0; border-color: transparent transparent var(--ink); }
+.pb-items { list-style: none; margin: 0; padding: 0; }
+.pb-item { display: flex; align-items: center; gap: var(--sp-1); border-radius: var(--radius-sm); }
+.pb-item .kebab { opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.pb-item:hover .kebab, .pb-item:focus-within .kebab, .pb-item .kebab:has([aria-expanded="true"]) { opacity: 1; }
+@media (hover: none) { .pb-item .kebab { opacity: 1; } }
+.pb-item .kebab-btn { width: 24px; height: 24px; padding: 0; }
+.pb-item.dragging { opacity: .4; background: var(--bg); }
+.pb-poignee { display: flex; align-items: center; justify-content: center; align-self: stretch; }
+.pb-check { flex-shrink: 0; accent-color: var(--primary); cursor: pointer; }
+.pb-item.is-fait .pb-texte { text-decoration: line-through; color: var(--text-muted); }
+.pb-ajout { display: flex; align-items: center; gap: var(--sp-2); padding-left: var(--sp-1); color: var(--text-muted); }
+.pb-faits > summary { cursor: pointer; padding: var(--sp-2) 0; color: var(--text-muted); font-size: var(--fs-sm); }
