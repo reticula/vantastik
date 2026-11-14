@@ -304,17 +304,11 @@
             <?php if (!$githubCheck['ok']): ?>
                 <p class="maj-note"><?= h($ghErreurs[$githubCheck['erreur'] ?? ''] ?? $ghErreurs['reponse']) ?></p>
             <?php elseif ($githubCheck['plus_recent']):
-                $ghAsset = $githubCheck['release']['asset'] ?? null;
-                $ghEtat = update_auto_state();
-                $ghEchec = ($ghEtat['version'] ?? '') === $githubCheck['release']['version'] && empty($ghEtat['ok']) ? (string)($ghEtat['erreur'] ?? '') : ''; ?>
+                $ghAsset = $githubCheck['release']['asset'] ?? null; ?>
                 <p><strong><?= h(__f('Mise à jour disponible : v%s', $githubCheck['release']['version'])) ?></strong>
                     <span class="text-muted">— <?= h(__f('publiée le %s', format_date($githubCheck['release']['date']))) ?></span></p>
-                <?php if ($ghEchec !== ''): ?>
-                    <p class="maj-note"><?= h(__f('Échec de l\'installation automatique : %s', $ghEchec)) ?></p>
-                <?php elseif (!$ghAsset): ?>
+                <?php if (!$ghAsset): ?>
                     <p class="maj-note"><?= __h('Aucune archive n\'est jointe à cette version : récupérez-la sur GitHub, puis déposez-la ci-dessous.') ?></p>
-                <?php elseif (update_auto_enabled()): ?>
-                    <p class="maj-note"><?= __h('Cette version s\'installera automatiquement à l\'ouverture d\'une prochaine page, ou tout de suite avec le bouton ci-dessous.') ?></p>
                 <?php endif; ?>
                 <?php if ($ghAsset): ?>
                     <form method="post" action="/parametres/maj/installer" class="maj-actions"
@@ -327,7 +321,7 @@
                 <p><?= icon('check-circle') ?> <?= h(__f('La version installée (v%1$s) est plus récente que la dernière version publiée (v%2$s).', APP_VERSION, $githubCheck['release']['version'])) ?></p>
             <?php else: ?>
                 <p><?= icon('check-circle') ?> <?= h(__f('Vous utilisez la dernière version publiée (v%s).', $githubCheck['release']['version'])) ?></p>
-                <?php $ghEtat = update_auto_state(); ?>
+                <?php $ghEtat = update_install_state(); ?>
                 <?php if (!empty($ghEtat['ok']) && ($ghEtat['version'] ?? '') === APP_VERSION): ?>
                     <p class="text-muted"><?= h(__f('Dernière installation : v%1$s le %2$s', APP_VERSION, format_datetime((int)$ghEtat['at']))) ?></p>
                 <?php endif; ?>

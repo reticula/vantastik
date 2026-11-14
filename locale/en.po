@@ -11,6 +11,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Correctif : Mise à jour — l'installation n'est plus automatique : une nouvelle version publiée sur GitHub est seulement signalée par la pastille « MAJ disponible », et s'installe au clic sur « Installer la vX.Y.Z » (annule la nouveauté annoncée en 0.22.4)."
+msgstr "Fix: Update — installation is no longer automatic: a new version published on GitHub is only flagged by the “Update available” badge, and installs when you click “Install vX.Y.Z” (cancels the feature announced in 0.22.4)."
+
+#: CHANGELOG.txt:4
 msgid "Nouveau : Mise à jour — une nouvelle version publiée sur GitHub est téléchargée et installée automatiquement à l'ouverture d'une page (désactivable avec UPDATE_AUTO=0 dans .env) ; le résultat de la dernière installation s'affiche dans la carte."
 msgstr "New: Update — a new version published on GitHub is downloaded and installed automatically when a page is opened (can be turned off with UPDATE_AUTO=0 in .env); the result of the last installation is shown in the card."
 
@@ -13905,17 +13909,9 @@ msgstr "The storage/ folder is not writable."
 msgid "L'archive téléchargée ne correspond pas à la version annoncée (v%s)."
 msgstr "The downloaded archive does not match the announced version (v%s)."
 
-#: views/parametres/index.php:313
-msgid "Échec de l'installation automatique : %s"
-msgstr "Automatic installation failed: %s"
-
 #: views/parametres/index.php:315
 msgid "Aucune archive n'est jointe à cette version : récupérez-la sur GitHub, puis déposez-la ci-dessous."
 msgstr "No archive is attached to this release: get it from GitHub, then drop it below."
-
-#: views/parametres/index.php:317
-msgid "Cette version s'installera automatiquement à l'ouverture d'une prochaine page, ou tout de suite avec le bouton ci-dessous."
-msgstr "This version will install itself the next time a page is opened, or right now with the button below."
 
 #: views/parametres/index.php:323
 msgid "Installer la v%s"

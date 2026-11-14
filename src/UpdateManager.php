@@ -400,8 +400,8 @@ function update_github_check(bool $force = false): array
 /**
  * Pour la pastille « MAJ disponible » de la barre du haut, présente sur toutes les pages : ne lit que le cache
  * (aucune requête réseau pendant l'affichage). Si le cache est absent ou périmé, le renouvellement est fait
- * après l'envoi de la page ; si une version plus récente est publiée et que l'installation automatique est
- * active, elle est téléchargée et installée à ce moment-là (voir update_github_install()).
+ * après l'envoi de la page. Informe seulement : rien n'est installé sans clic sur « Installer »
+ * (Paramètres > Mise à jour, voir update_github_install()).
  * Retourne ['version' => …] si une version plus récente est publiée, sinon null.
  */
 function update_github_badge(): ?array
@@ -412,30 +412,21 @@ function update_github_badge(): ?array
     $valide = is_array($cache) && ($cache['repo'] ?? '') === update_github_repo() && isset($cache['checked_at']);
 
     $ttl = $valide && !empty($cache['ok']) ? UPDATE_CHECK_TTL : UPDATE_CHECK_TTL_ERREUR;
-    $aRenouveler = !$valide || time() - (int)$cache['checked_at'] >= $ttl;
-    $plusRecent = $valide && !empty($cache['ok']) && version_compare($cache['release']['version'], APP_VERSION, '>');
-    $aInstaller = $plusRecent && update_auto_due($cache['release']);
-
-    if (!$planifie && ($aRenouveler || $aInstaller)) {
+    if (!$planifie && (!$valide || time() - (int)$cache['checked_at'] >= $ttl)) {
         $planifie = true;
         register_shutdown_function(function () {
             ignore_user_abort(true);
             if (function_exists('fastcgi_finish_request')) {
                 fastcgi_finish_request();
-            } else {
-                while (ob_get_level() > 0) {
-                    @ob_end_flush();
-                }
-                flush();
             }
-            $res = update_github_check(false);
-            if (!empty($res['ok']) && !empty($res['plus_recent']) && update_auto_due($res['release'])) {
-                update_github_install($res['release'], true);
-            }
+            update_github_check(true);
         });
     }
 
-    return $plusRecent ? ['version' => $cache['release']['version']] : null;
+    if ($valide && !empty($cache['ok']) && version_compare($cache['release']['version'], APP_VERSION, '>')) {
+        return ['version' => $cache['release']['version']];
+    }
+    return null;
 }
 
 /** Notes d'une Release GitHub (lignes « - … » de sa section du journal), au format de changelog_html(). */
@@ -449,40 +440,17 @@ function update_github_changelog(array $release): array
 }
 
 /* --------------------------------------------------------------------------------------------
- * Installation d'une version publiée sur GitHub : téléchargement de l'archive jointe à la Release, puis
- * apply_update() comme pour une archive déposée à la main. Déclenchée soit par le bouton « Installer »
- * (Paramètres > Mise à jour), soit automatiquement (UPDATE_AUTO=0 dans .env pour la désactiver).
+ * Installation d'une version publiée sur GitHub, uniquement sur clic du bouton « Installer » (Paramètres >
+ * Mise à jour) : téléchargement de l'archive jointe à la Release, puis apply_update() comme pour une archive
+ * déposée à la main.
  * ------------------------------------------------------------------------------------------ */
 
-const UPDATE_AUTO_RETRY = 3600;
-
-function update_auto_enabled(): bool
-{
-    return !in_array(strtolower(trim((string)getenv('UPDATE_AUTO'))), ['0', 'false', 'non', 'off'], true);
-}
-
-function update_auto_state_path(): string
-{
-    return dirname(update_github_cache_path()) . '/update-auto.json';
-}
-
 /** Dernier résultat d'installation : ['version' => …, 'ok' => bool, 'erreur' => …, 'at' => timestamp] ou []. */
-function update_auto_state(): array
+function update_install_state(): array
 {
-    $path = update_auto_state_path();
+    $path = dirname(update_github_cache_path()) . '/update-install.json';
     $d = is_file($path) ? json_decode((string)file_get_contents($path), true) : null;
     return is_array($d) ? $d : [];
-}
-
-/** L'installation automatique doit-elle être tentée pour cette Release ? (pas de nouvel essai pendant 1 h après un échec) */
-function update_auto_due(array $release): bool
-{
-    if (!update_auto_enabled() || empty($release['asset'])) {
-        return false;
-    }
-    $etat = update_auto_state();
-    $dejaEchoue = ($etat['version'] ?? '') === $release['version'] && empty($etat['ok']);
-    return !($dejaEchoue && time() - (int)($etat['at'] ?? 0) < UPDATE_AUTO_RETRY);
 }
 
 /**
@@ -517,9 +485,9 @@ function update_post_apply(): void
 
 /**
  * Télécharge puis installe la version d'une Release. Retourne ['ok' => true] ou ['ok' => false, 'erreur' => message] ;
- * le résultat est mémorisé (storage/update-auto.json). Un verrou évite deux installations simultanées.
+ * le résultat est mémorisé (storage/update-install.json). Un verrou évite deux installations simultanées.
  */
-function update_github_install(array $release, bool $auto = false): array
+function update_github_install(array $release): array
 {
     @set_time_limit(180);
     $dir = dirname(update_github_cache_path());
@@ -553,9 +521,8 @@ function update_github_install(array $release, bool $auto = false): array
         $res = ['ok' => false, 'erreur' => $e->getMessage()];
     }
 
-    @file_put_contents(update_auto_state_path(), json_encode([
-        'version' => $release['version'], 'ok' => $res['ok'], 'erreur' => $res['erreur'] ?? '',
-        'auto' => $auto, 'at' => time(),
+    @file_put_contents($dir . '/update-install.json', json_encode([
+        'version' => $release['version'], 'ok' => $res['ok'], 'erreur' => $res['erreur'] ?? '', 'at' => time(),
     ]), LOCK_EX);
     flock($verrou, LOCK_UN);
     fclose($verrou);
