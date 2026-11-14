@@ -800,14 +800,14 @@ h3 { font-weight: 700; font-size: var(--fs-lg); margin: var(--sp-4) 0 var(--sp-2
 
 /* Pastille d'information : .chip (neutre) ; teintes .chip-primary / .chip-warm / .chip-success / .chip-danger ;
    .chip-solid pour une pastille pleine (violet) ; .chip-count pour un compteur ; .chip-overlay posée sur une photo. Pour un statut coloré par l'utilisateur : .badge. */
-.chip { display: inline-flex; align-items: center; gap: var(--sp-1); padding: var(--sp-0) var(--sp-2); border-radius: var(--pill); background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; line-height: var(--lh-snug); white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 20px; padding: 0 var(--sp-2); border-radius: var(--pill); background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; line-height: var(--lh-snug); white-space: nowrap; }
 .chip .icon { width: 12px; height: 12px; }
 .chip-primary { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary-accent); }
 .chip-warm { background: var(--warm-soft); color: var(--warm-ink); }
 .chip-success { background: var(--tint-success); color: var(--tint-success-ink); }
 .chip-danger { background: var(--tint-rose); color: var(--tint-rose-ink); }
 .chip-solid { background: var(--primary); color: var(--primary-text); }
-.chip-count { min-width: 1.35rem; justify-content: center; font-variant-numeric: tabular-nums; }
+.chip-count { min-width: 20px; justify-content: center; font-variant-numeric: tabular-nums; }
 .chip-overlay { background: var(--scrim-3); color: var(--stage-ink); }
 /* Pastille de pourcentage dont le fond se remplit de --p (ex. style="--p:40%") ; teinte prise sur --bar-color de la gélule parente. */
 .chip-progress { position: relative; overflow: hidden; padding: 0 var(--sp-2); font-weight: 700; line-height: var(--lh-base); background: linear-gradient(to right, var(--glass-6) var(--p, 0%), var(--glass-2) var(--p, 0%)); color: color-mix(in srgb, var(--bar-color, var(--text)) 55%, #000); }
@@ -816,13 +816,13 @@ h3 { font-weight: 700; font-size: var(--fs-lg); margin: var(--sp-4) 0 var(--sp-2
 /* Pastille cliquable (filtre, choix) : <button class="chip chip-pick"> ; .is-active ou aria-pressed="true" pour l'état choisi ; un .chip-count
    intérieur prend alors le violet. --chip-couleur (violet par défaut, posé en style="" pour une teinte de statut) colore survol, bordure et fond
    de l'état choisi ; .chip-dot est la pastille de cette couleur placée avant le libellé (le texte reste alors à l'encre). */
-.chip-pick { --chip-couleur: var(--primary); --chip-ink: var(--primary-ink); --ring-edge: inset 0 0 0 1px var(--chip-couleur); flex-shrink: 0; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); border: 1px solid var(--hairline); background: var(--surface); color: var(--text); font-family: inherit; font-size: var(--fs-sm); cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.chip-pick { --chip-couleur: var(--primary); --chip-ink: var(--primary-ink); --ring-edge: inset 0 0 0 1px var(--chip-couleur); flex-shrink: 0; gap: var(--sp-2); height: 28px; padding: 0 var(--sp-3); border: 1px solid var(--hairline); background: var(--surface); color: var(--text); font-family: inherit; font-size: var(--fs-sm); cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 .chip-pick:has(.chip-dot) { --chip-ink: var(--text); }
 .chip-pick:hover { border-color: var(--chip-couleur); background: color-mix(in srgb, var(--chip-couleur) 8%, var(--surface)); }
 .chip-pick:active { transform: scale(.96); }
 .chip-pick:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .chip-pick.is-active, .chip-pick[aria-pressed="true"] { background: color-mix(in srgb, var(--chip-couleur) 14%, var(--surface)); border-color: var(--chip-couleur); box-shadow: var(--ring-edge); color: var(--chip-ink); font-weight: 700; }
-.chip-dot { flex: 0 0 auto; width: .6rem; height: .6rem; border-radius: 50%; background: var(--chip-couleur); transition: transform var(--dur-fast) var(--ease); }
+.chip-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--chip-couleur); transition: transform var(--dur-fast) var(--ease); }
 .chip-pick.is-active .chip-dot, .chip-pick[aria-pressed="true"] .chip-dot { transform: scale(1.35); }
 .chip-pick .chip-count { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .chip-pick.is-active .chip-count, .chip-pick[aria-pressed="true"] .chip-count { background: var(--primary); color: var(--primary-text); }
@@ -895,11 +895,11 @@ h3 { font-weight: 700; font-size: var(--fs-lg); margin: var(--sp-4) 0 var(--sp-2
 
 /* Barre flottante en bas à droite (ajout, Gantt, formulaire, outils, calepinage) : .float-bar contient des .float-btn
    séparés par .float-bar-sep ; .float-btn.is-primary pour l'action principale, .is-danger pour une suppression. */
-.float-bar { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: var(--z-float); display: flex; align-items: center; gap: var(--sp-0); margin: 0; padding: var(--sp-1) var(--sp-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--pill); box-shadow: var(--shadow-pop); }
+.float-bar { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: var(--z-float); display: flex; align-items: center; gap: var(--sp-0); min-height: 46px; margin: 0; padding: var(--sp-1) var(--sp-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--pill); box-shadow: var(--shadow-pop); }
 /* Sous 900 px, la barre se pose au-dessus de la barre d'onglets du bas. */
 @media (max-width: 899px) { .float-bar { right: .6rem; bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px) + .9rem); } }
 .float-bar-sep { width: 1px; height: 22px; margin: 0 var(--sp-0); background: var(--border); }
-.float-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 36px; min-width: 36px; padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--pill); background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.float-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); height: 36px; min-width: 36px; padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--pill); background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
 .float-btn .icon { width: 18px; height: 18px; }
 .float-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .float-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -1344,7 +1344,8 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
     display: inline-flex;
     align-items: center;
     gap: var(--sp-2);
-    padding: var(--sp-1) var(--sp-3);
+    height: 24px;
+    padding: 0 var(--sp-3);
     border-radius: var(--pill);
     background: color-mix(in srgb, var(--badge-color, var(--text-muted)) 16%, var(--surface));
     box-shadow: inset 0 0 0 1.5px var(--badge-color, var(--text-muted));
@@ -1354,7 +1355,8 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
     line-height: var(--lh-snug);
     white-space: nowrap;
 }
-.badge::before { content: ""; flex: 0 0 auto; width: .5rem; height: .5rem; border-radius: 50%; background: var(--badge-color, var(--text-muted)); }
+/* Hauteurs et pastilles en px entiers : avec la base de 15 px, des rem donnent des demi-pixels et l'arrondi décentre d'un pixel la forme intérieure. */
+.badge::before { content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--badge-color, var(--text-muted)); }
 .badge-muted { display: inline-block; background: var(--bg); box-shadow: none; color: var(--text-muted); font-weight: 700; }
 .badge-muted::before { content: none; }
 
@@ -1362,8 +1364,9 @@ tr.dragging { opacity: .4; background: var(--bg); cursor: grabbing; }
 /* Statut éditable : même habillage que .badge, menu natif ; la flèche est dessinée par .badge-select-wrap::after. */
 .badge-select {
     display: inline-block;
-    min-height: 1.65rem;
-    padding: var(--sp-1) var(--sp-5);
+    height: 24px;
+    min-height: 24px; /* l'emporte sur le min-height des sélecteurs au toucher */
+    padding: 0 var(--sp-5);
     border: 0;
     border-radius: var(--pill);
     -webkit-appearance: none;
@@ -3016,7 +3019,7 @@ div[data-piece-edition]:not(.field):not([hidden]) { display: contents; }
 
 .badge-select-wrap { position: relative; display: inline-block; max-width: 100%; }
 .table-planning .badge-select-wrap { display: block; }
-.badge-select-wrap::before { content: ""; position: absolute; z-index: 1; left: .65rem; top: 50%; width: .5rem; height: .5rem; margin-top: calc(var(--sp-1) * -1); border-radius: 50%; background: var(--badge-color, var(--text-muted)); pointer-events: none; }
+.badge-select-wrap::before { content: ""; position: absolute; z-index: 1; left: .65rem; top: 50%; width: 8px; height: 8px; transform: translateY(-50%); border-radius: 50%; background: var(--badge-color, var(--text-muted)); pointer-events: none; }
 .badge-select-wrap::after {
     content: ""; position: absolute; right: .7rem; top: 50%; width: 5px; height: 5px; pointer-events: none;
     border-right: 2px solid var(--badge-color, var(--text-muted));
@@ -3403,9 +3406,9 @@ form.form-sheet .form-title input.form-title-input[type="text"]:focus { outline:
 .form-delay span + span::before { content: "·"; margin: 0 var(--sp-2); opacity: .6; }
 .form-delay.is-soon { color: var(--warm-ink); }
 .form-delay.is-late { color: var(--danger); }
-.form-toggle { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--radius); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--hairline)); cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.form-toggle { display: flex; align-items: center; gap: var(--sp-3); min-height: 50px; padding: var(--sp-2) var(--sp-3); border-radius: var(--radius); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--hairline)); cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
 .form-toggle:has(input:checked) { background: color-mix(in srgb, var(--primary) 15%, var(--surface)); border-color: color-mix(in srgb, var(--primary) 40%, var(--hairline)); }
-.form-toggle-icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; flex: 0 0 auto; border-radius: 50%; background: var(--surface); color: var(--text-muted); transition: color var(--dur-fast) var(--ease), transform var(--dur-base) var(--ease); }
+.form-toggle-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: 0 0 auto; border-radius: 50%; background: var(--surface); color: var(--text-muted); transition: color var(--dur-fast) var(--ease), transform var(--dur-base) var(--ease); }
 .form-toggle:has(input:checked) .form-toggle-icon { color: var(--primary-accent); transform: rotate(-12deg); }
 .form-toggle-icon .icon { width: 1.1rem; height: 1.1rem; }
 .form-toggle-text { flex: 1 1 auto; font-size: var(--fs-sm); font-weight: 600; }
@@ -3458,13 +3461,13 @@ dialog.popover:has(.form-sheet)::backdrop { backdrop-filter: blur(3px); }
 .vs-option.is-actif { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
 .vs-option[aria-selected="true"] { font-weight: 700; }
 .vs-option > .icon { width: 14px; height: 14px; flex: 0 0 auto; color: var(--primary-accent); }
-.vs-thumb { display: grid; place-items: center; flex: 0 0 auto; width: 2.25rem; height: 2.25rem; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary-accent); }
+.vs-thumb { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary-accent); }
 .vs-thumb .icon { width: 1.15rem; height: 1.15rem; }
 .vs-option-ajout { margin-top: var(--sp-1); padding-top: var(--sp-2); border-top: 1px solid var(--hairline); border-radius: 0 0 var(--radius) var(--radius); color: var(--primary-accent); }
 .vs-option-ajout .vs-thumb { background: transparent; border: 1.5px dashed currentColor; }
 .sidenav-vehicule { position: relative; }
-.sidenav-vehicule .vs-btn { width: 100%; max-width: none; min-height: 2.75rem; padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-2); border: 1px solid var(--border); background: var(--bg); }
-.sidenav-vehicule .vs-btn .vs-thumb { width: 2rem; height: 2rem; }
+.sidenav-vehicule .vs-btn { width: 100%; max-width: none; min-height: 42px; padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-2); border: 1px solid var(--border); background: var(--bg); }
+.sidenav-vehicule .vs-btn .vs-thumb { width: 30px; height: 30px; }
 .sidenav-vehicule .vs-menu { width: 100%; max-width: none; }
 
 
@@ -3759,15 +3762,15 @@ td .row-nom-btn strong { font-size: var(--fs-sm); font-weight: 700; }
 
 /* Filtres de statut (pièces, livraisons, coûts) : pastilles-liens avec compteur .chip, dans la barre .filters. */
 .liste-statuts { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
-.liste-chip { display: inline-flex; align-items: center; gap: var(--sp-2); height: 2.05rem; padding: 0 var(--sp-3); border: 1px solid var(--hairline); border-radius: var(--pill); background: var(--surface); color: var(--text); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
-.liste-chip-point { width: .6rem; height: .6rem; border-radius: 50%; background: var(--chip-couleur); }
+.liste-chip { display: inline-flex; align-items: center; gap: var(--sp-2); height: 30px; padding: 0 var(--sp-3); border: 1px solid var(--hairline); border-radius: var(--pill); background: var(--surface); color: var(--text); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.liste-chip-point { width: 10px; height: 10px; border-radius: 50%; background: var(--chip-couleur); }
 .liste-chip:hover { border-color: var(--chip-couleur, var(--primary)); }
 .liste-chip.is-vide { opacity: .55; }
 .liste-chip.is-actif { border-color: var(--chip-couleur, var(--primary)); background: color-mix(in srgb, var(--chip-couleur, var(--primary)) 14%, var(--surface)); box-shadow: 0 0 0 1px var(--chip-couleur, var(--primary)); }
 .liste-chip.is-actif .chip { background: var(--chip-couleur, var(--primary)); color: var(--primary-text); }
 @media (max-width: 699px) {
     .liste-statuts { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; padding-inline: var(--sp-3); scrollbar-width: none; }
-    .liste-chip { flex: none; height: 1.9rem; font-size: var(--fs-xs); }
+    .liste-chip { flex: none; height: 28px; font-size: var(--fs-xs); }
 }
 
 /* Tableaux « liste » (pièces, livraisons) : colonnes à largeur figée, liseré de la couleur du statut au bord gauche de la ligne. */
@@ -3953,7 +3956,7 @@ a.cp-poste-nom:focus-visible strong { text-decoration: underline; }
 .ps-corps .ps-anneau-centre strong small { font-size: var(--fs-sm); }
 
 
-.tab-n { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; margin-left: var(--sp-0); padding: 0 var(--sp-2); border-radius: var(--pill); background: color-mix(in srgb, currentColor 14%, transparent); font-size: var(--fs-xs); font-weight: 700; line-height: var(--lh-none); font-variant-numeric: tabular-nums; }
+.tab-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: var(--sp-0); padding: 0 var(--sp-2); border-radius: var(--pill); background: color-mix(in srgb, currentColor 14%, transparent); font-size: var(--fs-xs); font-weight: 700; line-height: var(--lh-none); font-variant-numeric: tabular-nums; }
 h3 > .tab-n { margin-left: var(--sp-2); vertical-align: middle; color: var(--text-muted); }
 
 @media (max-width: 699px) { .livraison-form .livraison-piece-row { flex-wrap: wrap; } .livraison-form .livraison-piece-nom { flex: 1 1 100%; white-space: normal; } .livraison-form .livraison-piece-cout { flex: 1 1 auto; } }
@@ -4917,9 +4920,9 @@ dialog.popover.popover-lightbox.lightbox-dark { width: 100vw; height: 100vh; max
 .liv-agenda { list-style: none; margin: 0; padding: 0; }
 .liv-agenda li { animation: liv-agenda-entree var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
 @keyframes liv-agenda-entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.liv-agenda-ligne { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2); border-radius: var(--radius); background: var(--surface); text-align: left; transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.liv-agenda-ligne { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); width: 100%; min-height: 60px; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2); border-radius: var(--radius); background: var(--surface); text-align: left; transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 .liv-agenda-ligne:hover { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); transform: translateX(2px); }
-.liv-agenda-delai { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 3rem; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--primary) 10%, var(--surface)); color: var(--primary-accent); line-height: var(--lh-none); }
+.liv-agenda-delai { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 44px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--primary) 10%, var(--surface)); color: var(--primary-accent); line-height: var(--lh-none); }
 .liv-agenda-delai small { margin-top: var(--sp-0); font-size: var(--fs-xs); font-weight: 600; }
 .is-proche .liv-agenda-delai { background: var(--primary); color: var(--primary-text); }
 .liv-agenda-texte { display: flex; flex-direction: column; min-width: 0; }
@@ -4976,7 +4979,7 @@ dialog.popover.popover-lightbox.lightbox-dark { width: 100vw; height: 100vh; max
 .masses-schema-col .card-head h3 { margin: 0; font-size: var(--fs-lg); font-weight: 700; letter-spacing: var(--ls-tight); }
 .masses-schema-col > .field-hint { margin: var(--sp-2) 0 0; }
 .masses-passagers-toggle { display: block; margin: 0; }
-.masses-passagers-tuile { width: 100%; }
+.masses-passagers-tuile { width: 100%; min-height: 56px; } /* deux lignes de texte : hauteur entière pour centrer icône et bascule */
 .masses-passagers-tuile .form-toggle-text { line-height: var(--lh-snug); white-space: nowrap; }
 .masses-passagers-poids { display: block; margin-top: var(--sp-0); font-size: var(--fs-xs); font-weight: 500; color: var(--text-muted); }
 .masses-schema-col .van-schema-chart { max-width: 290px; margin: var(--sp-3) auto 0 0; }

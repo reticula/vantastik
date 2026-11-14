@@ -261,6 +261,7 @@ Un composant est une classe partagée, pas un cas particulier de page. Avant d'e
 - **Badge** (`.badge`) : pilule, 12 px en 600, fond = couleur du statut (`--badge-color`) à 16 % sur la surface, filet de 1,5 px et pastille de cette couleur, texte d'encre (lisible quelle que soit la couleur choisie) ; `.badge-muted` pour l'absence de statut.
 - **Statut éditable** (`.badge-select`) : même habillage, menu natif.
 - **Pastille** (`.chip`) : pilule de 12 px en 600 pour une information courte (compteur `.chip-count`, date ou lieu posé sur une photo `.chip-overlay`, teintes `.chip-primary`, `.chip-warm`, `.chip-success`, `.chip-danger`). `.chip-progress` : pastille de pourcentage dont le fond se remplit de `--p` (gélules de phase du Gantt et du planning). `.chip-pick` en fait un bouton de filtre : bordure fine, survol violet, état choisi (`.is-active` ou `aria-pressed`) sur fond violet léger.
+- **Centrage au pixel** : une forme dans une forme (pastille et son point, compteur, bascule, barre flottante, onglet actif) a des dimensions en pixels entiers et un espace libre de parité paire (badge 24 px avec point de 8, `.chip` 20 px, `.chip-pick` 28 px, `.liste-chip` 30 px, barre flottante 46 px, vignette de véhicule 34 px). Avec la base de 15 px, des rem donnent des demi-pixels et l'arrondi de peinture décentre la forme intérieure d'un pixel.
 
 ### Navigation
 - **Panneau latéral** : 268 px, fond blanc, filet à droite ; lien courant en fond violet léger, texte et pictogramme violets en gras ; rail de 76 px une fois replié (languette de repli sur le bord).
