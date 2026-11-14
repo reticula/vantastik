@@ -11,6 +11,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Amélioration : Mise à jour — la nouvelle version publiée sur GitHub est recherchée toutes les heures (au lieu de 6 h) et signalée par la pastille « MAJ disponible » sans qu'il faille cliquer sur « Vérifier maintenant »."
+msgstr "Improvement: Update — a new version published on GitHub is looked for every hour (instead of 6 h) and flagged by the “Update available” badge without having to click “Check now”."
+
+#: CHANGELOG.txt:5
+msgid "Amélioration : Mise à jour — le numéro de la version publiée renvoie vers sa page GitHub ; « Installer » et « Vérifier maintenant » sont sur la même ligne."
+msgstr "Improvement: Update — the published version number links to its GitHub page; “Install” and “Check now” are on the same line."
+
+#: CHANGELOG.txt:4
 msgid "Correctif : Mise à jour — l'installation n'est plus automatique : une nouvelle version publiée sur GitHub est seulement signalée par la pastille « MAJ disponible », et s'installe au clic sur « Installer la vX.Y.Z » (annule la nouveauté annoncée en 0.22.4)."
 msgstr "Fix: Update — installation is no longer automatic: a new version published on GitHub is only flagged by the “Update available” badge, and installs when you click “Install vX.Y.Z” (cancels the feature announced in 0.22.4)."
 
@@ -13920,3 +13928,7 @@ msgstr "Install v%s"
 #: views/parametres/index.php:332
 msgid "Dernière installation : v%1$s le %2$s"
 msgstr "Last installation: v%1$s on %2$s"
+
+#: views/parametres/index.php:329
+msgid "Voir la version sur GitHub"
+msgstr "View the release on GitHub"

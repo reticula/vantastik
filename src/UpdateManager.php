@@ -211,7 +211,7 @@ function changelog_since(string $version, array $entries): array
 /* --------------------------------------------------------------------------------------------
  * Vérification d'une nouvelle version publiée sur GitHub (Paramètres > Mise à jour).
  *
- * Interroge l'API « dernière Release » du dépôt, au plus une fois toutes les 6 heures (le résultat est
+ * Interroge l'API « dernière Release » du dépôt, au plus une fois par heure (le résultat est
  * mémorisé dans storage/update-check.json : l'API anonyme est limitée à 60 requêtes par heure et par
  * adresse, et une page Paramètres ne doit pas attendre GitHub à chaque ouverture). Une erreur est
  * mémorisée 15 minutes seulement. L'installation d'une version trouvée est décrite plus bas.
@@ -222,7 +222,7 @@ function changelog_since(string $version, array $entries): array
  * ------------------------------------------------------------------------------------------ */
 
 const UPDATE_GITHUB_REPO = 'wvnz/vantastik';
-const UPDATE_CHECK_TTL = 21600;
+const UPDATE_CHECK_TTL = 3600;
 const UPDATE_CHECK_TTL_ERREUR = 900;
 
 function update_github_api(): string

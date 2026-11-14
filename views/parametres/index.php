@@ -298,38 +298,48 @@
             'introuvable' => __('Aucune version publiée n\'est accessible. Si le dépôt GitHub est privé, ajoutez un jeton de lecture dans le fichier .env (UPDATE_GITHUB_TOKEN).'),
             'refuse' => __('GitHub a refusé la requête (jeton invalide ou limite de requêtes atteinte).'),
             'reponse' => __('Réponse inattendue de GitHub.'),
-        ]; ?>
+        ];
+        // Numéro de la version publiée, cliquable vers la page de sa Release (nouvel onglet) quand l'adresse est valide.
+        $ghVer = '';
+        if (!empty($githubCheck['ok'])) {
+            $ghVer = h($githubCheck['release']['version']);
+            if (preg_match('#^https?://#i', (string)($githubCheck['release']['url'] ?? ''))) {
+                $ghVer = '<a href="' . h($githubCheck['release']['url']) . '" target="_blank" rel="noopener noreferrer" title="' . __h('Voir la version sur GitHub') . '">' . $ghVer . '</a>';
+            }
+        } ?>
         <div class="card card-cell">
             <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('globe') ?></span> <?= __h('Rechercher une nouvelle version') ?></h3>
             <?php if (!$githubCheck['ok']): ?>
                 <p class="maj-note"><?= h($ghErreurs[$githubCheck['erreur'] ?? ''] ?? $ghErreurs['reponse']) ?></p>
             <?php elseif ($githubCheck['plus_recent']):
                 $ghAsset = $githubCheck['release']['asset'] ?? null; ?>
-                <p><strong><?= h(__f('Mise à jour disponible : v%s', $githubCheck['release']['version'])) ?></strong>
+                <p><strong><?= __f('Mise à jour disponible : v%s', $ghVer) ?></strong>
                     <span class="text-muted">— <?= h(__f('publiée le %s', format_date($githubCheck['release']['date']))) ?></span></p>
                 <?php if (!$ghAsset): ?>
                     <p class="maj-note"><?= __h('Aucune archive n\'est jointe à cette version : récupérez-la sur GitHub, puis déposez-la ci-dessous.') ?></p>
                 <?php endif; ?>
-                <?php if ($ghAsset): ?>
-                    <form method="post" action="/parametres/maj/installer" class="maj-actions"
-                          data-confirm="<?= h(__f('Lancer la mise à jour vers la v%s ? L\'application sera brièvement indisponible pendant l\'opération.', $githubCheck['release']['version'])) ?>">
-                        <?= Csrf::field() ?>
-                        <button type="submit" class="btn btn-primary"><?= icon('arrow-up-circle') ?> <?= h(__f('Installer la v%s', $githubCheck['release']['version'])) ?></button>
-                    </form>
-                <?php endif; ?>
             <?php elseif (version_compare($githubCheck['release']['version'], APP_VERSION, '<')): ?>
-                <p><?= icon('check-circle') ?> <?= h(__f('La version installée (v%1$s) est plus récente que la dernière version publiée (v%2$s).', APP_VERSION, $githubCheck['release']['version'])) ?></p>
+                <p><?= icon('check-circle') ?> <?= __f('La version installée (v%1$s) est plus récente que la dernière version publiée (v%2$s).', h(APP_VERSION), $ghVer) ?></p>
             <?php else: ?>
-                <p><?= icon('check-circle') ?> <?= h(__f('Vous utilisez la dernière version publiée (v%s).', $githubCheck['release']['version'])) ?></p>
+                <p><?= icon('check-circle') ?> <?= __f('Vous utilisez la dernière version publiée (v%s).', $ghVer) ?></p>
                 <?php $ghEtat = update_install_state(); ?>
                 <?php if (!empty($ghEtat['ok']) && ($ghEtat['version'] ?? '') === APP_VERSION): ?>
                     <p class="text-muted"><?= h(__f('Dernière installation : v%1$s le %2$s', APP_VERSION, format_datetime((int)$ghEtat['at']))) ?></p>
                 <?php endif; ?>
             <?php endif; ?>
-            <form method="post" action="/parametres/maj/verifier" class="maj-actions">
-                <?= Csrf::field() ?>
-                <button type="submit" class="btn"><?= icon('refresh-cw') ?> <?= __h('Vérifier maintenant') ?></button>
-            </form>
+            <div class="maj-actions-duo">
+                <?php if (!empty($githubCheck['plus_recent']) && !empty($githubCheck['release']['asset'])): ?>
+                    <form method="post" action="/parametres/maj/installer"
+                          data-confirm="<?= h(__f('Lancer la mise à jour vers la v%s ? L\'application sera brièvement indisponible pendant l\'opération.', $githubCheck['release']['version'])) ?>">
+                        <?= Csrf::field() ?>
+                        <button type="submit" class="btn btn-primary"><?= icon('arrow-up-circle') ?> <?= h(__f('Installer la v%s', $githubCheck['release']['version'])) ?></button>
+                    </form>
+                <?php endif; ?>
+                <form method="post" action="/parametres/maj/verifier">
+                    <?= Csrf::field() ?>
+                    <button type="submit" class="btn"><?= icon('refresh-cw') ?> <?= __h('Vérifier maintenant') ?></button>
+                </form>
+            </div>
             <p class="text-muted"><?= h(__f('Dernière vérification : %s', format_datetime($githubCheck['checked_at']))) ?></p>
             <p class="sep-ou"><?= __h('ou') ?></p>
             <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('archive') ?></span> <?= __h('Envoyer une archive (.zip)') ?></h3>

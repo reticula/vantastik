@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.22.6 (2026-11-14)
+- Amélioration : Mise à jour — la nouvelle version publiée sur GitHub est recherchée toutes les heures (au lieu de 6 h) et signalée par la pastille « MAJ disponible » sans qu'il faille cliquer sur « Vérifier maintenant ».
+- Amélioration : Mise à jour — le numéro de la version publiée renvoie vers sa page GitHub ; « Installer » et « Vérifier maintenant » sont sur la même ligne.
+
 ## 0.22.5 (2026-11-14)
 - Correctif : Mise à jour — l'installation n'est plus automatique : une nouvelle version publiée sur GitHub est seulement signalée par la pastille « MAJ disponible », et s'installe au clic sur « Installer la vX.Y.Z » (annule la nouveauté annoncée en 0.22.4).
 
