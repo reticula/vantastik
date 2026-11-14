@@ -5695,7 +5695,10 @@ table[data-cartes] thead th.sortable.active a,
 @media (max-width: 1179px) { .aide-bloc .aide-capture { max-width: 640px; } }
 .aide-capture > a { display: block; width: fit-content; max-width: 100%; }
 .aide-capture > a img { width: auto; max-width: 100%; height: auto; }
-.maj-supprimer { margin-top: var(--sp-2); }
+/* Appliquer / supprimer la mise à jour : deux boutons sur une ligne, empilés quand la colonne est trop étroite. */
+.maj-actions-duo { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+.maj-actions-duo form { display: flex; flex: 1 1 auto; min-width: 0; }
+.maj-actions-duo .btn { flex: 1; justify-content: center; min-width: 0; }
 /* En-tête desktop : le titre et les actions (véhicule, aide, réglages, badge de mise à jour) tiennent sur une seule ligne ; s'ils ne tiennent pas ensemble,
    le bloc d'actions passe en entier sur une ligne au-dessus du titre (wrap-reverse) au lieu de se couper en deux. */
 @media (min-width: 900px) {

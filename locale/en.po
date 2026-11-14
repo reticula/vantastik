@@ -11,6 +11,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Correctif : Mise à jour — la recherche d'une nouvelle version n'affiche plus d'avertissement PHP 8.4 sur les serveurs sans extension curl."
+msgstr "Fix: Update — looking for a new version no longer shows a PHP 8.4 warning on servers without the curl extension."
+
+#: CHANGELOG.txt:5
+msgid "Amélioration : Mise à jour — les boutons « Mettre à jour » et « Supprimer la mise à jour » tiennent sur une même ligne."
+msgstr "Improvement: Update — the “Update” and “Delete the update” buttons sit on the same line."
+
+#: CHANGELOG.txt:4
 msgid "Nouveau : Paramètres > Mise à jour — recherche d'une nouvelle version publiée sur GitHub (vérification automatique, bouton « Vérifier maintenant »), dans la même carte que l'envoi d'une archive .zip."
 msgstr "New: Settings > Update — look for a new version published on GitHub (automatic check, “Check now” button), in the same card as the .zip archive upload."
 

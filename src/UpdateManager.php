@@ -273,8 +273,21 @@ function update_github_get(string $url): array
         return [0, ''];
     }
     $context = stream_context_create(['http' => ['timeout' => 5, 'header' => implode("\r\n", $headers), 'ignore_errors' => true]]);
-    $body = @file_get_contents($url, false, $context);
-    $status = isset($http_response_header[0]) && preg_match('#\s(\d{3})\s#', $http_response_header[0], $m) ? (int)$m[1] : 0;
+    // Pas de $http_response_header (déprécié en PHP 8.4, signalé dès la compilation du fichier) : les en-têtes
+    // viennent des métadonnées du flux, valables sur toutes les versions.
+    $flux = @fopen($url, 'r', false, $context);
+    if ($flux === false) {
+        return [0, ''];
+    }
+    $body = stream_get_contents($flux);
+    $entetes = stream_get_meta_data($flux)['wrapper_data'] ?? [];
+    fclose($flux);
+    $status = 0;
+    foreach ($entetes as $ligne) { // après une redirection, la dernière ligne « HTTP/… » est la réponse finale
+        if (is_string($ligne) && preg_match('#^HTTP/\S+\s+(\d{3})#', $ligne, $m)) {
+            $status = (int)$m[1];
+        }
+    }
     return $body === false ? [0, ''] : [$status, $body];
 }
 

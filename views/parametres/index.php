@@ -277,16 +277,18 @@
             <p class="maj-note">
                 <?= __h('Cette opération remplace les fichiers de l\'application et applique les éventuels ajustements de structure de base de données. Les mises à jour sont conçues pour ne jamais supprimer ni modifier vos données existantes (véhicules, tâches, pièces, livraisons, photos…) — mais en cas d\'incompatibilité imprévue avec une version très différente, une sauvegarde de votre base de données avant mise à jour reste recommandée par précaution. Seules les données d\'exemple (« Bertha »), si elles sont chargées, sont régénérées automatiquement pour rester à jour.') ?>
             </p>
-            <form method="post" action="/parametres/maj/appliquer" class="maj-actions"
-                  data-confirm="<?= h(__f('Lancer la mise à jour vers la v%s ? L\'application sera brièvement indisponible pendant l\'opération.', $updateInfo['version'])) ?>">
-                <?= Csrf::field() ?>
-                <button type="submit" class="btn btn-primary"><?= icon('arrow-up-circle') ?> <?= h(__f('Mettre à jour vers la v%s', $updateInfo['version'])) ?></button>
-            </form>
-            <form method="post" action="/parametres/maj/supprimer" class="maj-actions maj-supprimer"
-                  data-confirm="<?= h(__f('Supprimer l\'archive de la v%s sans l\'appliquer ?', $updateInfo['version'])) ?>">
-                <?= Csrf::field() ?>
-                <button type="submit" class="btn btn-danger"><?= icon('trash-2') ?> <?= __h('Supprimer la mise à jour') ?></button>
-            </form>
+            <div class="maj-actions-duo">
+                <form method="post" action="/parametres/maj/appliquer"
+                      data-confirm="<?= h(__f('Lancer la mise à jour vers la v%s ? L\'application sera brièvement indisponible pendant l\'opération.', $updateInfo['version'])) ?>">
+                    <?= Csrf::field() ?>
+                    <button type="submit" class="btn btn-primary"><?= icon('arrow-up-circle') ?> <?= h(__f('Mettre à jour vers la v%s', $updateInfo['version'])) ?></button>
+                </form>
+                <form method="post" action="/parametres/maj/supprimer"
+                      data-confirm="<?= h(__f('Supprimer l\'archive de la v%s sans l\'appliquer ?', $updateInfo['version'])) ?>">
+                    <?= Csrf::field() ?>
+                    <button type="submit" class="btn btn-danger"><?= icon('trash-2') ?> <?= __h('Supprimer la mise à jour') ?></button>
+                </form>
+            </div>
         </div>
     <?php else: ?>
         <?php /* Dernière version publiée sur GitHub (voir update_github_check() dans UpdateManager.php) : information seulement, l'archive se récupère sur la page de la Release puis se dépose ci-dessous. */

@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.22.3 (2026-11-14)
+- Correctif : Mise à jour — la recherche d'une nouvelle version n'affiche plus d'avertissement PHP 8.4 sur les serveurs sans extension curl.
+- Amélioration : Mise à jour — les boutons « Mettre à jour » et « Supprimer la mise à jour » tiennent sur une même ligne.
+
 ## 0.22.2 (2026-11-14)
 - Nouveau : Paramètres > Mise à jour — recherche d'une nouvelle version publiée sur GitHub (vérification automatique, bouton « Vérifier maintenant »), dans la même carte que l'envoi d'une archive .zip.
 - Nouveau : la pastille « MAJ disponible » de la barre du haut s'affiche aussi quand une version plus récente est publiée sur GitHub.
