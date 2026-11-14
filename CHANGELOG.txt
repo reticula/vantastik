@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.21.7 (2026-11-14)
+- Amélioration : onglets — la pilule de l'onglet actif est centrée au pixel près.
+- Amélioration : pastilles, sélecteurs de statut, barre flottante et tuiles d'agenda — dimensions en pixels entiers pour un centrage net du texte et des icônes.
+
 ## 0.21.6 (2026-11-14)
 - Amélioration : Menuiserie — contrôle de passage : le verdict de chaque ouverture s'affiche sur sa propre ligne.
 - Amélioration : Menuiserie — plan de calepinage : coins du plan non arrondis.

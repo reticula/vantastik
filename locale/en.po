@@ -11,6 +11,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Amélioration : onglets — la pilule de l'onglet actif est centrée au pixel près."
+msgstr "Improvement: tabs — the active tab's pill is pixel-perfect centered."
+
+#: CHANGELOG.txt:5
+msgid "Amélioration : pastilles, sélecteurs de statut, barre flottante et tuiles d'agenda — dimensions en pixels entiers pour un centrage net du texte et des icônes."
+msgstr "Improvement: badges, status selectors, floating bar and agenda tiles — whole-pixel dimensions for crisp centering of text and icons."
+
+#: CHANGELOG.txt:8
 msgid "Amélioration : Menuiserie — contrôle de passage : le verdict de chaque ouverture s'affiche sur sa propre ligne."
 msgstr "Improvement: Carpentry — clearance check: the verdict for each opening is shown on its own line."
 
