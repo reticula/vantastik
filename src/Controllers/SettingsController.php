@@ -35,6 +35,7 @@ function settings_index(array $params): void
         'adminEmail' => (string)getenv('ADMIN_EMAIL'),
         'themeColors' => theme_colors(),
         'updateInfo' => update_available(),
+        'githubCheck' => update_github_check(false),
         'changelog' => parse_changelog(),
     ]);
 }
@@ -402,6 +403,14 @@ function maj_uploader(array $params): void
     }
 
     Flash::success(__f('Archive v%s envoyée. Vérifiez le changelog ci-dessous puis cliquez sur « Mettre à jour ».', $version));
+    redirect('/parametres#maj');
+}
+
+/** Relance la vérification d'une nouvelle version sur GitHub sans attendre l'expiration du cache. */
+function maj_verifier(array $params): void
+{
+    Csrf::verifyOrFail();
+    update_github_check(true);
     redirect('/parametres#maj');
 }
 

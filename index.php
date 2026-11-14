@@ -182,6 +182,7 @@ $router->post('/parametres/regional', 'regional_update');
 $router->post('/parametres/personnalisation', 'personnalisation_update');
 $router->post('/parametres/personnalisation/reinitialiser', 'personnalisation_reset');
 $router->post('/parametres/maj/uploader', 'maj_uploader');
+$router->post('/parametres/maj/verifier', 'maj_verifier');
 $router->post('/parametres/maj/appliquer', 'maj_appliquer');
 $router->post('/parametres/maj/supprimer', 'maj_supprimer');
 

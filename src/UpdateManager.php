@@ -207,3 +207,174 @@ function changelog_since(string $version, array $entries): array
         fn($entry) => version_compare($entry['version'], $version, '>')
     ));
 }
+
+/* --------------------------------------------------------------------------------------------
+ * Vérification d'une nouvelle version publiée sur GitHub (Paramètres > Mise à jour).
+ *
+ * Interroge l'API « dernière Release » du dépôt, au plus une fois toutes les 6 heures (le résultat est
+ * mémorisé dans storage/update-check.json : l'API anonyme est limitée à 60 requêtes par heure et par
+ * adresse, et une page Paramètres ne doit pas attendre GitHub à chaque ouverture). Une erreur est
+ * mémorisée 15 minutes seulement. Ne télécharge ni n'installe rien : l'archive se récupère sur la page
+ * de la Release puis se dépose comme d'habitude.
+ *
+ * Dépôt privé : l'API répond alors 404 sans jeton. UPDATE_GITHUB_TOKEN (dans .env) est un jeton GitHub en
+ * lecture seule (permission « Contents : Read ») ; inutile pour un dépôt public. UPDATE_GITHUB_REPO
+ * (« propriétaire/dépôt ») et UPDATE_GITHUB_API (tests) permettent de changer de source.
+ * ------------------------------------------------------------------------------------------ */
+
+const UPDATE_GITHUB_REPO = 'wvnz/vantastik';
+const UPDATE_CHECK_TTL = 21600;
+const UPDATE_CHECK_TTL_ERREUR = 900;
+
+function update_github_repo(): string
+{
+    $repo = trim((string)getenv('UPDATE_GITHUB_REPO'));
+    return preg_match('#^[\w.-]+/[\w.-]+$#', $repo) ? $repo : UPDATE_GITHUB_REPO;
+}
+
+function update_github_cache_path(): string
+{
+    $dir = project_root() . '/storage';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0770, true);
+    }
+    return $dir . '/update-check.json';
+}
+
+/** Requête GET vers l'API GitHub. Retourne [statut HTTP, corps] ; statut 0 : aucune réponse. */
+function update_github_get(string $url): array
+{
+    $headers = ['Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28', 'User-Agent: Vantastik/' . APP_VERSION];
+    $token = trim((string)getenv('UPDATE_GITHUB_TOKEN'));
+    if ($token !== '') {
+        $headers[] = 'Authorization: Bearer ' . $token;
+    }
+
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 2,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 5,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        $body = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        return $body === false ? [0, ''] : [$status, (string)$body];
+    }
+
+    if (!filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+        return [0, ''];
+    }
+    $context = stream_context_create(['http' => ['timeout' => 5, 'header' => implode("\r\n", $headers), 'ignore_errors' => true]]);
+    $body = @file_get_contents($url, false, $context);
+    $status = isset($http_response_header[0]) && preg_match('#\s(\d{3})\s#', $http_response_header[0], $m) ? (int)$m[1] : 0;
+    return $body === false ? [0, ''] : [$status, $body];
+}
+
+/**
+ * Interroge GitHub (sans cache). Retourne ['ok' => true, 'release' => [version, url, date, notes]]
+ * ou ['ok' => false, 'erreur' => reseau|indisponible|introuvable|refuse|reponse].
+ */
+function update_github_fetch(): array
+{
+    $api = rtrim(trim((string)getenv('UPDATE_GITHUB_API')), '/');
+    $api = $api !== '' ? $api : 'https://api.github.com';
+    [$status, $body] = update_github_get($api . '/repos/' . update_github_repo() . '/releases/latest');
+
+    if ($status === 0) {
+        $sortant = function_exists('curl_init') || filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN);
+        return ['ok' => false, 'erreur' => $sortant ? 'reseau' : 'indisponible'];
+    }
+    if ($status === 404) {
+        return ['ok' => false, 'erreur' => 'introuvable'];
+    }
+    if (in_array($status, [401, 403, 429], true)) {
+        return ['ok' => false, 'erreur' => 'refuse'];
+    }
+    $d = $status === 200 ? json_decode($body, true) : null;
+    $version = is_array($d) ? ltrim((string)($d['tag_name'] ?? ''), 'vV') : '';
+    if (!preg_match('/^\d+(\.\d+){1,3}$/', $version)) {
+        return ['ok' => false, 'erreur' => 'reponse'];
+    }
+    return ['ok' => true, 'release' => [
+        'version' => $version,
+        'url' => (string)($d['html_url'] ?? ''),
+        'date' => substr((string)($d['published_at'] ?? ''), 0, 10),
+        'notes' => (string)($d['body'] ?? ''),
+    ]];
+}
+
+/**
+ * Résultat de la vérification, depuis le cache s'il est encore frais (sauf $force). 'plus_recent' est
+ * recalculé à chaque appel : une mise à jour appliquée entre-temps le repasse à faux sans nouvelle requête.
+ * @return array{ok:bool, checked_at:int, erreur?:string, release?:array, plus_recent:bool}
+ */
+function update_github_check(bool $force = false): array
+{
+    $path = update_github_cache_path();
+    $repo = update_github_repo();
+    $res = null;
+
+    if (!$force && is_file($path)) {
+        $cache = json_decode((string)file_get_contents($path), true);
+        if (is_array($cache) && ($cache['repo'] ?? '') === $repo && isset($cache['checked_at'])) {
+            $ttl = !empty($cache['ok']) ? UPDATE_CHECK_TTL : UPDATE_CHECK_TTL_ERREUR;
+            if (time() - (int)$cache['checked_at'] < $ttl) {
+                $res = $cache;
+            }
+        }
+    }
+    if ($res === null) {
+        $res = update_github_fetch() + ['repo' => $repo, 'checked_at' => time()];
+        @file_put_contents($path, json_encode($res), LOCK_EX);
+    }
+
+    $res['plus_recent'] = !empty($res['ok']) && version_compare($res['release']['version'], APP_VERSION, '>');
+    return $res;
+}
+
+/**
+ * Pour la pastille « MAJ disponible » de la barre du haut, présente sur toutes les pages : ne lit que le cache
+ * (aucune requête réseau pendant l'affichage). Si le cache est absent ou périmé, le renouvellement est fait
+ * après l'envoi de la page. Retourne ['version' => …] si une version plus récente est publiée, sinon null.
+ */
+function update_github_badge(): ?array
+{
+    static $planifie = false;
+    $path = update_github_cache_path();
+    $cache = is_file($path) ? json_decode((string)file_get_contents($path), true) : null;
+    $valide = is_array($cache) && ($cache['repo'] ?? '') === update_github_repo() && isset($cache['checked_at']);
+
+    $ttl = $valide && !empty($cache['ok']) ? UPDATE_CHECK_TTL : UPDATE_CHECK_TTL_ERREUR;
+    if (!$planifie && (!$valide || time() - (int)$cache['checked_at'] >= $ttl)) {
+        $planifie = true;
+        register_shutdown_function(function () {
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+            update_github_check(true);
+        });
+    }
+
+    if ($valide && !empty($cache['ok']) && version_compare($cache['release']['version'], APP_VERSION, '>')) {
+        return ['version' => $cache['release']['version']];
+    }
+    return null;
+}
+
+/** Notes d'une Release GitHub (lignes « - … » de sa section du journal), au format de changelog_html(). */
+function update_github_changelog(array $release): array
+{
+    $lignes = array_values(array_filter(
+        array_map('trim', preg_split('/\R/', $release['notes'])),
+        fn($l) => str_starts_with($l, '- ')
+    ));
+    return [['version' => $release['version'], 'date' => $release['date'], 'lignes' => $lignes]];
+}

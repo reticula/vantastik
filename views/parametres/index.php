@@ -4,7 +4,7 @@
 
 <div class="tabs">
     <?php foreach (parametres_onglets() as $ongletId => [$ongletLabel, $ongletIcone]): ?>
-    <a href="#<?= h($ongletId) ?>" data-tab="<?= h($ongletId) ?>"><?= icon($ongletIcone) ?> <span class="tab-label"><?= h($ongletLabel) ?></span><?= $ongletId === 'maj' && $updateInfo ? ' <span class="tab-badge"></span>' : '' ?></a>
+    <a href="#<?= h($ongletId) ?>" data-tab="<?= h($ongletId) ?>"><?= icon($ongletIcone) ?> <span class="tab-label"><?= h($ongletLabel) ?></span><?= $ongletId === 'maj' && ($updateInfo || !empty($githubCheck['plus_recent'])) ? ' <span class="tab-badge"></span>' : '' ?></a>
     <?php endforeach; ?>
 </div>
 
@@ -289,8 +289,34 @@
             </form>
         </div>
     <?php else: ?>
+        <?php /* Dernière version publiée sur GitHub (voir update_github_check() dans UpdateManager.php) : information seulement, l'archive se récupère sur la page de la Release puis se dépose ci-dessous. */
+        $ghErreurs = [
+            'reseau' => __('GitHub n\'a pas pu être joint depuis ce serveur.'),
+            'indisponible' => __('Ce serveur ne peut pas faire de requêtes sortantes (extension curl absente).'),
+            'introuvable' => __('Aucune version publiée n\'est accessible. Si le dépôt GitHub est privé, ajoutez un jeton de lecture dans le fichier .env (UPDATE_GITHUB_TOKEN).'),
+            'refuse' => __('GitHub a refusé la requête (jeton invalide ou limite de requêtes atteinte).'),
+            'reponse' => __('Réponse inattendue de GitHub.'),
+        ]; ?>
         <div class="card card-cell">
-            <h3 class="maj-titre"><?= __h('Archive de mise à jour (.zip)') ?></h3>
+            <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('globe') ?></span> <?= __h('Rechercher une nouvelle version') ?></h3>
+            <?php if (!$githubCheck['ok']): ?>
+                <p class="maj-note"><?= h($ghErreurs[$githubCheck['erreur'] ?? ''] ?? $ghErreurs['reponse']) ?></p>
+            <?php elseif ($githubCheck['plus_recent']): ?>
+                <p><strong><?= h(__f('Mise à jour disponible : v%s', $githubCheck['release']['version'])) ?></strong>
+                    <span class="text-muted">— <?= h(__f('publiée le %s', format_date($githubCheck['release']['date']))) ?></span></p>
+                <p class="maj-note"><?= __h('Téléchargez l\'archive jointe à cette version sur GitHub, puis déposez-la ci-dessous pour l\'appliquer.') ?></p>
+            <?php elseif (version_compare($githubCheck['release']['version'], APP_VERSION, '<')): ?>
+                <p><?= icon('check-circle') ?> <?= h(__f('La version installée (v%1$s) est plus récente que la dernière version publiée (v%2$s).', APP_VERSION, $githubCheck['release']['version'])) ?></p>
+            <?php else: ?>
+                <p><?= icon('check-circle') ?> <?= h(__f('Vous utilisez la dernière version publiée (v%s).', $githubCheck['release']['version'])) ?></p>
+            <?php endif; ?>
+            <form method="post" action="/parametres/maj/verifier" class="maj-actions">
+                <?= Csrf::field() ?>
+                <button type="submit" class="btn"><?= icon('refresh-cw') ?> <?= __h('Vérifier maintenant') ?></button>
+            </form>
+            <p class="text-muted"><?= h(__f('Dernière vérification : %s', format_datetime($githubCheck['checked_at']))) ?></p>
+            <p class="sep-ou"><?= __h('ou') ?></p>
+            <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('archive') ?></span> <?= __h('Envoyer une archive (.zip)') ?></h3>
             <form method="post" action="/parametres/maj/uploader" enctype="multipart/form-data" class="maj-envoi">
                 <?= Csrf::field() ?>
                 <label class="maj-depot" for="maj_zip">
@@ -307,7 +333,14 @@
 
     <div class="card card-cell">
         <h3 class="maj-titre sec-titre"><span class="sec-titre-icone"><?= icon('list-checks') ?></span> <?= __h('Journal des modifications') ?></h3>
-        <div class="maj-journal"><?= changelog_html($updateInfo && $updateInfo['changelog'] ? $updateInfo['changelog'] : $changelog) ?></div>
+        <?php
+        $journal = $updateInfo && $updateInfo['changelog'] ? $updateInfo['changelog'] : $changelog;
+        // Pas d'archive déposée mais une version plus récente sur GitHub : ses nouveautés passent en tête.
+        if (!$updateInfo && !empty($githubCheck['plus_recent'])) {
+            $journal = array_merge(update_github_changelog($githubCheck['release']), $journal);
+        }
+        ?>
+        <div class="maj-journal"><?= changelog_html($journal) ?></div>
     </div>
 </div>
 

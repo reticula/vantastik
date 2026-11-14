@@ -11,6 +11,18 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Nouveau : Paramètres > Mise à jour — recherche d'une nouvelle version publiée sur GitHub (vérification automatique, bouton « Vérifier maintenant »), dans la même carte que l'envoi d'une archive .zip."
+msgstr "New: Settings > Update — look for a new version published on GitHub (automatic check, “Check now” button), in the same card as the .zip archive upload."
+
+#: CHANGELOG.txt:5
+msgid "Nouveau : la pastille « MAJ disponible » de la barre du haut s'affiche aussi quand une version plus récente est publiée sur GitHub."
+msgstr "New: the “Update available” badge in the top bar also shows when a newer version is published on GitHub."
+
+#: CHANGELOG.txt:6
+msgid "Amélioration : dépôt GitHub privé — jeton facultatif UPDATE_GITHUB_TOKEN dans le fichier .env."
+msgstr "Improvement: private GitHub repository — optional UPDATE_GITHUB_TOKEN token in the .env file."
+
+#: CHANGELOG.txt:4
 msgid "Correctif : Bloc-notes — fonctionne aussi quand l'application est installée dans un sous-dossier (ajout, coche, déplacement, conversion en tâche ou en pièce)."
 msgstr "Fix: Notepad — also works when the application is installed in a subfolder (adding, ticking, moving, converting to a task or a part)."
 
@@ -12152,6 +12164,58 @@ msgstr "Installed version"
 msgid "Mise à jour disponible : v%s"
 msgstr "Update available: v%s"
 
+#: views/parametres/index.php:276
+msgid "GitHub n'a pas pu être joint depuis ce serveur."
+msgstr "GitHub could not be reached from this server."
+
+#: views/parametres/index.php:277
+msgid "Ce serveur ne peut pas faire de requêtes sortantes (extension curl absente)."
+msgstr "This server cannot make outgoing requests (curl extension missing)."
+
+#: views/parametres/index.php:278
+msgid "Aucune version publiée n'est accessible. Si le dépôt GitHub est privé, ajoutez un jeton de lecture dans le fichier .env (UPDATE_GITHUB_TOKEN)."
+msgstr "No published version is accessible. If the GitHub repository is private, add a read-only token to the .env file (UPDATE_GITHUB_TOKEN)."
+
+#: views/parametres/index.php:279
+msgid "GitHub a refusé la requête (jeton invalide ou limite de requêtes atteinte)."
+msgstr "GitHub refused the request (invalid token or request limit reached)."
+
+#: views/parametres/index.php:280
+msgid "Réponse inattendue de GitHub."
+msgstr "Unexpected response from GitHub."
+
+#: views/parametres/index.php:283
+msgid "Rechercher une nouvelle version"
+msgstr "Look for a new version"
+
+#: views/parametres/index.php:288
+msgid "publiée le %s"
+msgstr "published on %s"
+
+#: views/parametres/index.php:289
+msgid "Téléchargez l'archive jointe à cette version sur GitHub, puis déposez-la ci-dessous pour l'appliquer."
+msgstr "Download the archive attached to this version on GitHub, then drop it below to apply it."
+
+#: views/parametres/index.php:294
+msgid "La version installée (v%1$s) est plus récente que la dernière version publiée (v%2$s)."
+msgstr "The installed version (v%1$s) is newer than the latest published version (v%2$s)."
+
+#: views/parametres/index.php:296
+msgid "Vous utilisez la dernière version publiée (v%s)."
+msgstr "You are running the latest published version (v%s)."
+
+#: views/parametres/index.php:321
+msgid "ou"
+msgstr "or"
+
+#: views/parametres/index.php:300
+msgid "Vérifier maintenant"
+msgstr "Check now"
+
+#: views/parametres/index.php:302
+msgid "Dernière vérification : %s"
+msgstr "Last checked: %s"
+
 #: views/parametres/index.php:264
 msgid "Archive détectée à la racine du site : <code>%s</code>"
 msgstr "Archive found in the site root: <code>%s</code>"
@@ -12189,8 +12253,8 @@ msgid "Supprimer la mise à jour"
 msgstr "Delete the update"
 
 #: views/parametres/index.php:293
-msgid "Archive de mise à jour (.zip)"
-msgstr "Update archive (.zip)"
+msgid "Envoyer une archive (.zip)"
+msgstr "Upload an archive (.zip)"
 
 #: views/parametres/index.php:298
 msgid "Déposez ici le fichier .zip fourni pour la nouvelle version."

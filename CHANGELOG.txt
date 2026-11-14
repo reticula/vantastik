@@ -1,5 +1,10 @@
 # Vantastik — Journal des modifications
 
+## 0.22.2 (2026-11-14)
+- Nouveau : Paramètres > Mise à jour — recherche d'une nouvelle version publiée sur GitHub (vérification automatique, bouton « Vérifier maintenant »), dans la même carte que l'envoi d'une archive .zip.
+- Nouveau : la pastille « MAJ disponible » de la barre du haut s'affiche aussi quand une version plus récente est publiée sur GitHub.
+- Amélioration : dépôt GitHub privé — jeton facultatif UPDATE_GITHUB_TOKEN dans le fichier .env.
+
 ## 0.22.1 (2026-11-14)
 - Correctif : Bloc-notes — fonctionne aussi quand l'application est installée dans un sous-dossier (ajout, coche, déplacement, conversion en tâche ou en pièce).
 - Amélioration : Bloc-notes — le champ d'ajout est signalé en erreur quand l'élément n'a pas pu être enregistré.

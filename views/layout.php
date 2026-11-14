@@ -20,7 +20,7 @@ $rappelsListes = [];
 if (Auth::check()) {
     $vehicules = all_vehicules();
     $vehiculeActifId = current_vehicule_id();
-    $updateAvailable = update_available();
+    $updateAvailable = update_available() ?? update_github_badge();
     if ($vehiculeActifId) {
         $alertesActives = taches_alertes_actives($vehiculeActifId);
         $rappelsListes = bloc_notes_rappels_actifs($vehiculeActifId);
