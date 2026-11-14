@@ -276,13 +276,16 @@
                 return '<input type="checkbox" data-k="' + c.key + '"' + (v ? ' checked' : '') + (ro ? ' disabled' : '') + ' aria-label="' + esc(c.label) + '">';
             }
             var shown = v == null || v === '' || (c.blank0 && Number(v) === 0) ? '' : (c.dim && IMP ? dimIn(v) : c.mass ? massIn(v) : typeof v === 'number' ? numStr(v) : v);
-            return '<input type="text" data-k="' + c.key + '" value="' + esc(shown) + '"'
+            var input = '<input type="text" data-k="' + c.key + '" value="' + esc(shown) + '"'
                 + (c.type === 'text' ? ' autocomplete="off"' : ' inputmode="decimal"')
                 + (c.upper ? ' maxlength="' + (c.maxlen || 3) + '" class="cal-code-in" spellcheck="false"' : '')
                 + (c.list ? ' list="' + c.list + '"' : '')
                 + (c.ph ? ' placeholder="' + esc(c.ph) + '"' : '')
                 + (ro ? ' readonly tabindex="-1" title="' + esc(c.roTitle || '') + '"' : '')
-                + ' aria-label="' + esc(c.label) + '">' + (c.suffix ? c.suffix(r) : '');
+                + ' aria-label="' + esc(c.label) + '">';
+            // Un <input> en display:flex casserait l'alignement des colonnes (largeur th/td désynchronisée) :
+            // l'alignement saisie + suffixe se fait dans un conteneur flex imbriqué, pas sur la cellule elle-même.
+            return c.suffix ? '<span class="cal-cell-suffix">' + input + c.suffix(r) + '</span>' : input;
         }
 
         function render() {
@@ -540,8 +543,8 @@
                 { key: 'quantite_faite', label: __('Faites'), type: 'custom', cls: 'cal-w-fait',
                     help: __('Nombre de pièces déjà débitées. Elles sortent du calcul du calepinage (seul le reste à débiter est placé) mais restent comptées pour le poids, les chants et les étiquettes. « Débit réalisé » dans le calepinage les renseigne pièce par pièce ; le bouton ci-contre marque toute la ligne (↺ pour revenir en arrière).'),
                     render: faitCellHtml },
-                { key: 'longueur_mm', label: __('Longueur (%s)', UL), help: __('Dans le sens du fil du bois.'), type: 'num', dim: true, blank0: true, cls: 'cal-w-num' },
-                { key: 'largeur_mm', label: __('Largeur (%s)', UL), type: 'num', dim: true, blank0: true, cls: 'cal-w-num' },
+                { key: 'longueur_mm', label: __('Long. (%s)', UL), help: __('Dans le sens du fil du bois.'), type: 'num', dim: true, blank0: true, cls: 'cal-w-num' },
+                { key: 'largeur_mm', label: __('Larg. (%s)', UL), type: 'num', dim: true, blank0: true, cls: 'cal-w-num' },
                 { key: 'panneau', label: __('Panneau'), type: 'select', cls: 'cal-w-pan',
                     help: __('Choisissez le panneau dans lequel cette pièce sera débitée, parmi ceux de l\'étape 1 (Panneaux) : sa matière et son épaisseur sont reprises. Pour ajouter un choix, créez le panneau à l\'étape 1.'),
                     options: function (r) {
@@ -1095,21 +1098,21 @@
             columns: [
                 { key: 'nom', label: __('Panneau'), type: 'custom', cls: 'cal-w-nom', render: function (r) {
                     if (r.piece_id) {
-                        return '<a class="cal-piece-link" href="/pieces/' + r.piece_id + '/edit" title="' + esc(__('Modifier la pièce liée dans Pièces & coûts')) + '">' + ICON['link'] + ' ' + esc(r.nom) + '</a>'
+                        return '<a class="cal-piece-link" href="' + BASE + '/pieces/' + r.piece_id + '/edit" title="' + esc(__('Modifier la pièce liée dans Pièces & coûts')) + '">' + ICON['link'] + ' ' + esc(r.nom) + '</a>'
                             + (r.piece_statut && !I18N.vocab.is(r.piece_statut, 'delivered') ? ' <span class="chip">' + esc(r.piece_statut) + '</span>' : '');
                     }
                     return '<input type="text" data-k="nom" value="' + esc(r.nom) + '" placeholder="' + esc(__('ex. CP bouleau %s', IMP ? '3/4 in' : '18 mm')) + '" autocomplete="off" aria-label="' + esc(__('Panneau')) + '">';
                 } },
                 { key: 'materiau', label: __('Matériau'), help: __('Nom de la matière : il apparaît dans la liste « Panneau » de l\'étape 2, avec l\'épaisseur, pour rattacher les pièces à leurs panneaux.'), type: 'text', list: 'cal-mats-p', ph: __('ex. Contreplaqué bouleau'), cls: 'cal-w-mat' },
-                { key: 'epaisseur_mm', label: __('Ép. (%s)', UL), type: 'num', dim: true, nullable: true, blank0: true, list: 'cal-eps-std', cls: 'cal-w-num' },
+                { key: 'epaisseur_mm', label: __('Ép. (%s)', UL), type: 'num', dim: true, nullable: true, blank0: true, list: 'cal-eps-std', cls: 'cal-w-dim' },
                 { key: 'format', label: __('Format'), type: 'select', cls: 'cal-w-fmt', help: __('Tailles de panneaux courantes : choisissez-en une pour remplir la longueur et la largeur, ou saisissez vos propres cotes (la liste passe alors sur « Personnalisé »).'),
                     options: function () { return [['', __('Personnalisé')]].concat(FORMATS.map(function (f) { return [f[1] + 'x' + f[2], f[0] + (f[3] ? ' — ' + f[3] : '')]; })); },
                     value: function (r) { return formatKey(r.longueur_mm, r.largeur_mm); },
                     onSelect: function (r, v) { var f = FORMATS.filter(function (x) { return x[1] + 'x' + x[2] === v; })[0]; if (f) { r.longueur_mm = f[1]; r.largeur_mm = f[2]; } } },
-                { key: 'longueur_mm', label: __('Longueur (%s)', UL), help: __('Dans le sens du fil du bois.'), type: 'num', dim: true, blank0: true, cls: 'cal-w-num' },
-                { key: 'largeur_mm', label: __('Largeur (%s)', UL), type: 'num', dim: true, blank0: true, cls: 'cal-w-num' },
+                { key: 'longueur_mm', label: __('Long. (%s)', UL), help: __('Dans le sens du fil du bois.'), type: 'num', dim: true, blank0: true, cls: 'cal-w-dim' },
+                { key: 'largeur_mm', label: __('Larg. (%s)', UL), type: 'num', dim: true, blank0: true, cls: 'cal-w-dim' },
                 { key: 'quantite', label: __('Qté'), type: 'int', cls: 'cal-w-qte', readonly: function (r) { return !!r.piece_id; }, roTitle: __('Quantité de la pièce liée : à modifier dans Pièces & coûts') },
-                { key: 'consomme', label: __('Utilisés'), type: 'num', zero: true, blank0: true, cls: 'cal-w-fait',
+                { key: 'consomme', label: __('Utilisés'), type: 'num', zero: true, blank0: true, cls: 'cal-w-cons',
                     help: __('Nombre de panneaux déjà découpés. Le calcul ne compte que ce qui reste (Qté − Utilisés). « Débit réalisé » dans le calepinage le renseigne tout seul et ajoute les chutes obtenues.'),
                     suffix: function (r) { return dispoSuffixe(r); } },
                 { key: 'prix_unitaire', label: __('Prix (€)'), help: __('Prix d\'un panneau, utilisé pour comparer le coût des dispositions.'), type: 'num', nullable: true, blank0: true, cls: 'cal-w-num', readonly: function (r) { return !!r.piece_id; }, roTitle: __('Prix de la pièce liée : à modifier dans Pièces & coûts') },
@@ -1198,7 +1201,7 @@
             '<p class="text-muted form-lead">' + esc(__('Cochez les pièces qui sont des panneaux. Les dimensions lues dans le nom sont préremplies ; sans dimensions, %s est proposé (surligné) : vérifiez-le.', DEF_LABEL)) + '</p>'
             + '<div class="cal-fp-filters"><input type="search" id="cal-fp-q" placeholder="' + esc(__('Rechercher une pièce…')) + '">'
             + '<label class="cal-check"><input type="checkbox" id="cal-fp-only" checked> ' + __('Seulement les panneaux probables') + '</label></div>'
-            + '<div class="cal-fp-scroll"><table class="cal-grid"><thead><tr><th></th><th>' + __('Pièce') + '</th><th>' + __('Matériau') + '</th><th>' + __('Longueur (%s)', UL) + '</th><th>' + __('Largeur (%s)', UL) + '</th><th>' + __('Ép. (%s)', UL) + '</th></tr></thead>'
+            + '<div class="cal-fp-scroll"><table class="cal-grid"><thead><tr><th></th><th>' + __('Pièce') + '</th><th>' + __('Matériau') + '</th><th>' + __('Long. (%s)', UL) + '</th><th>' + __('Larg. (%s)', UL) + '</th><th>' + __('Ép. (%s)', UL) + '</th></tr></thead>'
             + '<tbody id="cal-fp-body"></tbody></table></div>',
             '<button type="button" class="btn" data-cancel>' + __('Annuler') + '</button>'
             + '<button type="button" class="btn btn-primary" data-ok>' + __('Reprendre la sélection') + '</button>');
@@ -1935,7 +1938,7 @@
             var t = '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Panneau') + '</th><th>' + __('Format') + '</th><th class="num">' + __('Utilisés') + '</th><th class="num">' + __('En stock') + '</th><th>' + __('À prévoir') + '</th><th class="num">' + __('Poids ≈') + '</th><th class="cal-noprint">' + __('Pièces &amp; coûts') + '</th></tr></thead><tbody>';
             list.forEach(function (a) {
                 var i = st.achats.indexOf(a);
-                var nom = a.piece_id ? '<a href="/pieces/' + a.piece_id + '/edit">' + esc(a.nom) + '</a>' : esc(a.nom || a.materiau || __('Panneau'));
+                var nom = a.piece_id ? '<a href="' + BASE + '/pieces/' + a.piece_id + '/edit">' + esc(a.nom) + '</a>' : esc(a.nom || a.materiau || __('Panneau'));
                 var pu = poidsPanneau(a);
                 var action = '';
                 if (!a.est_chute) {
@@ -3187,7 +3190,8 @@
         if (!noms.length) { host.innerHTML = ''; return; }
         var ouv = R.ouvertures.filter(function (o) { return o.l > 0 && o.h > 0; });
         var h = '<div class="card"><div class="card-head"><h3>' + __('Contrôle de passage') + '</h3></div>'
-            + '<p class="text-muted cal-intro">' + esc(__('Vérifiez qu\'un meuble monté passe par les ouvertures du véhicule (porte latérale, porte arrière…). Indiquez les ouvertures, puis les trois cotes montées de chaque meuble ; le calcul retient ses deux plus petites cotes et laisse %s de jeu. Les cotes proposées en grisé sont les plus grandes pièces : saisissez les cotes réelles du meuble assemblé.', fmtLen(JEU_PASSAGE))) + (S.ouverturesConstructeur && S.ouverturesConstructeur.length ? ' ' + esc(__('Les portes connues de la fiche constructeur du véhicule sont reprises d\'office ; ajustez-les ou supprimez-les au besoin.')) : '') + '</p>'
+            + '<p class="text-muted cal-intro">' + __('Vérifiez qu\'un meuble monté passe par les ouvertures du van : ajoutez-les, puis saisissez <strong>les 3 cotes réelles de chaque meuble assemblé</strong> (le grisé n\'est qu\'une suggestion). Seules les 2 plus petites cotes comptent, avec %s de jeu.', esc(fmtLen(JEU_PASSAGE))) + '</p>'
+            + (S.ouverturesConstructeur && S.ouverturesConstructeur.length ? '<p class="text-muted cal-intro">' + __('Les ouvertures viennent de la fiche constructeur, à corriger si besoin.') + '</p>' : '')
             + '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Ouverture') + '</th><th class="num">' + esc(__('Largeur (%s)', UL)) + '</th><th class="num">' + esc(__('Hauteur (%s)', UL)) + '</th><th></th></tr></thead><tbody>'
             + (R.ouvertures.length ? R.ouvertures.map(function (o, i) {
                 return '<tr><td><input type="text" class="cal-mini cal-mini-nom" data-o="' + i + '" data-f="nom" value="' + esc(o.nom) + '" placeholder="' + esc(__('ex. Porte arrière')) + '" aria-label="' + esc(__('Nom de l\'ouverture')) + '"></td>'

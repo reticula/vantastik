@@ -6161,6 +6161,11 @@ html { scrollbar-gutter: stable; }
 .cal-w-fmt { width: 13%; min-width: 11.5rem; }
 .cal-w-forme { width: 10%; min-width: 9rem; }
 .cal-w-num { width: 8%; min-width: 5.2rem; }
+.cal-w-dim { width: 6%; min-width: 4.4rem; }
+.cal-w-cons { width: 8%; min-width: 7rem; }
+.cal-cell-suffix { display: inline-flex; align-items: center; gap: var(--sp-1); width: 100%; }
+.cal-cell-suffix input { flex: 1 1 auto; width: auto; min-width: 2.4rem; }
+.cal-cell-suffix .cal-dispo { margin-left: 0; }
 .cal-w-qte { width: 5%; min-width: 4rem; }
 .cal-w-code { width: 5.5rem; min-width: 5rem; }
 .cal-grid .cal-w-chk { width: 4.5rem; text-align: center; }
