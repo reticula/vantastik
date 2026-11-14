@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.22.1 (2026-11-14)
+- Correctif : Bloc-notes — fonctionne aussi quand l'application est installée dans un sous-dossier (ajout, coche, déplacement, conversion en tâche ou en pièce).
+- Amélioration : Bloc-notes — le champ d'ajout est signalé en erreur quand l'élément n'a pas pu être enregistré.
+
 ## 0.22.0 (2026-11-14)
 - Nouveau : page « Bloc-notes » (menu, après Véhicule) — listes libres façon Google Keep (courses, à ne pas oublier…) dont les éléments se cochent (les terminés passent en fin de liste, barrés), se modifient sur place et se réordonnent par glisser-déposer.
 - Nouveau : Bloc-notes — pour chaque liste : épinglage, couleur, libellés avec filtres, duplication, archivage (onglet Archives) et rappel affiché en haut de l'écran jusqu'à « Terminé ».

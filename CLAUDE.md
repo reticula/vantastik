@@ -17,5 +17,6 @@ Les skills `impeccable` (critique, audit, polish, document) peuvent aider à con
 ## Autres règles du projet
 
 - **Textes** : tout texte d'interface passe par `__()` et `locale/en.po` (voir la section « Internationalisation » du README). Ne jamais comparer un libellé métier (statut, priorité, catégorie par défaut) à un littéral : passer par `src/Vocab.php`.
+- **Sous-dossier** : l'appli tourne aussi sous un préfixe (`https://exemple.fr/van/`). Aucune URL absolue qui échappe au préfixe. En PHP : `base_path()` ; seuls les attributs `href`, `action`, `src`, `data-reorder-url` et `data-photo` sont réécrits automatiquement (`rewrite_base_path()`), pas les autres `data-*`. En JavaScript : `(window.APP_BASE || '') + '/chemin'` pour tout `fetch`, `location` ou `action` posé par script. Tester avec un préfixe avant de livrer toute route ou tout appel `fetch` nouveau.
 - **Jamais de perte silencieuse de données** ; la refonte visuelle change l'apparence, jamais le comportement : le JavaScript est couplé aux classes et aux attributs `data-*` (voir PRODUCT.md).
 - **Vérification visuelle** sur le serveur de test (`http://localhost:8000`, ou une base isolée via `scripts/make-test-db.php`), pas seulement par lecture du code.

@@ -15,7 +15,7 @@
         Object.keys(data || {}).forEach(function (k) {
             [].concat(data[k]).forEach(function (v) { body.append(k, v); });
         });
-        return fetch(url, { method: 'POST', body: body }).then(function (r) {
+        return fetch((window.APP_BASE || '') + url, { method: 'POST', body: body }).then(function (r) {
             return r.json().then(function (j) { return { ok: r.ok, data: j }; });
         });
     }
@@ -66,21 +66,29 @@
     });
 
     // Ajout d'un élément en fin de liste (Entrée) ; le champ reste actif pour enchaîner.
-    document.addEventListener('submit', function (e) {
-        var form = e.target;
-        if (!form.matches('[data-pb-ajout]')) return;
-        e.preventDefault();
+    function ajouterItem(form) {
         var champ = form.querySelector('input');
         var texte = champ.value.trim();
         if (!texte) return;
         var c = carte(form);
         champ.value = '';
+        champ.removeAttribute('aria-invalid');
         post('/bloc-notes/listes/' + idListe(c) + '/items', { texte: texte }).then(function (r) {
-            if (!r.ok) { champ.value = texte; return; }
+            if (!r.ok) {
+                champ.value = texte;
+                champ.setAttribute('aria-invalid', 'true');
+                return;
+            }
             var ul = c.querySelector('[data-pb-items]');
             ul.insertAdjacentHTML('beforeend', r.data.html);
             if (window.initKebab) window.initKebab(ul.lastElementChild.querySelector('.kebab'));
         });
+    }
+
+    document.addEventListener('submit', function (e) {
+        if (!e.target.matches('[data-pb-ajout]')) return;
+        e.preventDefault();
+        ajouterItem(e.target);
     });
 
     // Le menu « ⋮ » est déplacé dans <body> pendant qu'il est ouvert : on retient l'élément dont on l'ouvre.
@@ -146,7 +154,7 @@
             var item = itemMenu;
             var dialog = document.getElementById(b.getAttribute('data-pb-vers') === 'tache' ? 'pb-vers-tache' : 'pb-vers-piece');
             var form = dialog.querySelector('form');
-            form.setAttribute('action', dialog.getAttribute('data-pb-action').replace('%d', idItem(item)));
+            form.setAttribute('action', (window.APP_BASE || '') + dialog.getAttribute('data-pb-action').replace('%d', idItem(item)));
             form.querySelector('.form-title-input').value = item.querySelector('[data-pb-texte]').value;
             dialog.showModal();
         }

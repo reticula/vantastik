@@ -11,6 +11,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Correctif : Bloc-notes — fonctionne aussi quand l'application est installée dans un sous-dossier (ajout, coche, déplacement, conversion en tâche ou en pièce)."
+msgstr "Fix: Notepad — also works when the application is installed in a subfolder (adding, ticking, moving, converting to a task or a part)."
+
+#: CHANGELOG.txt:5
+msgid "Amélioration : Bloc-notes — le champ d'ajout est signalé en erreur quand l'élément n'a pas pu être enregistré."
+msgstr "Improvement: Notepad — the add field is flagged as an error when the item could not be saved."
+
+#: CHANGELOG.txt:8
 msgid "Nouveau : page « Bloc-notes » (menu, après Véhicule) — listes libres façon Google Keep (courses, à ne pas oublier…) dont les éléments se cochent (les terminés passent en fin de liste, barrés), se modifient sur place et se réordonnent par glisser-déposer."
 msgstr "New: “Notepad” page (menu, after Vehicle) — free-form lists, Google Keep style (shopping, things not to forget…) whose items can be ticked (done ones move to the end of the list, struck through), edited in place and reordered by drag and drop."
 
