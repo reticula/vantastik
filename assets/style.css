@@ -6676,9 +6676,10 @@ label.cal-check { flex-direction: row; align-items: center; gap: var(--sp-2); pa
 
 
 /* Menuiserie : suivi des débits (pièces faites, panneaux consommés, journal). Une ligne terminée s'estompe, sans jamais porter le statut par la seule couleur (pastille « débitée » / « épuisé »). */
-.cal-w-fait { width: 11%; min-width: 11rem; white-space: nowrap; }
-.cal-w-fait input[type="text"] { display: inline-block; width: 4rem; vertical-align: middle; }
-.cal-fait-sur, .cal-dispo { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-2); color: var(--text-muted); vertical-align: middle; }
+    .cal-w-fait { width: 11%; min-width: 9rem; white-space: nowrap; }
+.cal-fait-cell { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.cal-fait-nb { font-variant-numeric: tabular-nums; }
+.cal-dispo { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-2); color: var(--text-muted); vertical-align: middle; }
 .cal-grid tr.is-done > td:not(.cal-w-fait):not(.cal-col-act) { opacity: .6; }
 .cal-filtre[hidden] { display: none; }
 [data-pane="suivi"] { display: grid; gap: var(--sp-4); }
@@ -6712,7 +6713,7 @@ label.cal-check { flex-direction: row; align-items: center; gap: var(--sp-2); pa
 /* Menuiserie : Poids des meubles et Contrôle de passage côte à côte sur grand écran. */
 .cal-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--sp-4); align-items: start; }
 .cal-duo > * { min-width: 0; }
-@media (min-width: 1180px) { .cal-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1440px) { .cal-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cal-duo .cal-zone-btn { max-width: 7rem; } }
 #cal-app .card-head h3 { font-size: var(--fs-lg); }
 .cal-sheet-head .cal-debit-btn, .cal-sheet-head .cal-debit-fait { margin-left: auto; }
 
@@ -6738,3 +6739,9 @@ label.cal-check { flex-direction: row; align-items: center; gap: var(--sp-2); pa
 
 /* Menuiserie : un panneau épuisé ressort en rouge dans la liste « Panneau » (le texte dit aussi « épuisé »). */
 .cal-grid select option.is-epuise { color: var(--danger); }
+
+/* Menuiserie : bouton « Zone du van » d'un meuble (mini schéma + libellé), ouvre le sélecteur à cocher (.van-schema-picker, voir formulaire Pièce). */
+.cal-zone-btn { display: inline-flex; align-items: center; gap: var(--sp-2); width: 100%; max-width: 11rem; padding: var(--sp-1) var(--sp-2); border: 1px solid var(--control-border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.cal-zone-btn:hover { border-color: var(--primary); }
+.cal-zone-btn .van-schema-mini { flex: 0 0 auto; }
+.cal-zone-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

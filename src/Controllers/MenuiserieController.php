@@ -40,7 +40,7 @@ function menuiserie_categorie_mobilier(): int
 function menuiserie_panneaux_rows(int $vehiculeId): array
 {
     $stmt = db()->prepare('SELECT ps.*, p.nom AS piece_nom, p.quantite AS piece_quantite,
-            p.cout_unit_prevu AS piece_prevu, p.cout_unit_reel AS piece_reel, p.statut AS piece_statut
+            p.cout_unit_prevu AS piece_prevu, p.cout_unit_reel AS piece_reel, p.statut AS piece_statut, p.poids_unitaire_kg AS piece_poids
         FROM panneaux_stock ps
         LEFT JOIN pieces p ON p.id = ps.piece_id
         WHERE ps.vehicule_id = ?
@@ -50,8 +50,10 @@ function menuiserie_panneaux_rows(int $vehiculeId): array
     foreach ($stmt->fetchAll() as $r) {
         $lie = $r['piece_id'] !== null && $r['piece_nom'] !== null;
         $prix = $r['prix_unitaire'];
+        $poidsPanneau = $r['poids_kg'];
         if ($lie) {
             $prix = $r['piece_reel'] !== null ? $r['piece_reel'] : $r['piece_prevu'];
+            $poidsPanneau = $r['piece_poids'];
         }
         $rows[] = [
             'id' => (int)$r['id'],
@@ -64,6 +66,7 @@ function menuiserie_panneaux_rows(int $vehiculeId): array
             'largeur_mm' => (float)$r['largeur_mm'],
             'quantite' => $lie ? (float)$r['piece_quantite'] : (float)$r['quantite'],
             'prix_unitaire' => $prix !== null ? (float)$prix : null,
+            'poids_kg' => $poidsPanneau !== null ? (float)$poidsPanneau : null,
             'est_chute' => (int)$r['est_chute'],
             'utilise' => (int)$r['utilise'],
             'code' => (string)$r['code'],
@@ -142,6 +145,23 @@ function menuiserie_index(array $params): void
     $vehicule = current_vehicule();
     $vehiculeNom = $vehicule ? vehicule_label($vehicule) : '';
 
+    // Ouvertures du véhicule (contrôle de passage) : portes connues de sa fiche constructeur (marque/modèle/
+    // gabarit), proposées en complément de ce que l'utilisateur saisit lui-même — voir VehiculeDimensions.php.
+    $dimensionsUtiles = $vehicule
+        ? (vehicule_dimensions_lookup($vehicule['marque'] ?? null, $vehicule['modele'] ?? null, $vehicule['gabarit'] ?? null)['utile'] ?? null)
+        : null;
+    $ouverturesConstructeur = [];
+    if ($dimensionsUtiles) {
+        foreach ([
+            ['porte_laterale_largeur_m', 'porte_laterale_hauteur_m', __('Porte latérale coulissante')],
+            ['porte_arriere_largeur_m', 'porte_arriere_hauteur_m', __('Porte arrière')],
+        ] as [$cleL, $cleH, $nom]) {
+            if (($dimensionsUtiles[$cleL] ?? 0) > 0 && ($dimensionsUtiles[$cleH] ?? 0) > 0) {
+                $ouverturesConstructeur[] = ['nom' => $nom, 'l' => round($dimensionsUtiles[$cleL] * 1000, 1), 'h' => round($dimensionsUtiles[$cleH] * 1000, 1)];
+            }
+        }
+    }
+
     $stmt = db()->prepare('SELECT id, nom FROM phases WHERE vehicule_id = ? ORDER BY ordre, id');
     $stmt->execute([$vehiculeId]);
     $phases = array_map(fn($p) => ['id' => (int)$p['id'], 'nom' => $p['nom']], $stmt->fetchAll());
@@ -167,9 +187,11 @@ function menuiserie_index(array $params): void
             'calepinages' => $calepinages,
             'phases' => $phases,
             'vehicule' => $vehiculeNom,
-            'zones' => array_map(fn($z) => ['id' => $z['id'], 'label' => __($z['label'])], ZONES_MASSE),
+            'zones' => array_map(fn($z) => ['id' => $z['id'], 'label' => __($z['label']), 'x' => $z['x'], 'y' => $z['y'], 'w' => $z['w'], 'h' => $z['h']], ZONES_MASSE),
+            'vanSchemaShell' => van_schema_shell(),
             'meublesEnvoyes' => (object)$meublesEnvoyes,
             'reglages' => menuiserie_reglages_get($vehiculeId),
+            'ouverturesConstructeur' => $ouverturesConstructeur,
             'debits' => menuiserie_debits_rows($vehiculeId),
         ],
     ]);
@@ -252,6 +274,7 @@ function menuiserie_panneaux_save(array $params): void
                 $largeur,
                 $pieceId === null ? max(0.0, min(100000.0, round((float)($r['quantite'] ?? 1), 2))) : 1,
                 $pieceId === null && is_numeric($r['prix_unitaire'] ?? null) ? max(0.0, round((float)$r['prix_unitaire'], 2)) : null,
+                $pieceId === null && is_numeric($r['poids_kg'] ?? null) ? max(0.0, min(100000.0, round((float)$r['poids_kg'], 2))) : null,
                 !empty($r['est_chute']) ? 1 : 0,
                 array_key_exists('utilise', $r) && empty($r['utilise']) ? 0 : 1,
                 menuiserie_code($r['code'] ?? ''),
@@ -261,14 +284,14 @@ function menuiserie_panneaux_save(array $params): void
             $id = (int)($r['id'] ?? 0);
             if ($id && isset($existants[$id])) {
                 $pdo->prepare('UPDATE panneaux_stock SET piece_id = ?, nom = ?, materiau = ?, epaisseur_mm = ?,
-                        longueur_mm = ?, largeur_mm = ?, quantite = ?, prix_unitaire = ?,
+                        longueur_mm = ?, largeur_mm = ?, quantite = ?, prix_unitaire = ?, poids_kg = ?,
                         est_chute = ?, utilise = ?, code = ?, consomme = ?, ordre = ? WHERE id = ? AND vehicule_id = ?')
                     ->execute([...$data, $id, $vehiculeId]);
                 $gardes[$id] = true;
             } else {
                 $pdo->prepare('INSERT INTO panneaux_stock (piece_id, nom, materiau, epaisseur_mm, longueur_mm,
-                        largeur_mm, quantite, prix_unitaire, est_chute, utilise, code, consomme, ordre, vehicule_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                        largeur_mm, quantite, prix_unitaire, poids_kg, est_chute, utilise, code, consomme, ordre, vehicule_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
                     ->execute([...$data, $vehiculeId]);
                 $gardes[(int)$pdo->lastInsertId()] = true;
             }
@@ -528,6 +551,9 @@ function menuiserie_masse_envoyer(array $params): void
     }
     $zones = array_values(array_intersect(array_filter(explode(',', (string)($_POST['zones'] ?? ''))), zones_masse_ids()));
     $zonesSql = $zones ? implode(',', $zones) : null;
+    // Sans zone, le meuble n'a pas sa place dans la Répartition des masses : il en sort (onglet « Exclues »), sans perdre
+    // son poids ni son lien (menuiserie-meuble:…) — un envoi ultérieur avec une zone l'y fait réapparaître.
+    $poidsExclu = $zonesSql === null ? 1 : 0;
     $nomPiece = mb_substr(__f('Meuble : %s (panneaux)', $meuble !== '' ? $meuble : __('sans nom')), 0, 255);
     $marqueur = 'menuiserie-meuble:' . $meuble;
 
@@ -542,8 +568,8 @@ function menuiserie_masse_envoyer(array $params): void
     }
     $note = $marqueur . "\n" . __('Créée depuis la page Menuiserie : poids estimé des pièces à débiter (volume × densité).');
     if ($id) {
-        db()->prepare('UPDATE pieces SET nom = ?, poids_unitaire_kg = ?, zones_masse = ?, poids_exclu = 0 WHERE id = ?')
-            ->execute([$nomPiece, $poids, $zonesSql, $id]);
+        db()->prepare('UPDATE pieces SET nom = ?, poids_unitaire_kg = ?, zones_masse = ?, poids_exclu = ? WHERE id = ?')
+            ->execute([$nomPiece, $poids, $zonesSql, $poidsExclu, $id]);
         $cree = false;
     } else {
         $categorieId = menuiserie_categorie_mobilier();
@@ -554,9 +580,9 @@ function menuiserie_masse_envoyer(array $params): void
             menuiserie_json(['ok' => false], 400);
             return;
         }
-        db()->prepare('INSERT INTO pieces (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, poids_unitaire_kg, zones_masse, statut, notes)
-            VALUES (?, ?, ?, 1, 0, ?, ?, ?, ?)')
-            ->execute([$vehiculeId, $categorieId, $nomPiece, $poids, $zonesSql, Vocab::stored(db(), 'statut_piece', 'to_plan'), $note]);
+        db()->prepare('INSERT INTO pieces (vehicule_id, categorie_id, nom, quantite, cout_unit_prevu, poids_unitaire_kg, zones_masse, poids_exclu, statut, notes)
+            VALUES (?, ?, ?, 1, 0, ?, ?, ?, ?, ?)')
+            ->execute([$vehiculeId, $categorieId, $nomPiece, $poids, $zonesSql, $poidsExclu, Vocab::stored(db(), 'statut_piece', 'to_plan'), $note]);
         $id = (int)db()->lastInsertId();
         $cree = true;
     }
@@ -579,6 +605,7 @@ function menuiserie_reglages_get(int $vehiculeId): array
     return [
         'ouvertures' => array_values(is_array($d['ouvertures'] ?? null) ? $d['ouvertures'] : []),
         'meubles' => (object)(is_array($d['meubles'] ?? null) ? $d['meubles'] : []),
+        'ouverturesAuto' => !empty($d['ouverturesAuto']),
     ];
 }
 
@@ -604,7 +631,7 @@ function menuiserie_reglages_save(array $params): void
         }
     }
     db()->prepare('INSERT INTO menuiserie_reglages (vehicule_id, donnees) VALUES (?, ?) ON DUPLICATE KEY UPDATE donnees = VALUES(donnees)')
-        ->execute([$vehiculeId, json_encode(['ouvertures' => $ouvertures, 'meubles' => (object)$meubles], JSON_UNESCAPED_UNICODE)]);
+        ->execute([$vehiculeId, json_encode(['ouvertures' => $ouvertures, 'meubles' => (object)$meubles, 'ouverturesAuto' => !empty($in['ouverturesAuto'])], JSON_UNESCAPED_UNICODE)]);
     menuiserie_json(['ok' => true]);
 }
 

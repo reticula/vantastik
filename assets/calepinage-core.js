@@ -852,7 +852,8 @@
         if (/mdf|medium/.test(t)) return 750;
         if (/agglo|chipboard|particle/.test(t)) return 650;
         if (/melamin|stratifi|laminate/.test(t)) return 680;
-        if (/contreplaqu|multipli|\bcp\b|bouleau|okoum|plywood|birch/.test(t)) return 680;
+        if (/okoum|gaboon/.test(t)) return 430;   // contreplaqué okoumé (marine, allégé) : nettement plus léger que le bouleau
+        if (/contreplaqu|multipli|\bcp\b|bouleau|plywood|birch/.test(t)) return 680;
         if (/latte|blockboard/.test(t)) return 520;
         return 650;
     }

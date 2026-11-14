@@ -11,842 +11,878 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
-msgid "Amélioration : refonte du style — une seule échelle de tailles de texte, d'espacements, de rayons, d'ombres et de durées d'animation sur toutes les pages, quatre points de rupture (700, 900, 1180, 1440 px) et titres de tuiles à 17 px."
-msgstr ""
-
-#: CHANGELOG.txt:5
-msgid "Amélioration : formulaires, listes déroulantes, champs et cases à cocher harmonisés sur toutes les pages ; tuiles de synthèse en tête de page sur une même grille."
-msgstr ""
-
-#: CHANGELOG.txt:6
-msgid "Nouveau : animation d'apparition des tuiles du tableau de bord, des synthèses (Tâches, Pièces, Livraisons, Masses, Phases) et des signets, désactivée si le système demande de réduire les animations."
+msgid "Amélioration : Menuiserie — disponibilité des panneaux en pastille verte, « épuisé » en rouge (aussi dans la liste « Panneau » des découpes) ; la pastille « Livré » d'une pièce liée n'est plus affichée."
 msgstr ""
 
 #: CHANGELOG.txt:7
-msgid "Nouveau : lien d'évitement « Aller au contenu » en haut de page, pour la navigation au clavier."
-msgstr ""
-
-#: CHANGELOG.txt:8
-msgid "Amélioration : Tâches, synthèse — « auj. » dans la vignette du jour (« Aujourd'hui » en info-bulle)."
-msgstr ""
-
-#: CHANGELOG.txt:9
-msgid "Amélioration : Bilan énergétique — colonne de saisie élargie."
+msgid "Correctif : Menuiserie — grilles de saisie (panneaux, découpes) : l'enregistrement et les recalculs n'ont plus lieu à chaque frappe mais à la validation du champ (changement de champ ou Entrée), y compris sur la dernière ligne."
 msgstr ""
 
 #: CHANGELOG.txt:10
-msgid "Correctif : Tâches, synthèse — la date du jour reste en blanc quand elle porte des tâches."
+msgid "Nouveau : Menuiserie — onglet « Suivi des découpes » : « Débit réalisé » marque les pièces débitées, retire les panneaux utilisés du stock et ajoute les chutes gardées ; avancement par meuble et journal des débits, chacun annulable."
 msgstr ""
 
 #: CHANGELOG.txt:11
-msgid "Correctif : sélecteur de véhicule — le choix d'un véhicule et « Ajouter » fonctionnent à nouveau."
+msgid "Nouveau : Menuiserie — colonnes « Faites » (découpes) et « Utilisés » (panneaux) ; le calcul ne place que le reste à débiter avec le stock restant, les pièces débitées restent affichées, estompées (filtre Toutes / À débiter / Débitées)."
 msgstr ""
 
 #: CHANGELOG.txt:12
-msgid "Correctif : Masses — le schéma du van repasse en vertical dans la colonne de gauche à partir de 1180 px."
+msgid "Nouveau : Menuiserie — dans le calepinage, « Marquer comme débité » valide un seul panneau et « Marquer comme débitée » une seule pièce."
 msgstr ""
 
 #: CHANGELOG.txt:13
-msgid "Correctif : la page Paramètres ne déborde plus à l'horizontale, le libellé de la bascule « Suivre le poids de cette pièce » n'est plus écrasé et le schéma du van n'élargit plus la fiche pièce sur mobile."
+msgid "Nouveau : Menuiserie — calepinage périmé (panneaux ou découpes modifiés depuis le calcul) grisé et flouté, avec une carte pour le recalculer."
 msgstr ""
 
 #: CHANGELOG.txt:14
-msgid "Correctif : « Aucune illustration » (Signets) et « Aucun calcul enregistré pour cet outil. » (Outils) sont traduits ; message en double retiré de la liste des calepinages enregistrés."
+msgid "Amélioration : Menuiserie — une chute ne sert que si elle évite d'entamer un panneau (les deux politiques sont essayées, la meilleure disposition l'emporte) ; invitation « Passer au calepinage » en tuile pleine."
 msgstr ""
 
-#: CHANGELOG.txt:17
-msgid "Amélioration : titres de tuiles uniformisés (17 px) sur toutes les pages, dont Paramètres ; Outils — \"Vos données\" et \"Résultat\" en titres de même gabarit."
+#: CHANGELOG.txt:15
+msgid "Amélioration : messages de confirmation affichés plus longtemps quand ils sont longs ou portent un lien (de 2,5 à 10 s)."
 msgstr ""
 
-#: CHANGELOG.txt:18
-msgid "Correctif : Paramètres > Personnalisation — les aperçus clair et sombre ne dépendent plus du thème actif du site."
+#: CHANGELOG.txt:16
+msgid "Amélioration : surtitres en casse normale et atténués, à la place des capitales espacées."
+msgstr ""
+
+#: CHANGELOG.txt:19
+msgid "Amélioration : refonte du style — une seule échelle de tailles de texte, d'espacements, de rayons, d'ombres et de durées d'animation sur toutes les pages, quatre points de rupture (700, 900, 1180, 1440 px) et titres de tuiles à 17 px."
+msgstr ""
+
+#: CHANGELOG.txt:20
+msgid "Amélioration : formulaires, listes déroulantes, champs et cases à cocher harmonisés sur toutes les pages ; tuiles de synthèse en tête de page sur une même grille."
 msgstr ""
 
 #: CHANGELOG.txt:21
-msgid "Amélioration : Paramètres > Catégories et listes — un seul bouton \"Enregistrer\", toujours visible en bas de fenêtre, enregistre d'un coup toutes les catégories et valeurs modifiées."
+msgid "Nouveau : animation d'apparition des tuiles du tableau de bord, des synthèses (Tâches, Pièces, Livraisons, Masses, Phases) et des signets, désactivée si le système demande de réduire les animations."
+msgstr ""
+
+#: CHANGELOG.txt:22
+msgid "Nouveau : lien d'évitement « Aller au contenu » en haut de page, pour la navigation au clavier."
+msgstr ""
+
+#: CHANGELOG.txt:23
+msgid "Amélioration : Tâches, synthèse — « auj. » dans la vignette du jour (« Aujourd'hui » en info-bulle)."
 msgstr ""
 
 #: CHANGELOG.txt:24
-msgid "Nouveau : Menuiserie — libellé de 3 caractères par panneau et par pièce (tiré au hasard, modifiable), affiché sur le plan, la feuille de découpe et les étiquettes ; pièces identiques numérotées (HKV-1, HKV-2)."
+msgid "Amélioration : Bilan énergétique — colonne de saisie élargie."
 msgstr ""
 
 #: CHANGELOG.txt:25
-msgid "Amélioration : Menuiserie — ordre de coupe optimisé (dégagements d'un seul trait, chutes réutilisables préservées), impression A4 portrait et étiquettes 4 × 10, couleurs de meubles plus vives, panneaux renommables sur le plan."
+msgid "Correctif : Tâches, synthèse — la date du jour reste en blanc quand elle porte des tâches."
 msgstr ""
 
 #: CHANGELOG.txt:26
-msgid "Amélioration : Masses — la fenêtre d'une pièce n'affiche que le poids et les zones (bouton \"Modifier la pièce\" pour le reste), miniature de l'emplacement devant le titre de zone, total filtré en pastille."
+msgid "Correctif : sélecteur de véhicule — le choix d'un véhicule et « Ajouter » fonctionnent à nouveau."
 msgstr ""
 
 #: CHANGELOG.txt:27
-msgid "Amélioration : fiche véhicule — passages de roues sur le plan de chargement."
+msgid "Correctif : Masses — le schéma du van repasse en vertical dans la colonne de gauche à partir de 1180 px."
 msgstr ""
 
-#: CHANGELOG.txt:30
-msgid "Amélioration : fiche véhicule — légende de la zone de chargement intégrée au plan, onglet Profil avec une nouvelle icône."
+#: CHANGELOG.txt:28
+msgid "Correctif : la page Paramètres ne déborde plus à l'horizontale, le libellé de la bascule « Suivre le poids de cette pièce » n'est plus écrasé et le schéma du van n'élargit plus la fiche pièce sur mobile."
 msgstr ""
 
-#: CHANGELOG.txt:31
-msgid "Correctif : logos de marque affichés aussi quand l'application est installée dans un sous-dossier."
+#: CHANGELOG.txt:29
+msgid "Correctif : « Aucune illustration » (Signets) et « Aucun calcul enregistré pour cet outil. » (Outils) sont traduits ; message en double retiré de la liste des calepinages enregistrés."
 msgstr ""
 
 #: CHANGELOG.txt:32
-msgid "Correctif : suivi kilométrique — le graphique garde une taille minimale et s'adapte à la hauteur de l'écran ; « Afficher plus » ne passe plus sous le bouton d'ajout."
+msgid "Amélioration : titres de tuiles uniformisés (17 px) sur toutes les pages, dont Paramètres ; Outils — \"Vos données\" et \"Résultat\" en titres de même gabarit."
 msgstr ""
 
 #: CHANGELOG.txt:33
-msgid "Amélioration : suivi kilométrique — retour sur l'onglet Kilométrage après l'ajout, la modification ou la suppression d'un relevé."
+msgid "Correctif : Paramètres > Personnalisation — les aperçus clair et sombre ne dépendent plus du thème actif du site."
 msgstr ""
 
 #: CHANGELOG.txt:36
-msgid "Nouveau : fiche véhicule — plan illustré (vues de côté, arrière et dessus) avec les cotes hors tout et celles de la zone de chargement."
-msgstr ""
-
-#: CHANGELOG.txt:37
-msgid "Amélioration : fiche véhicule — mise en page revue (notes, photo agrandissable)."
-msgstr ""
-
-#: CHANGELOG.txt:38
-msgid "Amélioration : Livraisons — les pièces liées ouvrent leur fiche dans Pièces."
+msgid "Amélioration : Paramètres > Catégories et listes — un seul bouton \"Enregistrer\", toujours visible en bas de fenêtre, enregistre d'un coup toutes les catégories et valeurs modifiées."
 msgstr ""
 
 #: CHANGELOG.txt:39
-msgid "Amélioration : Pièces — repli des cartes de groupe retiré."
+msgid "Nouveau : Menuiserie — libellé de 3 caractères par panneau et par pièce (tiré au hasard, modifiable), affiché sur le plan, la feuille de découpe et les étiquettes ; pièces identiques numérotées (HKV-1, HKV-2)."
+msgstr ""
+
+#: CHANGELOG.txt:40
+msgid "Amélioration : Menuiserie — ordre de coupe optimisé (dégagements d'un seul trait, chutes réutilisables préservées), impression A4 portrait et étiquettes 4 × 10, couleurs de meubles plus vives, panneaux renommables sur le plan."
+msgstr ""
+
+#: CHANGELOG.txt:41
+msgid "Amélioration : Masses — la fenêtre d'une pièce n'affiche que le poids et les zones (bouton \"Modifier la pièce\" pour le reste), miniature de l'emplacement devant le titre de zone, total filtré en pastille."
 msgstr ""
 
 #: CHANGELOG.txt:42
-msgid "Nouveau : Paramètres > Mise à jour — bouton pour supprimer l'archive envoyée sans l'appliquer."
+msgid "Amélioration : fiche véhicule — passages de roues sur le plan de chargement."
 msgstr ""
 
-#: CHANGELOG.txt:43
-msgid "Amélioration : badge de mise à jour en pastille aux couleurs du thème ; en-tête qui ne se coupe plus (actions au-dessus du titre si l'espace manque)."
+#: CHANGELOG.txt:45
+msgid "Amélioration : fiche véhicule — légende de la zone de chargement intégrée au plan, onglet Profil avec une nouvelle icône."
 msgstr ""
 
 #: CHANGELOG.txt:46
-msgid "Correctif : logos des marques de véhicules invisibles sur certains hébergements (type MIME des SVG déclaré dans .htaccess)."
+msgid "Correctif : logos de marque affichés aussi quand l'application est installée dans un sous-dossier."
 msgstr ""
 
-#: CHANGELOG.txt:49
-msgid "Nouveau : Aide refondue — chaque rubrique est illustrée de captures d'écran."
+#: CHANGELOG.txt:47
+msgid "Correctif : suivi kilométrique — le graphique garde une taille minimale et s'adapte à la hauteur de l'écran ; « Afficher plus » ne passe plus sous le bouton d'ajout."
 msgstr ""
 
-#: CHANGELOG.txt:50
-msgid "Nouveau : Paramètres — onglet \"Données d'exemple\" : volumes prévus, date de chargement et bouton pour recharger le van d'exemple dans son état d'origine ; aperçu du thème en direct."
+#: CHANGELOG.txt:48
+msgid "Amélioration : suivi kilométrique — retour sur l'onglet Kilométrage après l'ajout, la modification ou la suppression d'un relevé."
 msgstr ""
 
 #: CHANGELOG.txt:51
-msgid "Amélioration : Menuiserie — renommer un calepinage enregistré."
+msgid "Nouveau : fiche véhicule — plan illustré (vues de côté, arrière et dessus) avec les cotes hors tout et celles de la zone de chargement."
 msgstr ""
 
 #: CHANGELOG.txt:52
-msgid "Correctif : Paramètres > Sécurité — détection du serveur mail mise en cache (pages plus rapides sans serveur SMTP)."
+msgid "Amélioration : fiche véhicule — mise en page revue (notes, photo agrandissable)."
 msgstr ""
 
-#: CHANGELOG.txt:55
-msgid "Nouveau : refonte graphique — tableau de bord, Pièces & coûts, Livraisons, Masses, Phases, Tâches, Outils, Homologation, Galerie, Signets et fiche véhicule repensés ; tuiles de synthèse avec jauge en tête de page ; boutons d'ajout flottants avec bulles d'accueil à la première visite."
+#: CHANGELOG.txt:53
+msgid "Amélioration : Livraisons — les pièces liées ouvrent leur fiche dans Pièces."
 msgstr ""
 
-#: CHANGELOG.txt:56
-msgid "Nouveau : Pièces & coûts — la page Coûts par poste y est intégrée (répartition et écarts par poste)."
+#: CHANGELOG.txt:54
+msgid "Amélioration : Pièces — repli des cartes de groupe retiré."
 msgstr ""
 
 #: CHANGELOG.txt:57
-msgid "Nouveau : tableau de bord — compteurs d'alerte (tâches et livraisons en retard, pièces à commander), huit prochaines échéances et indicateur d'équilibre du poids."
+msgid "Nouveau : Paramètres > Mise à jour — bouton pour supprimer l'archive envoyée sans l'appliquer."
 msgstr ""
 
 #: CHANGELOG.txt:58
-msgid "Nouveau : Masses — verdict d'équilibre du van (avant / arrière, gauche / droite) avec le centre de gravité sur une cible."
-msgstr ""
-
-#: CHANGELOG.txt:59
-msgid "Nouveau : Galerie — résumé en tuiles (Favoris en filtre, \"Revivre le chantier\" avec diaporama et photo au hasard)."
-msgstr ""
-
-#: CHANGELOG.txt:60
-msgid "Amélioration : Menuiserie — Panneaux et Découpes réunis en un seul onglet, en deux étapes."
+msgid "Amélioration : badge de mise à jour en pastille aux couleurs du thème ; en-tête qui ne se coupe plus (actions au-dessus du titre si l'espace manque)."
 msgstr ""
 
 #: CHANGELOG.txt:61
-msgid "Amélioration : fiche véhicule — logos des marques."
+msgid "Correctif : logos des marques de véhicules invisibles sur certains hébergements (type MIME des SVG déclaré dans .htaccess)."
 msgstr ""
 
 #: CHANGELOG.txt:64
-msgid "Nouveau : Pièces — lien « Voir la livraison » dans la fiche d'une pièce, qui ouvre la livraison associée."
+msgid "Nouveau : Aide refondue — chaque rubrique est illustrée de captures d'écran."
 msgstr ""
 
 #: CHANGELOG.txt:65
-msgid "Amélioration : Livraisons — bloc « Pièces liées » mis en valeur dans le formulaire."
+msgid "Nouveau : Paramètres — onglet \"Données d'exemple\" : volumes prévus, date de chargement et bouton pour recharger le van d'exemple dans son état d'origine ; aperçu du thème en direct."
 msgstr ""
 
-#: CHANGELOG.txt:68
-msgid "Correctif : Livraisons — le statut déduit des dates n'est plus modifié à chaque frappe, seulement une fois la date validée."
+#: CHANGELOG.txt:66
+msgid "Amélioration : Menuiserie — renommer un calepinage enregistré."
+msgstr ""
+
+#: CHANGELOG.txt:67
+msgid "Correctif : Paramètres > Sécurité — détection du serveur mail mise en cache (pages plus rapides sans serveur SMTP)."
+msgstr ""
+
+#: CHANGELOG.txt:70
+msgid "Nouveau : refonte graphique — tableau de bord, Pièces & coûts, Livraisons, Masses, Phases, Tâches, Outils, Homologation, Galerie, Signets et fiche véhicule repensés ; tuiles de synthèse avec jauge en tête de page ; boutons d'ajout flottants avec bulles d'accueil à la première visite."
 msgstr ""
 
 #: CHANGELOG.txt:71
-msgid "Nouveau : timeline des tâches — phases repliables (flèche dans la gélule ; les phases passées et soldées sont repliées d'office) et bouton pour masquer les phases terminées."
+msgid "Nouveau : Pièces & coûts — la page Coûts par poste y est intégrée (répartition et écarts par poste)."
 msgstr ""
 
 #: CHANGELOG.txt:72
-msgid "Amélioration : Pièces — les cartes se rangent en colonnes sans trou."
+msgid "Nouveau : tableau de bord — compteurs d'alerte (tâches et livraisons en retard, pièces à commander), huit prochaines échéances et indicateur d'équilibre du poids."
+msgstr ""
+
+#: CHANGELOG.txt:73
+msgid "Nouveau : Masses — verdict d'équilibre du van (avant / arrière, gauche / droite) avec le centre de gravité sur une cible."
+msgstr ""
+
+#: CHANGELOG.txt:74
+msgid "Nouveau : Galerie — résumé en tuiles (Favoris en filtre, \"Revivre le chantier\" avec diaporama et photo au hasard)."
 msgstr ""
 
 #: CHANGELOG.txt:75
-msgid "Nouveau : application bilingue français / anglais — langue, unités (métriques ou impériales), format de l'heure et de la date réglables dans Paramètres > Personnalisation > \"Langue et formats\" ; l'installeur propose la langue."
+msgid "Amélioration : Menuiserie — Panneaux et Découpes réunis en un seul onglet, en deux étapes."
 msgstr ""
 
 #: CHANGELOG.txt:76
-msgid "Nouveau : Livraisons — vue par statuts (une colonne par statut, cartes avec frise commande → livraison, glisser-déposer pour changer de statut)."
+msgid "Amélioration : fiche véhicule — logos des marques."
 msgstr ""
 
-#: CHANGELOG.txt:77
-msgid "Nouveau : Paramètres — changement de l'email administrateur confirmé par un code envoyé à la nouvelle adresse, avec alerte sur l'ancienne ; fonctionne aussi sans serveur mail."
+#: CHANGELOG.txt:79
+msgid "Nouveau : Pièces — lien « Voir la livraison » dans la fiche d'une pièce, qui ouvre la livraison associée."
 msgstr ""
 
-#: CHANGELOG.txt:78
-msgid "Amélioration : Pièces — le statut \"En cours\" est retiré (fusionné avec \"Commandé\", la livraison étant suivie dans Livraisons)."
-msgstr ""
-
-#: CHANGELOG.txt:81
-msgid "Amélioration : Tâches et Phases — la vue timeline devient la vue par défaut ; barre flottante de zoom (semaine, mois, trimestre, année ; raccourcis W M Q A T), sélecteur de mois et retour à aujourd'hui."
-msgstr ""
-
-#: CHANGELOG.txt:82
-msgid "Nouveau : timeline des tâches — glisser une barre verticalement pour la ranger sur une autre ligne ou la rattacher à une autre phase ; tâches sans date à déposer sur la frise ; clic droit pour changer statut ou priorité, ou supprimer."
+#: CHANGELOG.txt:80
+msgid "Amélioration : Livraisons — bloc « Pièces liées » mis en valeur dans le formulaire."
 msgstr ""
 
 #: CHANGELOG.txt:83
-msgid "Nouveau : timeline — annuler / rétablir les déplacements (Ctrl+Z, Ctrl+Maj+Z) ; phases réordonnables ; dates des phases recalculées après chaque glissé."
-msgstr ""
-
-#: CHANGELOG.txt:84
-msgid "Amélioration : priorités en badges pleins sur une nouvelle échelle de violets ; listes de statuts et priorités à menu stylé ; priorité modifiable depuis les listes de tâches."
-msgstr ""
-
-#: CHANGELOG.txt:85
-msgid "Nouveau : catégories colorées (Paramètres) — pastille dans Pièces & coûts, couleurs reprises par le camembert et le tableau des coûts par poste."
+msgid "Correctif : Livraisons — le statut déduit des dates n'est plus modifié à chaque frappe, seulement une fois la date validée."
 msgstr ""
 
 #: CHANGELOG.txt:86
-msgid "Amélioration : Pièces & coûts — groupes repliables avec nombre de pièces, montants et avancement des livraisons."
+msgid "Nouveau : timeline des tâches — phases repliables (flèche dans la gélule ; les phases passées et soldées sont repliées d'office) et bouton pour masquer les phases terminées."
 msgstr ""
 
 #: CHANGELOG.txt:87
-msgid "Amélioration : boutons \"Ajouter…\" en cartes (Phases, Livraisons, Galerie, Paramètres) ; suppression d'une tâche depuis son formulaire ; statut d'une tâche modifiable depuis la fenêtre de sa phase sans quitter la page."
+msgid "Amélioration : Pièces — les cartes se rangent en colonnes sans trou."
 msgstr ""
 
-#: CHANGELOG.txt:88
-msgid "Amélioration : Paramètres — Ctrl+Z / Ctrl+Maj+Z sur les couleurs de personnalisation."
+#: CHANGELOG.txt:90
+msgid "Nouveau : application bilingue français / anglais — langue, unités (métriques ou impériales), format de l'heure et de la date réglables dans Paramètres > Personnalisation > \"Langue et formats\" ; l'installeur propose la langue."
 msgstr ""
 
 #: CHANGELOG.txt:91
-msgid "Amélioration : Tâches — \"Vue Gantt\" devient \"Vue timeline\" : les tâches d'une phase qui ne se chevauchent pas partagent la même ligne ; déplacer ou redimensionner une barre réorganise les lignes en direct."
+msgid "Nouveau : Livraisons — vue par statuts (une colonne par statut, cartes avec frise commande → livraison, glisser-déposer pour changer de statut)."
 msgstr ""
 
-#: CHANGELOG.txt:94
-msgid "Amélioration : Gantt des tâches et des phases redessinés — frise des phases à zoom automatique, barres façon carte (rouges si échues), en-tête jour/semaine, fiche d'infos au survol d'une barre."
+#: CHANGELOG.txt:92
+msgid "Nouveau : Paramètres — changement de l'email administrateur confirmé par un code envoyé à la nouvelle adresse, avec alerte sur l'ancienne ; fonctionne aussi sans serveur mail."
 msgstr ""
 
-#: CHANGELOG.txt:95
-msgid "Correctif : une tâche échue non terminée garde son alerte (bannière \"Échéance dépassée\", cloche rouge dans les listes)."
+#: CHANGELOG.txt:93
+msgid "Amélioration : Pièces — le statut \"En cours\" est retiré (fusionné avec \"Commandé\", la livraison étant suivie dans Livraisons)."
 msgstr ""
 
 #: CHANGELOG.txt:96
-msgid "Amélioration : Pièces & coûts — une pièce ajoutée ou passée directement à \"Livré\" crée sa livraison, déjà reçue, avec un lien pour la consulter."
+msgid "Amélioration : Tâches et Phases — la vue timeline devient la vue par défaut ; barre flottante de zoom (semaine, mois, trimestre, année ; raccourcis W M Q A T), sélecteur de mois et retour à aujourd'hui."
 msgstr ""
 
 #: CHANGELOG.txt:97
-msgid "Amélioration : tableau de bord — boutons \"Voir le détail par zone\" et \"Gérer les relevés\" alignés sur les autres cartes, pastille de couleur retirée des barres de statuts."
+msgid "Nouveau : timeline des tâches — glisser une barre verticalement pour la ranger sur une autre ligne ou la rattacher à une autre phase ; tâches sans date à déposer sur la frise ; clic droit pour changer statut ou priorité, ou supprimer."
+msgstr ""
+
+#: CHANGELOG.txt:98
+msgid "Nouveau : timeline — annuler / rétablir les déplacements (Ctrl+Z, Ctrl+Maj+Z) ; phases réordonnables ; dates des phases recalculées après chaque glissé."
+msgstr ""
+
+#: CHANGELOG.txt:99
+msgid "Amélioration : priorités en badges pleins sur une nouvelle échelle de violets ; listes de statuts et priorités à menu stylé ; priorité modifiable depuis les listes de tâches."
 msgstr ""
 
 #: CHANGELOG.txt:100
-msgid "Nouveau : page Menuiserie (calepinage de meubles, détaillée en 0.17.5 et 0.17.6) ajoutée au menu, avec son chapitre dans l'Aide."
+msgid "Nouveau : catégories colorées (Paramètres) — pastille dans Pièces & coûts, couleurs reprises par le camembert et le tableau des coûts par poste."
 msgstr ""
 
 #: CHANGELOG.txt:101
-msgid "Amélioration : van d'exemple — panneau de contreplaqué et découpes de deux meubles (cuisine, lit) pour essayer le calepinage."
+msgid "Amélioration : Pièces & coûts — groupes repliables avec nombre de pièces, montants et avancement des livraisons."
 msgstr ""
 
-#: CHANGELOG.txt:104
-msgid "Nouveau : Menuiserie — modification manuelle du calepinage : glisser-déposer des pièces (aimantation, détection des chevauchements), pivotement, verrouillage, retrait, pivotement manuel d'une pièce pivotable (petit bouton sur la pièce, double-clic ou touche R, y compris dans le bac des pièces non placées), ajout de panneaux, annuler/rétablir, \"Réoptimiser le reste\"."
+#: CHANGELOG.txt:102
+msgid "Amélioration : boutons \"Ajouter…\" en cartes (Phases, Livraisons, Galerie, Paramètres) ; suppression d'une tâche depuis son formulaire ; statut d'une tâche modifiable depuis la fenêtre de sa phase sans quitter la page."
 msgstr ""
 
-#: CHANGELOG.txt:105
-msgid "Nouveau : Menuiserie — import des découpes depuis un fichier CSV, Excel ou LibreOffice, avec correspondance des colonnes devinée et aperçu."
+#: CHANGELOG.txt:103
+msgid "Amélioration : Paramètres — Ctrl+Z / Ctrl+Maj+Z sur les couleurs de personnalisation."
 msgstr ""
 
 #: CHANGELOG.txt:106
-msgid "Nouveau : Menuiserie — mise à jour de Pièces & coûts (quantité, création de la pièce, poids estimé), création d'une tâche de découpe, impression de la feuille de découpe."
-msgstr ""
-
-#: CHANGELOG.txt:107
-msgid "Nouveau : Menuiserie — séquence de coupe numérotée (scie circulaire) sous chaque panneau, affichable sur le plan et reprise à l'impression."
-msgstr ""
-
-#: CHANGELOG.txt:108
-msgid "Nouveau : Menuiserie — import d'un dessin DXF (rectangles regroupés par calque, unité du dessin) et lecture des exports CSV d'OpenCutList (colonnes, cotes avec unité) — non validée sur un vrai fichier OpenCutList."
+msgid "Amélioration : Tâches — \"Vue Gantt\" devient \"Vue timeline\" : les tâches d'une phase qui ne se chevauchent pas partagent la même ligne ; déplacer ou redimensionner une barre réorganise les lignes en direct."
 msgstr ""
 
 #: CHANGELOG.txt:109
-msgid "Nouveau : Menuiserie — poids estimé de chaque meuble envoyé vers Pièces & coûts, avec sa zone du van, pour la Répartition des masses."
+msgid "Amélioration : Gantt des tâches et des phases redessinés — frise des phases à zoom automatique, barres façon carte (rouges si échues), en-tête jour/semaine, fiche d'infos au survol d'une barre."
 msgstr ""
 
 #: CHANGELOG.txt:110
-msgid "Nouveau : Menuiserie — chants par pièce (long, large, pourtour) avec total en mètres dans Découpes et sur la feuille imprimée."
+msgid "Correctif : une tâche échue non terminée garde son alerte (bannière \"Échéance dépassée\", cloche rouge dans les listes)."
 msgstr ""
 
 #: CHANGELOG.txt:111
-msgid "Nouveau : Menuiserie — étiquettes autocollantes imprimables (une par pièce : meuble, cotes, panneau, schéma des chants)."
+msgid "Amélioration : Pièces & coûts — une pièce ajoutée ou passée directement à \"Livré\" crée sa livraison, déjà reçue, avec un lien pour la consulter."
 msgstr ""
 
 #: CHANGELOG.txt:112
-msgid "Nouveau : Menuiserie — générateur de meubles (caisson avec côtés, dessus, étagères, fond, portes) et contrôle de passage du meuble monté par les ouvertures du véhicule."
+msgid "Amélioration : tableau de bord — boutons \"Voir le détail par zone\" et \"Gérer les relevés\" alignés sur les autres cartes, pastille de couleur retirée des barres de statuts."
 msgstr ""
 
-#: CHANGELOG.txt:113
-msgid "Nouveau : Menuiserie — pièces non rectangulaires (angle coupé ou arrondi, pièce en L, trapèze, contour importé d'un DXF) : la forme est dessinée sur le plan et sa vraie surface compte dans le poids ; la place réservée dans le panneau reste le rectangle englobant."
+#: CHANGELOG.txt:115
+msgid "Nouveau : page Menuiserie (calepinage de meubles, détaillée en 0.17.5 et 0.17.6) ajoutée au menu, avec son chapitre dans l'Aide."
 msgstr ""
 
 #: CHANGELOG.txt:116
-msgid "Nouveau : Menuiserie — calepinage des découpes de meubles : liste des pièces à débiter (saisie ou collage depuis un tableur), stock de panneaux (repris depuis Pièces & coûts), calcul de la disposition qui perd le moins de matière (scie circulaire ou coupe libre, trait de scie, rognage), chutes réutilisables, panneaux à acheter, calepinages enregistrés."
+msgid "Amélioration : van d'exemple — panneau de contreplaqué et découpes de deux meubles (cuisine, lit) pour essayer le calepinage."
 msgstr ""
 
 #: CHANGELOG.txt:119
-msgid "Nouveau : Pièces & coûts — vue par fournisseur (pièces regroupées par site ou nom de fournisseur, avec totaux par groupe)."
+msgid "Nouveau : Menuiserie — modification manuelle du calepinage : glisser-déposer des pièces (aimantation, détection des chevauchements), pivotement, verrouillage, retrait, pivotement manuel d'une pièce pivotable (petit bouton sur la pièce, double-clic ou touche R, y compris dans le bac des pièces non placées), ajout de panneaux, annuler/rétablir, \"Réoptimiser le reste\"."
 msgstr ""
 
 #: CHANGELOG.txt:120
-msgid "Amélioration : Outils — renommer un calcul enregistré."
+msgid "Nouveau : Menuiserie — import des découpes depuis un fichier CSV, Excel ou LibreOffice, avec correspondance des colonnes devinée et aperçu."
+msgstr ""
+
+#: CHANGELOG.txt:121
+msgid "Nouveau : Menuiserie — mise à jour de Pièces & coûts (quantité, création de la pièce, poids estimé), création d'une tâche de découpe, impression de la feuille de découpe."
+msgstr ""
+
+#: CHANGELOG.txt:122
+msgid "Nouveau : Menuiserie — séquence de coupe numérotée (scie circulaire) sous chaque panneau, affichable sur le plan et reprise à l'impression."
 msgstr ""
 
 #: CHANGELOG.txt:123
-msgid "Nouveau : tableau de bord — clic sur la phase en cours pour voir ses tâches, clic sur une pièce à payer pour la modifier, sans quitter la page."
+msgid "Nouveau : Menuiserie — import d'un dessin DXF (rectangles regroupés par calque, unité du dessin) et lecture des exports CSV d'OpenCutList (colonnes, cotes avec unité) — non validée sur un vrai fichier OpenCutList."
 msgstr ""
 
 #: CHANGELOG.txt:124
-msgid "Amélioration : Phases — carte \"Ajouter une phase\" compacte, alignée avec la carte d'avancement."
+msgid "Nouveau : Menuiserie — poids estimé de chaque meuble envoyé vers Pièces & coûts, avec sa zone du van, pour la Répartition des masses."
+msgstr ""
+
+#: CHANGELOG.txt:125
+msgid "Nouveau : Menuiserie — chants par pièce (long, large, pourtour) avec total en mètres dans Découpes et sur la feuille imprimée."
+msgstr ""
+
+#: CHANGELOG.txt:126
+msgid "Nouveau : Menuiserie — étiquettes autocollantes imprimables (une par pièce : meuble, cotes, panneau, schéma des chants)."
 msgstr ""
 
 #: CHANGELOG.txt:127
-msgid "Nouveau : Signets refondus — statut (À voir / Retenu / Commandé / Écarté), prix, épinglage, tâche liée, vue grille ou liste, tri, filtres par statut, budget retenu, reclassement par glisser-déposer, collage d'un lien n'importe où ; prix et catégorie repérés à l'analyse."
+msgid "Nouveau : Menuiserie — générateur de meubles (caisson avec côtés, dessus, étagères, fond, portes) et contrôle de passage du meuble monté par les ouvertures du véhicule."
 msgstr ""
 
 #: CHANGELOG.txt:128
-msgid "Nouveau : tableau de bord — cartes \"Pièces à payer\" (avancement des achats) et \"Répartition des statuts\" des tâches."
+msgid "Nouveau : Menuiserie — pièces non rectangulaires (angle coupé ou arrondi, pièce en L, trapèze, contour importé d'un DXF) : la forme est dessinée sur le plan et sa vraie surface compte dans le poids ; la place réservée dans le panneau reste le rectangle englobant."
 msgstr ""
 
-#: CHANGELOG.txt:129
-msgid "Amélioration : onglets de vues (Phases, Tâches, Pièces) avec pictogrammes."
-msgstr ""
-
-#: CHANGELOG.txt:130
-msgid "Amélioration : van d'exemple — signets avec statuts, prix et un signet épinglé."
-msgstr ""
-
-#: CHANGELOG.txt:133
-msgid "Nouveau : Homologation VASP optionnelle par véhicule (réglage dans la fiche véhicule et à la création) ; page, menu et tableau de bord masqués si désactivée."
+#: CHANGELOG.txt:131
+msgid "Nouveau : Menuiserie — calepinage des découpes de meubles : liste des pièces à débiter (saisie ou collage depuis un tableur), stock de panneaux (repris depuis Pièces & coûts), calcul de la disposition qui perd le moins de matière (scie circulaire ou coupe libre, trait de scie, rognage), chutes réutilisables, panneaux à acheter, calepinages enregistrés."
 msgstr ""
 
 #: CHANGELOG.txt:134
-msgid "Nouveau : Outils — vignettes cliquables colorées par thématique, badge \"Nouveau\", indicateurs (consommateurs, charge utile, calculs enregistrés) et aperçu du dernier résultat."
+msgid "Nouveau : Pièces & coûts — vue par fournisseur (pièces regroupées par site ou nom de fournisseur, avec totaux par groupe)."
 msgstr ""
 
 #: CHANGELOG.txt:135
-msgid "Amélioration : Galerie — comparateur avant/après avec choix des deux photos et barre déplaçable ; bandeau \"photo du jour\" retiré."
+msgid "Amélioration : Outils — renommer un calcul enregistré."
 msgstr ""
 
 #: CHANGELOG.txt:138
-msgid "Nouveau : Galerie — photo du jour, favoris (cœur), filtres par phase, tri, vues \"par phase\" / \"par date\", comparateur avant/après, diaporama, photo au hasard, visionneuse avec miniatures et balayage tactile."
+msgid "Nouveau : tableau de bord — clic sur la phase en cours pour voir ses tâches, clic sur une pièce à payer pour la modifier, sans quitter la page."
 msgstr ""
 
 #: CHANGELOG.txt:139
-msgid "Nouveau : Phases — parcours vertical (une étape par phase le long d'une route) à la place du tableau."
-msgstr ""
-
-#: CHANGELOG.txt:140
-msgid "Nouveau : Homologation — choix de la DREAL de sa région (lien vers son site), anneau d'avancement, \"prochaine étape\", impression de la check-list."
-msgstr ""
-
-#: CHANGELOG.txt:141
-msgid "Amélioration : Pièces & coûts — nouvelle présentation (indicateurs, tableau avec jauges par poste, camembert du budget prévu avec infobulles)."
+msgid "Amélioration : Phases — carte \"Ajouter une phase\" compacte, alignée avec la carte d'avancement."
 msgstr ""
 
 #: CHANGELOG.txt:142
-msgid "Amélioration : schéma de répartition des masses pivoté sur le tableau de bord ; consigne de filtrage par zones sur la page Masses."
+msgid "Nouveau : Signets refondus — statut (À voir / Retenu / Commandé / Écarté), prix, épinglage, tâche liée, vue grille ou liste, tri, filtres par statut, budget retenu, reclassement par glisser-déposer, collage d'un lien n'importe où ; prix et catégorie repérés à l'analyse."
 msgstr ""
 
 #: CHANGELOG.txt:143
-msgid "Amélioration : van d'exemple — 7 photos et favoris supplémentaires dans la galerie."
+msgid "Nouveau : tableau de bord — cartes \"Pièces à payer\" (avancement des achats) et \"Répartition des statuts\" des tâches."
 msgstr ""
 
-#: CHANGELOG.txt:146
-msgid "Nouveau : tableau de bord — carte d'identité du véhicule (photo, plaque), dernières photos et avancement de l'homologation."
+#: CHANGELOG.txt:144
+msgid "Amélioration : onglets de vues (Phases, Tâches, Pièces) avec pictogrammes."
 msgstr ""
 
-#: CHANGELOG.txt:147
-msgid "Amélioration : tableau de bord redessiné (indicateurs, phase en cours, échéances, statuts, coûts par poste)."
+#: CHANGELOG.txt:145
+msgid "Amélioration : van d'exemple — signets avec statuts, prix et un signet épinglé."
 msgstr ""
 
 #: CHANGELOG.txt:148
-msgid "Amélioration : Phases — jauge d'avancement façon compteur de tableau de bord, pourcentage animé."
+msgid "Nouveau : Homologation VASP optionnelle par véhicule (réglage dans la fiche véhicule et à la création) ; page, menu et tableau de bord masqués si désactivée."
 msgstr ""
 
-#: CHANGELOG.txt:151
-msgid "Nouveau : Outils — \"Éclairage\", \"Chauffage\", \"Ventilation et condensation\", \"Disjoncteur différentiel\" et \"Réserve d'eau\" (nouvelle thématique Eau), avec ajout du matériel aux pièces."
+#: CHANGELOG.txt:149
+msgid "Nouveau : Outils — vignettes cliquables colorées par thématique, badge \"Nouveau\", indicateurs (consommateurs, charge utile, calculs enregistrés) et aperçu du dernier résultat."
+msgstr ""
+
+#: CHANGELOG.txt:150
+msgid "Amélioration : Galerie — comparateur avant/après avec choix des deux photos et barre déplaçable ; bandeau \"photo du jour\" retiré."
+msgstr ""
+
+#: CHANGELOG.txt:153
+msgid "Nouveau : Galerie — photo du jour, favoris (cœur), filtres par phase, tri, vues \"par phase\" / \"par date\", comparateur avant/après, diaporama, photo au hasard, visionneuse avec miniatures et balayage tactile."
 msgstr ""
 
 #: CHANGELOG.txt:154
-msgid "Amélioration : Prévision ROI masquée du menu, du tableau de bord et de l'aide."
+msgid "Nouveau : Phases — parcours vertical (une étape par phase le long d'une route) à la place du tableau."
 msgstr ""
 
 #: CHANGELOG.txt:155
-msgid "Amélioration : Livraisons — à statut égal, les plus récentes en premier dans le tri par statut."
+msgid "Nouveau : Homologation — choix de la DREAL de sa région (lien vers son site), anneau d'avancement, \"prochaine étape\", impression de la check-list."
+msgstr ""
+
+#: CHANGELOG.txt:156
+msgid "Amélioration : Pièces & coûts — nouvelle présentation (indicateurs, tableau avec jauges par poste, camembert du budget prévu avec infobulles)."
+msgstr ""
+
+#: CHANGELOG.txt:157
+msgid "Amélioration : schéma de répartition des masses pivoté sur le tableau de bord ; consigne de filtrage par zones sur la page Masses."
 msgstr ""
 
 #: CHANGELOG.txt:158
-msgid "Amélioration : Outils — \"Autonomie gaz\" propose les cartouches et bouteilles Campingaz courantes."
+msgid "Amélioration : van d'exemple — 7 photos et favoris supplémentaires dans la galerie."
 msgstr ""
 
-#: CHANGELOG.txt:159
-msgid "Amélioration : dates modifiables en ligne validées dès le choix dans le calendrier."
+#: CHANGELOG.txt:161
+msgid "Nouveau : tableau de bord — carte d'identité du véhicule (photo, plaque), dernières photos et avancement de l'homologation."
 msgstr ""
 
-#: CHANGELOG.txt:160
-msgid "Correctif : Livraisons — une livraison peut être reçue avant la date prévue."
+#: CHANGELOG.txt:162
+msgid "Amélioration : tableau de bord redessiné (indicateurs, phase en cours, échéances, statuts, coûts par poste)."
 msgstr ""
 
 #: CHANGELOG.txt:163
-msgid "Nouveau : Outils — \"Autonomie gaz\" et \"Revêtement isolant\" (Armaflex, liège, laine de mouton, XPS), avec ajout du matériel aux pièces."
+msgid "Amélioration : Phases — jauge d'avancement façon compteur de tableau de bord, pourcentage animé."
 msgstr ""
 
-#: CHANGELOG.txt:164
-msgid "Amélioration : Outils — calculs nommés enregistrés côté serveur, par véhicule (ceux du navigateur sont repris automatiquement)."
+#: CHANGELOG.txt:166
+msgid "Nouveau : Outils — \"Éclairage\", \"Chauffage\", \"Ventilation et condensation\", \"Disjoncteur différentiel\" et \"Réserve d'eau\" (nouvelle thématique Eau), avec ajout du matériel aux pièces."
 msgstr ""
 
-#: CHANGELOG.txt:167
-msgid "Amélioration : page 404 illustrée (van animé, message et bouton de retour)."
+#: CHANGELOG.txt:169
+msgid "Amélioration : Prévision ROI masquée du menu, du tableau de bord et de l'aide."
 msgstr ""
 
-#: CHANGELOG.txt:168
-msgid "Amélioration : logo vertical allégé."
-msgstr ""
-
-#: CHANGELOG.txt:171
-msgid "Nouveau : page Homologation — check-list VASP (réception en autocaravane) par véhicule : statut et note par point, points personnalisés, enregistrée côté serveur. L'ancien outil VASP renvoie vers cette page."
-msgstr ""
-
-#: CHANGELOG.txt:172
-msgid "Nouveau : Outils — \"Temps de recharge\", \"Convertisseur 12 V → 230 V\" et \"Calibre de fusible\", avec ajout du matériel aux pièces."
+#: CHANGELOG.txt:170
+msgid "Amélioration : Livraisons — à statut égal, les plus récentes en premier dans le tri par statut."
 msgstr ""
 
 #: CHANGELOG.txt:173
-msgid "Nouveau : Phases — jauge d'avancement global (tâches et phases terminées)."
+msgid "Amélioration : Outils — \"Autonomie gaz\" propose les cartouches et bouteilles Campingaz courantes."
 msgstr ""
 
 #: CHANGELOG.txt:174
-msgid "Amélioration : Tâches — icône de cloche sur les tâches dont l'alerte est activée (listes et Gantt)."
+msgid "Amélioration : dates modifiables en ligne validées dès le choix dans le calendrier."
 msgstr ""
 
 #: CHANGELOG.txt:175
-msgid "Amélioration : filtres mémorisés oubliés après 2 h d'inactivité."
+msgid "Correctif : Livraisons — une livraison peut être reçue avant la date prévue."
 msgstr ""
 
 #: CHANGELOG.txt:178
-msgid "Nouveau : Pièces & coûts — champ \"Consommation (W)\" pour les catégories électriques (Électricité, Electronique, Électroménager)."
+msgid "Nouveau : Outils — \"Autonomie gaz\" et \"Revêtement isolant\" (Armaflex, liège, laine de mouton, XPS), avec ajout du matériel aux pièces."
 msgstr ""
 
 #: CHANGELOG.txt:179
-msgid "Nouveau : Outils — le bilan énergétique reprend automatiquement les appareils de Pièces & coûts, et leurs puissances sont proposées en tête du catalogue (W ↔ A, section de câble)."
+msgid "Amélioration : Outils — calculs nommés enregistrés côté serveur, par véhicule (ceux du navigateur sont repris automatiquement)."
 msgstr ""
 
-#: CHANGELOG.txt:180
-msgid "Nouveau : Outils — \"Capacité de batterie\" et \"Panneaux solaires\" : bouton \"Ajouter aux pièces\" (batterie, panneaux, régulateur) ; curseurs d'énergie au pas de 1 Wh."
+#: CHANGELOG.txt:182
+msgid "Amélioration : page 404 illustrée (van animé, message et bouton de retour)."
 msgstr ""
 
-#: CHANGELOG.txt:181
-msgid "Amélioration : van d'exemple — consommations renseignées sur le réfrigérateur et la multiprise 12 V."
-msgstr ""
-
-#: CHANGELOG.txt:184
-msgid "Nouveau : base de dimensions véhicule étendue (hauteur hors tout, utilitaires Iveco) et utilisée par les calculateurs Outils."
-msgstr ""
-
-#: CHANGELOG.txt:185
-msgid "Nouveau : Outils — \"Surface ↔ diamètre\" se règle au choix par la surface ou le diamètre, avec les tailles de scies cloches courantes ; \"Aérations\" liste les ouvertures sous forme de cartes."
+#: CHANGELOG.txt:183
+msgid "Amélioration : logo vertical allégé."
 msgstr ""
 
 #: CHANGELOG.txt:186
-msgid "Amélioration : dates modifiables en ligne (Phases, Tâches, Livraisons) — champ en erreur surligné en rouge, chronologie commande → prévue → reçue contrôlée ; une date de réception marque la livraison comme livrée."
+msgid "Nouveau : page Homologation — check-list VASP (réception en autocaravane) par véhicule : statut et note par point, points personnalisés, enregistrée côté serveur. L'ancien outil VASP renvoie vers cette page."
 msgstr ""
 
 #: CHANGELOG.txt:187
-msgid "Amélioration : van d'exemple — signets fictifs avec illustrations dédiées."
+msgid "Nouveau : Outils — \"Temps de recharge\", \"Convertisseur 12 V → 230 V\" et \"Calibre de fusible\", avec ajout du matériel aux pièces."
 msgstr ""
 
 #: CHANGELOG.txt:188
-msgid "Correctif : supprimer un véhicule ou le van d'exemple efface aussi ses photos et illustrations du disque."
+msgid "Nouveau : Phases — jauge d'avancement global (tâches et phases terminées)."
 msgstr ""
 
-#: CHANGELOG.txt:191
-msgid "Nouveau : les dimensions extérieures du véhicule (longueur/largeur) sont déduites automatiquement de la marque/modèle/gabarit, et réutilisées par le calculateur \"Aérations\" ; caractéristiques intérieures affichées sur la fiche véhicule quand disponibles."
+#: CHANGELOG.txt:189
+msgid "Amélioration : Tâches — icône de cloche sur les tâches dont l'alerte est activée (listes et Gantt)."
 msgstr ""
 
-#: CHANGELOG.txt:192
-msgid "Correctif : quelques gabarits erronés corrigés dans le catalogue véhicule (Scudo, Vivaro C, Transit Custom…)."
+#: CHANGELOG.txt:190
+msgid "Amélioration : filtres mémorisés oubliés après 2 h d'inactivité."
 msgstr ""
 
 #: CHANGELOG.txt:193
-msgid "Amélioration : le favicon suit désormais la couleur principale personnalisée du site, avec une variante sombre automatique."
+msgid "Nouveau : Pièces & coûts — champ \"Consommation (W)\" pour les catégories électriques (Électricité, Electronique, Électroménager)."
+msgstr ""
+
+#: CHANGELOG.txt:194
+msgid "Nouveau : Outils — le bilan énergétique reprend automatiquement les appareils de Pièces & coûts, et leurs puissances sont proposées en tête du catalogue (W ↔ A, section de câble)."
+msgstr ""
+
+#: CHANGELOG.txt:195
+msgid "Nouveau : Outils — \"Capacité de batterie\" et \"Panneaux solaires\" : bouton \"Ajouter aux pièces\" (batterie, panneaux, régulateur) ; curseurs d'énergie au pas de 1 Wh."
 msgstr ""
 
 #: CHANGELOG.txt:196
-msgid "Amélioration : le site s'adresse désormais au vouvoiement partout (formulaires, aide, alertes, email de réinitialisation)."
+msgid "Amélioration : van d'exemple — consommations renseignées sur le réfrigérateur et la multiprise 12 V."
 msgstr ""
 
-#: CHANGELOG.txt:197
-msgid "Amélioration : Outils — mise en page du calculateur \"Aérations\" réorganisée."
+#: CHANGELOG.txt:199
+msgid "Nouveau : base de dimensions véhicule étendue (hauteur hors tout, utilitaires Iveco) et utilisée par les calculateurs Outils."
 msgstr ""
 
 #: CHANGELOG.txt:200
-msgid "Amélioration : Outils — chaque calculateur s'ouvre sur sa propre page plutôt qu'en popover."
+msgid "Nouveau : Outils — \"Surface ↔ diamètre\" se règle au choix par la surface ou le diamètre, avec les tailles de scies cloches courantes ; \"Aérations\" liste les ouvertures sous forme de cartes."
 msgstr ""
 
 #: CHANGELOG.txt:201
-msgid "Nouveau : calculateur \"Section de câble\" — ajoute directement le câble et le fusible calculés à Pièces & coûts."
+msgid "Amélioration : dates modifiables en ligne (Phases, Tâches, Livraisons) — champ en erreur surligné en rouge, chronologie commande → prévue → reçue contrôlée ; une date de réception marque la livraison comme livrée."
 msgstr ""
 
-#: CHANGELOG.txt:204
-msgid "Nouveau : page \"Aide\" — documentation illustrée du fonctionnement de chaque page de l'application."
+#: CHANGELOG.txt:202
+msgid "Amélioration : van d'exemple — signets fictifs avec illustrations dédiées."
 msgstr ""
 
-#: CHANGELOG.txt:205
-msgid "Nouveau : Répartition des masses — simulation \"2 passagers à l'avant\" (indicative, sans enregistrer)."
+#: CHANGELOG.txt:203
+msgid "Correctif : supprimer un véhicule ou le van d'exemple efface aussi ses photos et illustrations du disque."
 msgstr ""
 
 #: CHANGELOG.txt:206
-msgid "Amélioration : alerte d'échéance — le titre de la tâche est désormais un lien direct vers celle-ci."
+msgid "Nouveau : les dimensions extérieures du véhicule (longueur/largeur) sont déduites automatiquement de la marque/modèle/gabarit, et réutilisées par le calculateur \"Aérations\" ; caractéristiques intérieures affichées sur la fiche véhicule quand disponibles."
 msgstr ""
 
-#: CHANGELOG.txt:209
-msgid "Amélioration : Phases — fusion des popovers \"Modifier\" et \"Tâches liées\" en une seule."
+#: CHANGELOG.txt:207
+msgid "Correctif : quelques gabarits erronés corrigés dans le catalogue véhicule (Scudo, Vivaro C, Transit Custom…)."
 msgstr ""
 
-#: CHANGELOG.txt:210
-msgid "Correctif : Tâches (vue liste) — une tâche terminée est désormais grisée/barrée et sa date figée, comme dans la vue planning."
+#: CHANGELOG.txt:208
+msgid "Amélioration : le favicon suit désormais la couleur principale personnalisée du site, avec une variante sombre automatique."
 msgstr ""
 
-#: CHANGELOG.txt:213
-msgid "Nouveau : Gantt (Tâches et Phases) — glisser une barre déplace sa période, tirer une extrémité la redimensionne ; enregistré directement, sans recharger la page."
+#: CHANGELOG.txt:211
+msgid "Amélioration : le site s'adresse désormais au vouvoiement partout (formulaires, aide, alertes, email de réinitialisation)."
 msgstr ""
 
-#: CHANGELOG.txt:214
-msgid "Nouveau : les dates d'une phase se calculent désormais automatiquement à partir de ses tâches liées (début le plus tôt, fin le plus tard) dès qu'au moins une a une date ; elles ne sont alors plus modifiables à la main."
+#: CHANGELOG.txt:212
+msgid "Amélioration : Outils — mise en page du calculateur \"Aérations\" réorganisée."
 msgstr ""
 
 #: CHANGELOG.txt:215
-msgid "Amélioration : Gantt — en-tête (mois/jours) fixé au défilement, synchronisé avec le corps du diagramme."
+msgid "Amélioration : Outils — chaque calculateur s'ouvre sur sa propre page plutôt qu'en popover."
 msgstr ""
 
-#: CHANGELOG.txt:218
-msgid "Nouveau : les filtres/recherche/tri sont mémorisés en revenant sur une page (Tâches, Pièces, Livraisons, Signets, Répartition des masses), jusqu'au clic sur \"Réinitialiser\"."
+#: CHANGELOG.txt:216
+msgid "Nouveau : calculateur \"Section de câble\" — ajoute directement le câble et le fusible calculés à Pièces & coûts."
 msgstr ""
 
 #: CHANGELOG.txt:219
-msgid "Répartition des masses : la colonne \"Zone(s)\" affiche un mini-schéma du van plutôt qu'une liste de noms ; ajustements de largeur de colonnes."
+msgid "Nouveau : page \"Aide\" — documentation illustrée du fonctionnement de chaque page de l'application."
 msgstr ""
 
 #: CHANGELOG.txt:220
-msgid "Tableau de bord : bloc \"Navigation\" retiré (redondant avec le menu)."
+msgid "Nouveau : Répartition des masses — simulation \"2 passagers à l'avant\" (indicative, sans enregistrer)."
 msgstr ""
 
 #: CHANGELOG.txt:221
-msgid "Signets : les actions reviennent désormais sur la vue filtrée plutôt que la liste complète."
+msgid "Amélioration : alerte d'échéance — le titre de la tâche est désormais un lien direct vers celle-ci."
 msgstr ""
 
 #: CHANGELOG.txt:224
-msgid "Nouveau : Tâches — alerte d'échéance proche (bannière avec \"Me rappeler plus tard\" / \"Désactiver l'alerte\"), activable par tâche."
+msgid "Amélioration : Phases — fusion des popovers \"Modifier\" et \"Tâches liées\" en une seule."
 msgstr ""
 
 #: CHANGELOG.txt:225
-msgid "Amélioration : Tâches — lignes en retard mises en évidence en rouge (vues planning et liste), comme Livraisons."
-msgstr ""
-
-#: CHANGELOG.txt:226
-msgid "Amélioration : fiche véhicule — regroupement des champs sous \"Caractéristiques\", VIN affiché en plus grand."
-msgstr ""
-
-#: CHANGELOG.txt:227
-msgid "Correctif : tableau de bord — les livraisons remboursées n'apparaissent plus dans \"Prochaines échéances\" ni dans le compteur \"Livraisons en attente\"."
+msgid "Correctif : Tâches (vue liste) — une tâche terminée est désormais grisée/barrée et sa date figée, comme dans la vue planning."
 msgstr ""
 
 #: CHANGELOG.txt:228
-msgid "Correctif : van d'exemple — statut de la phase \"Planification\" et nombre d'échéances en retard ajustés pour un scénario de démonstration cohérent."
+msgid "Nouveau : Gantt (Tâches et Phases) — glisser une barre déplace sa période, tirer une extrémité la redimensionne ; enregistré directement, sans recharger la page."
 msgstr ""
 
-#: CHANGELOG.txt:231
-msgid "Nouveau : page Outils — 8 calculateurs d'aide à l'aménagement, groupés par thématique : Électricité (W ↔ A, section de câble + fusible, bilan énergétique, capacité de batterie, panneaux solaires), Masses (charge utile restante), Gaz & aération (aérations VASP NF EN 721, surface ↔ diamètre). Résultats calculés en direct, saisies mémorisées sur l'appareil. Résultats indicatifs, à vérifier avec les notices fabricants et la réglementation."
+#: CHANGELOG.txt:229
+msgid "Nouveau : les dates d'une phase se calculent désormais automatiquement à partir de ses tâches liées (début le plus tôt, fin le plus tard) dès qu'au moins une a une date ; elles ne sont alors plus modifiables à la main."
+msgstr ""
+
+#: CHANGELOG.txt:230
+msgid "Amélioration : Gantt — en-tête (mois/jours) fixé au défilement, synchronisé avec le corps du diagramme."
+msgstr ""
+
+#: CHANGELOG.txt:233
+msgid "Nouveau : les filtres/recherche/tri sont mémorisés en revenant sur une page (Tâches, Pièces, Livraisons, Signets, Répartition des masses), jusqu'au clic sur \"Réinitialiser\"."
 msgstr ""
 
 #: CHANGELOG.txt:234
-msgid "Nouveau : Répartition des masses — tri par catégorie ou poids (unitaire/total) sur les tableaux, en plus du tri par poids par défaut."
+msgid "Répartition des masses : la colonne \"Zone(s)\" affiche un mini-schéma du van plutôt qu'une liste de noms ; ajustements de largeur de colonnes."
 msgstr ""
 
 #: CHANGELOG.txt:235
-msgid "Nouveau : Répartition des masses — filtres par catégorie et par zone disponibles en multi-select (comme les autres pages), avec un champ de recherche par nom/fournisseur/note ; le schéma du van reste cliquable et filtre exactement la même chose."
+msgid "Tableau de bord : bloc \"Navigation\" retiré (redondant avec le menu)."
 msgstr ""
 
 #: CHANGELOG.txt:236
-msgid "Nouveau : Répartition des masses — poids total affiché quand plusieurs emplacements sont sélectionnés dans le filtre."
-msgstr ""
-
-#: CHANGELOG.txt:237
-msgid "Correctif : Répartition des masses — la position de défilement n'était plus conservée lors d'une modification rapide du poids ou de l'exclusion directement dans un tableau."
-msgstr ""
-
-#: CHANGELOG.txt:238
-msgid "Correctif : Répartition des masses — espacement entre les blocs aligné sur le reste de l'application (doublé par erreur) ; colonnes des tableaux désormais alignées entre elles en mode filtré par emplacement ; la flèche de tri de \"Poids total\" débordait sur la colonne \"Zone(s)\"."
+msgid "Signets : les actions reviennent désormais sur la vue filtrée plutôt que la liste complète."
 msgstr ""
 
 #: CHANGELOG.txt:239
-msgid "Correctif : Répartition des masses — zones sélectionnées dans le schéma du van plus visibles (contour et halo dans la couleur d'accent du thème plutôt qu'un bleu proche de celui du remplissage)."
+msgid "Nouveau : Tâches — alerte d'échéance proche (bannière avec \"Me rappeler plus tard\" / \"Désactiver l'alerte\"), activable par tâche."
 msgstr ""
 
 #: CHANGELOG.txt:240
-msgid "Correctif : Pièces & coûts — colonnes désormais alignées entre les catégories (vue par catégorie) ; icônes de suppression harmonisées (Livraisons, Véhicule)."
+msgid "Amélioration : Tâches — lignes en retard mises en évidence en rouge (vues planning et liste), comme Livraisons."
+msgstr ""
+
+#: CHANGELOG.txt:241
+msgid "Amélioration : fiche véhicule — regroupement des champs sous \"Caractéristiques\", VIN affiché en plus grand."
+msgstr ""
+
+#: CHANGELOG.txt:242
+msgid "Correctif : tableau de bord — les livraisons remboursées n'apparaissent plus dans \"Prochaines échéances\" ni dans le compteur \"Livraisons en attente\"."
 msgstr ""
 
 #: CHANGELOG.txt:243
-msgid "Nouveau : page \"Répartition des masses\" — détail du poids par zone, tri par poids, pièces à compléter (poids/zone manquant) ou exclues du calcul."
+msgid "Correctif : van d'exemple — statut de la phase \"Planification\" et nombre d'échéances en retard ajustés pour un scénario de démonstration cohérent."
 msgstr ""
 
 #: CHANGELOG.txt:246
-msgid "Nouveau : la position de défilement est conservée après une modification rapide (statut, date...) sur un tableau."
+msgid "Nouveau : page Outils — 8 calculateurs d'aide à l'aménagement, groupés par thématique : Électricité (W ↔ A, section de câble + fusible, bilan énergétique, capacité de batterie, panneaux solaires), Masses (charge utile restante), Gaz & aération (aérations VASP NF EN 721, surface ↔ diamètre). Résultats calculés en direct, saisies mémorisées sur l'appareil. Résultats indicatifs, à vérifier avec les notices fabricants et la réglementation."
 msgstr ""
 
-#: CHANGELOG.txt:247
-msgid "Fiche véhicule : plaque d'immatriculation stylée, photo affichée sans recadrage, mise en page retouchée."
+#: CHANGELOG.txt:249
+msgid "Nouveau : Répartition des masses — tri par catégorie ou poids (unitaire/total) sur les tableaux, en plus du tri par poids par défaut."
 msgstr ""
 
 #: CHANGELOG.txt:250
-msgid "Nouveau : l'application s'appelle désormais Vantastik — nouveau logo (variantes horizontale et verticale, couleurs suivant le thème), nom mis à jour partout (titres de page, emails)."
+msgid "Nouveau : Répartition des masses — filtres par catégorie et par zone disponibles en multi-select (comme les autres pages), avec un champ de recherche par nom/fournisseur/note ; le schéma du van reste cliquable et filtre exactement la même chose."
 msgstr ""
 
 #: CHANGELOG.txt:251
-msgid "Correctif : fiche véhicule (mobile) — titre \"Suivi du kilométrage\" repositionné juste au-dessus de son formulaire au lieu de rester collé en haut de page."
+msgid "Nouveau : Répartition des masses — poids total affiché quand plusieurs emplacements sont sélectionnés dans le filtre."
 msgstr ""
 
 #: CHANGELOG.txt:252
-msgid "Correctif : boutons d'action (Enregistrer / Retour / Supprimer) — un bouton passe à la ligne suivante plutôt que de voir son texte se couper quand la largeur manque."
+msgid "Correctif : Répartition des masses — la position de défilement n'était plus conservée lors d'une modification rapide du poids ou de l'exclusion directement dans un tableau."
+msgstr ""
+
+#: CHANGELOG.txt:253
+msgid "Correctif : Répartition des masses — espacement entre les blocs aligné sur le reste de l'application (doublé par erreur) ; colonnes des tableaux désormais alignées entre elles en mode filtré par emplacement ; la flèche de tri de \"Poids total\" débordait sur la colonne \"Zone(s)\"."
+msgstr ""
+
+#: CHANGELOG.txt:254
+msgid "Correctif : Répartition des masses — zones sélectionnées dans le schéma du van plus visibles (contour et halo dans la couleur d'accent du thème plutôt qu'un bleu proche de celui du remplissage)."
 msgstr ""
 
 #: CHANGELOG.txt:255
-msgid "Livraisons : le coût réel d'une pièce reprend le coût prévu à la création ; colonne \"Article\" sur une ligne (infobulle si tronqué)."
+msgid "Correctif : Pièces & coûts — colonnes désormais alignées entre les catégories (vue par catégorie) ; icônes de suppression harmonisées (Livraisons, Véhicule)."
 msgstr ""
 
-#: CHANGELOG.txt:256
-msgid "Véhicule : titre de la page mis à jour avec le nom du van."
+#: CHANGELOG.txt:258
+msgid "Nouveau : page \"Répartition des masses\" — détail du poids par zone, tri par poids, pièces à compléter (poids/zone manquant) ou exclues du calcul."
 msgstr ""
 
-#: CHANGELOG.txt:259
-msgid "Correctif : courbe de kilométrage — lissage revu (interpolation monotone) pour ne plus déformer la courbe sur des relevés très inégalement espacés."
+#: CHANGELOG.txt:261
+msgid "Nouveau : la position de défilement est conservée après une modification rapide (statut, date...) sur un tableau."
 msgstr ""
 
 #: CHANGELOG.txt:262
-msgid "Nouveau : tableau de bord — plusieurs phases en cours affichées en parallèle (au lieu d'une seule)."
-msgstr ""
-
-#: CHANGELOG.txt:263
-msgid "Nouveau : Véhicule — notes optionnelles sur les relevés de kilométrage."
-msgstr ""
-
-#: CHANGELOG.txt:264
-msgid "Amélioration : charge utile (PTAC) — alerte progressive (orange puis rouge) avant le dépassement."
+msgid "Fiche véhicule : plaque d'immatriculation stylée, photo affichée sans recadrage, mise en page retouchée."
 msgstr ""
 
 #: CHANGELOG.txt:265
-msgid "Correctif : courbe de kilométrage — tracé qui pouvait rebrousser chemin avec des relevés espacés de façon inégale."
+msgid "Nouveau : l'application s'appelle désormais Vantastik — nouveau logo (variantes horizontale et verticale, couleurs suivant le thème), nom mis à jour partout (titres de page, emails)."
 msgstr ""
 
-#: CHANGELOG.txt:268
-msgid "Nouveau : Véhicule — suivi du kilométrage (relevés datés, courbe et projection à un an sur le tableau de bord)."
+#: CHANGELOG.txt:266
+msgid "Correctif : fiche véhicule (mobile) — titre \"Suivi du kilométrage\" repositionné juste au-dessus de son formulaire au lieu de rester collé en haut de page."
 msgstr ""
 
-#: CHANGELOG.txt:269
-msgid "Nouveau : Livraisons — une livraison peut regrouper plusieurs pièces, avec coûts et dates éditables dans le tableau."
+#: CHANGELOG.txt:267
+msgid "Correctif : boutons d'action (Enregistrer / Retour / Supprimer) — un bouton passe à la ligne suivante plutôt que de voir son texte se couper quand la largeur manque."
 msgstr ""
 
 #: CHANGELOG.txt:270
-msgid "Nouveau : statuts Pièces/Livraisons et Phases/Tâches désormais synchronisés automatiquement."
+msgid "Livraisons : le coût réel d'une pièce reprend le coût prévu à la création ; colonne \"Article\" sur une ligne (infobulle si tronqué)."
 msgstr ""
 
 #: CHANGELOG.txt:271
-msgid "Nouveau : ajout rapide d'une tâche ou d'une pièce depuis les vues groupées ; échéances du tableau de bord éditables en popover."
-msgstr ""
-
-#: CHANGELOG.txt:272
-msgid "Nouveau : Gantt — repères jour par jour et week-ends ; Signets — illustrations SVG acceptées."
-msgstr ""
-
-#: CHANGELOG.txt:273
-msgid "Correctif : message d'erreur de mise à jour plus clair (archive invalide vs. pas plus récente)."
+msgid "Véhicule : titre de la page mis à jour avec le nom du van."
 msgstr ""
 
 #: CHANGELOG.txt:274
-msgid "Correctif : photos du van d'exemple qui pouvaient devenir cassées après une mise à jour."
+msgid "Correctif : courbe de kilométrage — lissage revu (interpolation monotone) pour ne plus déformer la courbe sur des relevés très inégalement espacés."
 msgstr ""
 
-#: CHANGELOG.txt:275
-msgid "Correctif : fichiers utiles au développement local (config d'IDE, scripts de démarrage, README) exclus du paquet livré."
+#: CHANGELOG.txt:277
+msgid "Nouveau : tableau de bord — plusieurs phases en cours affichées en parallèle (au lieu d'une seule)."
 msgstr ""
 
 #: CHANGELOG.txt:278
-msgid "Correctif : débordement de colonnes sur la vue par catégorie de Pièces & coûts."
+msgid "Nouveau : Véhicule — notes optionnelles sur les relevés de kilométrage."
 msgstr ""
 
-#: CHANGELOG.txt:281
-msgid "Tâches : tri par colonne dans la vue planning."
+#: CHANGELOG.txt:279
+msgid "Amélioration : charge utile (PTAC) — alerte progressive (orange puis rouge) avant le dépassement."
+msgstr ""
+
+#: CHANGELOG.txt:280
+msgid "Correctif : courbe de kilométrage — tracé qui pouvait rebrousser chemin avec des relevés espacés de façon inégale."
+msgstr ""
+
+#: CHANGELOG.txt:283
+msgid "Nouveau : Véhicule — suivi du kilométrage (relevés datés, courbe et projection à un an sur le tableau de bord)."
 msgstr ""
 
 #: CHANGELOG.txt:284
-msgid "Pièces & coûts : totaux par catégorie, libellés de coûts clarifiés."
+msgid "Nouveau : Livraisons — une livraison peut regrouper plusieurs pièces, avec coûts et dates éditables dans le tableau."
+msgstr ""
+
+#: CHANGELOG.txt:285
+msgid "Nouveau : statuts Pièces/Livraisons et Phases/Tâches désormais synchronisés automatiquement."
+msgstr ""
+
+#: CHANGELOG.txt:286
+msgid "Nouveau : ajout rapide d'une tâche ou d'une pièce depuis les vues groupées ; échéances du tableau de bord éditables en popover."
 msgstr ""
 
 #: CHANGELOG.txt:287
-msgid "Nouveau : logo de l'application."
+msgid "Nouveau : Gantt — repères jour par jour et week-ends ; Signets — illustrations SVG acceptées."
 msgstr ""
 
 #: CHANGELOG.txt:288
-msgid "Pièces & coûts : tri par colonne dans la vue par catégorie."
+msgid "Correctif : message d'erreur de mise à jour plus clair (archive invalide vs. pas plus récente)."
 msgstr ""
 
 #: CHANGELOG.txt:289
-msgid "Correctif : le tri de la vue liste des pièces repassait sur l'autre vue."
+msgid "Correctif : photos du van d'exemple qui pouvaient devenir cassées après une mise à jour."
 msgstr ""
 
-#: CHANGELOG.txt:292
-msgid "Nouveau : édition rapide (clic sur le nom) pour Pièces, Tâches et Livraisons."
+#: CHANGELOG.txt:290
+msgid "Correctif : fichiers utiles au développement local (config d'IDE, scripts de démarrage, README) exclus du paquet livré."
 msgstr ""
 
 #: CHANGELOG.txt:293
-msgid "Pièces & coûts : remplissage automatique du coût réel, présentation améliorée."
+msgid "Correctif : débordement de colonnes sur la vue par catégorie de Pièces & coûts."
 msgstr ""
 
-#: CHANGELOG.txt:294
-msgid "Phases : réordonnancement simplifié au glisser-déposer."
-msgstr ""
-
-#: CHANGELOG.txt:297
-msgid "Nouveau : Sécurité — mot de passe oublié par email, connexion mémorisée."
-msgstr ""
-
-#: CHANGELOG.txt:298
-msgid "Nouveau : édition du statut directement depuis les tableaux (Tâches, Pièces, Livraisons, Phases)."
+#: CHANGELOG.txt:296
+msgid "Tâches : tri par colonne dans la vue planning."
 msgstr ""
 
 #: CHANGELOG.txt:299
-msgid "Nouveau : Pièces & coûts — vue par catégorie."
-msgstr ""
-
-#: CHANGELOG.txt:300
-msgid "Nouveau : Livraisons — suivi des retours et remboursements."
-msgstr ""
-
-#: CHANGELOG.txt:301
-msgid "Tâches : vue Planning par défaut ; Gantt centré sur aujourd'hui."
+msgid "Pièces & coûts : totaux par catégorie, libellés de coûts clarifiés."
 msgstr ""
 
 #: CHANGELOG.txt:302
-msgid "Correctifs d'affichage divers (tableau de bord, Signets, popovers)."
+msgid "Nouveau : logo de l'application."
 msgstr ""
 
-#: CHANGELOG.txt:305
-msgid "Nouveau : Pièces & coûts — extraction automatique des infos depuis une fiche produit."
+#: CHANGELOG.txt:303
+msgid "Pièces & coûts : tri par colonne dans la vue par catégorie."
+msgstr ""
+
+#: CHANGELOG.txt:304
+msgid "Correctif : le tri de la vue liste des pièces repassait sur l'autre vue."
+msgstr ""
+
+#: CHANGELOG.txt:307
+msgid "Nouveau : édition rapide (clic sur le nom) pour Pièces, Tâches et Livraisons."
 msgstr ""
 
 #: CHANGELOG.txt:308
-msgid "Correctifs d'affichage (Coûts par poste, tableau de bord)."
+msgid "Pièces & coûts : remplissage automatique du coût réel, présentation améliorée."
 msgstr ""
 
-#: CHANGELOG.txt:311
-msgid "Correctif : Signets — remplacement de l'illustration."
+#: CHANGELOG.txt:309
+msgid "Phases : réordonnancement simplifié au glisser-déposer."
+msgstr ""
+
+#: CHANGELOG.txt:312
+msgid "Nouveau : Sécurité — mot de passe oublié par email, connexion mémorisée."
+msgstr ""
+
+#: CHANGELOG.txt:313
+msgid "Nouveau : édition du statut directement depuis les tableaux (Tâches, Pièces, Livraisons, Phases)."
 msgstr ""
 
 #: CHANGELOG.txt:314
-msgid "Nouveau : page Signets pour sauvegarder des liens web."
+msgid "Nouveau : Pièces & coûts — vue par catégorie."
+msgstr ""
+
+#: CHANGELOG.txt:315
+msgid "Nouveau : Livraisons — suivi des retours et remboursements."
+msgstr ""
+
+#: CHANGELOG.txt:316
+msgid "Tâches : vue Planning par défaut ; Gantt centré sur aujourd'hui."
 msgstr ""
 
 #: CHANGELOG.txt:317
-msgid "Nouveau : favicon de l'application."
+msgid "Correctifs d'affichage divers (tableau de bord, Signets, popovers)."
 msgstr ""
 
 #: CHANGELOG.txt:320
-msgid "Nouveau : conversion automatique des photos en WebP (chargement plus rapide)."
+msgid "Nouveau : Pièces & coûts — extraction automatique des infos depuis une fiche produit."
 msgstr ""
 
-#: CHANGELOG.txt:321
-msgid "Correctifs d'affichage (filtres)."
+#: CHANGELOG.txt:323
+msgid "Correctifs d'affichage (Coûts par poste, tableau de bord)."
 msgstr ""
 
-#: CHANGELOG.txt:324
-msgid "Correctif : mise en cache du navigateur empêchant les filtres de s'ouvrir après une mise à jour."
+#: CHANGELOG.txt:326
+msgid "Correctif : Signets — remplacement de l'illustration."
 msgstr ""
 
-#: CHANGELOG.txt:327
-msgid "Nouveau : filtres multi-sélection et filtre de période (Tâches, Pièces, Livraisons)."
-msgstr ""
-
-#: CHANGELOG.txt:328
-msgid "Correctifs mineurs."
-msgstr ""
-
-#: CHANGELOG.txt:331
-msgid "Pièces & coûts et Livraisons : nombreuses améliorations d'ergonomie et correctifs."
+#: CHANGELOG.txt:329
+msgid "Nouveau : page Signets pour sauvegarder des liens web."
 msgstr ""
 
 #: CHANGELOG.txt:332
-msgid "Nouvelle couleur principale par défaut."
+msgid "Nouveau : favicon de l'application."
 msgstr ""
 
 #: CHANGELOG.txt:335
-msgid "Correctifs d'affichage mobile."
+msgid "Nouveau : conversion automatique des photos en WebP (chargement plus rapide)."
 msgstr ""
 
-#: CHANGELOG.txt:338
-msgid "Nouveau : le tableau de bord affiche la phase en cours et les prochaines échéances."
+#: CHANGELOG.txt:336
+msgid "Correctifs d'affichage (filtres)."
 msgstr ""
 
 #: CHANGELOG.txt:339
-msgid "Nouveau : Tâches — vue planning filtrable par phase."
+msgid "Correctif : mise en cache du navigateur empêchant les filtres de s'ouvrir après une mise à jour."
 msgstr ""
 
 #: CHANGELOG.txt:342
-msgid "Correctif : contraste des couleurs."
+msgid "Nouveau : filtres multi-sélection et filtre de période (Tâches, Pièces, Livraisons)."
 msgstr ""
 
-#: CHANGELOG.txt:345
-msgid "Correctifs sur le thème et la mise à jour."
+#: CHANGELOG.txt:343
+msgid "Correctifs mineurs."
 msgstr ""
 
-#: CHANGELOG.txt:348
-msgid "Nouveau : thème sombre et personnalisation des couleurs."
+#: CHANGELOG.txt:346
+msgid "Pièces & coûts et Livraisons : nombreuses améliorations d'ergonomie et correctifs."
 msgstr ""
 
-#: CHANGELOG.txt:351
-msgid "Nouveau : mise à jour de l'application depuis Paramètres, journal des modifications, personnalisation des couleurs."
+#: CHANGELOG.txt:347
+msgid "Nouvelle couleur principale par défaut."
+msgstr ""
+
+#: CHANGELOG.txt:350
+msgid "Correctifs d'affichage mobile."
+msgstr ""
+
+#: CHANGELOG.txt:353
+msgid "Nouveau : le tableau de bord affiche la phase en cours et les prochaines échéances."
 msgstr ""
 
 #: CHANGELOG.txt:354
+msgid "Nouveau : Tâches — vue planning filtrable par phase."
+msgstr ""
+
+#: CHANGELOG.txt:357
+msgid "Correctif : contraste des couleurs."
+msgstr ""
+
+#: CHANGELOG.txt:360
+msgid "Correctifs sur le thème et la mise à jour."
+msgstr ""
+
+#: CHANGELOG.txt:363
+msgid "Nouveau : thème sombre et personnalisation des couleurs."
+msgstr ""
+
+#: CHANGELOG.txt:366
+msgid "Nouveau : mise à jour de l'application depuis Paramètres, journal des modifications, personnalisation des couleurs."
+msgstr ""
+
+#: CHANGELOG.txt:369
 msgid "Nouveau : vue Gantt et sélecteur de période pour les tâches et phases."
 msgstr ""
 
-#: CHANGELOG.txt:355
+#: CHANGELOG.txt:370
 msgid "Nombreux correctifs (galerie, mobile)."
 msgstr ""
 
-#: CHANGELOG.txt:358
+#: CHANGELOG.txt:373
 msgid "Nouveau : auto-complétion Marque/Modèle sur la fiche véhicule."
 msgstr ""
 
-#: CHANGELOG.txt:361
+#: CHANGELOG.txt:376
 msgid "Version de référence."
 msgstr ""
 
@@ -864,7 +900,7 @@ msgstr ""
 msgid "Valeur"
 msgstr ""
 
-#: assets/app.js:1086 assets/calepinage.js:3227
+#: assets/app.js:1086 assets/calepinage.js:3315
 msgid "Modification impossible."
 msgstr ""
 
@@ -970,7 +1006,7 @@ msgstr ""
 msgid "Rétabli : couleurs"
 msgstr ""
 
-#: assets/app.js:2872 assets/calepinage.js:874 assets/calepinage.js:1142 assets/calepinage.js:1331 assets/calepinage.js:1507 assets/calepinage.js:2668 assets/calepinage.js:2887 assets/calepinage.js:3039 assets/calepinage.js:3376 assets/calepinage.js:3488 views/galerie/_edit.php:55 views/galerie/_edit.php:57 views/galerie/_upload.php:43 views/galerie/index.php:242 views/livraisons/_form.php:116 views/livraisons/_form.php:118 views/parametres/index.php:397 views/phases/_form.php:76 views/phases/_form.php:78 views/pieces/_form.php:212 views/pieces/_form.php:214 views/roi/_scenario_form.php:33 views/roi/_scenario_form.php:35 views/signets/_form.php:122 views/signets/index.php:141 views/taches/_form.php:117 views/taches/_form.php:119 views/vasp/index.php:121 views/vehicule/index.php:227 views/vehicule/index.php:381 views/vehicule/index.php:413 views/vehicule/index.php:473
+#: assets/app.js:2872 assets/calepinage.js:738 assets/calepinage.js:931 assets/calepinage.js:1202 assets/calepinage.js:1391 assets/calepinage.js:1567 assets/calepinage.js:2728 assets/calepinage.js:2947 assets/calepinage.js:3099 assets/calepinage.js:3464 assets/calepinage.js:3576 views/galerie/_edit.php:55 views/galerie/_edit.php:57 views/galerie/_upload.php:43 views/galerie/index.php:242 views/livraisons/_form.php:116 views/livraisons/_form.php:118 views/parametres/index.php:397 views/phases/_form.php:76 views/phases/_form.php:78 views/pieces/_form.php:212 views/pieces/_form.php:214 views/roi/_scenario_form.php:33 views/roi/_scenario_form.php:35 views/signets/_form.php:122 views/signets/index.php:141 views/taches/_form.php:117 views/taches/_form.php:119 views/vasp/index.php:121 views/vehicule/index.php:227 views/vehicule/index.php:381 views/vehicule/index.php:413 views/vehicule/index.php:473
 msgid "Annuler"
 msgstr ""
 
@@ -1042,7 +1078,7 @@ msgstr ""
 msgid "Passage de roue"
 msgstr ""
 
-#: assets/app.js:3885 assets/app.js:3897 assets/app.js:3901 assets/app.js:3910 assets/calepinage-import.js:193 assets/calepinage-import.js:242 assets/calepinage.js:931 assets/calepinage.js:1954 assets/outils.js:1930 views/outils/show.php:213 views/outils/show.php:1431 views/outils/show.php:2121
+#: assets/app.js:3885 assets/app.js:3897 assets/app.js:3901 assets/app.js:3910 assets/calepinage-import.js:193 assets/calepinage-import.js:242 assets/calepinage.js:988 assets/calepinage.js:2014 assets/outils.js:1930 views/outils/show.php:213 views/outils/show.php:1431 views/outils/show.php:2121
 msgid "Largeur"
 msgstr ""
 
@@ -1054,7 +1090,7 @@ msgstr ""
 msgid "Dimensions"
 msgstr ""
 
-#: assets/app.js:3897 assets/app.js:3900 assets/app.js:3909 assets/calepinage-import.js:193 assets/calepinage-import.js:241 assets/calepinage.js:931 assets/calepinage.js:1954 assets/outils.js:1929 assets/outils.js:2019 views/outils/show.php:212 views/outils/show.php:1430 views/outils/show.php:2120
+#: assets/app.js:3897 assets/app.js:3900 assets/app.js:3909 assets/calepinage-import.js:193 assets/calepinage-import.js:241 assets/calepinage.js:988 assets/calepinage.js:2014 assets/outils.js:1929 assets/outils.js:2019 views/outils/show.php:212 views/outils/show.php:1430 views/outils/show.php:2120
 msgid "Longueur"
 msgstr ""
 
@@ -1078,11 +1114,11 @@ msgstr ""
 msgid "Zone de chargement, part de l'encombrement hors tout"
 msgstr ""
 
-#: assets/app.js:3913
+#: assets/app.js:3913 src/Controllers/MenuiserieController.php:156
 msgid "Porte latérale coulissante"
 msgstr ""
 
-#: assets/app.js:3914
+#: assets/app.js:3914 src/Controllers/MenuiserieController.php:157
 msgid "Porte arrière"
 msgstr ""
 
@@ -1102,7 +1138,7 @@ msgstr ""
 msgid "La confirmation ne correspond pas au nouveau mot de passe."
 msgstr ""
 
-#: assets/app.js:4407 assets/calepinage.js:113 assets/calepinage.js:3313 views/dashboard.php:264 views/dashboard.php:296 views/dashboard.php:307 views/dashboard.php:321 views/galerie/index.php:62 views/galerie/index.php:189 views/galerie/index.php:209 views/galerie/index.php:252 views/galerie/index.php:272 views/layout-onboarding.php:55 views/layout.php:330 views/layout.php:381 views/livraisons/index.php:15 views/livraisons/index.php:140 views/masses/index.php:253 views/masses/index.php:322 views/masses/index.php:381 views/outils/show.php:139 views/outils/show.php:165 views/outils/show.php:2248 views/phases/index.php:171 views/phases/index.php:306 views/pieces/index.php:17 views/pieces/index.php:247 views/pieces/index.php:265 views/roi/index.php:43 views/roi/index.php:93 views/signets/index.php:44 views/signets/index.php:235 views/taches/index.php:215 views/taches/index.php:233 views/taches/index.php:365 views/taches/index.php:379 views/taches/index.php:433 views/taches/index.php:448 views/taches/index.php:578 views/vasp/index.php:92 views/vehicule/index.php:360 views/vehicule/index.php:391 views/vehicule/index.php:454 views/vehicule/index.php:491 views/vehicule/index.php:503
+#: assets/app.js:4407 assets/calepinage.js:117 assets/calepinage.js:3401 views/dashboard.php:264 views/dashboard.php:296 views/dashboard.php:307 views/dashboard.php:321 views/galerie/index.php:62 views/galerie/index.php:189 views/galerie/index.php:209 views/galerie/index.php:252 views/galerie/index.php:272 views/layout-onboarding.php:55 views/layout.php:330 views/layout.php:381 views/livraisons/index.php:15 views/livraisons/index.php:140 views/masses/index.php:253 views/masses/index.php:322 views/masses/index.php:381 views/outils/show.php:139 views/outils/show.php:165 views/outils/show.php:2248 views/phases/index.php:171 views/phases/index.php:306 views/pieces/index.php:17 views/pieces/index.php:247 views/pieces/index.php:265 views/roi/index.php:43 views/roi/index.php:93 views/signets/index.php:44 views/signets/index.php:235 views/taches/index.php:215 views/taches/index.php:233 views/taches/index.php:365 views/taches/index.php:379 views/taches/index.php:433 views/taches/index.php:448 views/taches/index.php:578 views/vasp/index.php:92 views/vehicule/index.php:360 views/vehicule/index.php:391 views/vehicule/index.php:454 views/vehicule/index.php:491 views/vehicule/index.php:503
 msgid "Fermer"
 msgstr ""
 
@@ -1218,7 +1254,7 @@ msgstr ""
 msgid "Calque"
 msgstr ""
 
-#: assets/calepinage-import.js:193 assets/calepinage-import.js:240 assets/calepinage.js:528 assets/calepinage.js:931 assets/calepinage.js:1140 assets/calepinage.js:1644 assets/calepinage.js:1728 assets/calepinage.js:1847 assets/calepinage.js:1918 assets/calepinage.js:1954 assets/calepinage.js:2132 assets/calepinage.js:2728 assets/calepinage.js:2762 assets/calepinage.js:2876 assets/calepinage.js:2998 assets/calepinage.js:3205 assets/calepinage.js:3358 assets/calepinage.js:3420 assets/calepinage.js:3481 assets/outils.js:916 views/masses/index.php:152 views/masses/index.php:209 views/masses/index.php:281 views/masses/index.php:351
+#: assets/calepinage-import.js:193 assets/calepinage-import.js:240 assets/calepinage.js:535 assets/calepinage.js:988 assets/calepinage.js:1200 assets/calepinage.js:1704 assets/calepinage.js:1788 assets/calepinage.js:1907 assets/calepinage.js:1978 assets/calepinage.js:2014 assets/calepinage.js:2192 assets/calepinage.js:2788 assets/calepinage.js:2822 assets/calepinage.js:2936 assets/calepinage.js:3058 assets/calepinage.js:3293 assets/calepinage.js:3446 assets/calepinage.js:3508 assets/calepinage.js:3569 assets/outils.js:916 views/masses/index.php:152 views/masses/index.php:209 views/masses/index.php:281 views/masses/index.php:351
 msgid "Pièce"
 msgstr ""
 
@@ -1226,7 +1262,7 @@ msgstr ""
 msgid "Quantité"
 msgstr ""
 
-#: assets/calepinage-import.js:193 assets/calepinage.js:554 assets/calepinage.js:2877
+#: assets/calepinage-import.js:193 assets/calepinage.js:561 assets/calepinage.js:2937
 msgid "Forme"
 msgstr ""
 
@@ -1270,11 +1306,11 @@ msgstr ""
 msgid "Dessin DXF"
 msgstr ""
 
-#: assets/calepinage-import.js:239 assets/calepinage.js:527 assets/calepinage.js:710 assets/calepinage.js:931 assets/calepinage.js:1954 assets/calepinage.js:2741 assets/calepinage.js:2762 assets/calepinage.js:3117
+#: assets/calepinage-import.js:239 assets/calepinage.js:534 assets/calepinage.js:758 assets/calepinage.js:988 assets/calepinage.js:2014 assets/calepinage.js:2801 assets/calepinage.js:2822 assets/calepinage.js:3199
 msgid "Meuble"
 msgstr ""
 
-#: assets/calepinage-import.js:244 assets/calepinage.js:931 assets/calepinage.js:1045 assets/calepinage.js:1140
+#: assets/calepinage-import.js:244 assets/calepinage.js:988 assets/calepinage.js:1102 assets/calepinage.js:1200
 msgid "Matériau"
 msgstr ""
 
@@ -1318,2157 +1354,2181 @@ msgstr ""
 msgid "MDF, mélaminé"
 msgstr ""
 
-#: assets/calepinage.js:96
+#: assets/calepinage.js:100
 msgid "Découpe"
 msgstr ""
 
-#: assets/calepinage.js:98
+#: assets/calepinage.js:102
 msgid "Meilleur résultat de la recherche"
 msgstr ""
 
-#: assets/calepinage.js:98
+#: assets/calepinage.js:102
 msgid "Autre disposition de même qualité"
 msgstr ""
 
-#: assets/calepinage.js:99
+#: assets/calepinage.js:103
 msgid "enregistrée"
 msgstr ""
 
-#: assets/calepinage.js:194 src/Controllers/AideController.php:10 views/aide/index.php:59 views/layout.php:235 views/layout.php:236
+#: assets/calepinage.js:198 src/Controllers/AideController.php:10 views/aide/index.php:59 views/layout.php:235 views/layout.php:236
 msgid "Aide"
 msgstr ""
 
-#: assets/calepinage.js:194
+#: assets/calepinage.js:198
 msgid "Un doute ? « Comment ça marche ? » explique cet écran"
 msgstr ""
 
-#: assets/calepinage.js:195
+#: assets/calepinage.js:199
 msgid "Comment ça marche ?"
 msgstr ""
 
-#: assets/calepinage.js:207
+#: assets/calepinage.js:211
 msgid "Ajoutez d'abord au moins un panneau et une pièce."
 msgstr ""
 
-#: assets/calepinage.js:240
+#: assets/calepinage.js:244
 msgid "Panneaux enregistrés."
 msgstr ""
 
-#: assets/calepinage.js:240
+#: assets/calepinage.js:244
 msgid "Découpes enregistrées."
 msgstr ""
 
-#: assets/calepinage.js:242
+#: assets/calepinage.js:246
 msgid "L'enregistrement a échoué. Vérifiez votre connexion puis modifiez une cellule pour réessayer."
 msgstr ""
 
-#: assets/calepinage.js:289 assets/calepinage.js:1217
+#: assets/calepinage.js:293 assets/calepinage.js:1277
 msgid "Aide : %s"
 msgstr ""
 
-#: assets/calepinage.js:297
+#: assets/calepinage.js:301
 msgid "Supprimer cette ligne"
 msgstr ""
 
-#: assets/calepinage.js:319
+#: assets/calepinage.js:323
 msgid "Aucune ligne."
 msgstr ""
 
-#: assets/calepinage.js:372 assets/calepinage.js:3231
+#: assets/calepinage.js:375 assets/calepinage.js:3319
 msgid "Ce libellé est déjà utilisé."
 msgstr ""
 
-#: assets/calepinage.js:484 assets/calepinage.js:1833 assets/calepinage.js:1911 assets/calepinage.js:3486
+#: assets/calepinage.js:491 assets/calepinage.js:1893 assets/calepinage.js:1971 assets/calepinage.js:3574
 msgid "%d panneau"
 msgid_plural "%d panneaux"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:485 assets/calepinage.js:3487
+#: assets/calepinage.js:492 assets/calepinage.js:3575
 msgid "%d chute"
 msgid_plural "%d chutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:486 assets/calepinage.js:1092
+#: assets/calepinage.js:493 assets/calepinage.js:1152
 msgid "épuisé"
 msgstr ""
 
-#: assets/calepinage.js:500
+#: assets/calepinage.js:507
 msgid "(aucun panneau)"
 msgstr ""
 
-#: assets/calepinage.js:503
+#: assets/calepinage.js:510
 msgid "%2$s pièce"
 msgid_plural "%2$s pièces"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:506
+#: assets/calepinage.js:513
 msgid "Listez les pièces à débiter : une ligne par pièce (ou par lot de pièces identiques)."
 msgstr ""
 
-#: assets/calepinage.js:507
+#: assets/calepinage.js:514
 msgid "Choisissez pour chaque pièce le <strong>panneau</strong> dans lequel elle sera débitée (liste des panneaux de l'étape 1)."
 msgstr ""
 
-#: assets/calepinage.js:508
+#: assets/calepinage.js:515
 msgid "Vous pouvez coller des lignes copiées depuis un tableur (Ctrl+V dans une cellule) : les colonnes sont prises dans l'ordre Meuble, Pièce, Longueur, Largeur, Qté, Matériau, Épaisseur, Pivotement."
 msgstr ""
 
-#: assets/calepinage.js:509
+#: assets/calepinage.js:516
 msgid "Les cotes sont en pouces (décimales ou fractions, ex. 12 1/2) ; la longueur suit le sens du fil du panneau."
 msgstr ""
 
-#: assets/calepinage.js:509
+#: assets/calepinage.js:516
 msgid "Les cotes sont en millimètres ; la longueur suit le sens du fil du panneau."
 msgstr ""
 
-#: assets/calepinage.js:511
+#: assets/calepinage.js:518
 msgid "Afficher"
 msgstr ""
 
-#: assets/calepinage.js:512 views/pieces/index.php:13 views/pieces/index.php:16 views/pieces/index.php:264
+#: assets/calepinage.js:519 views/pieces/index.php:13 views/pieces/index.php:16 views/pieces/index.php:264
 msgid "Ajouter une pièce"
 msgstr ""
 
-#: assets/calepinage.js:513 assets/calepinage.js:3027
+#: assets/calepinage.js:520 assets/calepinage.js:3087
 msgid "Générer un meuble"
 msgstr ""
 
-#: assets/calepinage.js:514
+#: assets/calepinage.js:521
 msgid "Importer un fichier (CSV, Excel, DXF…)"
 msgstr ""
 
-#: assets/calepinage.js:515
+#: assets/calepinage.js:522
 msgid "Tout supprimer"
 msgstr ""
 
-#: assets/calepinage.js:516
+#: assets/calepinage.js:523
 msgid "Panneaux et pièces prêts ?"
 msgstr ""
 
-#: assets/calepinage.js:516
+#: assets/calepinage.js:523
 msgid "Le calepinage place les pièces sur les panneaux pour limiter les chutes."
 msgstr ""
 
-#: assets/calepinage.js:517
+#: assets/calepinage.js:524
 msgid "Passer au calepinage"
 msgstr ""
 
-#: assets/calepinage.js:518
+#: assets/calepinage.js:525
 msgid "Facultatif : poids des meubles et passage"
 msgstr ""
 
-#: assets/calepinage.js:524
+#: assets/calepinage.js:531
 msgid "Aucune pièce pour l'instant. Ajoutez une ligne ou collez vos cotes depuis un tableur."
 msgstr ""
 
-#: assets/calepinage.js:527
+#: assets/calepinage.js:534
 msgid "ex. Cuisine"
 msgstr ""
 
-#: assets/calepinage.js:528
+#: assets/calepinage.js:535
 msgid "ex. Côté gauche"
 msgstr ""
 
-#: assets/calepinage.js:529 assets/calepinage.js:931 assets/calepinage.js:2762 assets/calepinage.js:3206 views/vasp/index.php:100 views/vasp/index.php:101
+#: assets/calepinage.js:536 assets/calepinage.js:988 assets/calepinage.js:2822 assets/calepinage.js:3294 views/vasp/index.php:100 views/vasp/index.php:101
 msgid "Libellé"
 msgstr ""
 
-#: assets/calepinage.js:530
+#: assets/calepinage.js:537
 msgid "Repère de 3 caractères (ex. TZK), tiré au hasard et modifiable : il identifie la pièce sur le plan du calepinage et sur les étiquettes."
 msgstr ""
 
-#: assets/calepinage.js:531 assets/calepinage.js:931 assets/calepinage.js:1053 views/masses/index.php:154 views/masses/index.php:211 views/masses/index.php:283 views/masses/index.php:353 views/outils/show.php:512 views/outils/show.php:1252 views/pieces/index.php:81
+#: assets/calepinage.js:538 assets/calepinage.js:988 assets/calepinage.js:1110 views/masses/index.php:154 views/masses/index.php:211 views/masses/index.php:283 views/masses/index.php:353 views/outils/show.php:512 views/outils/show.php:1252 views/pieces/index.php:81
 msgid "Qté"
 msgstr ""
 
-#: assets/calepinage.js:532
+#: assets/calepinage.js:539
 msgid "Faites"
 msgstr ""
 
-#: assets/calepinage.js:533
-msgid "Nombre de pièces déjà débitées. Elles sortent du calcul du calepinage (seul le reste à débiter est placé) mais restent comptées pour le poids, les chants et les étiquettes. « Débit réalisé » dans le calepinage les renseigne tout seul."
+#: assets/calepinage.js:540
+msgid "Nombre de pièces déjà débitées. Elles sortent du calcul du calepinage (seul le reste à débiter est placé) mais restent comptées pour le poids, les chants et les étiquettes. « Débit réalisé » dans le calepinage les renseigne pièce par pièce ; le bouton ci-contre marque toute la ligne (↺ pour revenir en arrière)."
 msgstr ""
 
-#: assets/calepinage.js:535 assets/calepinage.js:1051 assets/calepinage.js:1140
+#: assets/calepinage.js:542 assets/calepinage.js:1108 assets/calepinage.js:1200
 msgid "Longueur (%s)"
 msgstr ""
 
-#: assets/calepinage.js:535 assets/calepinage.js:1051
+#: assets/calepinage.js:542 assets/calepinage.js:1108
 msgid "Dans le sens du fil du bois."
 msgstr ""
 
-#: assets/calepinage.js:536 assets/calepinage.js:1052 assets/calepinage.js:1140 assets/calepinage.js:3030 assets/calepinage.js:3109
+#: assets/calepinage.js:543 assets/calepinage.js:1109 assets/calepinage.js:1200 assets/calepinage.js:3090 assets/calepinage.js:3190
 msgid "Largeur (%s)"
 msgstr ""
 
-#: assets/calepinage.js:537 assets/calepinage.js:1038 assets/calepinage.js:1043 assets/calepinage.js:1874 assets/calepinage.js:1877 assets/calepinage.js:2383 assets/calepinage.js:2731 assets/calepinage.js:2734 assets/calepinage.js:2768 assets/calepinage.js:3320 src/Controllers/MenuiserieController.php:467
+#: assets/calepinage.js:544 assets/calepinage.js:1095 assets/calepinage.js:1100 assets/calepinage.js:1934 assets/calepinage.js:1937 assets/calepinage.js:2443 assets/calepinage.js:2791 assets/calepinage.js:2794 assets/calepinage.js:2828 assets/calepinage.js:3408 src/Controllers/MenuiserieController.php:490
 msgid "Panneau"
 msgstr ""
 
-#: assets/calepinage.js:538
+#: assets/calepinage.js:545
 msgid "Choisissez le panneau dans lequel cette pièce sera débitée, parmi ceux de l'étape 1 (Panneaux) : sa matière et son épaisseur sont reprises. Pour ajouter un choix, créez le panneau à l'étape 1."
 msgstr ""
 
-#: assets/calepinage.js:540
+#: assets/calepinage.js:547
 msgid "— Choisir un panneau —"
 msgstr ""
 
-#: assets/calepinage.js:540
+#: assets/calepinage.js:547
 msgid "— Aucun panneau défini —"
 msgstr ""
 
-#: assets/calepinage.js:555
+#: assets/calepinage.js:562
 msgid "Pièce non rectangulaire : angle coupé, arrondi, encoche (pièce en L), trapèze. Longueur et largeur restent celles du rectangle qui l'englobe : c'est la place réservée dans le panneau, la forme est dessinée sur le plan."
 msgstr ""
 
-#: assets/calepinage.js:558
+#: assets/calepinage.js:565
 msgid "Choisir la forme de la pièce"
 msgstr ""
 
-#: assets/calepinage.js:560 assets/calepinage.js:2762
+#: assets/calepinage.js:567 assets/calepinage.js:2822
 msgid "Chants"
 msgstr ""
 
-#: assets/calepinage.js:561
+#: assets/calepinage.js:568
 msgid "Côtés de la pièce à recouvrir d'un chant (bande de bordure). « Long » : côté de la longueur ; « large » : côté de la largeur. Le total en pieds est calculé pour acheter la bonne quantité."
 msgstr ""
 
-#: assets/calepinage.js:562
+#: assets/calepinage.js:569
 msgid "Côtés de la pièce à recouvrir d'un chant (bande de bordure). « Long » : côté de la longueur ; « large » : côté de la largeur. Le total en mètres est calculé pour acheter la bonne quantité."
 msgstr ""
 
-#: assets/calepinage.js:566 assets/calepinage.js:931
+#: assets/calepinage.js:573 assets/calepinage.js:988
 msgid "Pivot."
 msgstr ""
 
-#: assets/calepinage.js:566
+#: assets/calepinage.js:573
 msgid "Cochée : la pièce peut être tournée de 90° dans le panneau pour mieux l'utiliser. Décochez-la si le sens du fil du bois compte (placage, motif)."
 msgstr ""
 
-#: assets/calepinage.js:572 assets/calepinage.js:585
+#: assets/calepinage.js:579 assets/calepinage.js:592
 msgid "Aucun panneau choisi"
 msgstr ""
 
-#: assets/calepinage.js:580 assets/calepinage.js:790
+#: assets/calepinage.js:587 assets/calepinage.js:847
 msgid "%s de chant"
 msgstr ""
 
-#: assets/calepinage.js:586
+#: assets/calepinage.js:593
 msgid "Choisissez-le dans la colonne « Panneau » de chaque ligne."
 msgstr ""
 
-#: assets/calepinage.js:590
+#: assets/calepinage.js:597
 msgid "Pas de panneau correspondant à l'étape 1 : l'ajouter"
 msgstr ""
 
-#: assets/calepinage.js:603
+#: assets/calepinage.js:610
 msgid "Débitées dans le panneau de l'étape 1"
 msgstr ""
 
-#: assets/calepinage.js:603
+#: assets/calepinage.js:610
 msgid "%s en stock"
 msgstr ""
 
-#: assets/calepinage.js:607
+#: assets/calepinage.js:614
 msgid "Aucune pièce à afficher avec ce filtre."
 msgstr ""
 
-#: assets/calepinage.js:614
+#: assets/calepinage.js:621
 msgid "dont %s débitées"
 msgstr ""
 
-#: assets/calepinage.js:614
+#: assets/calepinage.js:621
 msgid "%s de matière utile"
 msgstr ""
 
-#: assets/calepinage.js:614
+#: assets/calepinage.js:621
 msgid "%s de chant à poser"
 msgstr ""
 
-#: assets/calepinage.js:673
+#: assets/calepinage.js:681
 msgid "Supprimer toutes les pièces de la liste ?"
 msgstr ""
 
-#: assets/calepinage.js:708
-msgid "Poids des meubles"
-msgstr ""
-
-#: assets/calepinage.js:709
-msgid "Poids estimé des pièces à débiter (surface × épaisseur × densité du matériau). Choisissez la zone du van où chaque meuble sera installé, puis envoyez-le vers <a href=\"/pieces\">Pièces &amp; coûts</a> : il apparaît dans la <a href=\"/repartition-masses\">Répartition des masses</a>. Un meuble déjà envoyé est mis à jour tout seul quand ses découpes changent."
-msgstr ""
-
-#: assets/calepinage.js:710 src/Controllers/VehiculeController.php:238
-msgid "Pièces"
-msgstr ""
-
-#: assets/calepinage.js:710
-msgid "Surface (%s)"
-msgstr ""
-
-#: assets/calepinage.js:710
-msgid "Poids (%s)"
-msgstr ""
-
-#: assets/calepinage.js:710
+#: assets/calepinage.js:735 assets/calepinage.js:758
 msgid "Zone du van"
 msgstr ""
 
-#: assets/calepinage.js:714 assets/calepinage.js:1900 assets/calepinage.js:2712 assets/calepinage.js:2742 assets/calepinage.js:2998 assets/calepinage.js:3130 assets/calepinage.js:3448
+#: assets/calepinage.js:736 views/pieces/_form.php:62
+msgid "Cochez une ou plusieurs zones (vu de dessus) ; si plusieurs sont cochées, le poids est réparti également entre elles."
+msgstr ""
+
+#: assets/calepinage.js:738
+msgid "Valider"
+msgstr ""
+
+#: assets/calepinage.js:756
+msgid "Poids des meubles"
+msgstr ""
+
+#: assets/calepinage.js:757
+msgid "Poids estimé des pièces à débiter (surface × épaisseur × densité du matériau). Choisissez la zone du van où chaque meuble sera installé, puis envoyez-le vers <a href=\"/pieces\">Pièces &amp; coûts</a> : il apparaît dans la <a href=\"/repartition-masses\">Répartition des masses</a>. Un meuble déjà envoyé est mis à jour tout seul quand ses découpes changent ; sans zone choisie, il en est exclu (onglet « Exclues »)."
+msgstr ""
+
+#: assets/calepinage.js:758 src/Controllers/VehiculeController.php:238
+msgid "Pièces"
+msgstr ""
+
+#: assets/calepinage.js:758
+msgid "Surface (%s)"
+msgstr ""
+
+#: assets/calepinage.js:758 assets/calepinage.js:1115
+msgid "Poids (%s)"
+msgstr ""
+
+#: assets/calepinage.js:762 assets/calepinage.js:1960 assets/calepinage.js:2772 assets/calepinage.js:2802 assets/calepinage.js:3058 assets/calepinage.js:3212 assets/calepinage.js:3536
 msgid "Sans meuble"
 msgstr ""
 
-#: assets/calepinage.js:714
+#: assets/calepinage.js:762
 msgid "Pièces sans panneau (donc sans épaisseur) : non comptées dans le poids."
 msgstr ""
 
-#: assets/calepinage.js:714
+#: assets/calepinage.js:762
 msgid "(%s sans épaisseur)"
 msgstr ""
 
-#: assets/calepinage.js:716
+#: assets/calepinage.js:765
 msgid "— Aucune zone —"
 msgstr ""
 
-#: assets/calepinage.js:717
+#: assets/calepinage.js:768
 msgid "Mettre à jour"
 msgstr ""
 
-#: assets/calepinage.js:717
+#: assets/calepinage.js:768
 msgctxt "poids du meuble"
 msgid "Envoyer"
 msgstr ""
 
-#: assets/calepinage.js:719
+#: assets/calepinage.js:770
 msgid "Exclure du poids les panneaux liés dans Pièces &amp; coûts (évite de compter deux fois la même matière)"
 msgstr ""
 
-#: assets/calepinage.js:739 src/Controllers/MenuiserieController.php:531
+#: assets/calepinage.js:794 src/Controllers/MenuiserieController.php:557
 msgid "sans nom"
 msgstr ""
 
-#: assets/calepinage.js:740
+#: assets/calepinage.js:795
 msgid "Meuble « %s » envoyé : %s"
 msgstr ""
 
-#: assets/calepinage.js:740
+#: assets/calepinage.js:795
 msgid "Meuble « %s » mis à jour automatiquement : %s"
 msgstr ""
 
-#: assets/calepinage.js:740
+#: assets/calepinage.js:795
 msgid "Meuble « %s » mis à jour : %s"
 msgstr ""
 
-#: assets/calepinage.js:740
-msgid "(sans zone : à placer dans la Répartition des masses)"
+#: assets/calepinage.js:795
+msgid "(sans zone : exclu de la Répartition des masses tant qu'aucune n'est choisie)"
 msgstr ""
 
-#: assets/calepinage.js:740 src/Controllers/MassesController.php:225 views/aide/index.php:20 views/aide/index.php:602 views/layout.php:37 views/masses/index.php:26
+#: assets/calepinage.js:795 src/Controllers/MassesController.php:225 views/aide/index.php:20 views/aide/index.php:602 views/layout.php:37 views/masses/index.php:26
 msgid "Répartition des masses"
 msgstr ""
 
-#: assets/calepinage.js:742
+#: assets/calepinage.js:797
 msgid "Envoi impossible."
 msgstr ""
 
-#: assets/calepinage.js:763 assets/calepinage.js:2146
+#: assets/calepinage.js:820 assets/calepinage.js:2206
 msgid "débitée"
 msgstr ""
 
-#: assets/calepinage.js:763
+#: assets/calepinage.js:820
 msgid "en cours"
 msgstr ""
 
-#: assets/calepinage.js:764
+#: assets/calepinage.js:821
 msgid "Remettre à débiter"
 msgstr ""
 
-#: assets/calepinage.js:764 assets/calepinage.js:2147
+#: assets/calepinage.js:821 assets/calepinage.js:2207
 msgid "Marquer comme débitée"
 msgstr ""
 
-#: assets/calepinage.js:777 views/galerie/index.php:84
+#: assets/calepinage.js:834 views/galerie/index.php:84
 msgid "Toutes"
 msgstr ""
 
-#: assets/calepinage.js:777
+#: assets/calepinage.js:834
 msgid "À débiter"
 msgstr ""
 
-#: assets/calepinage.js:777
+#: assets/calepinage.js:834
 msgid "Débitées"
 msgstr ""
 
-#: assets/calepinage.js:803 assets/calepinage.js:1839 assets/calepinage.js:2725
+#: assets/calepinage.js:860 assets/calepinage.js:1899 assets/calepinage.js:2785
 msgid "sans matériau"
 msgstr ""
 
-#: assets/calepinage.js:804
+#: assets/calepinage.js:861
 msgid "(lignes surlignées)"
 msgstr ""
 
-#: assets/calepinage.js:804
+#: assets/calepinage.js:861
 msgid "%d ligne sans panneau correspondant"
 msgid_plural "%d lignes sans panneau correspondant"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:805
+#: assets/calepinage.js:862
 msgid "Ajoutez le panneau à l'<a href=\"/menuiserie?onglet=panneaux\" data-goto=\"panneaux\">étape 1 (Panneaux)</a> avec le même matériau et la même épaisseur."
 msgstr ""
 
-#: assets/calepinage.js:853
+#: assets/calepinage.js:910
 msgid "Le module d'import n'est pas chargé : rechargez la page."
 msgstr ""
 
-#: assets/calepinage.js:857
+#: assets/calepinage.js:914
 msgid "Importer des découpes depuis un fichier"
 msgstr ""
 
-#: assets/calepinage.js:858
+#: assets/calepinage.js:915
 msgid "Fichier CSV, TSV, Excel (.xlsx, .xls), LibreOffice (.ods), export OpenCutList (CSV) ou dessin DXF : une ligne par pièce (pour un DXF, une pièce par rectangle)."
 msgstr ""
 
-#: assets/calepinage.js:859
+#: assets/calepinage.js:916
 msgid "Les colonnes sont devinées d'après leurs titres (longueur, largeur, quantité, matériau, épaisseur, nom, meuble…) ; vous pouvez les corriger avant d'importer."
 msgstr ""
 
-#: assets/calepinage.js:865
+#: assets/calepinage.js:922
 msgid "Feuille"
 msgstr ""
 
-#: assets/calepinage.js:866
+#: assets/calepinage.js:923
 msgid "La 1re ligne contient les titres"
 msgstr ""
 
-#: assets/calepinage.js:867
+#: assets/calepinage.js:924
 msgid "Unité des cotes"
 msgstr ""
 
-#: assets/calepinage.js:867
+#: assets/calepinage.js:924
 msgid "millimètres"
 msgstr ""
 
-#: assets/calepinage.js:867
+#: assets/calepinage.js:924
 msgid "centimètres"
 msgstr ""
 
-#: assets/calepinage.js:867
+#: assets/calepinage.js:924
 msgid "mètres"
 msgstr ""
 
-#: assets/calepinage.js:867
+#: assets/calepinage.js:924
 msgid "pouces"
 msgstr ""
 
-#: assets/calepinage.js:868
+#: assets/calepinage.js:925
 msgid "Matériau par défaut"
 msgstr ""
 
-#: assets/calepinage.js:868 assets/calepinage.js:869 assets/calepinage.js:870
+#: assets/calepinage.js:925 assets/calepinage.js:926 assets/calepinage.js:927
 msgid "si pas de colonne"
 msgstr ""
 
-#: assets/calepinage.js:869
+#: assets/calepinage.js:926
 msgid "Épaisseur par défaut (%s)"
 msgstr ""
 
-#: assets/calepinage.js:870
+#: assets/calepinage.js:927
 msgid "Meuble par défaut"
 msgstr ""
 
-#: assets/calepinage.js:871
+#: assets/calepinage.js:928
 msgid "Ajout"
 msgstr ""
 
-#: assets/calepinage.js:871
+#: assets/calepinage.js:928
 msgid "Ajouter aux découpes existantes"
 msgstr ""
 
-#: assets/calepinage.js:871
+#: assets/calepinage.js:928
 msgid "Remplacer les découpes existantes"
 msgstr ""
 
-#: assets/calepinage.js:872
+#: assets/calepinage.js:929
 msgid "Correspondance des colonnes"
 msgstr ""
 
-#: assets/calepinage.js:873
+#: assets/calepinage.js:930
 msgid "Aperçu"
 msgstr ""
 
-#: assets/calepinage.js:875
+#: assets/calepinage.js:932
 msgid "Importer"
 msgstr ""
 
-#: assets/calepinage.js:890
+#: assets/calepinage.js:947
 msgid "— aucune —"
 msgstr ""
 
-#: assets/calepinage.js:893
+#: assets/calepinage.js:950
 msgid "Colonne %s"
 msgstr ""
 
-#: assets/calepinage.js:897
+#: assets/calepinage.js:954
 msgid "La colonne indique un fil imposé (« oui » = ne pas pivoter)"
 msgstr ""
 
-#: assets/calepinage.js:926
+#: assets/calepinage.js:983
 msgid "%d pièce à importer"
 msgid_plural "%d pièces à importer"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:927
+#: assets/calepinage.js:984
 msgid "%d ligne ignorée"
 msgid_plural "%d lignes ignorées"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:928
+#: assets/calepinage.js:985
 msgid "ligne %s"
 msgstr ""
 
-#: assets/calepinage.js:929
+#: assets/calepinage.js:986
 msgid "Indiquez les colonnes de la longueur et de la largeur."
 msgstr ""
 
-#: assets/calepinage.js:931
+#: assets/calepinage.js:988
 msgid "Ép."
 msgstr ""
 
-#: assets/calepinage.js:934 assets/calepinage.js:2765
+#: assets/calepinage.js:991 assets/calepinage.js:2825
 msgid "oui"
 msgstr ""
 
-#: assets/calepinage.js:934
+#: assets/calepinage.js:991
 msgid "non"
 msgstr ""
 
-#: assets/calepinage.js:935
+#: assets/calepinage.js:992
 msgid "… et %d autre."
 msgid_plural "… et %d autres."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:952
+#: assets/calepinage.js:1009
 msgid "%s (%d lignes)"
 msgstr ""
 
-#: assets/calepinage.js:972
+#: assets/calepinage.js:1029
 msgid "Ce DXF est au format binaire : réenregistrez-le au format DXF texte (ASCII)."
 msgstr ""
 
-#: assets/calepinage.js:973
+#: assets/calepinage.js:1030
 msgid "Impossible de lire ce fichier (vide ou format non reconnu). Essayez un export CSV."
 msgstr ""
 
-#: assets/calepinage.js:1006
+#: assets/calepinage.js:1063
 msgid "%d pièce importée."
 msgid_plural "%d pièces importées."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:1022
+#: assets/calepinage.js:1079
 msgid "Bon à savoir"
 msgstr ""
 
-#: assets/calepinage.js:1023
+#: assets/calepinage.js:1080
 msgid "Les panneaux dont vous disposez, ou que vous comptez acheter. Reprenez-les depuis <a href=\"/pieces\">Pièces &amp; coûts</a> : leur quantité et leur prix y restent gérés, vous n'ajoutez ici que les dimensions."
 msgstr ""
 
-#: assets/calepinage.js:1024
+#: assets/calepinage.js:1081
 msgid "Cochez « Chute » pour un morceau récupéré."
 msgstr ""
 
-#: assets/calepinage.js:1025
+#: assets/calepinage.js:1082
 msgid "Le fil du bois est supposé suivre la longueur du panneau : c'est la case « Pivot. » de chaque pièce, à l'étape 2, qui décide si elle peut être tournée."
 msgstr ""
 
-#: assets/calepinage.js:1029 assets/calepinage.js:1136
+#: assets/calepinage.js:1086 assets/calepinage.js:1196
 msgid "Reprendre depuis Pièces &amp; coûts"
 msgstr ""
 
-#: assets/calepinage.js:1030 assets/calepinage.js:2382
+#: assets/calepinage.js:1087 assets/calepinage.js:2442
 msgid "Ajouter un panneau"
 msgstr ""
 
-#: assets/calepinage.js:1035
+#: assets/calepinage.js:1092
 msgid "Aucun panneau. Reprenez-les depuis Pièces &amp; coûts ou ajoutez-en un."
 msgstr ""
 
-#: assets/calepinage.js:1040
+#: assets/calepinage.js:1097
 msgid "Modifier la pièce liée dans Pièces & coûts"
 msgstr ""
 
-#: assets/calepinage.js:1043
+#: assets/calepinage.js:1100
 msgid "ex. CP bouleau %s"
 msgstr ""
 
-#: assets/calepinage.js:1045
+#: assets/calepinage.js:1102
 msgid "Nom de la matière : il apparaît dans la liste « Panneau » de l'étape 2, avec l'épaisseur, pour rattacher les pièces à leurs panneaux."
 msgstr ""
 
-#: assets/calepinage.js:1045
+#: assets/calepinage.js:1102
 msgid "ex. Contreplaqué bouleau"
 msgstr ""
 
-#: assets/calepinage.js:1046 assets/calepinage.js:1140
+#: assets/calepinage.js:1103 assets/calepinage.js:1200
 msgid "Ép. (%s)"
 msgstr ""
 
-#: assets/calepinage.js:1047 assets/calepinage.js:1874
+#: assets/calepinage.js:1104 assets/calepinage.js:1934
 msgid "Format"
 msgstr ""
 
-#: assets/calepinage.js:1047
+#: assets/calepinage.js:1104
 msgid "Tailles de panneaux courantes : choisissez-en une pour remplir la longueur et la largeur, ou saisissez vos propres cotes (la liste passe alors sur « Personnalisé »)."
 msgstr ""
 
-#: assets/calepinage.js:1048
+#: assets/calepinage.js:1105
 msgid "Personnalisé"
 msgstr ""
 
-#: assets/calepinage.js:1053
+#: assets/calepinage.js:1110
 msgid "Quantité de la pièce liée : à modifier dans Pièces & coûts"
 msgstr ""
 
-#: assets/calepinage.js:1054 assets/calepinage.js:1874 assets/calepinage.js:2731
+#: assets/calepinage.js:1111 assets/calepinage.js:1934 assets/calepinage.js:2791
 msgid "Utilisés"
 msgstr ""
 
-#: assets/calepinage.js:1055
+#: assets/calepinage.js:1112
 msgid "Nombre de panneaux déjà découpés. Le calcul ne compte que ce qui reste (Qté − Utilisés). « Débit réalisé » dans le calepinage le renseigne tout seul et ajoute les chutes obtenues."
 msgstr ""
 
-#: assets/calepinage.js:1057
+#: assets/calepinage.js:1114
 msgid "Prix (€)"
 msgstr ""
 
-#: assets/calepinage.js:1057
+#: assets/calepinage.js:1114
 msgid "Prix d'un panneau, utilisé pour comparer le coût des dispositions."
 msgstr ""
 
-#: assets/calepinage.js:1057
+#: assets/calepinage.js:1114
 msgid "Prix de la pièce liée : à modifier dans Pièces & coûts"
 msgstr ""
 
-#: assets/calepinage.js:1058 assets/calepinage.js:1938 assets/calepinage.js:3483
+#: assets/calepinage.js:1116
+msgid "Poids réel d'un panneau entier, si vous le connaissez (sinon le poids est estimé par matériau et épaisseur, voir le détail de chaque panneau dans le calepinage)."
+msgstr ""
+
+#: assets/calepinage.js:1117
+msgid "Poids de la pièce liée : à modifier dans Pièces & coûts"
+msgstr ""
+
+#: assets/calepinage.js:1118 assets/calepinage.js:1998 assets/calepinage.js:3571
 msgid "Chute"
 msgstr ""
 
-#: assets/calepinage.js:1058
+#: assets/calepinage.js:1118
 msgid "À cocher pour un morceau restant d'un chantier précédent plutôt qu'un panneau entier. Une chute sert quand elle évite d'entamer un panneau ou d'en acheter un ; elle ne sert pas pour une toute petite pièce que les panneaux accueillent sans problème. Elle ne compte pas comme panneau à acheter."
 msgstr ""
 
-#: assets/calepinage.js:1059
+#: assets/calepinage.js:1119
 msgid "Utiliser"
 msgstr ""
 
-#: assets/calepinage.js:1059
+#: assets/calepinage.js:1119
 msgid "Décochez pour ignorer ce panneau dans le calcul sans le supprimer du tableau (par exemple un panneau pas encore acheté)."
 msgstr ""
 
-#: assets/calepinage.js:1092
+#: assets/calepinage.js:1152
 msgid "%s dispo."
 msgstr ""
 
-#: assets/calepinage.js:1127
+#: assets/calepinage.js:1187
 msgid "qté %s"
 msgstr ""
 
-#: assets/calepinage.js:1127
+#: assets/calepinage.js:1187
 msgid "déjà reprise"
 msgstr ""
 
-#: assets/calepinage.js:1133
+#: assets/calepinage.js:1193
 msgid "Aucune pièce à afficher. Décochez « Seulement les panneaux probables » pour tout voir."
 msgstr ""
 
-#: assets/calepinage.js:1137
+#: assets/calepinage.js:1197
 msgid "Cochez les pièces qui sont des panneaux. Les dimensions lues dans le nom sont préremplies ; sans dimensions, %s est proposé (surligné) : vérifiez-le."
 msgstr ""
 
-#: assets/calepinage.js:1138
+#: assets/calepinage.js:1198
 msgid "Rechercher une pièce…"
 msgstr ""
 
-#: assets/calepinage.js:1139
+#: assets/calepinage.js:1199
 msgid "Seulement les panneaux probables"
 msgstr ""
 
-#: assets/calepinage.js:1143
+#: assets/calepinage.js:1203
 msgid "Reprendre la sélection"
 msgstr ""
 
-#: assets/calepinage.js:1179
+#: assets/calepinage.js:1239
 msgid "%d panneau repris depuis Pièces & coûts."
 msgid_plural "%d panneaux repris depuis Pièces & coûts."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:1211
+#: assets/calepinage.js:1271
 msgid "Scie circulaire : coupes de bout en bout, comme avec une scie sur rail ou une scie sur table ; la disposition obtenue est toujours réalisable ainsi. Coupe libre (CNC, scie sauteuse) : les pièces peuvent être placées n'importe où ; le panneau se remplit parfois un peu mieux, mais certaines pièces ne se détachent pas d'une seule coupe traversante."
 msgstr ""
 
-#: assets/calepinage.js:1212
+#: assets/calepinage.js:1272
 msgid "Largeur de matière enlevée par la lame (la saignée), en général %s pour une scie circulaire. Elle est laissée entre deux pièces voisines. Pour une CNC, indiquez le diamètre de la fraise."
 msgstr ""
 
-#: assets/calepinage.js:1212
+#: assets/calepinage.js:1272
 msgid "1/16 à 5/32 in"
 msgstr ""
 
-#: assets/calepinage.js:1212
+#: assets/calepinage.js:1272
 msgid "2 à 4 mm"
 msgstr ""
 
-#: assets/calepinage.js:1213
+#: assets/calepinage.js:1273
 msgid "Marge laissée libre sur tout le pourtour de chaque panneau, que l'on recoupe avant de débiter (bords abîmés ou pas droits, bord de référence). Aucune pièce n'est placée dans cette bande. Laissez 0 si vous utilisez les panneaux tels quels ; sinon %s."
 msgstr ""
 
-#: assets/calepinage.js:1213
+#: assets/calepinage.js:1273
 msgid "une fraction de pouce (1/8 à 3/8 in)"
 msgstr ""
 
-#: assets/calepinage.js:1213
+#: assets/calepinage.js:1273
 msgid "quelques millimètres (3 à 10)"
 msgstr ""
 
-#: assets/calepinage.js:1214
+#: assets/calepinage.js:1274
 msgid "Si le stock ne suffit pas, le calcul ajoute des panneaux supplémentaires (du plus grand format du matériau) pour placer toutes les pièces : ils apparaissent « à acheter ». Décochez pour ne travailler qu'avec votre stock : les pièces qui ne tiennent pas restent non placées."
 msgstr ""
 
-#: assets/calepinage.js:1225
+#: assets/calepinage.js:1285
 msgid "Nouveau, enregistrer, annuler, calculer… : les outils du calepinage sont ici"
 msgstr ""
 
-#: assets/calepinage.js:1225
+#: assets/calepinage.js:1285
 msgid "Outils du calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1226
+#: assets/calepinage.js:1286
 msgid "Ouvrir un calepinage enregistré"
 msgstr ""
 
-#: assets/calepinage.js:1228
+#: assets/calepinage.js:1288
 msgid "Nom du calepinage en cours"
 msgstr ""
 
-#: assets/calepinage.js:1230
+#: assets/calepinage.js:1290
 msgid "Nouveau calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1232
+#: assets/calepinage.js:1292
 msgid "Enregistrer le calepinage (demande un nom la première fois)"
 msgstr ""
 
-#: assets/calepinage.js:1233
+#: assets/calepinage.js:1293
 msgid "Enregistrer une copie sous un nouveau nom"
 msgstr ""
 
-#: assets/calepinage.js:1234
+#: assets/calepinage.js:1294
 msgid "Supprimer le calepinage enregistré"
 msgstr ""
 
-#: assets/calepinage.js:1236
+#: assets/calepinage.js:1296
 msgid "Annuler (Ctrl+Z)"
 msgstr ""
 
-#: assets/calepinage.js:1237
+#: assets/calepinage.js:1297
 msgid "Rétablir (Ctrl+Maj+Z ou Ctrl+Y)"
 msgstr ""
 
-#: assets/calepinage.js:1239
+#: assets/calepinage.js:1299
 msgid "Réoptimiser le reste : replace les pièces non verrouillées au mieux, en gardant les pièces verrouillées en place"
 msgstr ""
 
-#: assets/calepinage.js:1240
+#: assets/calepinage.js:1300
 msgid "Chercher autre chose : une autre disposition de même qualité (même nombre de panneaux), pour comparer"
 msgstr ""
 
-#: assets/calepinage.js:1241
+#: assets/calepinage.js:1301
 msgid "Chercher plus longtemps (%s s) : la durée maximale a été atteinte, un meilleur résultat est possible"
 msgstr ""
 
-#: assets/calepinage.js:1242
+#: assets/calepinage.js:1302
 msgid "Afficher ou masquer la séquence de coupe numérotée sur les plans (scie circulaire)"
 msgstr ""
 
-#: assets/calepinage.js:1244
+#: assets/calepinage.js:1304
 msgid "Débit réalisé : marquer ces pièces comme débitées, retirer les panneaux utilisés du stock et garder les chutes obtenues"
 msgstr ""
 
-#: assets/calepinage.js:1245 assets/calepinage.js:2662
+#: assets/calepinage.js:1305 assets/calepinage.js:2722
 msgid "Créer la tâche de découpe"
 msgstr ""
 
-#: assets/calepinage.js:1246
+#: assets/calepinage.js:1306
 msgid "Imprimer les étiquettes des pièces (une par pièce, avec ses chants)"
 msgstr ""
 
-#: assets/calepinage.js:1247
+#: assets/calepinage.js:1307
 msgid "Imprimer la feuille de découpe"
 msgstr ""
 
-#: assets/calepinage.js:1249 assets/calepinage.js:1251
+#: assets/calepinage.js:1309 assets/calepinage.js:1311
 msgid "Aide : manipuler les pièces"
 msgstr ""
 
-#: assets/calepinage.js:1250
+#: assets/calepinage.js:1310
 msgid "Toutes les commandes"
 msgstr ""
 
-#: assets/calepinage.js:1265
+#: assets/calepinage.js:1325
 msgid "Calepinage sans nom"
 msgstr ""
 
-#: assets/calepinage.js:1324
+#: assets/calepinage.js:1384
 msgid "Réglages du calcul"
 msgstr ""
 
-#: assets/calepinage.js:1325
+#: assets/calepinage.js:1385
 msgid "Mode de coupe"
 msgstr ""
 
-#: assets/calepinage.js:1325
+#: assets/calepinage.js:1385
 msgid "Scie circulaire (coupes traversantes)"
 msgstr ""
 
-#: assets/calepinage.js:1325
+#: assets/calepinage.js:1385
 msgid "Coupe libre (CNC, scie sauteuse)"
 msgstr ""
 
-#: assets/calepinage.js:1326
+#: assets/calepinage.js:1386
 msgid "Trait de scie (%s)"
 msgstr ""
 
-#: assets/calepinage.js:1326 assets/calepinage.js:1901 assets/calepinage.js:2713
+#: assets/calepinage.js:1386 assets/calepinage.js:1961 assets/calepinage.js:2773
 msgid "Trait de scie"
 msgstr ""
 
-#: assets/calepinage.js:1327
+#: assets/calepinage.js:1387
 msgid "Rognage des bords (%s)"
 msgstr ""
 
-#: assets/calepinage.js:1327
+#: assets/calepinage.js:1387
 msgid "Rognage des bords"
 msgstr ""
 
-#: assets/calepinage.js:1328
+#: assets/calepinage.js:1388
 msgid "Ajouter des panneaux si le stock ne suffit pas"
 msgstr ""
 
-#: assets/calepinage.js:1329
+#: assets/calepinage.js:1389
 msgid "Calculer le calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1373
+#: assets/calepinage.js:1433
 msgid "Ouvrir ce calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1374 assets/calepinage.js:1911
+#: assets/calepinage.js:1434 assets/calepinage.js:1971
 msgid "chute %s"
 msgstr ""
 
-#: assets/calepinage.js:1376
+#: assets/calepinage.js:1436
 msgid "Renommer ce calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1376
+#: assets/calepinage.js:1436
 msgid "Renommer le calepinage « %s »"
 msgstr ""
 
-#: assets/calepinage.js:1377
+#: assets/calepinage.js:1437
 msgid "Supprimer ce calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1377
+#: assets/calepinage.js:1437
 msgid "Supprimer le calepinage « %s »"
 msgstr ""
 
-#: assets/calepinage.js:1383 assets/calepinage.js:1817
+#: assets/calepinage.js:1443 assets/calepinage.js:1877
 msgid "Calepinages enregistrés"
 msgstr ""
 
-#: assets/calepinage.js:1385
+#: assets/calepinage.js:1445
 msgid "Aucun calepinage enregistré pour l'instant."
 msgstr ""
 
-#: assets/calepinage.js:1391
+#: assets/calepinage.js:1451
 msgid "Aucun calepinage enregistré pour l'instant. Calculez un calepinage puis enregistrez-le : il apparaîtra ici."
 msgstr ""
 
-#: assets/calepinage.js:1396
+#: assets/calepinage.js:1456
 msgid "%s dispositions testées en %s s"
 msgstr ""
 
-#: assets/calepinage.js:1397
+#: assets/calepinage.js:1457
 msgid "autre disposition, au même nombre de panneaux."
 msgstr ""
 
-#: assets/calepinage.js:1398
+#: assets/calepinage.js:1458
 msgid "minimum théorique de panneaux atteint, inutile de chercher plus longtemps."
 msgstr ""
 
-#: assets/calepinage.js:1400
+#: assets/calepinage.js:1460
 msgid "durée maximale atteinte : « Chercher plus longtemps » peut améliorer le résultat."
 msgstr ""
 
-#: assets/calepinage.js:1401
+#: assets/calepinage.js:1461
 msgid "arrêtée : plus d'amélioration depuis un moment (le minimum théorique est une borne souvent inatteignable)."
 msgstr ""
 
-#: assets/calepinage.js:1434
+#: assets/calepinage.js:1494
 msgid "Ajoutez d'abord au moins un panneau (étape 1)."
 msgstr ""
 
-#: assets/calepinage.js:1435
+#: assets/calepinage.js:1495
 msgid "Ajoutez d'abord des pièces à découper (étape 2)."
 msgstr ""
 
-#: assets/calepinage.js:1456
+#: assets/calepinage.js:1516
 msgid "Aucune autre disposition de même qualité trouvée : la disposition affichée est la meilleure connue."
 msgstr ""
 
-#: assets/calepinage.js:1494
+#: assets/calepinage.js:1554
 msgid "Calculez d'abord un calepinage à enregistrer."
 msgstr ""
 
-#: assets/calepinage.js:1497 assets/calepinage.js:1528
+#: assets/calepinage.js:1557 assets/calepinage.js:1588
 msgid "(copie)"
 msgstr ""
 
-#: assets/calepinage.js:1497
+#: assets/calepinage.js:1557
 msgid "Enregistrer une copie"
 msgstr ""
 
-#: assets/calepinage.js:1497
+#: assets/calepinage.js:1557
 msgid "Enregistrer le calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1506
+#: assets/calepinage.js:1566
 msgid "Nom du calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1506
+#: assets/calepinage.js:1566
 msgid "ex. Cuisine et lit"
 msgstr ""
 
-#: assets/calepinage.js:1507 views/galerie/_edit.php:59 views/livraisons/_form.php:120 views/outils/show.php:2216 views/parametres/index.php:116 views/parametres/index.php:175 views/parametres/index.php:199 views/phases/_form.php:80 views/pieces/_form.php:216 views/roi/_scenario_form.php:31 views/signets/_form.php:123 views/taches/_form.php:121 views/vehicule/index.php:219 views/vehicule/index.php:380
+#: assets/calepinage.js:1567 views/galerie/_edit.php:59 views/livraisons/_form.php:120 views/outils/show.php:2216 views/parametres/index.php:116 views/parametres/index.php:175 views/parametres/index.php:199 views/phases/_form.php:80 views/pieces/_form.php:216 views/roi/_scenario_form.php:31 views/signets/_form.php:123 views/taches/_form.php:121 views/vehicule/index.php:219 views/vehicule/index.php:380
 msgid "Enregistrer"
 msgstr ""
 
-#: assets/calepinage.js:1542
+#: assets/calepinage.js:1602
 msgid "Calepinage « %s » enregistré."
 msgstr ""
 
-#: assets/calepinage.js:1543
+#: assets/calepinage.js:1603
 msgid "L'enregistrement du calepinage a échoué."
 msgstr ""
 
-#: assets/calepinage.js:1548
+#: assets/calepinage.js:1608
 msgid "Le calepinage en cours n'est pas enregistré : l'abandonner ?"
 msgstr ""
 
-#: assets/calepinage.js:1571
+#: assets/calepinage.js:1631
 msgid "Impossible de charger ce calepinage."
 msgstr ""
 
-#: assets/calepinage.js:1577
+#: assets/calepinage.js:1637
 msgid "Supprimer ce calepinage enregistré ?"
 msgstr ""
 
-#: assets/calepinage.js:1583
+#: assets/calepinage.js:1643
 msgid "Calepinage supprimé."
 msgstr ""
 
-#: assets/calepinage.js:1591
+#: assets/calepinage.js:1651
 msgid "Renommer le calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1598
+#: assets/calepinage.js:1658
 msgid "Calepinage renommé en « %s »."
 msgstr ""
 
-#: assets/calepinage.js:1599
+#: assets/calepinage.js:1659
 msgid "Le renommage du calepinage a échoué."
 msgstr ""
 
-#: assets/calepinage.js:1617
+#: assets/calepinage.js:1677
 msgid "coupe libre"
 msgstr ""
 
-#: assets/calepinage.js:1617
+#: assets/calepinage.js:1677
 msgid "scie circulaire"
 msgstr ""
 
-#: assets/calepinage.js:1713 assets/calepinage.js:1945 assets/calepinage.js:3361
+#: assets/calepinage.js:1773 assets/calepinage.js:2005 assets/calepinage.js:3449
 msgid "Panneau %s sur %s"
 msgstr ""
 
-#: assets/calepinage.js:1724
+#: assets/calepinage.js:1784
 msgid "chute %s×%s"
 msgstr ""
 
-#: assets/calepinage.js:1732
+#: assets/calepinage.js:1792
 msgid "(forme non rectangulaire)"
 msgstr ""
 
-#: assets/calepinage.js:1732 assets/calepinage.js:1956
+#: assets/calepinage.js:1792 assets/calepinage.js:2016
 msgid "(pivotée)"
 msgstr ""
 
-#: assets/calepinage.js:1732
+#: assets/calepinage.js:1792
 msgid "verrouillée"
 msgstr ""
 
-#: assets/calepinage.js:1766
+#: assets/calepinage.js:1826
 msgid "Rogner les quatre bords de %s"
 msgstr ""
 
-#: assets/calepinage.js:1767
+#: assets/calepinage.js:1827
 msgid "du panneau"
 msgstr ""
 
-#: assets/calepinage.js:1767
+#: assets/calepinage.js:1827
 msgid "de la zone %s"
 msgstr ""
 
-#: assets/calepinage.js:1768
+#: assets/calepinage.js:1828
 msgid "Coupe %s à %s %s %s"
 msgstr ""
 
-#: assets/calepinage.js:1768
+#: assets/calepinage.js:1828
 msgid "en long"
 msgstr ""
 
-#: assets/calepinage.js:1768
+#: assets/calepinage.js:1828
 msgid "en travers"
 msgstr ""
 
-#: assets/calepinage.js:1768
+#: assets/calepinage.js:1828
 msgid "du bord haut"
 msgstr ""
 
-#: assets/calepinage.js:1768
+#: assets/calepinage.js:1828
 msgid "du bord gauche"
 msgstr ""
 
-#: assets/calepinage.js:1769
+#: assets/calepinage.js:1829
 msgid "(dégage la chute)"
 msgstr ""
 
-#: assets/calepinage.js:1795
+#: assets/calepinage.js:1855
 msgid "Cette disposition n'est pas réalisable par coupes de bout en bout : pas de séquence à la scie circulaire."
 msgstr ""
 
-#: assets/calepinage.js:1797
+#: assets/calepinage.js:1857
 msgid "Séquence indisponible pour cette disposition."
 msgstr ""
 
-#: assets/calepinage.js:1798
+#: assets/calepinage.js:1858
 msgid "Aucune coupe : la pièce occupe tout le panneau."
 msgstr ""
 
-#: assets/calepinage.js:1800
+#: assets/calepinage.js:1860
 msgid "« En long » : coupe parallèle à la longueur du panneau (le long du fil). Les positions se mesurent côté pièce, avant le trait de scie."
 msgstr ""
 
-#: assets/calepinage.js:1816
+#: assets/calepinage.js:1876
 msgid "Renseignez vos panneaux et vos découpes, puis lancez le calcul : les pièces sont réparties dans les panneaux pour perdre le moins de matière possible."
 msgstr ""
 
-#: assets/calepinage.js:1823 assets/calepinage.js:2698 views/aide/index.php:696 views/menuiserie/index.php:17
+#: assets/calepinage.js:1883 assets/calepinage.js:2758 views/aide/index.php:696 views/menuiserie/index.php:17
 msgid "Calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1825 assets/calepinage.js:2718
+#: assets/calepinage.js:1885 assets/calepinage.js:2778
 msgid "trait de scie %s"
 msgstr ""
 
-#: assets/calepinage.js:1825
+#: assets/calepinage.js:1885
 msgid "rognage %s"
 msgstr ""
 
-#: assets/calepinage.js:1831
+#: assets/calepinage.js:1891
 msgid "Calepinage périmé"
 msgstr ""
 
-#: assets/calepinage.js:1833
+#: assets/calepinage.js:1893
 msgid "Des débits ont été enregistrés depuis ce calcul : %s et %s sont marqués « débités » ci-dessous. Recalculez pour ne garder que ce qu'il reste à découper."
 msgstr ""
 
-#: assets/calepinage.js:1834
+#: assets/calepinage.js:1894
 msgid "Les panneaux ou les découpes ont changé depuis ce calcul. Relancez le calcul pour le mettre à jour."
 msgstr ""
 
-#: assets/calepinage.js:1835
+#: assets/calepinage.js:1895
 msgid "Recalculer le calepinage"
 msgstr ""
 
-#: assets/calepinage.js:1838
+#: assets/calepinage.js:1898
 msgid "<strong>%s</strong> (×%s) : aucun panneau en %s. Ajoutez-le à l'étape 1 (Panneaux)."
 msgstr ""
 
-#: assets/calepinage.js:1846
+#: assets/calepinage.js:1906
 msgid "%d pièce (%s) plus grande que tout panneau"
 msgid_plural "%d pièces (%s) plus grandes que tout panneau"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:1848
+#: assets/calepinage.js:1908
 msgid "en %s (rognage compris)."
 msgstr ""
 
-#: assets/calepinage.js:1851 assets/calepinage.js:2727
+#: assets/calepinage.js:1911 assets/calepinage.js:2787
 msgid "%d pièce non placée"
 msgid_plural "%d pièces non placées"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:1852
+#: assets/calepinage.js:1912
 msgid "en %s : stock insuffisant. Cochez « Ajouter des panneaux si le stock ne suffit pas », ou ajoutez un panneau à la main."
 msgstr ""
 
-#: assets/calepinage.js:1860 views/pieces/_couts.php:172 views/pieces/index.php:104 views/pieces/index.php:229
+#: assets/calepinage.js:1920 views/pieces/_couts.php:172 views/pieces/index.php:104 views/pieces/index.php:229
 msgid "Total"
 msgstr ""
 
-#: assets/calepinage.js:1861 assets/calepinage.js:3368
+#: assets/calepinage.js:1921 assets/calepinage.js:3456
 msgid "Panneaux utilisés"
 msgstr ""
 
-#: assets/calepinage.js:1861
+#: assets/calepinage.js:1921
 msgid "dont %d en plus"
 msgstr ""
 
-#: assets/calepinage.js:1862
+#: assets/calepinage.js:1922
 msgid "À acheter en plus"
 msgstr ""
 
-#: assets/calepinage.js:1862
+#: assets/calepinage.js:1922
 msgid "rien"
 msgstr ""
 
-#: assets/calepinage.js:1863
+#: assets/calepinage.js:1923
 msgid "Taux de chute"
 msgstr ""
 
-#: assets/calepinage.js:1864 assets/calepinage.js:1939
+#: assets/calepinage.js:1924 assets/calepinage.js:1999
 msgid "Perte réelle"
 msgstr ""
 
-#: assets/calepinage.js:1865 assets/calepinage.js:1940
+#: assets/calepinage.js:1925 assets/calepinage.js:2000
 msgid "Chutes réutilisables"
 msgstr ""
 
-#: assets/calepinage.js:1866
+#: assets/calepinage.js:1926
 msgid "Débit à la scie"
 msgstr ""
 
-#: assets/calepinage.js:1866
+#: assets/calepinage.js:1926
 msgid "réalisable"
 msgstr ""
 
-#: assets/calepinage.js:1866 assets/calepinage.js:1942
+#: assets/calepinage.js:1926 assets/calepinage.js:2002
 msgid "non traversant"
 msgstr ""
 
-#: assets/calepinage.js:1874 assets/calepinage.js:2731
+#: assets/calepinage.js:1934 assets/calepinage.js:2791
 msgid "En stock"
 msgstr ""
 
-#: assets/calepinage.js:1874 assets/calepinage.js:2731 src/i18n-declare/core.php:23 src/i18n-declare/menuiserie.php:19 src/i18n-declare/pieces.php:7
+#: assets/calepinage.js:1934 assets/calepinage.js:2791 src/i18n-declare/core.php:23 src/i18n-declare/menuiserie.php:19 src/i18n-declare/pieces.php:7
 msgid "À prévoir"
 msgstr ""
 
-#: assets/calepinage.js:1874 assets/calepinage.js:2731
+#: assets/calepinage.js:1934 assets/calepinage.js:2791
 msgid "Poids ≈"
 msgstr ""
 
-#: assets/calepinage.js:1874
+#: assets/calepinage.js:1934
 msgid "Pièces &amp; coûts"
 msgstr ""
 
-#: assets/calepinage.js:1881
+#: assets/calepinage.js:1941
 msgid "À jour"
 msgstr ""
 
-#: assets/calepinage.js:1882
+#: assets/calepinage.js:1942
 msgid "Rechargez la page : le panneau vient d'être ajouté"
 msgstr ""
 
-#: assets/calepinage.js:1883
+#: assets/calepinage.js:1943
 msgid "Quantité → %s"
 msgstr ""
 
-#: assets/calepinage.js:1883
+#: assets/calepinage.js:1943
 msgid "Créer la pièce (%s)"
 msgstr ""
 
-#: assets/calepinage.js:1885 assets/calepinage.js:1949 assets/calepinage.js:2770 assets/calepinage.js:3483
+#: assets/calepinage.js:1945 assets/calepinage.js:2009 assets/calepinage.js:2830 assets/calepinage.js:3571
 msgid "chute"
 msgstr ""
 
-#: assets/calepinage.js:1887 assets/calepinage.js:2735
+#: assets/calepinage.js:1947 assets/calepinage.js:2795
 msgid "+%s à acheter"
 msgstr ""
 
-#: assets/calepinage.js:1887 assets/calepinage.js:2735
+#: assets/calepinage.js:1947 assets/calepinage.js:2795
 msgid "Stock suffisant"
 msgstr ""
 
-#: assets/calepinage.js:1900
+#: assets/calepinage.js:1960
 msgctxt "plan de calepinage"
 msgid "Légende"
 msgstr ""
 
-#: assets/calepinage.js:1901 assets/calepinage.js:2713
+#: assets/calepinage.js:1961 assets/calepinage.js:2773
 msgid "Chute réutilisable"
 msgstr ""
 
-#: assets/calepinage.js:1910 assets/calepinage.js:3464 views/aide/index.php:658
+#: assets/calepinage.js:1970 assets/calepinage.js:3552 views/aide/index.php:658
 msgid "Panneaux"
 msgstr ""
 
-#: assets/calepinage.js:1912
+#: assets/calepinage.js:1972
 msgid "Aucun panneau de ce matériau n'est utilisé."
 msgstr ""
 
-#: assets/calepinage.js:1912
+#: assets/calepinage.js:1972
 msgid "Ce qu'il faut pour ce matériau, puis le plan de découpe de son panneau ci-dessous."
 msgid_plural "Ce qu'il faut pour ce matériau, puis le plan de découpe de chacun des %d panneaux ci-dessous."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:1915
+#: assets/calepinage.js:1975
 msgid "Pièces non placées (glissez-les dans un panneau) :"
 msgstr ""
 
-#: assets/calepinage.js:1917
+#: assets/calepinage.js:1977
 msgid "Plus grande que tout panneau"
 msgstr ""
 
-#: assets/calepinage.js:1917
+#: assets/calepinage.js:1977
 msgid "Retirée du panneau"
 msgstr ""
 
-#: assets/calepinage.js:1917
+#: assets/calepinage.js:1977
 msgid "Stock insuffisant"
 msgstr ""
 
-#: assets/calepinage.js:1921
+#: assets/calepinage.js:1981
 msgid "Aucun panneau utilisé."
 msgstr ""
 
-#: assets/calepinage.js:1937 views/outils/index.php:48
+#: assets/calepinage.js:1997 views/outils/index.php:48
 msgid "Utilisé"
 msgstr ""
 
-#: assets/calepinage.js:1941 views/masses/index.php:139 views/masses/index.php:194 views/masses/index.php:354 views/pieces/index.php:82 views/pieces/index.php:214
+#: assets/calepinage.js:2001 views/masses/index.php:139 views/masses/index.php:194 views/masses/index.php:354 views/pieces/index.php:82 views/pieces/index.php:214
 msgid "Poids"
 msgstr ""
 
-#: assets/calepinage.js:1941
+#: assets/calepinage.js:2001
 msgid "≈ %s <small>dont pièces %s</small>"
 msgstr ""
 
-#: assets/calepinage.js:1942
+#: assets/calepinage.js:2002
 msgid "Scie"
 msgstr ""
 
-#: assets/calepinage.js:1942
+#: assets/calepinage.js:2002
 msgid "coupes traversantes"
 msgstr ""
 
-#: assets/calepinage.js:1945 assets/calepinage.js:2062
+#: assets/calepinage.js:2005 assets/calepinage.js:2122
 msgid "Panneau vide"
 msgstr ""
 
-#: assets/calepinage.js:1948
+#: assets/calepinage.js:2008
 msgid "non compté — déposez-y des pièces"
 msgstr ""
 
-#: assets/calepinage.js:1948 assets/calepinage.js:2769 views/masses/index.php:131 views/masses/index.php:186 views/pieces/_groupe_header.php:17 views/pieces/_synthese.php:104 views/pieces/_synthese.php:112 views/pieces/index.php:150 views/pieces/index.php:229 views/vehicule/onboarding.php:50
+#: assets/calepinage.js:2008 assets/calepinage.js:2829 views/masses/index.php:131 views/masses/index.php:186 views/pieces/_groupe_header.php:17 views/pieces/_synthese.php:104 views/pieces/_synthese.php:112 views/pieces/index.php:150 views/pieces/index.php:229 views/vehicule/onboarding.php:50
 msgid "%d pièce"
 msgid_plural "%d pièces"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:1949
+#: assets/calepinage.js:2009
 msgid "supplémentaire"
 msgstr ""
 
-#: assets/calepinage.js:1951
+#: assets/calepinage.js:2011
 msgid "Retirer ce panneau"
 msgstr ""
 
-#: assets/calepinage.js:1954
+#: assets/calepinage.js:2014
 msgid "Liste des pièces"
 msgstr ""
 
-#: assets/calepinage.js:1954
+#: assets/calepinage.js:2014
 msgid "Position (x ; y)"
 msgstr ""
 
-#: assets/calepinage.js:1958 assets/calepinage.js:2774
+#: assets/calepinage.js:2018 assets/calepinage.js:2834
 msgid "Séquence de coupe"
 msgstr ""
 
-#: assets/calepinage.js:2062
+#: assets/calepinage.js:2122
 msgid "Panneau %s"
 msgstr ""
 
-#: assets/calepinage.js:2063
+#: assets/calepinage.js:2123
 msgid "non compté"
 msgstr ""
 
-#: assets/calepinage.js:2063 assets/calepinage.js:2769
+#: assets/calepinage.js:2123 assets/calepinage.js:2829
 msgid "utilisé à %s"
 msgstr ""
 
-#: assets/calepinage.js:2066
+#: assets/calepinage.js:2126
 msgid "Nouveau panneau"
 msgstr ""
 
-#: assets/calepinage.js:2098
+#: assets/calepinage.js:2158
 msgid "Pas la place dans ce panneau pour cette pièce."
 msgstr ""
 
-#: assets/calepinage.js:2114
+#: assets/calepinage.js:2174
 msgid "Glissez une pièce pour la déplacer (aimantation aux bords et aux voisines). Cliquez-la pour la sélectionner :"
 msgstr ""
 
-#: assets/calepinage.js:2115
+#: assets/calepinage.js:2175
 msgid "pivoter (ou double-clic)"
 msgstr ""
 
-#: assets/calepinage.js:2115
+#: assets/calepinage.js:2175
 msgid "verrouiller"
 msgstr ""
 
-#: assets/calepinage.js:2115
+#: assets/calepinage.js:2175
 msgid "Suppr"
 msgstr ""
 
-#: assets/calepinage.js:2115
+#: assets/calepinage.js:2175
 msgid "retirer du panneau"
 msgstr ""
 
-#: assets/calepinage.js:2116
+#: assets/calepinage.js:2176
 msgid "déplacer (%s : %s)"
 msgstr ""
 
-#: assets/calepinage.js:2116
+#: assets/calepinage.js:2176
 msgid "Maj"
 msgstr ""
 
-#: assets/calepinage.js:2116
+#: assets/calepinage.js:2176
 msgid "annuler"
 msgstr ""
 
-#: assets/calepinage.js:2132
+#: assets/calepinage.js:2192
 msgid "non placée : glissez-la dans un panneau du même matériau (<kbd>R</kbd> pour la pivoter, y compris pendant le glissement)."
 msgstr ""
 
-#: assets/calepinage.js:2133 assets/calepinage.js:2145 assets/calepinage.js:2289
+#: assets/calepinage.js:2193 assets/calepinage.js:2205 assets/calepinage.js:2349
 msgid "Pivotement impossible : %s"
 msgstr ""
 
-#: assets/calepinage.js:2133 assets/calepinage.js:2145
+#: assets/calepinage.js:2193 assets/calepinage.js:2205
 msgid "Pivoter"
 msgstr ""
 
-#: assets/calepinage.js:2145
+#: assets/calepinage.js:2205
 msgid "Tourner de 90° (R)"
 msgstr ""
 
-#: assets/calepinage.js:2147
+#: assets/calepinage.js:2207
 msgid "Marquer cette pièce comme débitée (les autres pièces et le panneau ne changent pas)"
 msgstr ""
 
-#: assets/calepinage.js:2148
+#: assets/calepinage.js:2208
 msgid "Déverrouiller"
 msgstr ""
 
-#: assets/calepinage.js:2148
+#: assets/calepinage.js:2208
 msgid "Verrouiller"
 msgstr ""
 
-#: assets/calepinage.js:2149
+#: assets/calepinage.js:2209
 msgid "Retirer du panneau"
 msgstr ""
 
-#: assets/calepinage.js:2150
+#: assets/calepinage.js:2210
 msgid "Déplacer vers…"
 msgstr ""
 
-#: assets/calepinage.js:2207
+#: assets/calepinage.js:2267
 msgid "la case « Pivot. » est décochée pour cette pièce (étape 2)."
 msgstr ""
 
-#: assets/calepinage.js:2217 assets/calepinage.js:2236
+#: assets/calepinage.js:2277 assets/calepinage.js:2296
 msgid "Cette pièce ne peut pas pivoter : %s"
 msgstr ""
 
-#: assets/calepinage.js:2223
+#: assets/calepinage.js:2283
 msgid "Pas la place pour pivoter ici : déplacez d'abord la pièce ou libérez de l'espace."
 msgstr ""
 
-#: assets/calepinage.js:2287
+#: assets/calepinage.js:2347
 msgid "Verrouiller la pièce (L)"
 msgstr ""
 
-#: assets/calepinage.js:2289
+#: assets/calepinage.js:2349
 msgid "Pivoter de 90° (R)"
 msgstr ""
 
-#: assets/calepinage.js:2299
+#: assets/calepinage.js:2359
 msgid "Pièce verrouillée — cliquer pour la déverrouiller"
 msgstr ""
 
-#: assets/calepinage.js:2323
+#: assets/calepinage.js:2383
 msgid "Chute %s déjà ajoutée aux panneaux"
 msgstr ""
 
-#: assets/calepinage.js:2323
+#: assets/calepinage.js:2383
 msgid "Ajouter cette chute (%s) aux panneaux"
 msgstr ""
 
-#: assets/calepinage.js:2338 assets/calepinage.js:3390
+#: assets/calepinage.js:2398 assets/calepinage.js:3478
 msgid "Chute %s × %s"
 msgstr ""
 
-#: assets/calepinage.js:2350
+#: assets/calepinage.js:2410
 msgid "Chute %s ajoutée aux panneaux : elle sera utilisée aux prochains calculs quand elle évite d'entamer un panneau."
 msgstr ""
 
-#: assets/calepinage.js:2366
+#: assets/calepinage.js:2426
 msgid "Position impossible : la pièce sortirait du panneau ou chevaucherait une autre pièce."
 msgstr ""
 
-#: assets/calepinage.js:2383
+#: assets/calepinage.js:2443
 msgid "Ajouter un panneau « %s » (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2407
+#: assets/calepinage.js:2467
 msgid "Calcul en cours…"
 msgstr ""
 
-#: assets/calepinage.js:2414
+#: assets/calepinage.js:2474
 msgid "Pièces non verrouillées replacées."
 msgstr ""
 
-#: assets/calepinage.js:2486
+#: assets/calepinage.js:2546
 msgid "Emplacement impossible : la pièce chevaucherait une autre pièce, sortirait du panneau, ou ce panneau est d'un autre matériau."
 msgstr ""
 
-#: assets/calepinage.js:2611
+#: assets/calepinage.js:2671
 msgid "Cette pièce ne peut pas pivoter (case « Pivot. » décochée)."
 msgstr ""
 
-#: assets/calepinage.js:2637
+#: assets/calepinage.js:2697
 msgid "Passer la quantité de « %s » à %s dans Pièces & coûts ?"
 msgstr ""
 
-#: assets/calepinage.js:2638
+#: assets/calepinage.js:2698
 msgid "Créer dans Pièces & coûts une pièce pour %d panneau %s ?"
 msgid_plural "Créer dans Pièces & coûts une pièce pour %d panneaux %s ?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:2639
+#: assets/calepinage.js:2699
 msgid "Son poids unitaire (≈ %s) sera renseigné s'il est encore vide."
 msgstr ""
 
-#: assets/calepinage.js:2651
+#: assets/calepinage.js:2711
 msgid "Pièce créée dans Pièces & coûts."
 msgstr ""
 
-#: assets/calepinage.js:2651
+#: assets/calepinage.js:2711
 msgid "Quantité mise à jour dans Pièces & coûts."
 msgstr ""
 
-#: assets/calepinage.js:2651 views/dashboard.php:61 views/galerie/index.php:167 views/livraisons/_carte.php:40 views/livraisons/_row_liste.php:64 views/phases/index.php:103 views/pieces/_row.php:57 views/pieces/_row_liste.php:54 views/roi/index.php:74 views/signets/_card.php:36 views/taches/index.php:342 views/taches/index.php:559 views/vehicule/index.php:297
+#: assets/calepinage.js:2711 views/dashboard.php:61 views/galerie/index.php:167 views/livraisons/_carte.php:40 views/livraisons/_row_liste.php:64 views/phases/index.php:103 views/pieces/_row.php:57 views/pieces/_row_liste.php:54 views/roi/index.php:74 views/signets/_card.php:36 views/taches/index.php:342 views/taches/index.php:559 views/vehicule/index.php:297
 msgid "Modifier"
 msgstr ""
 
-#: assets/calepinage.js:2652
+#: assets/calepinage.js:2712
 msgid "La mise à jour de Pièces & coûts a échoué."
 msgstr ""
 
-#: assets/calepinage.js:2660
+#: assets/calepinage.js:2720
 msgid "%d panneau à débiter, chute %s."
 msgid_plural "%d panneaux à débiter, chute %s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:2663 views/signets/_form.php:18 views/signets/_form.php:19 views/signets/index.php:79 views/signets/index.php:80
+#: assets/calepinage.js:2723 views/signets/_form.php:18 views/signets/_form.php:19 views/signets/index.php:79 views/signets/index.php:80
 msgid "Titre"
 msgstr ""
 
-#: assets/calepinage.js:2663
+#: assets/calepinage.js:2723
 msgid "Découper : %s"
 msgstr ""
 
-#: assets/calepinage.js:2663
+#: assets/calepinage.js:2723
 msgid "meubles"
 msgstr ""
 
-#: assets/calepinage.js:2664 src/Charts.php:1221 views/galerie/_edit.php:23 views/galerie/index.php:219 views/galerie/index.php:282 views/taches/_form.php:51
+#: assets/calepinage.js:2724 src/Charts.php:1221 views/galerie/_edit.php:23 views/galerie/index.php:219 views/galerie/index.php:282 views/taches/_form.php:51
 msgid "Phase"
 msgstr ""
 
-#: assets/calepinage.js:2664 views/galerie/index.php:222 views/galerie/index.php:233 views/signets/_form.php:57 views/taches/_form.php:53
+#: assets/calepinage.js:2724 views/galerie/index.php:222 views/galerie/index.php:233 views/signets/_form.php:57 views/taches/_form.php:53
 msgid "— Aucune —"
 msgstr ""
 
-#: assets/calepinage.js:2666
+#: assets/calepinage.js:2726
 msgid "Échéance (facultative)"
 msgstr ""
 
-#: assets/calepinage.js:2667 views/phases/_form.php:70 views/pieces/_form.php:126 views/pieces/_form.php:199 views/pieces/index.php:89 views/signets/_form.php:115 views/taches/_form.php:107 views/taches/index.php:300 views/taches/index.php:482 views/vehicule/index.php:112 views/vehicule/index.php:113 views/vehicule/index.php:283 views/vehicule/index.php:376 views/vehicule/index.php:408 views/vehicule/onboarding.php:191 views/vehicule/onboarding.php:193
+#: assets/calepinage.js:2727 views/phases/_form.php:70 views/pieces/_form.php:126 views/pieces/_form.php:199 views/pieces/index.php:89 views/signets/_form.php:115 views/taches/_form.php:107 views/taches/index.php:300 views/taches/index.php:482 views/vehicule/index.php:112 views/vehicule/index.php:113 views/vehicule/index.php:283 views/vehicule/index.php:376 views/vehicule/index.php:408 views/vehicule/onboarding.php:191 views/vehicule/onboarding.php:193
 msgid "Notes"
 msgstr ""
 
-#: assets/calepinage.js:2668
+#: assets/calepinage.js:2728
 msgid "Créer la tâche"
 msgstr ""
 
-#: assets/calepinage.js:2682
+#: assets/calepinage.js:2742
 msgid "Tâche %s créée."
 msgstr ""
 
-#: assets/calepinage.js:2682
+#: assets/calepinage.js:2742
 msgid "Voir les tâches"
 msgstr ""
 
-#: assets/calepinage.js:2683
+#: assets/calepinage.js:2743
 msgid "La création de la tâche a échoué."
 msgstr ""
 
-#: assets/calepinage.js:2718
+#: assets/calepinage.js:2778
 msgid "rognage des bords %s"
 msgstr ""
 
-#: assets/calepinage.js:2720
+#: assets/calepinage.js:2780
 msgid "(dont %d à acheter en plus)"
 msgstr ""
 
-#: assets/calepinage.js:2720
+#: assets/calepinage.js:2780
 msgid "panneau utilisé"
 msgid_plural "panneaux utilisés"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:2721
+#: assets/calepinage.js:2781
 msgid "taux de chute"
 msgstr ""
 
-#: assets/calepinage.js:2722
+#: assets/calepinage.js:2782
 msgid "perte réelle"
 msgstr ""
 
-#: assets/calepinage.js:2723
+#: assets/calepinage.js:2783
 msgid "chutes réutilisables"
 msgstr ""
 
-#: assets/calepinage.js:2724
+#: assets/calepinage.js:2784
 msgid "Réalisable"
 msgstr ""
 
-#: assets/calepinage.js:2724 views/pieces/_form.php:118
+#: assets/calepinage.js:2784 views/pieces/_form.php:118
 msgid "Non"
 msgstr ""
 
-#: assets/calepinage.js:2724
+#: assets/calepinage.js:2784
 msgid "débit à la scie circulaire"
 msgstr ""
 
-#: assets/calepinage.js:2725
+#: assets/calepinage.js:2785
 msgid "<b>%s</b> (×%s) : aucun panneau en %s."
 msgstr ""
 
-#: assets/calepinage.js:2727
+#: assets/calepinage.js:2787
 msgid "en %s :"
 msgstr ""
 
-#: assets/calepinage.js:2731
+#: assets/calepinage.js:2791
 msgid "Panneaux nécessaires"
 msgstr ""
 
-#: assets/calepinage.js:2731
+#: assets/calepinage.js:2791
 msgid "Format (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2734
+#: assets/calepinage.js:2794
 msgid "(chute)"
 msgstr ""
 
-#: assets/calepinage.js:2741
+#: assets/calepinage.js:2801
 msgid "Chants à poser : %s"
 msgstr ""
 
-#: assets/calepinage.js:2741
+#: assets/calepinage.js:2801
 msgid "Chants (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2762 views/dashboard.php:273 views/taches/_form.php:26
+#: assets/calepinage.js:2822 views/dashboard.php:273 views/taches/_form.php:26
 msgid "N°"
 msgstr ""
 
-#: assets/calepinage.js:2762
+#: assets/calepinage.js:2822
 msgid "Long."
 msgstr ""
 
-#: assets/calepinage.js:2762
+#: assets/calepinage.js:2822
 msgid "Larg."
 msgstr ""
 
-#: assets/calepinage.js:2762
+#: assets/calepinage.js:2822
 msgid "Pivotée"
 msgstr ""
 
-#: assets/calepinage.js:2768
+#: assets/calepinage.js:2828
 msgid "Panneau %s / %s"
 msgstr ""
 
-#: assets/calepinage.js:2770
+#: assets/calepinage.js:2830
 msgid "panneau à acheter en plus"
 msgstr ""
 
-#: assets/calepinage.js:2774
+#: assets/calepinage.js:2834
 msgid "(coupes numérotées en bleu sur le plan ; « en long » : parallèle à la longueur du panneau ; positions côté pièce)"
 msgstr ""
 
-#: assets/calepinage.js:2776
+#: assets/calepinage.js:2836
 msgid "Cotes en %s ; X et Y : position du coin haut-gauche de la pièce depuis le coin haut-gauche du panneau."
 msgstr ""
 
-#: assets/calepinage.js:2777
+#: assets/calepinage.js:2837
 msgid "Chutes réutilisables : %s."
 msgstr ""
 
-#: assets/calepinage.js:2789 assets/calepinage.js:3011
+#: assets/calepinage.js:2849 assets/calepinage.js:3071
 msgid "L'impression n'a pas pu démarrer."
 msgstr ""
 
-#: assets/calepinage.js:2805 assets/calepinage.js:2809 assets/calepinage.js:2812
+#: assets/calepinage.js:2865 assets/calepinage.js:2869 assets/calepinage.js:2872
 msgid "Rectangle"
 msgstr ""
 
-#: assets/calepinage.js:2805
+#: assets/calepinage.js:2865
 msgid "Angle coupé"
 msgstr ""
 
-#: assets/calepinage.js:2805
+#: assets/calepinage.js:2865
 msgid "Angle arrondi"
 msgstr ""
 
-#: assets/calepinage.js:2805
+#: assets/calepinage.js:2865
 msgid "Quatre angles arrondis"
 msgstr ""
 
-#: assets/calepinage.js:2805
+#: assets/calepinage.js:2865
 msgid "Encoche d'angle (pièce en L)"
 msgstr ""
 
-#: assets/calepinage.js:2805
+#: assets/calepinage.js:2865
 msgid "Trapèze"
 msgstr ""
 
-#: assets/calepinage.js:2806
+#: assets/calepinage.js:2866
 msgid "Haut gauche"
 msgstr ""
 
-#: assets/calepinage.js:2806
+#: assets/calepinage.js:2866
 msgid "Haut droit"
 msgstr ""
 
-#: assets/calepinage.js:2806
+#: assets/calepinage.js:2866
 msgid "Bas droit"
 msgstr ""
 
-#: assets/calepinage.js:2806
+#: assets/calepinage.js:2866
 msgid "Bas gauche"
 msgstr ""
 
-#: assets/calepinage.js:2810 assets/calepinage.js:2878
+#: assets/calepinage.js:2870 assets/calepinage.js:2938
 msgid "Contour importé"
 msgstr ""
 
-#: assets/calepinage.js:2875
+#: assets/calepinage.js:2935
 msgid "Forme de la pièce"
 msgstr ""
 
-#: assets/calepinage.js:2876
+#: assets/calepinage.js:2936
 msgid "rectangle englobant %s (la place réservée dans le panneau). La forme est dessinée sur le plan."
 msgstr ""
 
-#: assets/calepinage.js:2876
+#: assets/calepinage.js:2936
 msgid "Renseignez d'abord la longueur et la largeur de la pièce."
 msgstr ""
 
-#: assets/calepinage.js:2883
+#: assets/calepinage.js:2943
 msgid "Cote a (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2884
+#: assets/calepinage.js:2944
 msgid "Cote b (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2885
+#: assets/calepinage.js:2945
 msgid "Coin"
 msgstr ""
 
-#: assets/calepinage.js:2887 install.php:369 src/helpers.php:1419 views/galerie/index.php:243
+#: assets/calepinage.js:2947 install.php:369 src/helpers.php:1419 views/galerie/index.php:243
 msgid "Appliquer"
 msgstr ""
 
-#: assets/calepinage.js:2893
+#: assets/calepinage.js:2953
 msgid "Largeur de la coupe (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2893
+#: assets/calepinage.js:2953
 msgid "Hauteur de la coupe (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2893
+#: assets/calepinage.js:2953
 msgid "Largeur de l'encoche (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2893
+#: assets/calepinage.js:2953
 msgid "Hauteur de l'encoche (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2893
+#: assets/calepinage.js:2953
 msgid "Rayon (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2893
+#: assets/calepinage.js:2953
 msgid "Retrait à gauche (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2893
+#: assets/calepinage.js:2953
 msgid "Retrait à droite (%s)"
 msgstr ""
 
-#: assets/calepinage.js:2906
+#: assets/calepinage.js:2966
 msgid "Contour issu d'un fichier DXF (%s points) : choisissez « Rectangle » pour le retirer."
 msgstr ""
 
-#: assets/calepinage.js:2906
+#: assets/calepinage.js:2966
 msgid "Trapèze : le grand côté est en bas, le petit côté en haut (côté de la longueur)."
 msgstr ""
 
-#: assets/calepinage.js:2931 assets/outils.js:2353 views/outils/show.php:226 views/outils/show.php:865
+#: assets/calepinage.js:2991 assets/outils.js:2353 views/outils/show.php:226 views/outils/show.php:865
 msgid "Aucun"
 msgstr ""
 
-#: assets/calepinage.js:2931
+#: assets/calepinage.js:2991
 msgid "1 long côté"
 msgstr ""
 
-#: assets/calepinage.js:2931
+#: assets/calepinage.js:2991
 msgid "2 longs côtés"
 msgstr ""
 
-#: assets/calepinage.js:2931
+#: assets/calepinage.js:2991
 msgid "1 côté large"
 msgstr ""
 
-#: assets/calepinage.js:2931
+#: assets/calepinage.js:2991
 msgid "2 côtés larges"
 msgstr ""
 
-#: assets/calepinage.js:2932
+#: assets/calepinage.js:2992
 msgid "1 long + 1 large"
 msgstr ""
 
-#: assets/calepinage.js:2932
+#: assets/calepinage.js:2992
 msgid "2 longs + 1 large"
 msgstr ""
 
-#: assets/calepinage.js:2932
+#: assets/calepinage.js:2992
 msgid "1 long + 2 larges"
 msgstr ""
 
-#: assets/calepinage.js:2932
+#: assets/calepinage.js:2992
 msgid "Pourtour (4 côtés)"
 msgstr ""
 
-#: assets/calepinage.js:2940
+#: assets/calepinage.js:3000
 msgid "chants"
 msgstr ""
 
-#: assets/calepinage.js:2994
+#: assets/calepinage.js:3054
 msgid "Étiquettes"
 msgstr ""
 
-#: assets/calepinage.js:3000
+#: assets/calepinage.js:3060
 msgid "Chants : %s"
 msgstr ""
 
-#: assets/calepinage.js:3000
+#: assets/calepinage.js:3060
 msgid "Sans chant"
 msgstr ""
 
-#: assets/calepinage.js:3019
+#: assets/calepinage.js:3079
 msgid "Ajoutez d'abord un panneau (étape 1)."
 msgstr ""
 
-#: assets/calepinage.js:3028
+#: assets/calepinage.js:3088
 msgid "Un caisson à partir de ses cotes extérieures : les pièces sont ajoutées à la liste des découpes (modifiables ensuite)."
 msgstr ""
 
-#: assets/calepinage.js:3029
+#: assets/calepinage.js:3089
 msgid "Nom du meuble"
 msgstr ""
 
-#: assets/calepinage.js:3029 assets/calepinage.js:3047
+#: assets/calepinage.js:3089 assets/calepinage.js:3107
 msgid "Caisson"
 msgstr ""
 
-#: assets/calepinage.js:3031 assets/calepinage.js:3109
+#: assets/calepinage.js:3091 assets/calepinage.js:3190
 msgid "Hauteur (%s)"
 msgstr ""
 
-#: assets/calepinage.js:3032
+#: assets/calepinage.js:3092
 msgid "Profondeur (%s)"
 msgstr ""
 
-#: assets/calepinage.js:3033
+#: assets/calepinage.js:3093
 msgid "Panneau de structure"
 msgstr ""
 
-#: assets/calepinage.js:3034
+#: assets/calepinage.js:3094
 msgid "Étagères"
 msgstr ""
 
-#: assets/calepinage.js:3035 views/outils/show.php:1445 views/outils/show.php:2135
+#: assets/calepinage.js:3095 views/outils/show.php:1445 views/outils/show.php:2135
 msgid "Portes"
 msgstr ""
 
-#: assets/calepinage.js:3035 views/pieces/_form.php:137 views/signets/_form.php:63 views/signets/index.php:115 views/signets/index.php:121
+#: assets/calepinage.js:3095 views/pieces/_form.php:137 views/signets/_form.php:63 views/signets/index.php:115 views/signets/index.php:121
 msgid "Aucune"
 msgstr ""
 
-#: assets/calepinage.js:3035
+#: assets/calepinage.js:3095
 msgid "1 porte"
 msgstr ""
 
-#: assets/calepinage.js:3035
+#: assets/calepinage.js:3095
 msgid "2 portes"
 msgstr ""
 
-#: assets/calepinage.js:3036 src/DemoData.php:409
+#: assets/calepinage.js:3096 src/DemoData.php:409
 msgid "Dessus"
 msgstr ""
 
-#: assets/calepinage.js:3036 views/pieces/_form.php:118
+#: assets/calepinage.js:3096 views/pieces/_form.php:118
 msgid "Oui"
 msgstr ""
 
-#: assets/calepinage.js:3036
+#: assets/calepinage.js:3096
 msgid "Non (ouvert)"
 msgstr ""
 
-#: assets/calepinage.js:3037 assets/calepinage.js:3059
+#: assets/calepinage.js:3097 assets/calepinage.js:3119
 msgid "Fond"
 msgstr ""
 
-#: assets/calepinage.js:3037
+#: assets/calepinage.js:3097
 msgid "Sans fond"
 msgstr ""
 
-#: assets/calepinage.js:3038
+#: assets/calepinage.js:3098
 msgid "Panneau des portes"
 msgstr ""
 
-#: assets/calepinage.js:3039
+#: assets/calepinage.js:3099
 msgid "Ajouter les pièces"
 msgstr ""
 
-#: assets/calepinage.js:3051
+#: assets/calepinage.js:3111
 msgid "Cotes trop petites pour ce panneau."
 msgstr ""
 
-#: assets/calepinage.js:3055 src/DemoData.php:409
+#: assets/calepinage.js:3115 src/DemoData.php:409
 msgid "Côté"
 msgstr ""
 
-#: assets/calepinage.js:3056
+#: assets/calepinage.js:3116
 msgid "Dessus / dessous"
 msgstr ""
 
-#: assets/calepinage.js:3056
+#: assets/calepinage.js:3116
 msgid "Dessous"
 msgstr ""
 
-#: assets/calepinage.js:3058 src/DemoData.php:410
+#: assets/calepinage.js:3118 src/DemoData.php:410
 msgid "Étagère"
 msgstr ""
 
-#: assets/calepinage.js:3060
+#: assets/calepinage.js:3120
 msgid "Porte"
 msgstr ""
 
-#: assets/calepinage.js:3067
+#: assets/calepinage.js:3127
 msgid "Meuble « %s » généré : %d lignes de pièces ajoutées."
 msgstr ""
 
-#: assets/calepinage.js:3085
+#: assets/calepinage.js:3166
 msgid "Contrôle de passage enregistré."
 msgstr ""
 
-#: assets/calepinage.js:3086
+#: assets/calepinage.js:3167
 msgid "L'enregistrement a échoué."
 msgstr ""
 
-#: assets/calepinage.js:3107
+#: assets/calepinage.js:3188
 msgid "Contrôle de passage"
 msgstr ""
 
-#: assets/calepinage.js:3108
+#: assets/calepinage.js:3189
 msgid "Vérifiez qu'un meuble monté passe par les ouvertures du véhicule (porte latérale, porte arrière…). Indiquez les ouvertures, puis les trois cotes montées de chaque meuble ; le calcul retient ses deux plus petites cotes et laisse %s de jeu. Les cotes proposées en grisé sont les plus grandes pièces : saisissez les cotes réelles du meuble assemblé."
 msgstr ""
 
-#: assets/calepinage.js:3109
+#: assets/calepinage.js:3189
+msgid "Les portes connues de la fiche constructeur du véhicule sont reprises d'office ; ajustez-les ou supprimez-les au besoin."
+msgstr ""
+
+#: assets/calepinage.js:3190
 msgid "Ouverture"
 msgstr ""
 
-#: assets/calepinage.js:3111
+#: assets/calepinage.js:3192
 msgid "ex. Porte arrière"
 msgstr ""
 
-#: assets/calepinage.js:3111
+#: assets/calepinage.js:3192
 msgid "Nom de l'ouverture"
 msgstr ""
 
-#: assets/calepinage.js:3112
+#: assets/calepinage.js:3193
 msgid "Largeur de l'ouverture"
 msgstr ""
 
-#: assets/calepinage.js:3113
+#: assets/calepinage.js:3194
 msgid "Hauteur de l'ouverture"
 msgstr ""
 
-#: assets/calepinage.js:3114
+#: assets/calepinage.js:3195
 msgid "Supprimer cette ouverture"
 msgstr ""
 
-#: assets/calepinage.js:3115
+#: assets/calepinage.js:3196
 msgid "Aucune ouverture pour l'instant."
 msgstr ""
 
-#: assets/calepinage.js:3116
+#: assets/calepinage.js:3197
 msgid "Ajouter une ouverture"
 msgstr ""
 
-#: assets/calepinage.js:3117
+#: assets/calepinage.js:3198
+msgid "Reprendre %s depuis la fiche constructeur"
+msgstr ""
+
+#: assets/calepinage.js:3199
 msgid "Cote %s (%s)"
 msgstr ""
 
-#: assets/calepinage.js:3117
+#: assets/calepinage.js:3199
 msgid "Passage"
 msgstr ""
 
-#: assets/calepinage.js:3120
+#: assets/calepinage.js:3202
 msgid "Renseignez les trois cotes."
 msgstr ""
 
-#: assets/calepinage.js:3121
+#: assets/calepinage.js:3203
 msgid "Ajoutez une ouverture."
 msgstr ""
 
-#: assets/calepinage.js:3128
+#: assets/calepinage.js:3210
 msgid "Cote %s de %s"
 msgstr ""
 
-#: assets/calepinage.js:3128
+#: assets/calepinage.js:3210
 msgid "ce meuble"
 msgstr ""
 
-#: assets/calepinage.js:3188
+#: assets/calepinage.js:3276
 msgid "%s / %s débitées"
 msgstr ""
 
-#: assets/calepinage.js:3191
+#: assets/calepinage.js:3279
 msgid "Panneau débité"
 msgstr ""
 
-#: assets/calepinage.js:3192
+#: assets/calepinage.js:3280
 msgid "Marquer ce panneau comme débité : ses pièces passent en « débitées », le panneau sort du stock et vous choisissez les chutes à garder"
 msgstr ""
 
-#: assets/calepinage.js:3192
+#: assets/calepinage.js:3280
 msgid "Marquer tout comme débité"
 msgstr ""
 
-#: assets/calepinage.js:3200
+#: assets/calepinage.js:3288
 msgid "Nom du panneau"
 msgstr ""
 
-#: assets/calepinage.js:3200 assets/calepinage.js:3207 views/parametres/index.php:20 views/parametres/index.php:53 views/pieces/_couts.php:113 views/pieces/index.php:52
+#: assets/calepinage.js:3288 assets/calepinage.js:3295 views/parametres/index.php:20 views/parametres/index.php:53 views/pieces/_couts.php:113 views/pieces/index.php:52
 msgid "Nom"
 msgstr ""
 
-#: assets/calepinage.js:3206
+#: assets/calepinage.js:3294
 msgid "Libellé de la pièce (3 caractères)"
 msgstr ""
 
-#: assets/calepinage.js:3207
+#: assets/calepinage.js:3295
 msgid "Nom de la pièce"
 msgstr ""
 
-#: assets/calepinage.js:3327 assets/calepinage.js:3413
+#: assets/calepinage.js:3415 assets/calepinage.js:3501
 msgid "Ce calepinage n'est plus à jour : recalculez-le avant de valider un débit."
 msgstr ""
 
-#: assets/calepinage.js:3347
+#: assets/calepinage.js:3435
 msgid "Aucune pièce placée : il n'y a rien à valider."
 msgstr ""
 
-#: assets/calepinage.js:3348 assets/calepinage.js:3414
+#: assets/calepinage.js:3436 assets/calepinage.js:3502
 msgid "Les tableaux ne sont pas encore enregistrés : patientez un instant puis réessayez."
 msgstr ""
 
-#: assets/calepinage.js:3359
+#: assets/calepinage.js:3447
 msgid "%s / %s"
 msgstr ""
 
-#: assets/calepinage.js:3361
+#: assets/calepinage.js:3449
 msgid "Tout le calepinage"
 msgstr ""
 
-#: assets/calepinage.js:3364 assets/calepinage.js:3485
+#: assets/calepinage.js:3452 assets/calepinage.js:3573
 msgid "Débit réalisé"
 msgstr ""
 
-#: assets/calepinage.js:3365
+#: assets/calepinage.js:3453
 msgid "Enregistre ce qui vient d'être découpé : les pièces placées passent en « débitées », les panneaux utilisés sortent du stock et les chutes que vous gardez y entrent. Vous pourrez annuler depuis l'onglet Suivi des découpes."
 msgstr ""
 
-#: assets/calepinage.js:3367 assets/calepinage.js:3460 assets/calepinage.js:3462
+#: assets/calepinage.js:3455 assets/calepinage.js:3548 assets/calepinage.js:3550
 msgid "Pièces débitées"
 msgstr ""
 
-#: assets/calepinage.js:3369
+#: assets/calepinage.js:3457
 msgid "%d panneau dépasse le stock enregistré : sa quantité sera ajoutée au stock (à mettre à jour dans Pièces & coûts s'il en est lié)."
 msgid_plural "%d panneaux dépassent le stock enregistré : leur quantité sera ajoutée au stock (à mettre à jour dans Pièces & coûts s'ils en sont liés)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:3370
+#: assets/calepinage.js:3458
 msgid "Chutes à garder en stock"
 msgstr ""
 
-#: assets/calepinage.js:3372
+#: assets/calepinage.js:3460
 msgid "Chute %s"
 msgstr ""
 
-#: assets/calepinage.js:3372
+#: assets/calepinage.js:3460
 msgid "panneau %s"
 msgstr ""
 
-#: assets/calepinage.js:3372
+#: assets/calepinage.js:3460
 msgid "déjà ajoutée"
 msgstr ""
 
-#: assets/calepinage.js:3376
+#: assets/calepinage.js:3464
 msgid "Valider le débit"
 msgstr ""
 
-#: assets/calepinage.js:3401
+#: assets/calepinage.js:3489
 msgid "Débit enregistré : %s, %s."
 msgstr ""
 
-#: assets/calepinage.js:3401 assets/calepinage.js:3420
+#: assets/calepinage.js:3489 assets/calepinage.js:3508
 msgid "Voir le suivi"
 msgstr ""
 
-#: assets/calepinage.js:3401
+#: assets/calepinage.js:3489
 msgid "%d chute au stock"
 msgid_plural "%d chutes au stock"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:3402 assets/calepinage.js:3421
+#: assets/calepinage.js:3490 assets/calepinage.js:3509
 msgid "L'enregistrement du débit a échoué."
 msgstr ""
 
-#: assets/calepinage.js:3420
+#: assets/calepinage.js:3508
 msgid "Pièce « %s » marquée comme débitée."
 msgstr ""
 
-#: assets/calepinage.js:3425
+#: assets/calepinage.js:3513
 msgid "Annuler ce débit ? Les pièces redeviennent à débiter, les panneaux reviennent au stock et les chutes créées sont retirées."
 msgstr ""
 
-#: assets/calepinage.js:3432
+#: assets/calepinage.js:3520
 msgid "Débit annulé."
 msgstr ""
 
-#: assets/calepinage.js:3432
+#: assets/calepinage.js:3520
 msgid "%d chute a déjà servi : elle reste au stock."
 msgid_plural "%d chutes ont déjà servi : elles restent au stock."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:3433
+#: assets/calepinage.js:3521
 msgid "L'annulation a échoué."
 msgstr ""
 
-#: assets/calepinage.js:3463
+#: assets/calepinage.js:3551
 msgid "%d pièce à débiter"
 msgid_plural "%d pièces à débiter"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:3466
+#: assets/calepinage.js:3554
 msgid "Panneaux consommés"
 msgstr ""
 
-#: assets/calepinage.js:3467
+#: assets/calepinage.js:3555
 msgid "%d panneau consommé"
 msgid_plural "%d panneaux consommés"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:3467
+#: assets/calepinage.js:3555
 msgid "%d chute en stock"
 msgid_plural "%d chutes en stock"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/calepinage.js:3468
+#: assets/calepinage.js:3556
 msgid "Avancement par meuble"
 msgstr ""
 
-#: assets/calepinage.js:3471
+#: assets/calepinage.js:3559
 msgid "débité"
 msgstr ""
 
-#: assets/calepinage.js:3472
+#: assets/calepinage.js:3560
 msgid "Aucune pièce à débiter pour l'instant."
 msgstr ""
 
-#: assets/calepinage.js:3474
+#: assets/calepinage.js:3562
 msgid "Débits réalisés"
 msgstr ""
 
-#: assets/calepinage.js:3476
+#: assets/calepinage.js:3564
 msgid "Aucun débit validé pour l'instant. Dans l'onglet Calepinage, « Débit réalisé » enregistre ce que vous venez de découper : pièces faites, panneaux consommés et chutes gardées."
 msgstr ""
 
-#: assets/calepinage.js:3477
+#: assets/calepinage.js:3565
 msgid "Aller au calepinage"
 msgstr ""
 
-#: assets/calepinage.js:3488
+#: assets/calepinage.js:3576
 msgid "annulé"
 msgstr ""
 
@@ -5311,19 +5371,19 @@ msgstr ""
 msgid "La ou les pièces liées ont été repassées en « À prévoir » suite au remboursement en cours."
 msgstr ""
 
-#: src/Controllers/MenuiserieController.php:161 views/aide/index.php:21 views/aide/index.php:650 views/layout.php:39 views/menuiserie/index.php:22
+#: src/Controllers/MenuiserieController.php:181 views/aide/index.php:21 views/aide/index.php:650 views/layout.php:39 views/menuiserie/index.php:22
 msgid "Menuiserie"
 msgstr ""
 
-#: src/Controllers/MenuiserieController.php:472
+#: src/Controllers/MenuiserieController.php:495
 msgid "Créée depuis la page Menuiserie (calepinage)."
 msgstr ""
 
-#: src/Controllers/MenuiserieController.php:531
+#: src/Controllers/MenuiserieController.php:557
 msgid "Meuble : %s (panneaux)"
 msgstr ""
 
-#: src/Controllers/MenuiserieController.php:543
+#: src/Controllers/MenuiserieController.php:569
 msgid "Créée depuis la page Menuiserie : poids estimé des pièces à débiter (volume × densité)."
 msgstr ""
 
@@ -8649,7 +8709,7 @@ msgid "La fenêtre « Générer un meuble » : les cotes extérieures d'un caiss
 msgstr ""
 
 #: views/aide/index.php:775
-msgid "<strong>Contrôle de passage</strong> : saisissez les ouvertures du véhicule (porte latérale, arrière…) puis les trois cotes du meuble monté ; le meuble passe si ses deux plus petites cotes tiennent dans l'ouverture avec 10 mm de jeu (passage en biais non pris en compte)."
+msgid "<strong>Contrôle de passage</strong> : saisissez les ouvertures du véhicule (porte latérale, arrière…) — celles connues de sa fiche constructeur (marque/modèle/gabarit) sont proposées d'office — puis les trois cotes du meuble monté ; le meuble passe si ses deux plus petites cotes tiennent dans l'ouverture avec 10 mm de jeu (passage en biais non pris en compte)."
 msgstr ""
 
 #: views/aide/index.php:778
@@ -8661,7 +8721,7 @@ msgid "<strong>Suivi des découpes</strong> : une fois les pièces découpées, 
 msgstr ""
 
 #: views/aide/index.php:784
-msgid "<strong>Poids des meubles</strong> (onglet Découpes) : le poids estimé de chaque meuble (surface × épaisseur × densité) peut être envoyé vers Pièces &amp; coûts avec sa zone du van, pour la Répartition des masses. Un meuble déjà envoyé est mis à jour automatiquement quand ses découpes changent, et le choix de la zone s'enregistre aussitôt ; la case « Exclure du poids les panneaux liés » évite de compter deux fois la matière."
+msgid "<strong>Poids des meubles</strong> (onglet Découpes) : le poids estimé de chaque meuble (surface réelle de chaque pièce × épaisseur × densité du bois, devinée d'après le nom du matériau) peut être envoyé vers Pièces &amp; coûts avec sa zone du van, pour la Répartition des masses. Un meuble déjà envoyé est mis à jour automatiquement quand ses découpes changent, et le choix de la zone s'enregistre aussitôt ; sans zone choisie, le meuble est exclu de la Répartition des masses (onglet « Exclues ») plutôt que d'y rester à compléter. La case « Exclure du poids les panneaux liés » évite de compter deux fois la matière."
 msgstr ""
 
 #: views/aide/index.php:787
@@ -12380,10 +12440,6 @@ msgstr ""
 
 #: views/pieces/_form.php:52 views/pieces/_form.php:58
 msgid "Suivre le poids de cette pièce"
-msgstr ""
-
-#: views/pieces/_form.php:62
-msgid "Cochez une ou plusieurs zones (vu de dessus) ; si plusieurs sont cochées, le poids est réparti également entre elles."
 msgstr ""
 
 #: views/pieces/_form.php:79 views/pieces/_form.php:80 views/pieces/index.php:80 views/pieces/index.php:211

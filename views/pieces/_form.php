@@ -51,7 +51,7 @@ $statutCourant = $piece['statut'] ?? Vocab::stored(db(), 'statut_piece', 'to_pla
                 <span class="form-toggle-icon"><?= icon('weight') ?></span>
                 <label class="form-toggle-text" for="poids_actif-<?= $uid ?>" title="<?= __("Suivre le poids et l'emplacement de cette pièce") ?>"><?= __h('Suivre le poids de cette pièce') ?></label>
                 <div class="input-with-suffix">
-                    <input type="number" step="0.1" min="0" class="input-short" id="poids_unitaire_kg-<?= $uid ?>" name="poids_unitaire_kg" placeholder="<?= __h('Poids unitaire') ?>" aria-label="<?= __h('Poids unitaire') ?>" value="<?= h($poidsActif ? (Units::imperial() ? unit_input('mass', $piece['poids_unitaire_kg'] ?? null) : (string)($piece['poids_unitaire_kg'] ?? '')) : '0') ?>" <?= $poidsActif ? '' : 'disabled' ?>>
+                    <input type="number" step="0.1" min="0" class="input-short" id="poids_unitaire_kg-<?= $uid ?>" name="poids_unitaire_kg" placeholder="<?= __h('Poids unitaire') ?>" aria-label="<?= __h('Poids unitaire') ?>" value="<?= h(Units::imperial() ? unit_input('mass', $piece['poids_unitaire_kg'] ?? null) : (string)($piece['poids_unitaire_kg'] ?? '')) ?>" <?= $poidsActif ? '' : 'disabled' ?>>
                     <span class="input-suffix"><?= h(unit_label('mass')) ?></span>
                 </div>
                 <label class="toggle-switch" title="<?= __("Suivre le poids et l'emplacement de cette pièce") ?>">

@@ -1,5 +1,12 @@
 # Vantastik — Journal des modifications
 
+## 0.21.4 (2026-11-14)
+- Nouveau : Menuiserie — poids réel facultatif d'un panneau (stock non lié à une pièce) ; un panneau lié reprend le poids de sa pièce.
+- Nouveau : Menuiserie — contrôle de passage : les portes connues de la fiche constructeur du véhicule sont proposées d'office.
+- Amélioration : Menuiserie — poids des meubles : zone du van choisie sur un mini schéma à cocher (plusieurs zones possibles) ; sans zone, le meuble sort de la Répartition des masses (onglet « Exclues ») ; densité de l'okoumé corrigée (plus léger que le bouleau).
+- Amélioration : Menuiserie — colonne « Faites » : un bouton marque toute la ligne comme débitée (↺ pour revenir en arrière) ; « Poids des meubles » et « Contrôle de passage » côte à côte à partir de 1440 px.
+- Correctif : Pièces — désactiver « Suivre le poids de cette pièce » grise le champ en gardant sa valeur à l'écran, au lieu de la remettre à 0.
+
 ## 0.21.3 (2026-11-14)
 - Amélioration : Menuiserie — disponibilité des panneaux en pastille verte, « épuisé » en rouge (aussi dans la liste « Panneau » des découpes) ; la pastille « Livré » d'une pièce liée n'est plus affichée.
 

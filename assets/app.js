@@ -6025,10 +6025,12 @@
 })();
 
 // Pièces & coûts : le toggle "poids_actif" (voir views/pieces/_form.php) active/désactive
-// ensemble le champ poids et le schéma d'emplacement — désactivé, le champ est grisé, non
-// modifiable et remis à 0 (exclu du suivi de poids côté serveur, voir piece_save()), et le
-// schéma grisé (visuellement non cliquable, mais ses zones déjà cochées restent soumises telles
-// quelles : pas l'attribut HTML disabled, pour ne jamais en perdre au changement de catégorie).
+// ensemble le champ poids et le schéma d'emplacement — désactivé, le champ est grisé et non
+// modifiable, mais garde son nombre à l'écran (un champ disabled n'est de toute façon jamais
+// soumis : le poids est exclu du suivi côté serveur sans que l'affichage ait besoin de le
+// cacher, voir piece_save()), et le schéma grisé (visuellement non cliquable, mais ses zones
+// déjà cochées restent soumises telles quelles : pas l'attribut HTML disabled, pour ne jamais
+// en perdre au changement de catégorie).
 // La catégorie ne fait que suggérer un état de départ au changement (consommable, outillage,
 // documentation... voir categorie_sans_poids() dans helpers.php, qui marque chaque
 // <option> via data-sans-poids) : le toggle reste ensuite librement modifiable dans tous les cas.
@@ -6043,7 +6045,6 @@
         var schema = form.querySelector('.van-schema-picker');
         if (poidsInput) {
             poidsInput.disabled = !actif;
-            if (!actif) poidsInput.value = '0';
         }
         if (schema) schema.classList.toggle('van-schema-picker-disabled', !actif);
     }

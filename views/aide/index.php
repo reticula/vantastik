@@ -772,7 +772,7 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
             <div class="aide-bloc">
                 <div class="aide-bloc-texte">
                     <ul>
-                    <li><?= __('<strong>Contrôle de passage</strong> : saisissez les ouvertures du véhicule (porte latérale, arrière…) puis les trois cotes du meuble monté ; le meuble passe si ses deux plus petites cotes tiennent dans l\'ouverture avec 10 mm de jeu (passage en biais non pris en compte).') ?></li>
+                    <li><?= __('<strong>Contrôle de passage</strong> : saisissez les ouvertures du véhicule (porte latérale, arrière…) — celles connues de sa fiche constructeur (marque/modèle/gabarit) sont proposées d\'office — puis les trois cotes du meuble monté ; le meuble passe si ses deux plus petites cotes tiennent dans l\'ouverture avec 10 mm de jeu (passage en biais non pris en compte).') ?></li>
                     </ul>
                 </div>
                 <?php $capture('menuiserie-passage', __('Le contrôle de passage : ouvertures du véhicule et cotes du meuble monté.')); ?>
@@ -781,7 +781,7 @@ $accesRapide = ['taches', 'pieces', 'livraisons', 'menuiserie', 'outils', 'galer
                 <div class="aide-bloc-texte">
                     <ul>
                     <li><?= __('<strong>Suivi des découpes</strong> : une fois les pièces découpées, le bouton « Débit réalisé » du calepinage les marque comme débitées (colonne « Faites » de l\'étape 2), retire les panneaux utilisés du stock (colonne « Utilisés » de l\'étape 1, qui suit « Qté ») et ajoute en stock les chutes que vous gardez. Le calcul ne place alors que le reste à débiter, avec le stock restant. Les pièces débitées restent affichées, estompées (filtre « Toutes / À débiter / Débitées »), et comptent toujours pour le poids, les chants et les étiquettes. L\'onglet Suivi des découpes montre l\'avancement et le journal des débits : chacun peut être annulé. Dans le calepinage, « Marquer comme débité » (en-tête d\'un panneau) valide ce seul panneau et « Marquer comme débitée » (détail d\'une pièce) cette seule pièce ; chacun peut aussi se faire à la main dans les colonnes « Faites » et « Utilisés ».') ?></li>
-                    <li><?= __('<strong>Poids des meubles</strong> (onglet Découpes) : le poids estimé de chaque meuble (surface × épaisseur × densité) peut être envoyé vers Pièces &amp; coûts avec sa zone du van, pour la Répartition des masses. Un meuble déjà envoyé est mis à jour automatiquement quand ses découpes changent, et le choix de la zone s\'enregistre aussitôt ; la case « Exclure du poids les panneaux liés » évite de compter deux fois la matière.') ?></li>
+                    <li><?= __('<strong>Poids des meubles</strong> (onglet Découpes) : le poids estimé de chaque meuble (surface réelle de chaque pièce × épaisseur × densité du bois, devinée d\'après le nom du matériau) peut être envoyé vers Pièces &amp; coûts avec sa zone du van, pour la Répartition des masses. Un meuble déjà envoyé est mis à jour automatiquement quand ses découpes changent, et le choix de la zone s\'enregistre aussitôt ; sans zone choisie, le meuble est exclu de la Répartition des masses (onglet « Exclues ») plutôt que d\'y rester à compléter. La case « Exclure du poids les panneaux liés » évite de compter deux fois la matière.') ?></li>
                     </ul>
                 </div>
                 <?php $capture('menuiserie-poids', __('Le poids estimé de chaque meuble, envoyé vers Pièces & coûts avec sa zone du van.')); ?>

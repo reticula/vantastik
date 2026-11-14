@@ -613,6 +613,22 @@ function ensure_menuiserie_tables(PDO $pdo): void
             $pdo->exec("ALTER TABLE $table ADD COLUMN code VARCHAR(3) NOT NULL DEFAULT ''");
         }
     }
+    // Poids réel d'un panneau (stock non lié à une pièce) : facultatif, affiché/édité dans l'onglet Panneaux ;
+    // un panneau lié reprend le poids de sa pièce (pieces.poids_unitaire_kg), rien à dupliquer ici.
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'panneaux_stock' AND COLUMN_NAME = 'poids_kg'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec('ALTER TABLE panneaux_stock ADD COLUMN poids_kg DECIMAL(10,2) NULL AFTER prix_unitaire');
+    }
+    // Poids réel d'un panneau (stock non lié à une pièce) : facultatif, affiché/édité dans l'onglet Panneaux ;
+    // un panneau lié reprend le poids de sa pièce (pieces.poids_unitaire_kg), rien à dupliquer ici.
+    $stmt = $pdo->prepare("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'panneaux_stock' AND COLUMN_NAME = 'poids_kg'");
+    $stmt->execute();
+    if (!$stmt->fetch()) {
+        $pdo->exec('ALTER TABLE panneaux_stock ADD COLUMN poids_kg DECIMAL(10,2) NULL AFTER prix_unitaire');
+    }
     // Suivi des débits : pièces déjà débitées (decoupes.quantite_faite), panneaux déjà consommés (panneaux_stock.consomme)
     // et journal des débits validés (annulables).
     foreach ([['decoupes', 'quantite_faite', 'INT UNSIGNED NOT NULL DEFAULT 0'], ['panneaux_stock', 'consomme', 'DECIMAL(10,2) NOT NULL DEFAULT 0']] as [$table, $col, $def]) {

@@ -36,6 +36,7 @@
         ['60 × 60 in', 1524, 1524, __('bouleau 5 × 5 pieds')], ['48 × 24 in', 1219.2, 609.6, __('demi-panneau')]
     ] : [
         ['2500 × 1250', 2500, 1250, __('contreplaqué, OSB')], ['2440 × 1220', 2440, 1220, __('8 × 4 pieds')], ['3050 × 1525', 3050, 1525, __('10 × 5 pieds')],
+        ['3100 × 1530', 3100, 1530, ''],
         ['3000 × 1500', 3000, 1500, ''], ['2800 × 2070', 2800, 2070, __('MDF, mélaminé')], ['2500 × 1220', 2500, 1220, ''],
         ['2050 × 1250', 2050, 1250, ''], ['2000 × 1000', 2000, 1000, ''], ['1525 × 1525', 1525, 1525, __('bouleau 5 × 5 pieds')], ['1220 × 610', 1220, 610, __('demi-panneau')]
     ];
@@ -86,6 +87,10 @@
     function parseDim(s) { var n = parseNum(s); return n == null ? null : (IMP ? Math.round(n * 25.4 * 10) / 10 : n); }
     /** Cote (mm) affichée sans unité / avec unité / paire « L × l unité ». */
     function fmtDim(v) { return IMP ? fmt(v / 25.4, 2) : fmt(v, 1); }
+    /** Masse (kg) pour un champ de saisie, dans l'unité du système choisi. */
+    function massIn(kg) { return numStr(Math.round(I18N.unit.val('mass', kg) * 100) / 100); }
+    /** Masse saisie (unité d'affichage) -> kg, ou null. */
+    function parseMass(s) { var n = parseNum(s); return n == null ? null : Math.round(I18N.unit.parse('mass', n) * 100) / 100; }
     /** Pourcentage : « 12 % » en français, « 12% » en anglais. */
     function pc(v, d) { return fmt(v, d) + (I18N.lang === 'fr' ? ' %' : '%'); }
     /** Montant en euros : « 12,50 € » en français, « €12.50 » en anglais. */
@@ -159,7 +164,7 @@
 
     function newPanneau(o) {
         var r = Object.assign({ _k: newKey(), id: null, piece_id: null, piece_statut: null, nom: '', materiau: '', epaisseur_mm: null,
-            longueur_mm: 0, largeur_mm: 0, quantite: 1, prix_unitaire: null, est_chute: 0, utilise: 1, consomme: 0 }, o || {});
+            longueur_mm: 0, largeur_mm: 0, quantite: 1, prix_unitaire: null, poids_kg: null, est_chute: 0, utilise: 1, consomme: 0 }, o || {});
         return r;
     }
     function newDecoupe(o) {
@@ -183,7 +188,7 @@
 
     var KINDS = {
         panneaux: { url: '/menuiserie/panneaux', rows: function () { return S.panneaux; }, vide: panneauVide,
-            fields: ['id', 'piece_id', 'nom', 'materiau', 'epaisseur_mm', 'longueur_mm', 'largeur_mm', 'quantite', 'prix_unitaire', 'est_chute', 'utilise', 'consomme'] },
+            fields: ['id', 'piece_id', 'nom', 'materiau', 'epaisseur_mm', 'longueur_mm', 'largeur_mm', 'quantite', 'prix_unitaire', 'poids_kg', 'est_chute', 'utilise', 'consomme'] },
         decoupes: { url: '/menuiserie/decoupes', rows: function () { return S.decoupes; }, vide: decoupeVide,
             fields: ['id', 'meuble', 'nom', 'longueur_mm', 'largeur_mm', 'quantite', 'materiau', 'epaisseur_mm', 'rotation_autorisee', 'chants', 'forme', 'code', 'quantite_faite'] }
     };
@@ -234,7 +239,7 @@
                 r.id = srv.id;
                 if (kind === 'panneaux') {
                     r.piece_id = srv.piece_id; r.piece_statut = srv.piece_statut;
-                    if (srv.piece_id) { r.nom = srv.nom; r.quantite = srv.quantite; r.prix_unitaire = srv.prix_unitaire; }
+                    if (srv.piece_id) { r.nom = srv.nom; r.quantite = srv.quantite; r.prix_unitaire = srv.prix_unitaire; r.poids_kg = srv.poids_kg; }
                 }
             });
             if (!quiet) toast('success', kind === 'panneaux' ? __('Panneaux enregistrés.') : __('Découpes enregistrées.'));
@@ -270,7 +275,7 @@
             if (c.type === 'check') {
                 return '<input type="checkbox" data-k="' + c.key + '"' + (v ? ' checked' : '') + (ro ? ' disabled' : '') + ' aria-label="' + esc(c.label) + '">';
             }
-            var shown = v == null || v === '' || (c.blank0 && Number(v) === 0) ? '' : (c.dim && IMP ? dimIn(v) : typeof v === 'number' ? numStr(v) : v);
+            var shown = v == null || v === '' || (c.blank0 && Number(v) === 0) ? '' : (c.dim && IMP ? dimIn(v) : c.mass ? massIn(v) : typeof v === 'number' ? numStr(v) : v);
             return '<input type="text" data-k="' + c.key + '" value="' + esc(shown) + '"'
                 + (c.type === 'text' ? ' autocomplete="off"' : ' inputmode="decimal"')
                 + (c.upper ? ' maxlength="' + (c.maxlen || 3) + '" class="cal-code-in" spellcheck="false"' : '')
@@ -335,7 +340,7 @@
             if (c.type === 'check') r[c.key] = raw ? 1 : 0;
             else if (c.type === 'text' || c.type === 'custom') r[c.key] = raw;
             else {
-                var n = c.dim ? parseDim(raw) : parseNum(raw);
+                var n = c.dim ? parseDim(raw) : c.mass ? parseMass(raw) : parseNum(raw);
                 if (c.type === 'int') r[c.key] = n == null ? (c.nullable ? null : (c.zero ? 0 : 1)) : Math.max(0, Math.round(n));
                 else r[c.key] = n == null ? (c.nullable ? null : 0) : Math.max(0, n);
                 if (c.max && r[c.key] != null) r[c.key] = Math.min(r[c.key], c.max(r));
@@ -532,9 +537,9 @@
                 { key: 'code', label: __('Libellé'), type: 'text', upper: true, maxlen: 3, cls: 'cal-w-code',
                     help: __('Repère de 3 caractères (ex. TZK), tiré au hasard et modifiable : il identifie la pièce sur le plan du calepinage et sur les étiquettes.') },
                 { key: 'quantite', label: __('Qté'), type: 'int', cls: 'cal-w-qte' },
-                { key: 'quantite_faite', label: __('Faites'), type: 'int', zero: true, cls: 'cal-w-fait', max: function (r) { return r.quantite; },
-                    help: __('Nombre de pièces déjà débitées. Elles sortent du calcul du calepinage (seul le reste à débiter est placé) mais restent comptées pour le poids, les chants et les étiquettes. « Débit réalisé » dans le calepinage les renseigne tout seul.'),
-                    suffix: faitSuffixe },
+                { key: 'quantite_faite', label: __('Faites'), type: 'custom', cls: 'cal-w-fait',
+                    help: __('Nombre de pièces déjà débitées. Elles sortent du calcul du calepinage (seul le reste à débiter est placé) mais restent comptées pour le poids, les chants et les étiquettes. « Débit réalisé » dans le calepinage les renseigne pièce par pièce ; le bouton ci-contre marque toute la ligne (↺ pour revenir en arrière).'),
+                    render: faitCellHtml },
                 { key: 'longueur_mm', label: __('Longueur (%s)', UL), help: __('Dans le sens du fil du bois.'), type: 'num', dim: true, blank0: true, cls: 'cal-w-num' },
                 { key: 'largeur_mm', label: __('Largeur (%s)', UL), type: 'num', dim: true, blank0: true, cls: 'cal-w-num' },
                 { key: 'panneau', label: __('Panneau'), type: 'select', cls: 'cal-w-pan',
@@ -622,8 +627,8 @@
                 if (key === 'quantite' || key === 'quantite_faite') {
                     if (tr) {
                         tr.classList.toggle('is-done', row.quantite > 0 && resteDecoupe(row) === 0);
-                        var sf = tr.querySelector('.cal-fait-sur');
-                        if (sf) sf.outerHTML = faitSuffixe(row);
+                        var sf = tr.querySelector('.cal-fait-cell');
+                        if (sf) sf.outerHTML = faitCellHtml(row);
                     }
                     refreshDecoupeAlert(false);
                     majFiltreDecoupes();
@@ -644,6 +649,7 @@
         majFiltreDecoupes();
         refreshDecoupeAlert(false);
         renderMasses();
+        initOuverturesConstructeur();
         renderPassage();
         paneDecoupes.querySelector('#cal-decoupes-filtre').addEventListener('click', function (e) {
             var b = e.target.closest('[data-filtre]');
@@ -703,36 +709,83 @@
         return ordre.map(function (k) { return map[k]; });
     }
 
+    /** Mini schéma du van (mêmes classes que van_schema_mini() côté serveur) : zones données mises en évidence, lecture seule. */
+    function vanSchemaMiniSvg(ids) {
+        var zones = S.zones || [], titre = zones.filter(function (z) { return ids.indexOf(z.id) >= 0; }).map(function (z) { return z.label; }).join(', ');
+        var h = '<svg class="van-schema-mini" viewBox="0 0 620 332" aria-label="' + esc(titre) + '" role="img"><title>' + esc(titre) + '</title><g transform="translate(0,332) rotate(-90)">' + (S.vanSchemaShell || '');
+        zones.forEach(function (z) {
+            var on = ids.indexOf(z.id) >= 0;
+            h += '<rect x="' + z.x + '" y="' + z.y + '" width="' + z.w + '" height="' + z.h + '" rx="10" style="fill:' + (on ? 'var(--primary)' : 'color-mix(in srgb, var(--text) 5%, var(--surface))') + ';stroke:' + (on ? 'var(--primary)' : 'color-mix(in srgb, var(--text) 18%, var(--surface))') + '" stroke-width="' + (on ? 3 : 1) + '"/>';
+        });
+        return h + '</g></svg>';
+    }
+    /** Sélecteur de zones à cocher, superposé au schéma (mêmes classes que van_schema_picker() côté serveur, formulaire Pièce). */
+    function vanSchemaPickerHtml(ids) {
+        var zones = S.zones || [];
+        var h = '<div class="van-schema van-schema-picker"><svg viewBox="0 0 332 620" aria-hidden="true">' + (S.vanSchemaShell || '') + '</svg>';
+        zones.forEach(function (z) {
+            h += '<label class="van-schema-zone-label" style="left:' + (z.x / 332 * 100) + '%;top:' + (z.y / 620 * 100) + '%;width:' + (z.w / 332 * 100) + '%;height:' + (z.h / 620 * 100) + '%">'
+                + '<input type="checkbox" class="van-schema-zone" value="' + esc(z.id) + '"' + (ids.indexOf(z.id) >= 0 ? ' checked' : '') + ' title="' + esc(z.label) + '"></label>';
+        });
+        return h + '</div>';
+    }
+    /** Fenêtre « Zone du van » d'un meuble : coche une ou plusieurs zones sur le schéma (le poids se répartit également entre elles). */
+    function openZoneDialog(nomMeuble, ids, onValider) {
+        var dlg = document.createElement('dialog');
+        dlg.className = 'popover cal-popover cal-popover-petit';
+        dlg.innerHTML = popoverHtml(__('Zone du van') + (nomMeuble ? ' — ' + esc(nomMeuble) : ''),
+            '<p class="field-hint">' + __('Cochez une ou plusieurs zones (vu de dessus) ; si plusieurs sont cochées, le poids est réparti également entre elles.') + '</p>'
+            + '<div class="van-location-schema">' + vanSchemaPickerHtml(ids) + '</div>',
+            '<button type="button" class="btn" data-cancel>' + __('Annuler') + '</button><button type="button" class="btn btn-primary" data-ok>' + __('Valider') + '</button>');
+        document.body.appendChild(dlg);
+        popoverInit(dlg);
+        dlg.addEventListener('close', function () { dlg.remove(); });
+        dlg.querySelector('[data-cancel]').addEventListener('click', function () { dlg.close(); });
+        dlg.querySelector('[data-ok]').addEventListener('click', function () {
+            var checked = Array.prototype.map.call(dlg.querySelectorAll('.van-schema-zone:checked'), function (c) { return c.value; });
+            dlg.close();
+            onValider(checked);
+        });
+        dlg.showModal();
+    }
+
     function renderMasses() {
         var host = paneDecoupes.querySelector('#cal-masses');
         if (!host) return;
         var ms = poidsMeubles(), zones = S.zones || [], envoyes = S.meublesEnvoyes || {};
         if (!ms.length) { host.innerHTML = ''; return; }
         var h = '<div class="card"><div class="card-head"><h3>' + __('Poids des meubles') + '</h3></div>'
-            + '<p class="text-muted cal-intro">' + __('Poids estimé des pièces à débiter (surface × épaisseur × densité du matériau). Choisissez la zone du van où chaque meuble sera installé, puis envoyez-le vers <a href="/pieces">Pièces &amp; coûts</a> : il apparaît dans la <a href="/repartition-masses">Répartition des masses</a>. Un meuble déjà envoyé est mis à jour tout seul quand ses découpes changent.') + '</p>'
+            + '<p class="text-muted cal-intro">' + __('Poids estimé des pièces à débiter (surface × épaisseur × densité du matériau). Choisissez la zone du van où chaque meuble sera installé, puis envoyez-le vers <a href="/pieces">Pièces &amp; coûts</a> : il apparaît dans la <a href="/repartition-masses">Répartition des masses</a>. Un meuble déjà envoyé est mis à jour tout seul quand ses découpes changent ; sans zone choisie, il en est exclu (onglet « Exclues »).') + '</p>'
             + '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Meuble') + '</th><th class="num">' + __('Pièces') + '</th><th class="num">' + __('Surface (%s)', I18N.unit.label('area')) + '</th><th class="num">' + __('Poids (%s)', I18N.unit.label('mass')) + '</th><th>' + __('Zone du van') + '</th><th></th></tr></thead><tbody>';
         ms.forEach(function (m, i) {
-            var env = envoyes[m.nom], zone = massesZones[m.nom] !== undefined ? massesZones[m.nom] : (env ? String(env.zones || '').split(',')[0] : '');
+            var env = envoyes[m.nom], zone = massesZones[m.nom] !== undefined ? massesZones[m.nom] : (env ? String(env.zones || '').split(',').filter(Boolean) : []);
             var kg = Math.round(m.kg * 10) / 10;
             h += '<tr data-m="' + i + '"><td>' + esc(m.nom || __('Sans meuble')) + (m.sansEp ? ' <span class="text-muted" title="' + esc(__('Pièces sans panneau (donc sans épaisseur) : non comptées dans le poids.')) + '">' + esc(__('(%s sans épaisseur)', m.sansEp)) + '</span>' : '') + '</td>'
                 + '<td class="num">' + fmt(m.n, 0) + '</td><td class="num">' + fmt(I18N.unit.val('area', m.aire / 1e6), 2) + '</td><td class="num">' + (kg > 0 ? fmt(I18N.unit.val('mass', kg), 1) : '—') + '</td>'
-                + '<td><select class="cal-mass-zone"><option value="">' + __('— Aucune zone —') + '</option>' + zones.map(function (z) { return '<option value="' + esc(z.id) + '"' + (z.id === zone ? ' selected' : '') + '>' + esc(z.label) + '</option>'; }).join('') + '</select></td>'
+                + (function () {
+                    var txt = zone.length ? zones.filter(function (z) { return zone.indexOf(z.id) >= 0; }).map(function (z) { return z.label; }).join(', ') : __('— Aucune zone —');
+                    return '<td><button type="button" class="cal-zone-btn" data-act="zone" title="' + esc(txt) + '">' + vanSchemaMiniSvg(zone) + '<span>' + esc(txt) + '</span></button></td>';
+                })()
                 + '<td><button type="button" class="btn btn-sm cal-mass-send"' + (kg > 0 ? '' : ' disabled') + '>' + ICON.upload + ' ' + (env ? __('Mettre à jour') : _x('Envoyer', 'poids du meuble')) + '</button></td></tr>';
         });
         h += '</tbody></table></div><label class="check check-sm mt-3"><input type="checkbox" id="cal-mass-excl"' + (massesExcl ? ' checked' : '') + '> ' + __('Exclure du poids les panneaux liés dans Pièces &amp; coûts (évite de compter deux fois la même matière)') + '</label></div>';
         host.innerHTML = h;
         host.querySelector('#cal-mass-excl').addEventListener('change', function () { massesExcl = this.checked; });
         // La zone s'enregistre dès qu'elle est choisie (comme les autres champs) ; le bouton remet à jour le poids.
-        Array.prototype.forEach.call(host.querySelectorAll('.cal-mass-zone'), function (sel) {
-            sel.addEventListener('change', function () {
-                var tr = sel.closest('tr'), m = ms[+tr.getAttribute('data-m')];
-                massesZones[m.nom] = sel.value;
-                if (m.kg > 0 && (envoyes[m.nom] || sel.value)) tr.querySelector('.cal-mass-send').click();
+        Array.prototype.forEach.call(host.querySelectorAll('[data-act="zone"]'), function (b) {
+            b.addEventListener('click', function () {
+                var tr = b.closest('tr'), m = ms[+tr.getAttribute('data-m')];
+                openZoneDialog(m.nom, massesZones[m.nom] !== undefined ? massesZones[m.nom] : (envoyes[m.nom] ? String(envoyes[m.nom].zones || '').split(',').filter(Boolean) : []), function (ids) {
+                    massesZones[m.nom] = ids;
+                    renderMasses();
+                    var tr2 = host.querySelector('tr[data-m="' + tr.getAttribute('data-m') + '"]');
+                    if (tr2 && m.kg > 0 && (envoyes[m.nom] || ids.length)) tr2.querySelector('.cal-mass-send').click();
+                });
             });
         });
         Array.prototype.forEach.call(host.querySelectorAll('.cal-mass-send'), function (b) {
             b.addEventListener('click', function () {
-                var tr = b.closest('tr'), m = ms[+tr.getAttribute('data-m')], zone = tr.querySelector('select').value, auto = b.getAttribute('data-auto') === '1';
+                var tr = b.closest('tr'), m = ms[+tr.getAttribute('data-m')], zoneIds = massesZones[m.nom] || [], zone = zoneIds.join(','), auto = b.getAttribute('data-auto') === '1';
                 b.disabled = true;
                 post('/menuiserie/masse', { meuble: m.nom, poids: String(Math.round(m.kg * 100) / 100), zones: zone, exclure_panneaux: !auto && host.querySelector('#cal-mass-excl').checked ? '1' : '0' })
                     .then(function (r) {
@@ -740,7 +793,7 @@
                         envoyes[m.nom] = { id: r.piece_id, poids: m.kg, zones: r.zones };
                         S.meublesEnvoyes = envoyes;
                         var mn = m.nom || __('sans nom'), mw = ufmt('mass', m.kg, 1);
-                        window.showToast('success', (r.cree ? __('Meuble « %s » envoyé : %s', mn, mw) : auto ? __('Meuble « %s » mis à jour automatiquement : %s', mn, mw) : __('Meuble « %s » mis à jour : %s', mn, mw)) + (zone ? '' : ' ' + __('(sans zone : à placer dans la Répartition des masses)')) + '.', { url: BASE + '/repartition-masses', label: __('Répartition des masses') });
+                        window.showToast('success', (r.cree ? __('Meuble « %s » envoyé : %s', mn, mw) : auto ? __('Meuble « %s » mis à jour automatiquement : %s', mn, mw) : __('Meuble « %s » mis à jour : %s', mn, mw)) + (zoneIds.length ? '' : ' ' + __('(sans zone : exclu de la Répartition des masses tant qu\'aucune n\'est choisie)')) + '.', { url: BASE + '/repartition-masses', label: __('Répartition des masses') });
                         renderMasses();
                     }).catch(function () { b.disabled = false; toast('error', __('Envoi impossible.')); });
             });
@@ -761,9 +814,11 @@
     // Suivi des pièces : filtre « À débiter / Débitées / Toutes » et colonne « Faites ».
     var filtreDecoupes = lsGet('cal-filtre-decoupes') || 'toutes';
     if (['toutes', 'restantes', 'faites'].indexOf(filtreDecoupes) < 0) filtreDecoupes = 'toutes';
-    function faitSuffixe(r) {
+    /** Cellule « Faites » : nombre fait / total, pastille d'état, bouton qui marque (ou démarque) toute la ligne. */
+    function faitCellHtml(r) {
         var fini = r.quantite > 0 && resteDecoupe(r) === 0, entamee = !fini && (r.quantite_faite || 0) > 0;
-        return '<span class="cal-fait-sur">/ ' + fmt(r.quantite, 0) + (fini ? ' <span class="chip chip-success">' + ICON.check + ' ' + __('débitée') + '</span>' : (entamee ? ' <span class="chip chip-warm">' + __('en cours') + '</span>' : ''))
+        return '<span class="cal-fait-cell"><span class="cal-fait-nb">' + fmt(r.quantite_faite || 0, 0) + ' / ' + fmt(r.quantite, 0) + '</span>'
+            + (fini ? ' <span class="chip chip-success">' + ICON.check + ' ' + __('débitée') + '</span>' : (entamee ? ' <span class="chip chip-warm">' + __('en cours') + '</span>' : ''))
             + ' <button type="button" class="btn btn-icon btn-sm" data-fait-toggle title="' + esc(fini ? __('Remettre à débiter') : __('Marquer comme débitée')) + '" aria-label="' + esc(fini ? __('Remettre à débiter') : __('Marquer comme débitée')) + '">' + (fini ? ICON['undo-2'] : ICON.check) + '</button></span>';
     }
     function majFiltreDecoupes() {
@@ -1058,6 +1113,9 @@
                     help: __('Nombre de panneaux déjà découpés. Le calcul ne compte que ce qui reste (Qté − Utilisés). « Débit réalisé » dans le calepinage le renseigne tout seul et ajoute les chutes obtenues.'),
                     suffix: function (r) { return dispoSuffixe(r); } },
                 { key: 'prix_unitaire', label: __('Prix (€)'), help: __('Prix d\'un panneau, utilisé pour comparer le coût des dispositions.'), type: 'num', nullable: true, blank0: true, cls: 'cal-w-num', readonly: function (r) { return !!r.piece_id; }, roTitle: __('Prix de la pièce liée : à modifier dans Pièces & coûts') },
+                { key: 'poids_kg', label: __('Poids (%s)', I18N.unit.label('mass')), type: 'num', mass: true, nullable: true, blank0: true, cls: 'cal-w-num',
+                    help: __('Poids réel d\'un panneau entier, si vous le connaissez (sinon le poids est estimé par matériau et épaisseur, voir le détail de chaque panneau dans le calepinage).'),
+                    readonly: function (r) { return !!r.piece_id; }, roTitle: __('Poids de la pièce liée : à modifier dans Pièces & coûts') },
                 { key: 'est_chute', label: __('Chute'), help: __('À cocher pour un morceau restant d\'un chantier précédent plutôt qu\'un panneau entier. Une chute sert quand elle évite d\'entamer un panneau ou d\'en acheter un ; elle ne sert pas pour une toute petite pièce que les panneaux accueillent sans problème. Elle ne compte pas comme panneau à acheter.'), type: 'check', cls: 'cal-w-chk' },
                 { key: 'utilise', label: __('Utiliser'), help: __('Décochez pour ignorer ce panneau dans le calcul sans le supprimer du tableau (par exemple un panneau pas encore acheté).'), type: 'check', cls: 'cal-w-chk' }
             ],
@@ -3078,7 +3136,28 @@
         var R = S.reglages = S.reglages || {};
         if (!Array.isArray(R.ouvertures)) R.ouvertures = [];
         if (!R.meubles || Array.isArray(R.meubles)) R.meubles = {};
+        if (R.ouverturesAuto === undefined) R.ouverturesAuto = false;
         return R;
+    }
+
+    /**
+     * Ouvertures de la fiche constructeur du véhicule (porte latérale, porte arrière…), absentes de celles déjà
+     * saisies (comparaison par nom). Vide si le véhicule n'a pas de fiche, ou si tout y est déjà.
+     */
+    function ouverturesConstructeurManquantes() {
+        var R = reglages(), connus = {};
+        R.ouvertures.forEach(function (o) { connus[o.nom] = true; });
+        return (S.ouverturesConstructeur || []).filter(function (o) { return !connus[o.nom]; });
+    }
+    /** Première ouverture du contrôle de passage : reprend d'office les portes connues de la fiche constructeur du véhicule. */
+    function initOuverturesConstructeur() {
+        var R = reglages();
+        if (R.ouvertures.length || R.ouverturesAuto) return;
+        var manquantes = ouverturesConstructeurManquantes();
+        if (!manquantes.length) return;
+        R.ouvertures = manquantes.map(function (o) { return { nom: o.nom, l: o.l, h: o.h }; });
+        R.ouverturesAuto = true;
+        saveReglages();
     }
     function saveReglages() {
         clearTimeout(reglagesTimer);
@@ -3098,7 +3177,7 @@
     function renderPassage() {
         var host = paneDecoupes.querySelector('#cal-passage');
         if (!host) return;
-        var R = reglages(), est = {}, noms = [];
+        var R = reglages(), est = {}, noms = [], manquantes = ouverturesConstructeurManquantes();
         S.decoupes.forEach(function (r) {
             if (!(r.longueur_mm > 0 && r.largeur_mm > 0)) return;
             var k = String(r.meuble || '').trim();
@@ -3108,7 +3187,7 @@
         if (!noms.length) { host.innerHTML = ''; return; }
         var ouv = R.ouvertures.filter(function (o) { return o.l > 0 && o.h > 0; });
         var h = '<div class="card"><div class="card-head"><h3>' + __('Contrôle de passage') + '</h3></div>'
-            + '<p class="text-muted cal-intro">' + esc(__('Vérifiez qu\'un meuble monté passe par les ouvertures du véhicule (porte latérale, porte arrière…). Indiquez les ouvertures, puis les trois cotes montées de chaque meuble ; le calcul retient ses deux plus petites cotes et laisse %s de jeu. Les cotes proposées en grisé sont les plus grandes pièces : saisissez les cotes réelles du meuble assemblé.', fmtLen(JEU_PASSAGE))) + '</p>'
+            + '<p class="text-muted cal-intro">' + esc(__('Vérifiez qu\'un meuble monté passe par les ouvertures du véhicule (porte latérale, porte arrière…). Indiquez les ouvertures, puis les trois cotes montées de chaque meuble ; le calcul retient ses deux plus petites cotes et laisse %s de jeu. Les cotes proposées en grisé sont les plus grandes pièces : saisissez les cotes réelles du meuble assemblé.', fmtLen(JEU_PASSAGE))) + (S.ouverturesConstructeur && S.ouverturesConstructeur.length ? ' ' + esc(__('Les portes connues de la fiche constructeur du véhicule sont reprises d\'office ; ajustez-les ou supprimez-les au besoin.')) : '') + '</p>'
             + '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Ouverture') + '</th><th class="num">' + esc(__('Largeur (%s)', UL)) + '</th><th class="num">' + esc(__('Hauteur (%s)', UL)) + '</th><th></th></tr></thead><tbody>'
             + (R.ouvertures.length ? R.ouvertures.map(function (o, i) {
                 return '<tr><td><input type="text" class="cal-mini cal-mini-nom" data-o="' + i + '" data-f="nom" value="' + esc(o.nom) + '" placeholder="' + esc(__('ex. Porte arrière')) + '" aria-label="' + esc(__('Nom de l\'ouverture')) + '"></td>'
@@ -3116,7 +3195,8 @@
                     + '<td class="num"><input type="text" inputmode="decimal" class="cal-mini" data-o="' + i + '" data-f="h" value="' + (o.h > 0 ? esc(dimIn(o.h)) : '') + '" aria-label="' + esc(__('Hauteur de l\'ouverture')) + '"></td>'
                     + '<td><button type="button" class="cal-icon-btn" data-odel="' + i + '" title="' + esc(__('Supprimer cette ouverture')) + '" aria-label="' + esc(__('Supprimer cette ouverture')) + '">' + ICON['trash-2'] + '</button></td></tr>';
             }).join('') : '<tr><td colspan="4" class="text-muted">' + __('Aucune ouverture pour l\'instant.') + '</td></tr>')
-            + '</tbody></table></div><div class="cal-actions"><button type="button" class="btn" id="cal-o-add">' + ICON.plus + ' ' + __('Ajouter une ouverture') + '</button></div>'
+            + '</tbody></table></div><div class="cal-actions"><button type="button" class="btn" id="cal-o-add">' + ICON.plus + ' ' + __('Ajouter une ouverture') + '</button>'
+            + (manquantes.length ? '<button type="button" class="btn" id="cal-o-constructeur">' + ICON['link'] + ' ' + esc(__('Reprendre %s depuis la fiche constructeur', manquantes.map(function (o) { return o.nom; }).join(', '))) + '</button>' : '') + '</div>'
             + '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Meuble') + '</th><th class="num">' + esc(__('Cote %s (%s)', 1, UL)) + '</th><th class="num">' + esc(__('Cote %s (%s)', 2, UL)) + '</th><th class="num">' + esc(__('Cote %s (%s)', 3, UL)) + '</th><th>' + __('Passage') + '</th></tr></thead><tbody>'
             + noms.map(function (k, i) {
                 var c = R.meubles[k] || [0, 0, 0], ok3 = c[0] > 0 && c[1] > 0 && c[2] > 0, verdict;
@@ -3153,6 +3233,12 @@
         host.addEventListener('click', function (e) {
             var R2 = reglages();
             if (e.target.closest('#cal-o-add')) { R2.ouvertures.push({ nom: '', l: 0, h: 0 }); renderPassage(); var ins = host.querySelectorAll('[data-f="nom"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+            if (e.target.closest('#cal-o-constructeur')) {
+                ouverturesConstructeurManquantes().forEach(function (o) { R2.ouvertures.push({ nom: o.nom, l: o.l, h: o.h }); });
+                R2.ouverturesAuto = true;
+                saveReglages(); renderPassage();
+                return;
+            }
             var d = e.target.closest('[data-odel]');
             if (d) { R2.ouvertures.splice(+d.getAttribute('data-odel'), 1); saveReglages(); renderPassage(); }
         });

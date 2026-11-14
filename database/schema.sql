@@ -263,6 +263,7 @@ CREATE TABLE IF NOT EXISTS panneaux_stock (
     largeur_mm DECIMAL(8,1) NOT NULL,
     quantite DECIMAL(10,2) NOT NULL DEFAULT 1,
     prix_unitaire DECIMAL(10,2) NULL,
+    poids_kg DECIMAL(10,2) NULL,
     est_chute TINYINT(1) NOT NULL DEFAULT 0,
     utilise TINYINT(1) NOT NULL DEFAULT 1,
     code VARCHAR(3) NOT NULL DEFAULT '',
