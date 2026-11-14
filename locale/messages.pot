@@ -11,926 +11,938 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
-msgid "Amélioration : onglets — la pilule de l'onglet actif est centrée au pixel près."
+msgid "Nouveau : page « Bloc-notes » (menu, après Véhicule) — listes libres façon Google Keep (courses, à ne pas oublier…) dont les éléments se cochent (les terminés passent en fin de liste, barrés), se modifient sur place et se réordonnent par glisser-déposer."
 msgstr ""
 
 #: CHANGELOG.txt:5
-msgid "Amélioration : pastilles, sélecteurs de statut, barre flottante et tuiles d'agenda — dimensions en pixels entiers pour un centrage net du texte et des icônes."
+msgid "Nouveau : Bloc-notes — pour chaque liste : épinglage, couleur, libellés avec filtres, duplication, archivage (onglet Archives) et rappel affiché en haut de l'écran jusqu'à « Terminé »."
 msgstr ""
 
-#: CHANGELOG.txt:8
-msgid "Amélioration : Menuiserie — contrôle de passage : le verdict de chaque ouverture s'affiche sur sa propre ligne."
+#: CHANGELOG.txt:6
+msgid "Nouveau : Bloc-notes — un élément se convertit en tâche ou en pièce : la fenêtre complète s'ouvre préremplie et l'élément disparaît une fois enregistré."
 msgstr ""
 
 #: CHANGELOG.txt:9
-msgid "Amélioration : Menuiserie — plan de calepinage : coins du plan non arrondis."
+msgid "Amélioration : onglets — la pilule de l'onglet actif est centrée au pixel près."
 msgstr ""
 
-#: CHANGELOG.txt:12
-msgid "Correctif : Menuiserie — les liens vers Pièces & coûts fonctionnent aussi quand l'application est installée dans un sous-dossier."
+#: CHANGELOG.txt:10
+msgid "Amélioration : pastilles, sélecteurs de statut, barre flottante et tuiles d'agenda — dimensions en pixels entiers pour un centrage net du texte et des icônes."
 msgstr ""
 
 #: CHANGELOG.txt:13
-msgid "Correctif : Menuiserie — colonnes des tableaux Panneaux et Découpes mieux alignées (cellule « Utilisés » avec sa pastille de disponibilité) ; « Long. » et « Larg. » raccourcis, colonnes de cotes plus étroites."
+msgid "Amélioration : Menuiserie — contrôle de passage : le verdict de chaque ouverture s'affiche sur sa propre ligne."
 msgstr ""
 
 #: CHANGELOG.txt:14
-msgid "Amélioration : Menuiserie — texte d'introduction du contrôle de passage raccourci."
+msgid "Amélioration : Menuiserie — plan de calepinage : coins du plan non arrondis."
 msgstr ""
 
 #: CHANGELOG.txt:17
-msgid "Nouveau : Menuiserie — poids réel facultatif d'un panneau (stock non lié à une pièce) ; un panneau lié reprend le poids de sa pièce."
+msgid "Correctif : Menuiserie — les liens vers Pièces & coûts fonctionnent aussi quand l'application est installée dans un sous-dossier."
 msgstr ""
 
 #: CHANGELOG.txt:18
-msgid "Nouveau : Menuiserie — contrôle de passage : les portes connues de la fiche constructeur du véhicule sont proposées d'office."
+msgid "Correctif : Menuiserie — colonnes des tableaux Panneaux et Découpes mieux alignées (cellule « Utilisés » avec sa pastille de disponibilité) ; « Long. » et « Larg. » raccourcis, colonnes de cotes plus étroites."
 msgstr ""
 
 #: CHANGELOG.txt:19
-msgid "Amélioration : Menuiserie — poids des meubles : zone du van choisie sur un mini schéma à cocher (plusieurs zones possibles) ; sans zone, le meuble sort de la Répartition des masses (onglet « Exclues ») ; densité de l'okoumé corrigée (plus léger que le bouleau)."
+msgid "Amélioration : Menuiserie — texte d'introduction du contrôle de passage raccourci."
 msgstr ""
 
-#: CHANGELOG.txt:20
-msgid "Amélioration : Menuiserie — colonne « Faites » : un bouton marque toute la ligne comme débitée (↺ pour revenir en arrière) ; « Poids des meubles » et « Contrôle de passage » côte à côte à partir de 1440 px."
+#: CHANGELOG.txt:22
+msgid "Nouveau : Menuiserie — poids réel facultatif d'un panneau (stock non lié à une pièce) ; un panneau lié reprend le poids de sa pièce."
 msgstr ""
 
-#: CHANGELOG.txt:21
-msgid "Correctif : Pièces — désactiver « Suivre le poids de cette pièce » grise le champ en gardant sa valeur à l'écran, au lieu de la remettre à 0."
+#: CHANGELOG.txt:23
+msgid "Nouveau : Menuiserie — contrôle de passage : les portes connues de la fiche constructeur du véhicule sont proposées d'office."
 msgstr ""
 
 #: CHANGELOG.txt:24
+msgid "Amélioration : Menuiserie — poids des meubles : zone du van choisie sur un mini schéma à cocher (plusieurs zones possibles) ; sans zone, le meuble sort de la Répartition des masses (onglet « Exclues ») ; densité de l'okoumé corrigée (plus léger que le bouleau)."
+msgstr ""
+
+#: CHANGELOG.txt:25
+msgid "Amélioration : Menuiserie — colonne « Faites » : un bouton marque toute la ligne comme débitée (↺ pour revenir en arrière) ; « Poids des meubles » et « Contrôle de passage » côte à côte à partir de 1440 px."
+msgstr ""
+
+#: CHANGELOG.txt:26
+msgid "Correctif : Pièces — désactiver « Suivre le poids de cette pièce » grise le champ en gardant sa valeur à l'écran, au lieu de la remettre à 0."
+msgstr ""
+
+#: CHANGELOG.txt:29
 msgid "Amélioration : Menuiserie — disponibilité des panneaux en pastille verte, « épuisé » en rouge (aussi dans la liste « Panneau » des découpes) ; la pastille « Livré » d'une pièce liée n'est plus affichée."
 msgstr ""
 
-#: CHANGELOG.txt:27
+#: CHANGELOG.txt:32
 msgid "Correctif : Menuiserie — grilles de saisie (panneaux, découpes) : l'enregistrement et les recalculs n'ont plus lieu à chaque frappe mais à la validation du champ (changement de champ ou Entrée), y compris sur la dernière ligne."
 msgstr ""
 
-#: CHANGELOG.txt:30
+#: CHANGELOG.txt:35
 msgid "Nouveau : Menuiserie — onglet « Suivi des découpes » : « Débit réalisé » marque les pièces débitées, retire les panneaux utilisés du stock et ajoute les chutes gardées ; avancement par meuble et journal des débits, chacun annulable."
 msgstr ""
 
-#: CHANGELOG.txt:31
+#: CHANGELOG.txt:36
 msgid "Nouveau : Menuiserie — colonnes « Faites » (découpes) et « Utilisés » (panneaux) ; le calcul ne place que le reste à débiter avec le stock restant, les pièces débitées restent affichées, estompées (filtre Toutes / À débiter / Débitées)."
 msgstr ""
 
-#: CHANGELOG.txt:32
+#: CHANGELOG.txt:37
 msgid "Nouveau : Menuiserie — dans le calepinage, « Marquer comme débité » valide un seul panneau et « Marquer comme débitée » une seule pièce."
 msgstr ""
 
-#: CHANGELOG.txt:33
+#: CHANGELOG.txt:38
 msgid "Nouveau : Menuiserie — calepinage périmé (panneaux ou découpes modifiés depuis le calcul) grisé et flouté, avec une carte pour le recalculer."
 msgstr ""
 
-#: CHANGELOG.txt:34
+#: CHANGELOG.txt:39
 msgid "Amélioration : Menuiserie — une chute ne sert que si elle évite d'entamer un panneau (les deux politiques sont essayées, la meilleure disposition l'emporte) ; invitation « Passer au calepinage » en tuile pleine."
 msgstr ""
 
-#: CHANGELOG.txt:35
+#: CHANGELOG.txt:40
 msgid "Amélioration : messages de confirmation affichés plus longtemps quand ils sont longs ou portent un lien (de 2,5 à 10 s)."
 msgstr ""
 
-#: CHANGELOG.txt:36
+#: CHANGELOG.txt:41
 msgid "Amélioration : surtitres en casse normale et atténués, à la place des capitales espacées."
 msgstr ""
 
-#: CHANGELOG.txt:39
+#: CHANGELOG.txt:44
 msgid "Amélioration : refonte du style — une seule échelle de tailles de texte, d'espacements, de rayons, d'ombres et de durées d'animation sur toutes les pages, quatre points de rupture (700, 900, 1180, 1440 px) et titres de tuiles à 17 px."
 msgstr ""
 
-#: CHANGELOG.txt:40
+#: CHANGELOG.txt:45
 msgid "Amélioration : formulaires, listes déroulantes, champs et cases à cocher harmonisés sur toutes les pages ; tuiles de synthèse en tête de page sur une même grille."
 msgstr ""
 
-#: CHANGELOG.txt:41
+#: CHANGELOG.txt:46
 msgid "Nouveau : animation d'apparition des tuiles du tableau de bord, des synthèses (Tâches, Pièces, Livraisons, Masses, Phases) et des signets, désactivée si le système demande de réduire les animations."
 msgstr ""
 
-#: CHANGELOG.txt:42
+#: CHANGELOG.txt:47
 msgid "Nouveau : lien d'évitement « Aller au contenu » en haut de page, pour la navigation au clavier."
 msgstr ""
 
-#: CHANGELOG.txt:43
+#: CHANGELOG.txt:48
 msgid "Amélioration : Tâches, synthèse — « auj. » dans la vignette du jour (« Aujourd'hui » en info-bulle)."
 msgstr ""
 
-#: CHANGELOG.txt:44
+#: CHANGELOG.txt:49
 msgid "Amélioration : Bilan énergétique — colonne de saisie élargie."
 msgstr ""
 
-#: CHANGELOG.txt:45
+#: CHANGELOG.txt:50
 msgid "Correctif : Tâches, synthèse — la date du jour reste en blanc quand elle porte des tâches."
 msgstr ""
 
-#: CHANGELOG.txt:46
+#: CHANGELOG.txt:51
 msgid "Correctif : sélecteur de véhicule — le choix d'un véhicule et « Ajouter » fonctionnent à nouveau."
 msgstr ""
 
-#: CHANGELOG.txt:47
+#: CHANGELOG.txt:52
 msgid "Correctif : Masses — le schéma du van repasse en vertical dans la colonne de gauche à partir de 1180 px."
 msgstr ""
 
-#: CHANGELOG.txt:48
+#: CHANGELOG.txt:53
 msgid "Correctif : la page Paramètres ne déborde plus à l'horizontale, le libellé de la bascule « Suivre le poids de cette pièce » n'est plus écrasé et le schéma du van n'élargit plus la fiche pièce sur mobile."
 msgstr ""
 
-#: CHANGELOG.txt:49
+#: CHANGELOG.txt:54
 msgid "Correctif : « Aucune illustration » (Signets) et « Aucun calcul enregistré pour cet outil. » (Outils) sont traduits ; message en double retiré de la liste des calepinages enregistrés."
 msgstr ""
 
-#: CHANGELOG.txt:52
+#: CHANGELOG.txt:57
 msgid "Amélioration : titres de tuiles uniformisés (17 px) sur toutes les pages, dont Paramètres ; Outils — \"Vos données\" et \"Résultat\" en titres de même gabarit."
 msgstr ""
 
-#: CHANGELOG.txt:53
+#: CHANGELOG.txt:58
 msgid "Correctif : Paramètres > Personnalisation — les aperçus clair et sombre ne dépendent plus du thème actif du site."
 msgstr ""
 
-#: CHANGELOG.txt:56
+#: CHANGELOG.txt:61
 msgid "Amélioration : Paramètres > Catégories et listes — un seul bouton \"Enregistrer\", toujours visible en bas de fenêtre, enregistre d'un coup toutes les catégories et valeurs modifiées."
 msgstr ""
 
-#: CHANGELOG.txt:59
+#: CHANGELOG.txt:64
 msgid "Nouveau : Menuiserie — libellé de 3 caractères par panneau et par pièce (tiré au hasard, modifiable), affiché sur le plan, la feuille de découpe et les étiquettes ; pièces identiques numérotées (HKV-1, HKV-2)."
 msgstr ""
 
-#: CHANGELOG.txt:60
+#: CHANGELOG.txt:65
 msgid "Amélioration : Menuiserie — ordre de coupe optimisé (dégagements d'un seul trait, chutes réutilisables préservées), impression A4 portrait et étiquettes 4 × 10, couleurs de meubles plus vives, panneaux renommables sur le plan."
 msgstr ""
 
-#: CHANGELOG.txt:61
+#: CHANGELOG.txt:66
 msgid "Amélioration : Masses — la fenêtre d'une pièce n'affiche que le poids et les zones (bouton \"Modifier la pièce\" pour le reste), miniature de l'emplacement devant le titre de zone, total filtré en pastille."
 msgstr ""
 
-#: CHANGELOG.txt:62
+#: CHANGELOG.txt:67
 msgid "Amélioration : fiche véhicule — passages de roues sur le plan de chargement."
 msgstr ""
 
-#: CHANGELOG.txt:65
+#: CHANGELOG.txt:70
 msgid "Amélioration : fiche véhicule — légende de la zone de chargement intégrée au plan, onglet Profil avec une nouvelle icône."
 msgstr ""
 
-#: CHANGELOG.txt:66
+#: CHANGELOG.txt:71
 msgid "Correctif : logos de marque affichés aussi quand l'application est installée dans un sous-dossier."
 msgstr ""
 
-#: CHANGELOG.txt:67
+#: CHANGELOG.txt:72
 msgid "Correctif : suivi kilométrique — le graphique garde une taille minimale et s'adapte à la hauteur de l'écran ; « Afficher plus » ne passe plus sous le bouton d'ajout."
 msgstr ""
 
-#: CHANGELOG.txt:68
+#: CHANGELOG.txt:73
 msgid "Amélioration : suivi kilométrique — retour sur l'onglet Kilométrage après l'ajout, la modification ou la suppression d'un relevé."
 msgstr ""
 
-#: CHANGELOG.txt:71
+#: CHANGELOG.txt:76
 msgid "Nouveau : fiche véhicule — plan illustré (vues de côté, arrière et dessus) avec les cotes hors tout et celles de la zone de chargement."
 msgstr ""
 
-#: CHANGELOG.txt:72
+#: CHANGELOG.txt:77
 msgid "Amélioration : fiche véhicule — mise en page revue (notes, photo agrandissable)."
 msgstr ""
 
-#: CHANGELOG.txt:73
+#: CHANGELOG.txt:78
 msgid "Amélioration : Livraisons — les pièces liées ouvrent leur fiche dans Pièces."
 msgstr ""
 
-#: CHANGELOG.txt:74
+#: CHANGELOG.txt:79
 msgid "Amélioration : Pièces — repli des cartes de groupe retiré."
 msgstr ""
 
-#: CHANGELOG.txt:77
+#: CHANGELOG.txt:82
 msgid "Nouveau : Paramètres > Mise à jour — bouton pour supprimer l'archive envoyée sans l'appliquer."
 msgstr ""
 
-#: CHANGELOG.txt:78
+#: CHANGELOG.txt:83
 msgid "Amélioration : badge de mise à jour en pastille aux couleurs du thème ; en-tête qui ne se coupe plus (actions au-dessus du titre si l'espace manque)."
 msgstr ""
 
-#: CHANGELOG.txt:81
+#: CHANGELOG.txt:86
 msgid "Correctif : logos des marques de véhicules invisibles sur certains hébergements (type MIME des SVG déclaré dans .htaccess)."
 msgstr ""
 
-#: CHANGELOG.txt:84
+#: CHANGELOG.txt:89
 msgid "Nouveau : Aide refondue — chaque rubrique est illustrée de captures d'écran."
 msgstr ""
 
-#: CHANGELOG.txt:85
+#: CHANGELOG.txt:90
 msgid "Nouveau : Paramètres — onglet \"Données d'exemple\" : volumes prévus, date de chargement et bouton pour recharger le van d'exemple dans son état d'origine ; aperçu du thème en direct."
 msgstr ""
 
-#: CHANGELOG.txt:86
+#: CHANGELOG.txt:91
 msgid "Amélioration : Menuiserie — renommer un calepinage enregistré."
 msgstr ""
 
-#: CHANGELOG.txt:87
+#: CHANGELOG.txt:92
 msgid "Correctif : Paramètres > Sécurité — détection du serveur mail mise en cache (pages plus rapides sans serveur SMTP)."
 msgstr ""
 
-#: CHANGELOG.txt:90
+#: CHANGELOG.txt:95
 msgid "Nouveau : refonte graphique — tableau de bord, Pièces & coûts, Livraisons, Masses, Phases, Tâches, Outils, Homologation, Galerie, Signets et fiche véhicule repensés ; tuiles de synthèse avec jauge en tête de page ; boutons d'ajout flottants avec bulles d'accueil à la première visite."
 msgstr ""
 
-#: CHANGELOG.txt:91
+#: CHANGELOG.txt:96
 msgid "Nouveau : Pièces & coûts — la page Coûts par poste y est intégrée (répartition et écarts par poste)."
 msgstr ""
 
-#: CHANGELOG.txt:92
+#: CHANGELOG.txt:97
 msgid "Nouveau : tableau de bord — compteurs d'alerte (tâches et livraisons en retard, pièces à commander), huit prochaines échéances et indicateur d'équilibre du poids."
 msgstr ""
 
-#: CHANGELOG.txt:93
+#: CHANGELOG.txt:98
 msgid "Nouveau : Masses — verdict d'équilibre du van (avant / arrière, gauche / droite) avec le centre de gravité sur une cible."
 msgstr ""
 
-#: CHANGELOG.txt:94
+#: CHANGELOG.txt:99
 msgid "Nouveau : Galerie — résumé en tuiles (Favoris en filtre, \"Revivre le chantier\" avec diaporama et photo au hasard)."
 msgstr ""
 
-#: CHANGELOG.txt:95
+#: CHANGELOG.txt:100
 msgid "Amélioration : Menuiserie — Panneaux et Découpes réunis en un seul onglet, en deux étapes."
 msgstr ""
 
-#: CHANGELOG.txt:96
+#: CHANGELOG.txt:101
 msgid "Amélioration : fiche véhicule — logos des marques."
 msgstr ""
 
-#: CHANGELOG.txt:99
+#: CHANGELOG.txt:104
 msgid "Nouveau : Pièces — lien « Voir la livraison » dans la fiche d'une pièce, qui ouvre la livraison associée."
 msgstr ""
 
-#: CHANGELOG.txt:100
+#: CHANGELOG.txt:105
 msgid "Amélioration : Livraisons — bloc « Pièces liées » mis en valeur dans le formulaire."
 msgstr ""
 
-#: CHANGELOG.txt:103
+#: CHANGELOG.txt:108
 msgid "Correctif : Livraisons — le statut déduit des dates n'est plus modifié à chaque frappe, seulement une fois la date validée."
 msgstr ""
 
-#: CHANGELOG.txt:106
+#: CHANGELOG.txt:111
 msgid "Nouveau : timeline des tâches — phases repliables (flèche dans la gélule ; les phases passées et soldées sont repliées d'office) et bouton pour masquer les phases terminées."
 msgstr ""
 
-#: CHANGELOG.txt:107
+#: CHANGELOG.txt:112
 msgid "Amélioration : Pièces — les cartes se rangent en colonnes sans trou."
 msgstr ""
 
-#: CHANGELOG.txt:110
+#: CHANGELOG.txt:115
 msgid "Nouveau : application bilingue français / anglais — langue, unités (métriques ou impériales), format de l'heure et de la date réglables dans Paramètres > Personnalisation > \"Langue et formats\" ; l'installeur propose la langue."
 msgstr ""
 
-#: CHANGELOG.txt:111
+#: CHANGELOG.txt:116
 msgid "Nouveau : Livraisons — vue par statuts (une colonne par statut, cartes avec frise commande → livraison, glisser-déposer pour changer de statut)."
 msgstr ""
 
-#: CHANGELOG.txt:112
+#: CHANGELOG.txt:117
 msgid "Nouveau : Paramètres — changement de l'email administrateur confirmé par un code envoyé à la nouvelle adresse, avec alerte sur l'ancienne ; fonctionne aussi sans serveur mail."
 msgstr ""
 
-#: CHANGELOG.txt:113
+#: CHANGELOG.txt:118
 msgid "Amélioration : Pièces — le statut \"En cours\" est retiré (fusionné avec \"Commandé\", la livraison étant suivie dans Livraisons)."
 msgstr ""
 
-#: CHANGELOG.txt:116
+#: CHANGELOG.txt:121
 msgid "Amélioration : Tâches et Phases — la vue timeline devient la vue par défaut ; barre flottante de zoom (semaine, mois, trimestre, année ; raccourcis W M Q A T), sélecteur de mois et retour à aujourd'hui."
 msgstr ""
 
-#: CHANGELOG.txt:117
+#: CHANGELOG.txt:122
 msgid "Nouveau : timeline des tâches — glisser une barre verticalement pour la ranger sur une autre ligne ou la rattacher à une autre phase ; tâches sans date à déposer sur la frise ; clic droit pour changer statut ou priorité, ou supprimer."
 msgstr ""
 
-#: CHANGELOG.txt:118
+#: CHANGELOG.txt:123
 msgid "Nouveau : timeline — annuler / rétablir les déplacements (Ctrl+Z, Ctrl+Maj+Z) ; phases réordonnables ; dates des phases recalculées après chaque glissé."
 msgstr ""
 
-#: CHANGELOG.txt:119
+#: CHANGELOG.txt:124
 msgid "Amélioration : priorités en badges pleins sur une nouvelle échelle de violets ; listes de statuts et priorités à menu stylé ; priorité modifiable depuis les listes de tâches."
 msgstr ""
 
-#: CHANGELOG.txt:120
+#: CHANGELOG.txt:125
 msgid "Nouveau : catégories colorées (Paramètres) — pastille dans Pièces & coûts, couleurs reprises par le camembert et le tableau des coûts par poste."
 msgstr ""
 
-#: CHANGELOG.txt:121
+#: CHANGELOG.txt:126
 msgid "Amélioration : Pièces & coûts — groupes repliables avec nombre de pièces, montants et avancement des livraisons."
 msgstr ""
 
-#: CHANGELOG.txt:122
+#: CHANGELOG.txt:127
 msgid "Amélioration : boutons \"Ajouter…\" en cartes (Phases, Livraisons, Galerie, Paramètres) ; suppression d'une tâche depuis son formulaire ; statut d'une tâche modifiable depuis la fenêtre de sa phase sans quitter la page."
 msgstr ""
 
-#: CHANGELOG.txt:123
+#: CHANGELOG.txt:128
 msgid "Amélioration : Paramètres — Ctrl+Z / Ctrl+Maj+Z sur les couleurs de personnalisation."
 msgstr ""
 
-#: CHANGELOG.txt:126
+#: CHANGELOG.txt:131
 msgid "Amélioration : Tâches — \"Vue Gantt\" devient \"Vue timeline\" : les tâches d'une phase qui ne se chevauchent pas partagent la même ligne ; déplacer ou redimensionner une barre réorganise les lignes en direct."
 msgstr ""
 
-#: CHANGELOG.txt:129
+#: CHANGELOG.txt:134
 msgid "Amélioration : Gantt des tâches et des phases redessinés — frise des phases à zoom automatique, barres façon carte (rouges si échues), en-tête jour/semaine, fiche d'infos au survol d'une barre."
 msgstr ""
 
-#: CHANGELOG.txt:130
+#: CHANGELOG.txt:135
 msgid "Correctif : une tâche échue non terminée garde son alerte (bannière \"Échéance dépassée\", cloche rouge dans les listes)."
 msgstr ""
 
-#: CHANGELOG.txt:131
+#: CHANGELOG.txt:136
 msgid "Amélioration : Pièces & coûts — une pièce ajoutée ou passée directement à \"Livré\" crée sa livraison, déjà reçue, avec un lien pour la consulter."
 msgstr ""
 
-#: CHANGELOG.txt:132
+#: CHANGELOG.txt:137
 msgid "Amélioration : tableau de bord — boutons \"Voir le détail par zone\" et \"Gérer les relevés\" alignés sur les autres cartes, pastille de couleur retirée des barres de statuts."
 msgstr ""
 
-#: CHANGELOG.txt:135
+#: CHANGELOG.txt:140
 msgid "Nouveau : page Menuiserie (calepinage de meubles, détaillée en 0.17.5 et 0.17.6) ajoutée au menu, avec son chapitre dans l'Aide."
 msgstr ""
 
-#: CHANGELOG.txt:136
+#: CHANGELOG.txt:141
 msgid "Amélioration : van d'exemple — panneau de contreplaqué et découpes de deux meubles (cuisine, lit) pour essayer le calepinage."
 msgstr ""
 
-#: CHANGELOG.txt:139
+#: CHANGELOG.txt:144
 msgid "Nouveau : Menuiserie — modification manuelle du calepinage : glisser-déposer des pièces (aimantation, détection des chevauchements), pivotement, verrouillage, retrait, pivotement manuel d'une pièce pivotable (petit bouton sur la pièce, double-clic ou touche R, y compris dans le bac des pièces non placées), ajout de panneaux, annuler/rétablir, \"Réoptimiser le reste\"."
 msgstr ""
 
-#: CHANGELOG.txt:140
+#: CHANGELOG.txt:145
 msgid "Nouveau : Menuiserie — import des découpes depuis un fichier CSV, Excel ou LibreOffice, avec correspondance des colonnes devinée et aperçu."
 msgstr ""
 
-#: CHANGELOG.txt:141
+#: CHANGELOG.txt:146
 msgid "Nouveau : Menuiserie — mise à jour de Pièces & coûts (quantité, création de la pièce, poids estimé), création d'une tâche de découpe, impression de la feuille de découpe."
 msgstr ""
 
-#: CHANGELOG.txt:142
+#: CHANGELOG.txt:147
 msgid "Nouveau : Menuiserie — séquence de coupe numérotée (scie circulaire) sous chaque panneau, affichable sur le plan et reprise à l'impression."
 msgstr ""
 
-#: CHANGELOG.txt:143
+#: CHANGELOG.txt:148
 msgid "Nouveau : Menuiserie — import d'un dessin DXF (rectangles regroupés par calque, unité du dessin) et lecture des exports CSV d'OpenCutList (colonnes, cotes avec unité) — non validée sur un vrai fichier OpenCutList."
 msgstr ""
 
-#: CHANGELOG.txt:144
+#: CHANGELOG.txt:149
 msgid "Nouveau : Menuiserie — poids estimé de chaque meuble envoyé vers Pièces & coûts, avec sa zone du van, pour la Répartition des masses."
 msgstr ""
 
-#: CHANGELOG.txt:145
+#: CHANGELOG.txt:150
 msgid "Nouveau : Menuiserie — chants par pièce (long, large, pourtour) avec total en mètres dans Découpes et sur la feuille imprimée."
 msgstr ""
 
-#: CHANGELOG.txt:146
+#: CHANGELOG.txt:151
 msgid "Nouveau : Menuiserie — étiquettes autocollantes imprimables (une par pièce : meuble, cotes, panneau, schéma des chants)."
 msgstr ""
 
-#: CHANGELOG.txt:147
+#: CHANGELOG.txt:152
 msgid "Nouveau : Menuiserie — générateur de meubles (caisson avec côtés, dessus, étagères, fond, portes) et contrôle de passage du meuble monté par les ouvertures du véhicule."
 msgstr ""
 
-#: CHANGELOG.txt:148
+#: CHANGELOG.txt:153
 msgid "Nouveau : Menuiserie — pièces non rectangulaires (angle coupé ou arrondi, pièce en L, trapèze, contour importé d'un DXF) : la forme est dessinée sur le plan et sa vraie surface compte dans le poids ; la place réservée dans le panneau reste le rectangle englobant."
 msgstr ""
 
-#: CHANGELOG.txt:151
+#: CHANGELOG.txt:156
 msgid "Nouveau : Menuiserie — calepinage des découpes de meubles : liste des pièces à débiter (saisie ou collage depuis un tableur), stock de panneaux (repris depuis Pièces & coûts), calcul de la disposition qui perd le moins de matière (scie circulaire ou coupe libre, trait de scie, rognage), chutes réutilisables, panneaux à acheter, calepinages enregistrés."
 msgstr ""
 
-#: CHANGELOG.txt:154
+#: CHANGELOG.txt:159
 msgid "Nouveau : Pièces & coûts — vue par fournisseur (pièces regroupées par site ou nom de fournisseur, avec totaux par groupe)."
 msgstr ""
 
-#: CHANGELOG.txt:155
+#: CHANGELOG.txt:160
 msgid "Amélioration : Outils — renommer un calcul enregistré."
 msgstr ""
 
-#: CHANGELOG.txt:158
+#: CHANGELOG.txt:163
 msgid "Nouveau : tableau de bord — clic sur la phase en cours pour voir ses tâches, clic sur une pièce à payer pour la modifier, sans quitter la page."
 msgstr ""
 
-#: CHANGELOG.txt:159
+#: CHANGELOG.txt:164
 msgid "Amélioration : Phases — carte \"Ajouter une phase\" compacte, alignée avec la carte d'avancement."
 msgstr ""
 
-#: CHANGELOG.txt:162
+#: CHANGELOG.txt:167
 msgid "Nouveau : Signets refondus — statut (À voir / Retenu / Commandé / Écarté), prix, épinglage, tâche liée, vue grille ou liste, tri, filtres par statut, budget retenu, reclassement par glisser-déposer, collage d'un lien n'importe où ; prix et catégorie repérés à l'analyse."
 msgstr ""
 
-#: CHANGELOG.txt:163
+#: CHANGELOG.txt:168
 msgid "Nouveau : tableau de bord — cartes \"Pièces à payer\" (avancement des achats) et \"Répartition des statuts\" des tâches."
 msgstr ""
 
-#: CHANGELOG.txt:164
+#: CHANGELOG.txt:169
 msgid "Amélioration : onglets de vues (Phases, Tâches, Pièces) avec pictogrammes."
 msgstr ""
 
-#: CHANGELOG.txt:165
+#: CHANGELOG.txt:170
 msgid "Amélioration : van d'exemple — signets avec statuts, prix et un signet épinglé."
 msgstr ""
 
-#: CHANGELOG.txt:168
+#: CHANGELOG.txt:173
 msgid "Nouveau : Homologation VASP optionnelle par véhicule (réglage dans la fiche véhicule et à la création) ; page, menu et tableau de bord masqués si désactivée."
 msgstr ""
 
-#: CHANGELOG.txt:169
+#: CHANGELOG.txt:174
 msgid "Nouveau : Outils — vignettes cliquables colorées par thématique, badge \"Nouveau\", indicateurs (consommateurs, charge utile, calculs enregistrés) et aperçu du dernier résultat."
 msgstr ""
 
-#: CHANGELOG.txt:170
+#: CHANGELOG.txt:175
 msgid "Amélioration : Galerie — comparateur avant/après avec choix des deux photos et barre déplaçable ; bandeau \"photo du jour\" retiré."
 msgstr ""
 
-#: CHANGELOG.txt:173
+#: CHANGELOG.txt:178
 msgid "Nouveau : Galerie — photo du jour, favoris (cœur), filtres par phase, tri, vues \"par phase\" / \"par date\", comparateur avant/après, diaporama, photo au hasard, visionneuse avec miniatures et balayage tactile."
 msgstr ""
 
-#: CHANGELOG.txt:174
+#: CHANGELOG.txt:179
 msgid "Nouveau : Phases — parcours vertical (une étape par phase le long d'une route) à la place du tableau."
 msgstr ""
 
-#: CHANGELOG.txt:175
+#: CHANGELOG.txt:180
 msgid "Nouveau : Homologation — choix de la DREAL de sa région (lien vers son site), anneau d'avancement, \"prochaine étape\", impression de la check-list."
 msgstr ""
 
-#: CHANGELOG.txt:176
+#: CHANGELOG.txt:181
 msgid "Amélioration : Pièces & coûts — nouvelle présentation (indicateurs, tableau avec jauges par poste, camembert du budget prévu avec infobulles)."
 msgstr ""
 
-#: CHANGELOG.txt:177
+#: CHANGELOG.txt:182
 msgid "Amélioration : schéma de répartition des masses pivoté sur le tableau de bord ; consigne de filtrage par zones sur la page Masses."
 msgstr ""
 
-#: CHANGELOG.txt:178
+#: CHANGELOG.txt:183
 msgid "Amélioration : van d'exemple — 7 photos et favoris supplémentaires dans la galerie."
 msgstr ""
 
-#: CHANGELOG.txt:181
+#: CHANGELOG.txt:186
 msgid "Nouveau : tableau de bord — carte d'identité du véhicule (photo, plaque), dernières photos et avancement de l'homologation."
 msgstr ""
 
-#: CHANGELOG.txt:182
+#: CHANGELOG.txt:187
 msgid "Amélioration : tableau de bord redessiné (indicateurs, phase en cours, échéances, statuts, coûts par poste)."
 msgstr ""
 
-#: CHANGELOG.txt:183
+#: CHANGELOG.txt:188
 msgid "Amélioration : Phases — jauge d'avancement façon compteur de tableau de bord, pourcentage animé."
 msgstr ""
 
-#: CHANGELOG.txt:186
+#: CHANGELOG.txt:191
 msgid "Nouveau : Outils — \"Éclairage\", \"Chauffage\", \"Ventilation et condensation\", \"Disjoncteur différentiel\" et \"Réserve d'eau\" (nouvelle thématique Eau), avec ajout du matériel aux pièces."
 msgstr ""
 
-#: CHANGELOG.txt:189
+#: CHANGELOG.txt:194
 msgid "Amélioration : Prévision ROI masquée du menu, du tableau de bord et de l'aide."
 msgstr ""
 
-#: CHANGELOG.txt:190
+#: CHANGELOG.txt:195
 msgid "Amélioration : Livraisons — à statut égal, les plus récentes en premier dans le tri par statut."
 msgstr ""
 
-#: CHANGELOG.txt:193
+#: CHANGELOG.txt:198
 msgid "Amélioration : Outils — \"Autonomie gaz\" propose les cartouches et bouteilles Campingaz courantes."
 msgstr ""
 
-#: CHANGELOG.txt:194
+#: CHANGELOG.txt:199
 msgid "Amélioration : dates modifiables en ligne validées dès le choix dans le calendrier."
 msgstr ""
 
-#: CHANGELOG.txt:195
+#: CHANGELOG.txt:200
 msgid "Correctif : Livraisons — une livraison peut être reçue avant la date prévue."
 msgstr ""
 
-#: CHANGELOG.txt:198
+#: CHANGELOG.txt:203
 msgid "Nouveau : Outils — \"Autonomie gaz\" et \"Revêtement isolant\" (Armaflex, liège, laine de mouton, XPS), avec ajout du matériel aux pièces."
 msgstr ""
 
-#: CHANGELOG.txt:199
+#: CHANGELOG.txt:204
 msgid "Amélioration : Outils — calculs nommés enregistrés côté serveur, par véhicule (ceux du navigateur sont repris automatiquement)."
 msgstr ""
 
-#: CHANGELOG.txt:202
+#: CHANGELOG.txt:207
 msgid "Amélioration : page 404 illustrée (van animé, message et bouton de retour)."
 msgstr ""
 
-#: CHANGELOG.txt:203
+#: CHANGELOG.txt:208
 msgid "Amélioration : logo vertical allégé."
 msgstr ""
 
-#: CHANGELOG.txt:206
+#: CHANGELOG.txt:211
 msgid "Nouveau : page Homologation — check-list VASP (réception en autocaravane) par véhicule : statut et note par point, points personnalisés, enregistrée côté serveur. L'ancien outil VASP renvoie vers cette page."
 msgstr ""
 
-#: CHANGELOG.txt:207
+#: CHANGELOG.txt:212
 msgid "Nouveau : Outils — \"Temps de recharge\", \"Convertisseur 12 V → 230 V\" et \"Calibre de fusible\", avec ajout du matériel aux pièces."
 msgstr ""
 
-#: CHANGELOG.txt:208
+#: CHANGELOG.txt:213
 msgid "Nouveau : Phases — jauge d'avancement global (tâches et phases terminées)."
 msgstr ""
 
-#: CHANGELOG.txt:209
+#: CHANGELOG.txt:214
 msgid "Amélioration : Tâches — icône de cloche sur les tâches dont l'alerte est activée (listes et Gantt)."
 msgstr ""
 
-#: CHANGELOG.txt:210
+#: CHANGELOG.txt:215
 msgid "Amélioration : filtres mémorisés oubliés après 2 h d'inactivité."
 msgstr ""
 
-#: CHANGELOG.txt:213
+#: CHANGELOG.txt:218
 msgid "Nouveau : Pièces & coûts — champ \"Consommation (W)\" pour les catégories électriques (Électricité, Electronique, Électroménager)."
 msgstr ""
 
-#: CHANGELOG.txt:214
+#: CHANGELOG.txt:219
 msgid "Nouveau : Outils — le bilan énergétique reprend automatiquement les appareils de Pièces & coûts, et leurs puissances sont proposées en tête du catalogue (W ↔ A, section de câble)."
 msgstr ""
 
-#: CHANGELOG.txt:215
+#: CHANGELOG.txt:220
 msgid "Nouveau : Outils — \"Capacité de batterie\" et \"Panneaux solaires\" : bouton \"Ajouter aux pièces\" (batterie, panneaux, régulateur) ; curseurs d'énergie au pas de 1 Wh."
 msgstr ""
 
-#: CHANGELOG.txt:216
+#: CHANGELOG.txt:221
 msgid "Amélioration : van d'exemple — consommations renseignées sur le réfrigérateur et la multiprise 12 V."
 msgstr ""
 
-#: CHANGELOG.txt:219
+#: CHANGELOG.txt:224
 msgid "Nouveau : base de dimensions véhicule étendue (hauteur hors tout, utilitaires Iveco) et utilisée par les calculateurs Outils."
 msgstr ""
 
-#: CHANGELOG.txt:220
+#: CHANGELOG.txt:225
 msgid "Nouveau : Outils — \"Surface ↔ diamètre\" se règle au choix par la surface ou le diamètre, avec les tailles de scies cloches courantes ; \"Aérations\" liste les ouvertures sous forme de cartes."
 msgstr ""
 
-#: CHANGELOG.txt:221
+#: CHANGELOG.txt:226
 msgid "Amélioration : dates modifiables en ligne (Phases, Tâches, Livraisons) — champ en erreur surligné en rouge, chronologie commande → prévue → reçue contrôlée ; une date de réception marque la livraison comme livrée."
 msgstr ""
 
-#: CHANGELOG.txt:222
+#: CHANGELOG.txt:227
 msgid "Amélioration : van d'exemple — signets fictifs avec illustrations dédiées."
 msgstr ""
 
-#: CHANGELOG.txt:223
+#: CHANGELOG.txt:228
 msgid "Correctif : supprimer un véhicule ou le van d'exemple efface aussi ses photos et illustrations du disque."
 msgstr ""
 
-#: CHANGELOG.txt:226
+#: CHANGELOG.txt:231
 msgid "Nouveau : les dimensions extérieures du véhicule (longueur/largeur) sont déduites automatiquement de la marque/modèle/gabarit, et réutilisées par le calculateur \"Aérations\" ; caractéristiques intérieures affichées sur la fiche véhicule quand disponibles."
 msgstr ""
 
-#: CHANGELOG.txt:227
+#: CHANGELOG.txt:232
 msgid "Correctif : quelques gabarits erronés corrigés dans le catalogue véhicule (Scudo, Vivaro C, Transit Custom…)."
 msgstr ""
 
-#: CHANGELOG.txt:228
+#: CHANGELOG.txt:233
 msgid "Amélioration : le favicon suit désormais la couleur principale personnalisée du site, avec une variante sombre automatique."
 msgstr ""
 
-#: CHANGELOG.txt:231
+#: CHANGELOG.txt:236
 msgid "Amélioration : le site s'adresse désormais au vouvoiement partout (formulaires, aide, alertes, email de réinitialisation)."
 msgstr ""
 
-#: CHANGELOG.txt:232
+#: CHANGELOG.txt:237
 msgid "Amélioration : Outils — mise en page du calculateur \"Aérations\" réorganisée."
 msgstr ""
 
-#: CHANGELOG.txt:235
+#: CHANGELOG.txt:240
 msgid "Amélioration : Outils — chaque calculateur s'ouvre sur sa propre page plutôt qu'en popover."
 msgstr ""
 
-#: CHANGELOG.txt:236
+#: CHANGELOG.txt:241
 msgid "Nouveau : calculateur \"Section de câble\" — ajoute directement le câble et le fusible calculés à Pièces & coûts."
 msgstr ""
 
-#: CHANGELOG.txt:239
+#: CHANGELOG.txt:244
 msgid "Nouveau : page \"Aide\" — documentation illustrée du fonctionnement de chaque page de l'application."
 msgstr ""
 
-#: CHANGELOG.txt:240
+#: CHANGELOG.txt:245
 msgid "Nouveau : Répartition des masses — simulation \"2 passagers à l'avant\" (indicative, sans enregistrer)."
 msgstr ""
 
-#: CHANGELOG.txt:241
+#: CHANGELOG.txt:246
 msgid "Amélioration : alerte d'échéance — le titre de la tâche est désormais un lien direct vers celle-ci."
 msgstr ""
 
-#: CHANGELOG.txt:244
+#: CHANGELOG.txt:249
 msgid "Amélioration : Phases — fusion des popovers \"Modifier\" et \"Tâches liées\" en une seule."
 msgstr ""
 
-#: CHANGELOG.txt:245
+#: CHANGELOG.txt:250
 msgid "Correctif : Tâches (vue liste) — une tâche terminée est désormais grisée/barrée et sa date figée, comme dans la vue planning."
 msgstr ""
 
-#: CHANGELOG.txt:248
+#: CHANGELOG.txt:253
 msgid "Nouveau : Gantt (Tâches et Phases) — glisser une barre déplace sa période, tirer une extrémité la redimensionne ; enregistré directement, sans recharger la page."
 msgstr ""
 
-#: CHANGELOG.txt:249
+#: CHANGELOG.txt:254
 msgid "Nouveau : les dates d'une phase se calculent désormais automatiquement à partir de ses tâches liées (début le plus tôt, fin le plus tard) dès qu'au moins une a une date ; elles ne sont alors plus modifiables à la main."
 msgstr ""
 
-#: CHANGELOG.txt:250
+#: CHANGELOG.txt:255
 msgid "Amélioration : Gantt — en-tête (mois/jours) fixé au défilement, synchronisé avec le corps du diagramme."
 msgstr ""
 
-#: CHANGELOG.txt:253
+#: CHANGELOG.txt:258
 msgid "Nouveau : les filtres/recherche/tri sont mémorisés en revenant sur une page (Tâches, Pièces, Livraisons, Signets, Répartition des masses), jusqu'au clic sur \"Réinitialiser\"."
 msgstr ""
 
-#: CHANGELOG.txt:254
+#: CHANGELOG.txt:259
 msgid "Répartition des masses : la colonne \"Zone(s)\" affiche un mini-schéma du van plutôt qu'une liste de noms ; ajustements de largeur de colonnes."
 msgstr ""
 
-#: CHANGELOG.txt:255
+#: CHANGELOG.txt:260
 msgid "Tableau de bord : bloc \"Navigation\" retiré (redondant avec le menu)."
 msgstr ""
 
-#: CHANGELOG.txt:256
+#: CHANGELOG.txt:261
 msgid "Signets : les actions reviennent désormais sur la vue filtrée plutôt que la liste complète."
 msgstr ""
 
-#: CHANGELOG.txt:259
+#: CHANGELOG.txt:264
 msgid "Nouveau : Tâches — alerte d'échéance proche (bannière avec \"Me rappeler plus tard\" / \"Désactiver l'alerte\"), activable par tâche."
 msgstr ""
 
-#: CHANGELOG.txt:260
+#: CHANGELOG.txt:265
 msgid "Amélioration : Tâches — lignes en retard mises en évidence en rouge (vues planning et liste), comme Livraisons."
 msgstr ""
 
-#: CHANGELOG.txt:261
+#: CHANGELOG.txt:266
 msgid "Amélioration : fiche véhicule — regroupement des champs sous \"Caractéristiques\", VIN affiché en plus grand."
 msgstr ""
 
-#: CHANGELOG.txt:262
+#: CHANGELOG.txt:267
 msgid "Correctif : tableau de bord — les livraisons remboursées n'apparaissent plus dans \"Prochaines échéances\" ni dans le compteur \"Livraisons en attente\"."
 msgstr ""
 
-#: CHANGELOG.txt:263
+#: CHANGELOG.txt:268
 msgid "Correctif : van d'exemple — statut de la phase \"Planification\" et nombre d'échéances en retard ajustés pour un scénario de démonstration cohérent."
 msgstr ""
 
-#: CHANGELOG.txt:266
+#: CHANGELOG.txt:271
 msgid "Nouveau : page Outils — 8 calculateurs d'aide à l'aménagement, groupés par thématique : Électricité (W ↔ A, section de câble + fusible, bilan énergétique, capacité de batterie, panneaux solaires), Masses (charge utile restante), Gaz & aération (aérations VASP NF EN 721, surface ↔ diamètre). Résultats calculés en direct, saisies mémorisées sur l'appareil. Résultats indicatifs, à vérifier avec les notices fabricants et la réglementation."
 msgstr ""
 
-#: CHANGELOG.txt:269
+#: CHANGELOG.txt:274
 msgid "Nouveau : Répartition des masses — tri par catégorie ou poids (unitaire/total) sur les tableaux, en plus du tri par poids par défaut."
 msgstr ""
 
-#: CHANGELOG.txt:270
+#: CHANGELOG.txt:275
 msgid "Nouveau : Répartition des masses — filtres par catégorie et par zone disponibles en multi-select (comme les autres pages), avec un champ de recherche par nom/fournisseur/note ; le schéma du van reste cliquable et filtre exactement la même chose."
 msgstr ""
 
-#: CHANGELOG.txt:271
+#: CHANGELOG.txt:276
 msgid "Nouveau : Répartition des masses — poids total affiché quand plusieurs emplacements sont sélectionnés dans le filtre."
 msgstr ""
 
-#: CHANGELOG.txt:272
+#: CHANGELOG.txt:277
 msgid "Correctif : Répartition des masses — la position de défilement n'était plus conservée lors d'une modification rapide du poids ou de l'exclusion directement dans un tableau."
 msgstr ""
 
-#: CHANGELOG.txt:273
+#: CHANGELOG.txt:278
 msgid "Correctif : Répartition des masses — espacement entre les blocs aligné sur le reste de l'application (doublé par erreur) ; colonnes des tableaux désormais alignées entre elles en mode filtré par emplacement ; la flèche de tri de \"Poids total\" débordait sur la colonne \"Zone(s)\"."
 msgstr ""
 
-#: CHANGELOG.txt:274
+#: CHANGELOG.txt:279
 msgid "Correctif : Répartition des masses — zones sélectionnées dans le schéma du van plus visibles (contour et halo dans la couleur d'accent du thème plutôt qu'un bleu proche de celui du remplissage)."
 msgstr ""
 
-#: CHANGELOG.txt:275
+#: CHANGELOG.txt:280
 msgid "Correctif : Pièces & coûts — colonnes désormais alignées entre les catégories (vue par catégorie) ; icônes de suppression harmonisées (Livraisons, Véhicule)."
 msgstr ""
 
-#: CHANGELOG.txt:278
+#: CHANGELOG.txt:283
 msgid "Nouveau : page \"Répartition des masses\" — détail du poids par zone, tri par poids, pièces à compléter (poids/zone manquant) ou exclues du calcul."
 msgstr ""
 
-#: CHANGELOG.txt:281
+#: CHANGELOG.txt:286
 msgid "Nouveau : la position de défilement est conservée après une modification rapide (statut, date...) sur un tableau."
 msgstr ""
 
-#: CHANGELOG.txt:282
+#: CHANGELOG.txt:287
 msgid "Fiche véhicule : plaque d'immatriculation stylée, photo affichée sans recadrage, mise en page retouchée."
 msgstr ""
 
-#: CHANGELOG.txt:285
+#: CHANGELOG.txt:290
 msgid "Nouveau : l'application s'appelle désormais Vantastik — nouveau logo (variantes horizontale et verticale, couleurs suivant le thème), nom mis à jour partout (titres de page, emails)."
 msgstr ""
 
-#: CHANGELOG.txt:286
+#: CHANGELOG.txt:291
 msgid "Correctif : fiche véhicule (mobile) — titre \"Suivi du kilométrage\" repositionné juste au-dessus de son formulaire au lieu de rester collé en haut de page."
 msgstr ""
 
-#: CHANGELOG.txt:287
+#: CHANGELOG.txt:292
 msgid "Correctif : boutons d'action (Enregistrer / Retour / Supprimer) — un bouton passe à la ligne suivante plutôt que de voir son texte se couper quand la largeur manque."
 msgstr ""
 
-#: CHANGELOG.txt:290
+#: CHANGELOG.txt:295
 msgid "Livraisons : le coût réel d'une pièce reprend le coût prévu à la création ; colonne \"Article\" sur une ligne (infobulle si tronqué)."
 msgstr ""
 
-#: CHANGELOG.txt:291
+#: CHANGELOG.txt:296
 msgid "Véhicule : titre de la page mis à jour avec le nom du van."
 msgstr ""
 
-#: CHANGELOG.txt:294
+#: CHANGELOG.txt:299
 msgid "Correctif : courbe de kilométrage — lissage revu (interpolation monotone) pour ne plus déformer la courbe sur des relevés très inégalement espacés."
 msgstr ""
 
-#: CHANGELOG.txt:297
+#: CHANGELOG.txt:302
 msgid "Nouveau : tableau de bord — plusieurs phases en cours affichées en parallèle (au lieu d'une seule)."
 msgstr ""
 
-#: CHANGELOG.txt:298
+#: CHANGELOG.txt:303
 msgid "Nouveau : Véhicule — notes optionnelles sur les relevés de kilométrage."
 msgstr ""
 
-#: CHANGELOG.txt:299
+#: CHANGELOG.txt:304
 msgid "Amélioration : charge utile (PTAC) — alerte progressive (orange puis rouge) avant le dépassement."
 msgstr ""
 
-#: CHANGELOG.txt:300
+#: CHANGELOG.txt:305
 msgid "Correctif : courbe de kilométrage — tracé qui pouvait rebrousser chemin avec des relevés espacés de façon inégale."
 msgstr ""
 
-#: CHANGELOG.txt:303
+#: CHANGELOG.txt:308
 msgid "Nouveau : Véhicule — suivi du kilométrage (relevés datés, courbe et projection à un an sur le tableau de bord)."
 msgstr ""
 
-#: CHANGELOG.txt:304
+#: CHANGELOG.txt:309
 msgid "Nouveau : Livraisons — une livraison peut regrouper plusieurs pièces, avec coûts et dates éditables dans le tableau."
 msgstr ""
 
-#: CHANGELOG.txt:305
+#: CHANGELOG.txt:310
 msgid "Nouveau : statuts Pièces/Livraisons et Phases/Tâches désormais synchronisés automatiquement."
 msgstr ""
 
-#: CHANGELOG.txt:306
+#: CHANGELOG.txt:311
 msgid "Nouveau : ajout rapide d'une tâche ou d'une pièce depuis les vues groupées ; échéances du tableau de bord éditables en popover."
 msgstr ""
 
-#: CHANGELOG.txt:307
+#: CHANGELOG.txt:312
 msgid "Nouveau : Gantt — repères jour par jour et week-ends ; Signets — illustrations SVG acceptées."
 msgstr ""
 
-#: CHANGELOG.txt:308
+#: CHANGELOG.txt:313
 msgid "Correctif : message d'erreur de mise à jour plus clair (archive invalide vs. pas plus récente)."
 msgstr ""
 
-#: CHANGELOG.txt:309
+#: CHANGELOG.txt:314
 msgid "Correctif : photos du van d'exemple qui pouvaient devenir cassées après une mise à jour."
 msgstr ""
 
-#: CHANGELOG.txt:310
+#: CHANGELOG.txt:315
 msgid "Correctif : fichiers utiles au développement local (config d'IDE, scripts de démarrage, README) exclus du paquet livré."
 msgstr ""
 
-#: CHANGELOG.txt:313
+#: CHANGELOG.txt:318
 msgid "Correctif : débordement de colonnes sur la vue par catégorie de Pièces & coûts."
 msgstr ""
 
-#: CHANGELOG.txt:316
+#: CHANGELOG.txt:321
 msgid "Tâches : tri par colonne dans la vue planning."
 msgstr ""
 
-#: CHANGELOG.txt:319
+#: CHANGELOG.txt:324
 msgid "Pièces & coûts : totaux par catégorie, libellés de coûts clarifiés."
 msgstr ""
 
-#: CHANGELOG.txt:322
+#: CHANGELOG.txt:327
 msgid "Nouveau : logo de l'application."
 msgstr ""
 
-#: CHANGELOG.txt:323
+#: CHANGELOG.txt:328
 msgid "Pièces & coûts : tri par colonne dans la vue par catégorie."
 msgstr ""
 
-#: CHANGELOG.txt:324
+#: CHANGELOG.txt:329
 msgid "Correctif : le tri de la vue liste des pièces repassait sur l'autre vue."
 msgstr ""
 
-#: CHANGELOG.txt:327
+#: CHANGELOG.txt:332
 msgid "Nouveau : édition rapide (clic sur le nom) pour Pièces, Tâches et Livraisons."
 msgstr ""
 
-#: CHANGELOG.txt:328
+#: CHANGELOG.txt:333
 msgid "Pièces & coûts : remplissage automatique du coût réel, présentation améliorée."
 msgstr ""
 
-#: CHANGELOG.txt:329
+#: CHANGELOG.txt:334
 msgid "Phases : réordonnancement simplifié au glisser-déposer."
 msgstr ""
 
-#: CHANGELOG.txt:332
+#: CHANGELOG.txt:337
 msgid "Nouveau : Sécurité — mot de passe oublié par email, connexion mémorisée."
 msgstr ""
 
-#: CHANGELOG.txt:333
+#: CHANGELOG.txt:338
 msgid "Nouveau : édition du statut directement depuis les tableaux (Tâches, Pièces, Livraisons, Phases)."
 msgstr ""
 
-#: CHANGELOG.txt:334
+#: CHANGELOG.txt:339
 msgid "Nouveau : Pièces & coûts — vue par catégorie."
 msgstr ""
 
-#: CHANGELOG.txt:335
+#: CHANGELOG.txt:340
 msgid "Nouveau : Livraisons — suivi des retours et remboursements."
 msgstr ""
 
-#: CHANGELOG.txt:336
+#: CHANGELOG.txt:341
 msgid "Tâches : vue Planning par défaut ; Gantt centré sur aujourd'hui."
 msgstr ""
 
-#: CHANGELOG.txt:337
+#: CHANGELOG.txt:342
 msgid "Correctifs d'affichage divers (tableau de bord, Signets, popovers)."
 msgstr ""
 
-#: CHANGELOG.txt:340
+#: CHANGELOG.txt:345
 msgid "Nouveau : Pièces & coûts — extraction automatique des infos depuis une fiche produit."
 msgstr ""
 
-#: CHANGELOG.txt:343
+#: CHANGELOG.txt:348
 msgid "Correctifs d'affichage (Coûts par poste, tableau de bord)."
 msgstr ""
 
-#: CHANGELOG.txt:346
+#: CHANGELOG.txt:351
 msgid "Correctif : Signets — remplacement de l'illustration."
 msgstr ""
 
-#: CHANGELOG.txt:349
+#: CHANGELOG.txt:354
 msgid "Nouveau : page Signets pour sauvegarder des liens web."
 msgstr ""
 
-#: CHANGELOG.txt:352
+#: CHANGELOG.txt:357
 msgid "Nouveau : favicon de l'application."
 msgstr ""
 
-#: CHANGELOG.txt:355
+#: CHANGELOG.txt:360
 msgid "Nouveau : conversion automatique des photos en WebP (chargement plus rapide)."
 msgstr ""
 
-#: CHANGELOG.txt:356
+#: CHANGELOG.txt:361
 msgid "Correctifs d'affichage (filtres)."
 msgstr ""
 
-#: CHANGELOG.txt:359
+#: CHANGELOG.txt:364
 msgid "Correctif : mise en cache du navigateur empêchant les filtres de s'ouvrir après une mise à jour."
 msgstr ""
 
-#: CHANGELOG.txt:362
+#: CHANGELOG.txt:367
 msgid "Nouveau : filtres multi-sélection et filtre de période (Tâches, Pièces, Livraisons)."
 msgstr ""
 
-#: CHANGELOG.txt:363
+#: CHANGELOG.txt:368
 msgid "Correctifs mineurs."
 msgstr ""
 
-#: CHANGELOG.txt:366
+#: CHANGELOG.txt:371
 msgid "Pièces & coûts et Livraisons : nombreuses améliorations d'ergonomie et correctifs."
 msgstr ""
 
-#: CHANGELOG.txt:367
+#: CHANGELOG.txt:372
 msgid "Nouvelle couleur principale par défaut."
 msgstr ""
 
-#: CHANGELOG.txt:370
+#: CHANGELOG.txt:375
 msgid "Correctifs d'affichage mobile."
 msgstr ""
 
-#: CHANGELOG.txt:373
+#: CHANGELOG.txt:378
 msgid "Nouveau : le tableau de bord affiche la phase en cours et les prochaines échéances."
 msgstr ""
 
-#: CHANGELOG.txt:374
+#: CHANGELOG.txt:379
 msgid "Nouveau : Tâches — vue planning filtrable par phase."
 msgstr ""
 
-#: CHANGELOG.txt:377
+#: CHANGELOG.txt:382
 msgid "Correctif : contraste des couleurs."
 msgstr ""
 
-#: CHANGELOG.txt:380
+#: CHANGELOG.txt:385
 msgid "Correctifs sur le thème et la mise à jour."
 msgstr ""
 
-#: CHANGELOG.txt:383
+#: CHANGELOG.txt:388
 msgid "Nouveau : thème sombre et personnalisation des couleurs."
 msgstr ""
 
-#: CHANGELOG.txt:386
+#: CHANGELOG.txt:391
 msgid "Nouveau : mise à jour de l'application depuis Paramètres, journal des modifications, personnalisation des couleurs."
 msgstr ""
 
-#: CHANGELOG.txt:389
+#: CHANGELOG.txt:394
 msgid "Nouveau : vue Gantt et sélecteur de période pour les tâches et phases."
 msgstr ""
 
-#: CHANGELOG.txt:390
+#: CHANGELOG.txt:395
 msgid "Nombreux correctifs (galerie, mobile)."
 msgstr ""
 
-#: CHANGELOG.txt:393
+#: CHANGELOG.txt:398
 msgid "Nouveau : auto-complétion Marque/Modèle sur la fiche véhicule."
 msgstr ""
 
-#: CHANGELOG.txt:396
+#: CHANGELOG.txt:401
 msgid "Version de référence."
 msgstr ""
 
@@ -940,7 +952,7 @@ msgid_plural "%d tâches"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/app.js:775 assets/app.js:1082 assets/app.js:1802 assets/app.js:2938 assets/vasp.js:259 assets/vasp.js:422
+#: assets/app.js:775 assets/app.js:1082 assets/app.js:1802 assets/app.js:2940 assets/vasp.js:259 assets/vasp.js:422
 msgid "%d %%"
 msgstr ""
 
@@ -988,7 +1000,7 @@ msgstr ""
 msgid "Supprimer la tâche"
 msgstr ""
 
-#: assets/app.js:1334 assets/app.js:3019 assets/app.js:3554 views/dashboard.php:204 views/livraisons/_carte.php:28 views/livraisons/_synthese.php:29 views/livraisons/_synthese.php:118 views/taches/index.php:43 views/taches/index.php:192 views/taches/index.php:426
+#: assets/app.js:1334 assets/app.js:3021 assets/app.js:3556 views/dashboard.php:204 views/livraisons/_carte.php:28 views/livraisons/_synthese.php:29 views/livraisons/_synthese.php:118 views/taches/index.php:43 views/taches/index.php:192 views/taches/index.php:426
 msgid "Aujourd'hui"
 msgstr ""
 
@@ -1020,7 +1032,7 @@ msgstr ""
 msgid "%d j"
 msgstr ""
 
-#: assets/app.js:1786 assets/app.js:3018 views/dashboard.php:203 views/taches/index.php:42
+#: assets/app.js:1786 assets/app.js:3020 views/dashboard.php:203 views/taches/index.php:42
 msgid "En retard de %d j"
 msgid_plural "En retard de %d j"
 msgstr[0] ""
@@ -1054,7 +1066,7 @@ msgstr ""
 msgid "Rétabli : couleurs"
 msgstr ""
 
-#: assets/app.js:2872 assets/calepinage.js:742 assets/calepinage.js:935 assets/calepinage.js:1206 assets/calepinage.js:1395 assets/calepinage.js:1571 assets/calepinage.js:2732 assets/calepinage.js:2951 assets/calepinage.js:3103 assets/calepinage.js:3469 assets/calepinage.js:3581 views/bloc-notes/index.php:59 views/bloc-notes/index.php:80 views/bloc-notes/index.php:100 views/galerie/_edit.php:55 views/galerie/_edit.php:57 views/galerie/_upload.php:43 views/galerie/index.php:242 views/livraisons/_form.php:116 views/livraisons/_form.php:118 views/parametres/index.php:397 views/phases/_form.php:76 views/phases/_form.php:78 views/pieces/_form.php:212 views/pieces/_form.php:214 views/roi/_scenario_form.php:33 views/roi/_scenario_form.php:35 views/signets/_form.php:122 views/signets/index.php:141 views/taches/_form.php:117 views/taches/_form.php:119 views/vasp/index.php:121 views/vehicule/index.php:227 views/vehicule/index.php:381 views/vehicule/index.php:413 views/vehicule/index.php:473
+#: assets/app.js:2872 assets/calepinage.js:742 assets/calepinage.js:935 assets/calepinage.js:1206 assets/calepinage.js:1395 assets/calepinage.js:1571 assets/calepinage.js:2732 assets/calepinage.js:2951 assets/calepinage.js:3103 assets/calepinage.js:3469 assets/calepinage.js:3581 views/bloc-notes/index.php:59 views/bloc-notes/index.php:81 views/bloc-notes/index.php:103 views/galerie/_edit.php:55 views/galerie/_edit.php:57 views/galerie/_upload.php:43 views/galerie/index.php:242 views/livraisons/_form.php:116 views/livraisons/_form.php:118 views/parametres/index.php:397 views/phases/_form.php:76 views/phases/_form.php:78 views/pieces/_form.php:212 views/pieces/_form.php:214 views/roi/_scenario_form.php:33 views/roi/_scenario_form.php:35 views/signets/_form.php:122 views/signets/index.php:141 views/taches/_form.php:117 views/taches/_form.php:119 views/vasp/index.php:121 views/vehicule/index.php:227 views/vehicule/index.php:381 views/vehicule/index.php:413 views/vehicule/index.php:473
 msgid "Annuler"
 msgstr ""
 
@@ -1066,240 +1078,244 @@ msgstr ""
 msgid "Confirmer"
 msgstr ""
 
-#: assets/app.js:3012
+#: assets/app.js:3014
 msgid "Durée : %d jour"
 msgid_plural "Durée : %d jours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/app.js:3019 views/dashboard.php:204 views/livraisons/_carte.php:28 views/livraisons/_synthese.php:29 views/taches/index.php:43
+#: assets/app.js:3021 views/dashboard.php:204 views/livraisons/_carte.php:28 views/livraisons/_synthese.php:29 views/taches/index.php:43
 msgid "Demain"
 msgstr ""
 
-#: assets/app.js:3019 views/dashboard.php:204 views/livraisons/_carte.php:28 views/livraisons/_synthese.php:29 views/taches/index.php:43
+#: assets/app.js:3021 views/dashboard.php:204 views/livraisons/_carte.php:28 views/livraisons/_synthese.php:29 views/taches/index.php:43
 msgid "Dans %d j"
 msgid_plural "Dans %d j"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/app.js:3240
+#: assets/app.js:3242
 msgid "Pays/constructeur non reconnus localement."
 msgstr ""
 
-#: assets/app.js:3243
+#: assets/app.js:3245
 msgid "Détecté : %s (%s)"
 msgstr ""
 
-#: assets/app.js:3243
+#: assets/app.js:3245
 msgid "constructeur inconnu"
 msgstr ""
 
-#: assets/app.js:3249
+#: assets/app.js:3251
 msgid "utiliser"
 msgstr ""
 
-#: assets/app.js:3440 assets/app.js:4534 src/helpers.php:1419
+#: assets/app.js:3442 assets/app.js:4536 src/helpers.php:1419
 msgid "Aucun résultat"
 msgstr ""
 
-#: assets/app.js:3440
+#: assets/app.js:3442
 msgid "Aucune suggestion — saisie libre"
 msgstr ""
 
-#: assets/app.js:3504 views/phases/_form.php:35 views/taches/_form.php:31
+#: assets/app.js:3506 views/phases/_form.php:35 views/taches/_form.php:31
 msgid "Choisir une période"
 msgstr ""
 
-#: assets/app.js:3553
+#: assets/app.js:3555
 msgid "Effacer"
 msgstr ""
 
-#: assets/app.js:3773 assets/app.js:3896 assets/app.js:3939
+#: assets/app.js:3775 assets/app.js:3898 assets/app.js:3941
 msgid "Hors tout"
 msgstr ""
 
-#: assets/app.js:3832 assets/app.js:3899 assets/app.js:3900 assets/app.js:3901 assets/app.js:3902
+#: assets/app.js:3834 assets/app.js:3901 assets/app.js:3902 assets/app.js:3903 assets/app.js:3904
 msgid "Zone de chargement"
 msgstr ""
 
-#: assets/app.js:3834
+#: assets/app.js:3836
 msgid "Passage de roue"
 msgstr ""
 
-#: assets/app.js:3885 assets/app.js:3897 assets/app.js:3901 assets/app.js:3910 assets/calepinage-import.js:193 assets/calepinage-import.js:242 assets/calepinage.js:992 assets/calepinage.js:2018 assets/outils.js:1930 views/outils/show.php:213 views/outils/show.php:1431 views/outils/show.php:2121
+#: assets/app.js:3887 assets/app.js:3899 assets/app.js:3903 assets/app.js:3912 assets/calepinage-import.js:193 assets/calepinage-import.js:242 assets/calepinage.js:992 assets/calepinage.js:2018 assets/outils.js:1930 views/outils/show.php:213 views/outils/show.php:1431 views/outils/show.php:2121
 msgid "Largeur"
 msgstr ""
 
-#: assets/app.js:3886 assets/app.js:3898 assets/app.js:3902 assets/app.js:3911 views/outils/show.php:214 views/outils/show.php:1432 views/outils/show.php:2122
+#: assets/app.js:3888 assets/app.js:3900 assets/app.js:3904 assets/app.js:3913 views/outils/show.php:214 views/outils/show.php:1432 views/outils/show.php:2122
 msgid "Hauteur"
 msgstr ""
 
-#: assets/app.js:3894
+#: assets/app.js:3896
 msgid "Dimensions"
 msgstr ""
 
-#: assets/app.js:3897 assets/app.js:3900 assets/app.js:3909 assets/calepinage-import.js:193 assets/calepinage-import.js:241 assets/calepinage.js:992 assets/calepinage.js:2018 assets/outils.js:1929 assets/outils.js:2019 views/outils/show.php:212 views/outils/show.php:1430 views/outils/show.php:2120
+#: assets/app.js:3899 assets/app.js:3902 assets/app.js:3911 assets/calepinage-import.js:193 assets/calepinage-import.js:241 assets/calepinage.js:992 assets/calepinage.js:2018 assets/outils.js:1929 assets/outils.js:2019 views/outils/show.php:212 views/outils/show.php:1430 views/outils/show.php:2120
 msgid "Longueur"
 msgstr ""
 
-#: assets/app.js:3903
+#: assets/app.js:3905
 msgid "Entre roues"
 msgstr ""
 
-#: assets/app.js:3903
+#: assets/app.js:3905
 msgid "Entre les passages de roues"
 msgstr ""
 
-#: assets/app.js:3906 assets/app.js:3941
+#: assets/app.js:3908 assets/app.js:3943
 msgid "Volume utile"
 msgstr ""
 
-#: assets/app.js:3907
+#: assets/app.js:3909
 msgid "litres"
 msgstr ""
 
-#: assets/app.js:3908
+#: assets/app.js:3910
 msgid "Zone de chargement, part de l'encombrement hors tout"
 msgstr ""
 
-#: assets/app.js:3913 src/Controllers/MenuiserieController.php:156
+#: assets/app.js:3915 src/Controllers/MenuiserieController.php:156
 msgid "Porte latérale coulissante"
 msgstr ""
 
-#: assets/app.js:3914 src/Controllers/MenuiserieController.php:157
+#: assets/app.js:3916 src/Controllers/MenuiserieController.php:157
 msgid "Porte arrière"
 msgstr ""
 
-#: assets/app.js:3929
+#: assets/app.js:3931
 msgid "Longueur hors tout %s · largeur hors tout %s · hauteur hors tout %s"
 msgstr ""
 
-#: assets/app.js:3930
+#: assets/app.js:3932
 msgid "Longueur hors tout %s · largeur hors tout %s"
 msgstr ""
 
-#: assets/app.js:4068 src/Controllers/VehiculeController.php:387
+#: assets/app.js:4070 src/Controllers/VehiculeController.php:387
 msgid "La date d'achat ne peut pas être antérieure à la première mise en circulation."
 msgstr ""
 
-#: assets/app.js:4078 src/Controllers/AuthController.php:117 src/Controllers/SettingsController.php:475
+#: assets/app.js:4080 src/Controllers/AuthController.php:117 src/Controllers/SettingsController.php:475
 msgid "La confirmation ne correspond pas au nouveau mot de passe."
 msgstr ""
 
-#: assets/app.js:4410 assets/calepinage.js:118 assets/calepinage.js:3406 views/bloc-notes/index.php:49 views/bloc-notes/index.php:69 views/bloc-notes/index.php:90 views/bloc-notes/index.php:111 views/bloc-notes/index.php:123 views/dashboard.php:264 views/dashboard.php:296 views/dashboard.php:307 views/dashboard.php:321 views/galerie/index.php:62 views/galerie/index.php:189 views/galerie/index.php:209 views/galerie/index.php:252 views/galerie/index.php:272 views/layout-onboarding.php:55 views/layout.php:333 views/layout.php:404 views/livraisons/index.php:15 views/livraisons/index.php:140 views/masses/index.php:253 views/masses/index.php:322 views/masses/index.php:381 views/outils/show.php:139 views/outils/show.php:165 views/outils/show.php:2248 views/phases/index.php:171 views/phases/index.php:306 views/pieces/index.php:17 views/pieces/index.php:247 views/pieces/index.php:265 views/roi/index.php:43 views/roi/index.php:93 views/signets/index.php:44 views/signets/index.php:235 views/taches/index.php:215 views/taches/index.php:233 views/taches/index.php:365 views/taches/index.php:379 views/taches/index.php:433 views/taches/index.php:448 views/taches/index.php:578 views/vasp/index.php:92 views/vehicule/index.php:360 views/vehicule/index.php:391 views/vehicule/index.php:454 views/vehicule/index.php:491 views/vehicule/index.php:503
+#: assets/app.js:4412 assets/calepinage.js:118 assets/calepinage.js:3406 views/bloc-notes/index.php:49 views/bloc-notes/index.php:69 views/bloc-notes/index.php:91 views/bloc-notes/index.php:114 views/bloc-notes/index.php:126 views/dashboard.php:264 views/dashboard.php:296 views/dashboard.php:307 views/dashboard.php:321 views/galerie/index.php:62 views/galerie/index.php:189 views/galerie/index.php:209 views/galerie/index.php:252 views/galerie/index.php:272 views/layout-onboarding.php:55 views/layout.php:333 views/layout.php:404 views/livraisons/index.php:15 views/livraisons/index.php:140 views/masses/index.php:253 views/masses/index.php:322 views/masses/index.php:381 views/outils/show.php:139 views/outils/show.php:165 views/outils/show.php:2248 views/phases/index.php:171 views/phases/index.php:306 views/pieces/index.php:17 views/pieces/index.php:247 views/pieces/index.php:265 views/roi/index.php:43 views/roi/index.php:93 views/signets/index.php:44 views/signets/index.php:235 views/taches/index.php:215 views/taches/index.php:233 views/taches/index.php:365 views/taches/index.php:379 views/taches/index.php:433 views/taches/index.php:448 views/taches/index.php:578 views/vasp/index.php:92 views/vehicule/index.php:360 views/vehicule/index.php:391 views/vehicule/index.php:454 views/vehicule/index.php:491 views/vehicule/index.php:503
 msgid "Fermer"
 msgstr ""
 
-#: assets/app.js:4435 views/vehicule/index.php:44
+#: assets/app.js:4437 views/vehicule/index.php:44
 msgid "Changer la photo"
 msgstr ""
 
-#: assets/app.js:4487 src/helpers.php:1378
+#: assets/app.js:4489 src/helpers.php:1378
 msgid "Rechercher…"
 msgstr ""
 
-#: assets/app.js:4588
+#: assets/app.js:4590
 msgid "%d sélectionnés"
 msgstr ""
 
-#: assets/app.js:4715 views/livraisons/_form.php:94 views/pieces/index.php:84 views/pieces/index.php:216
+#: assets/app.js:4717 views/livraisons/_form.php:94 views/pieces/index.php:84 views/pieces/index.php:216
 msgid "Coût réel"
 msgstr ""
 
-#: assets/app.js:4717 views/livraisons/_form.php:98
+#: assets/app.js:4719 views/livraisons/_form.php:98
 msgid "Retirer cette pièce de la livraison"
 msgstr ""
 
-#: assets/app.js:4863 views/galerie/index.php:102
+#: assets/app.js:4865 views/galerie/index.php:102
 msgid "%d photo sélectionnée"
 msgid_plural "%d photos sélectionnées"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/app.js:4864
+#: assets/app.js:4866
 msgid "Supprimer ces %d photos ?"
 msgstr ""
 
-#: assets/app.js:4864 views/galerie/_edit.php:62 views/galerie/index.php:168 views/galerie/index.php:202
+#: assets/app.js:4866 views/galerie/_edit.php:62 views/galerie/index.php:168 views/galerie/index.php:202
 msgid "Supprimer cette photo ?"
 msgstr ""
 
-#: assets/app.js:5043
+#: assets/app.js:5045
 msgid "Date inconnue"
 msgstr ""
 
-#: assets/app.js:5068 views/vehicule/onboarding.php:52
+#: assets/app.js:5070 views/vehicule/onboarding.php:52
 msgid "%d photo"
 msgid_plural "%d photos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/app.js:5190
+#: assets/app.js:5192
 msgid "Avant · %s"
 msgstr ""
 
-#: assets/app.js:5191
+#: assets/app.js:5193
 msgid "Après · %s"
 msgstr ""
 
-#: assets/app.js:5402
+#: assets/app.js:5404
 msgid "%s Utilisez plutôt le bookmarklet « + Ajouter à Signets » ci-dessous, depuis la page du produit."
 msgstr ""
 
-#: assets/app.js:5444
+#: assets/app.js:5446
 msgid "Aucune image"
 msgstr ""
 
-#: assets/app.js:5503
+#: assets/app.js:5505
 msgid "Analyse de la page en cours…"
 msgstr ""
 
-#: assets/app.js:5514 assets/app.js:5523 assets/app.js:5946 assets/app.js:5956
+#: assets/app.js:5516 assets/app.js:5525 assets/app.js:5948 assets/app.js:5958
 msgid "Impossible d'analyser cette page."
 msgstr ""
 
-#: assets/app.js:5518 assets/app.js:5950
+#: assets/app.js:5520 assets/app.js:5952
 msgid "Ce site bloque la récupération automatique."
 msgstr ""
 
-#: assets/app.js:5529
+#: assets/app.js:5531
 msgid "Collez ou glissez un lien à analyser."
 msgstr ""
 
-#: assets/app.js:5586
+#: assets/app.js:5588
 msgid "Déposez un lien (URL), pas un fichier."
 msgstr ""
 
-#: assets/app.js:5689
+#: assets/app.js:5691
 msgid "Lien copié"
 msgstr ""
 
-#: assets/app.js:5697
+#: assets/app.js:5699
 msgid "Copiez ce lien :"
 msgstr ""
 
-#: assets/app.js:5848
+#: assets/app.js:5850
 msgid "Ce SVG n'a pas pu être converti, réessayez avec un autre fichier."
 msgstr ""
 
-#: assets/app.js:5935
+#: assets/app.js:5937
 msgid "Collez une URL de fiche produit."
 msgstr ""
 
-#: assets/app.js:5936
+#: assets/app.js:5938
 msgid "Analyse en cours…"
 msgstr ""
 
-#: assets/app.js:5954
+#: assets/app.js:5956
 msgid "Informations récupérées — vérifiez-les avant d'enregistrer."
 msgstr ""
 
-#: assets/app.js:6026
+#: assets/app.js:6028
 msgid "Informations récupérées depuis le bookmarklet — vérifiez-les avant d'enregistrer."
 msgstr ""
 
-#: assets/bloc-notes.js:114
+#: assets/bloc-notes.js:115
 msgid "Supprimer cette liste et tous ses éléments ?"
+msgstr ""
+
+#: assets/bloc-notes.js:116
+msgid "Supprimer cette liste ?"
 msgstr ""
 
 #: assets/calepinage-import.js:193
@@ -2361,7 +2377,7 @@ msgstr ""
 msgid "ex. Cuisine et lit"
 msgstr ""
 
-#: assets/calepinage.js:1571 views/bloc-notes/index.php:81 views/bloc-notes/index.php:101 views/galerie/_edit.php:59 views/livraisons/_form.php:120 views/outils/show.php:2216 views/parametres/index.php:116 views/parametres/index.php:175 views/parametres/index.php:199 views/phases/_form.php:80 views/pieces/_form.php:216 views/roi/_scenario_form.php:31 views/signets/_form.php:123 views/taches/_form.php:121 views/vehicule/index.php:219 views/vehicule/index.php:380
+#: assets/calepinage.js:1571 views/bloc-notes/index.php:82 views/bloc-notes/index.php:104 views/galerie/_edit.php:59 views/livraisons/_form.php:120 views/outils/show.php:2216 views/parametres/index.php:116 views/parametres/index.php:175 views/parametres/index.php:199 views/phases/_form.php:80 views/pieces/_form.php:216 views/roi/_scenario_form.php:31 views/signets/_form.php:123 views/taches/_form.php:121 views/vehicule/index.php:219 views/vehicule/index.php:380
 msgid "Enregistrer"
 msgstr ""
 
@@ -9156,15 +9172,15 @@ msgstr ""
 msgid "Élément"
 msgstr ""
 
-#: views/bloc-notes/_item.php:10 views/bloc-notes/_liste.php:60 views/galerie/index.php:165 views/livraisons/_carte.php:38 views/livraisons/_row_liste.php:62 views/outils/show.php:2207 views/parametres/index.php:34 views/parametres/index.php:83 views/phases/index.php:101 views/pieces/_row.php:55 views/pieces/_row_liste.php:52 views/roi/index.php:72 views/taches/index.php:340 views/taches/index.php:557 views/vehicule/index.php:218 views/vehicule/index.php:295
+#: views/bloc-notes/_item.php:10 views/galerie/index.php:165 views/livraisons/_carte.php:38 views/livraisons/_row_liste.php:62 views/outils/show.php:2207 views/parametres/index.php:34 views/parametres/index.php:83 views/phases/index.php:101 views/pieces/_row.php:55 views/pieces/_row_liste.php:52 views/roi/index.php:72 views/taches/index.php:340 views/taches/index.php:557 views/vehicule/index.php:218 views/vehicule/index.php:295
 msgid "Actions"
 msgstr ""
 
-#: views/bloc-notes/_item.php:12 views/bloc-notes/index.php:110
+#: views/bloc-notes/_item.php:12 views/bloc-notes/index.php:113
 msgid "Convertir en tâche"
 msgstr ""
 
-#: views/bloc-notes/_item.php:13 views/bloc-notes/index.php:122
+#: views/bloc-notes/_item.php:13 views/bloc-notes/index.php:125
 msgid "Convertir en pièce"
 msgstr ""
 
@@ -9188,19 +9204,19 @@ msgstr ""
 msgid "Aucune couleur"
 msgstr ""
 
-#: views/bloc-notes/_liste.php:57 views/bloc-notes/index.php:68
-msgid "Programmer un rappel"
-msgstr ""
-
-#: views/bloc-notes/_liste.php:62
+#: views/bloc-notes/_liste.php:57
 msgid "Ajouter un libellé"
 msgstr ""
 
-#: views/bloc-notes/_liste.php:63
+#: views/bloc-notes/_liste.php:58 views/bloc-notes/index.php:68
+msgid "Programmer un rappel"
+msgstr ""
+
+#: views/bloc-notes/_liste.php:59
 msgid "Dupliquer"
 msgstr ""
 
-#: views/bloc-notes/_liste.php:64
+#: views/bloc-notes/_liste.php:61
 msgid "Supprimer la liste"
 msgstr ""
 
@@ -9224,27 +9240,27 @@ msgstr ""
 msgid "Créer la liste"
 msgstr ""
 
-#: views/bloc-notes/index.php:74
+#: views/bloc-notes/index.php:75
 msgid "Date et heure"
 msgstr ""
 
-#: views/bloc-notes/index.php:76
+#: views/bloc-notes/index.php:77
 msgid "Le rappel s'affiche en haut de l'écran à cette date, tant que vous ne l'avez pas marqué comme terminé."
 msgstr ""
 
-#: views/bloc-notes/index.php:79
+#: views/bloc-notes/index.php:80
 msgid "Effacer le rappel"
 msgstr ""
 
-#: views/bloc-notes/index.php:89
+#: views/bloc-notes/index.php:90
 msgid "Libellés"
 msgstr ""
 
-#: views/bloc-notes/index.php:96
+#: views/bloc-notes/index.php:98
 msgid "Nouveau libellé"
 msgstr ""
 
-#: views/bloc-notes/index.php:97
+#: views/bloc-notes/index.php:99
 msgid "Courses, Atelier, Électricité…"
 msgstr ""
 

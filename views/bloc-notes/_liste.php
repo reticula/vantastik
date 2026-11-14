@@ -54,15 +54,10 @@ $rappelEchu = $rappel && empty($liste['rappel_vu']) && strtotime($rappel) <= tim
                 <?php endfor; ?>
             </div>
         </div>
+        <button type="button" class="btn btn-sm btn-icon" data-pb-libelles title="<?= __h('Ajouter un libellé') ?>" aria-label="<?= __h('Ajouter un libellé') ?>"><?= icon('tag') ?></button>
         <button type="button" class="btn btn-sm btn-icon" data-pb-rappel title="<?= __h('Programmer un rappel') ?>" aria-label="<?= __h('Programmer un rappel') ?>"><?= icon('bell') ?></button>
+        <button type="button" class="btn btn-sm btn-icon pb-barre-fin" data-pb-dupliquer title="<?= __h('Dupliquer') ?>" aria-label="<?= __h('Dupliquer') ?>"><?= icon('copy') ?></button>
         <button type="button" class="btn btn-sm btn-icon" data-pb-option="archivee" data-valeur="<?= $archivee ? 0 : 1 ?>" title="<?= __h($archivee ? 'Désarchiver' : 'Archiver') ?>" aria-label="<?= __h($archivee ? 'Désarchiver' : 'Archiver') ?>"><?= icon('archive') ?></button>
-        <div class="kebab">
-            <button type="button" class="kebab-btn btn btn-sm btn-icon" aria-haspopup="true" aria-expanded="false" title="<?= __h('Actions') ?>" aria-label="<?= __h('Actions') ?>"><?= icon('more-vertical') ?></button>
-            <div class="kebab-menu">
-                <button type="button" class="kebab-item" data-pb-libelles><?= icon('tag') ?> <?= __h('Ajouter un libellé') ?></button>
-                <button type="button" class="kebab-item" data-pb-dupliquer><?= icon('copy') ?> <?= __h('Dupliquer') ?></button>
-                <button type="button" class="kebab-item kebab-item-danger" data-pb-liste-supprimer><?= icon('trash-2') ?> <?= __h('Supprimer la liste') ?></button>
-            </div>
-        </div>
+        <button type="button" class="btn btn-sm btn-icon" data-pb-liste-supprimer title="<?= __h('Supprimer la liste') ?>" aria-label="<?= __h('Supprimer la liste') ?>"><?= icon('trash-2') ?></button>
     </div>
 </article>

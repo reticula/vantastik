@@ -43,7 +43,7 @@
 <?php endif; ?>
 
 <?php View::partial('_ajout_flottant', ['id' => 'pb-nouvelle-liste', 'label' => __('Nouvelle liste'), 'bulle' => __("Créez une liste d'un clic, ici")]); ?>
-<dialog id="pb-nouvelle-liste" class="popover">
+<dialog id="pb-nouvelle-liste" class="popover popover-etroit">
     <div class="popover-header">
         <h3><?= __h('Nouvelle liste') ?></h3>
         <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
@@ -63,7 +63,7 @@
     </div>
 </dialog>
 
-<dialog id="pb-rappel" class="popover">
+<dialog id="pb-rappel" class="popover popover-etroit">
     <div class="popover-header">
         <h3><?= __h('Programmer un rappel') ?></h3>
         <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
@@ -84,7 +84,7 @@
     </div>
 </dialog>
 
-<dialog id="pb-libelles" class="popover">
+<dialog id="pb-libelles" class="popover popover-etroit">
     <div class="popover-header">
         <h3><?= __h('Libellés') ?></h3>
         <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>

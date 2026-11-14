@@ -2876,6 +2876,8 @@
         confirmDialog.querySelector('[data-dlg-annuler]').focus();
     }
 
+    window.demanderConfirmation = demanderConfirmation;
+
     document.querySelectorAll('form[data-confirm]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             if (form.__confirme) {

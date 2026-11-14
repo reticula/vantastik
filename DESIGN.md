@@ -272,7 +272,7 @@ Un composant est une classe partagée, pas un cas particulier de page. Avant d'e
 En-têtes en 14 px atténué 600, filets `--rule`, lignes sans zébrure par défaut ; défilement horizontal dans `.table-scroll`. Un liseré gauche de 4 px porte la couleur du statut ; une ligne terminée s'estompe.
 
 ### Fenêtres, menus et retours
-- **Fenêtre** (`dialog.popover`) : rayon 16 px, `--shadow-pop`, bouton de fermeture de 28 px.
+- **Fenêtre** (`dialog.popover`) : rayon 16 px, `--shadow-pop`, bouton de fermeture de 28 px. `popover-etroit` (28 rem max) pour une fenêtre à un ou deux champs.
 - **Toast** : succès sur `tint-success`, erreur sur `tint-rose`, `--shadow-pop`.
 - **Barres flottantes** (ajout, Gantt, formulaire, outils, calepinage) : `--shadow-pop`, au-dessus du contenu (`--z-float`).
 

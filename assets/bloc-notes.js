@@ -110,10 +110,14 @@
                 majFaits(c);
             });
         } else if (b.hasAttribute('data-pb-liste-supprimer')) {
-            var carteListe = listeMenu;
-            if (carteListe.querySelector('.pb-item') && !window.confirm(__('Supprimer cette liste et tous ses éléments ?'))) return;
-            post('/bloc-notes/listes/' + idListe(carteListe) + '/delete').then(function (r) {
-                if (r.ok) window.location.reload();
+            var carteListe = b.closest('[data-pb-liste]') || listeMenu;
+            var message = carteListe.querySelector('.pb-item')
+                ? __('Supprimer cette liste et tous ses éléments ?')
+                : __('Supprimer cette liste ?');
+            window.demanderConfirmation(message, function () {
+                post('/bloc-notes/listes/' + idListe(carteListe) + '/delete').then(function (r) {
+                    if (r.ok) window.location.reload();
+                });
             });
         } else if (b.hasAttribute('data-pb-option')) {
             var cible = b.closest('[data-pb-liste]') || listeMenu;
@@ -123,7 +127,7 @@
                 if (r.ok) window.location.reload();
             });
         } else if (b.hasAttribute('data-pb-dupliquer')) {
-            post('/bloc-notes/listes/' + listeMenu.getAttribute('data-pb-liste') + '/dupliquer').then(function (r) {
+            post('/bloc-notes/listes/' + (b.closest('[data-pb-liste]') || listeMenu).getAttribute('data-pb-liste') + '/dupliquer').then(function (r) {
                 if (r.ok) window.location.reload();
             });
         } else if (b.hasAttribute('data-pb-rappel')) {
@@ -131,7 +135,7 @@
             document.getElementById('pb-rappel-quand').value = listeRappel.getAttribute('data-rappel') || '';
             document.getElementById('pb-rappel').showModal();
         } else if (b.hasAttribute('data-pb-libelles')) {
-            listeLibelles = listeMenu;
+            listeLibelles = b.closest('[data-pb-liste]') || listeMenu;
             ouvrirLibelles();
         } else if (b.hasAttribute('data-pb-filtre')) {
             var actif = b.getAttribute('aria-pressed') !== 'true';

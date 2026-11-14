@@ -6772,10 +6772,11 @@ label.cal-check { flex-direction: row; align-items: center; gap: var(--sp-2); pa
 .cal-zone-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Pense-bête : listes à cocher (views/pense-bete, assets/pense-bete.js) ---------- */
-.pb-grille { display: grid; grid-template-columns: 1fr; gap: var(--sp-4); align-items: start; }
-@media (min-width: 700px) { .pb-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1180px) { .pb-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1440px) { .pb-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.pb-grille { column-count: 1; column-gap: var(--sp-4); }
+@media (min-width: 700px) { .pb-grille { column-count: 2; } }
+@media (min-width: 1180px) { .pb-grille { column-count: 3; } }
+@media (min-width: 1440px) { .pb-grille { column-count: 4; } }
+.pb-grille > .pb-liste { break-inside: avoid; margin-bottom: var(--sp-4); }
 .pb-liste { position: relative; overflow: clip; display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3) var(--sp-3) var(--sp-1); }
 .pb-liste::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--note, transparent); pointer-events: none; }
 [data-couleur="1"] { --note: var(--note-1); }
@@ -6792,13 +6793,14 @@ label.cal-check { flex-direction: row; align-items: center; gap: var(--sp-2); pa
 .pb-barre { display: flex; align-items: center; gap: 0; margin-top: 0; opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
 .pb-barre .btn { min-height: 0; padding: var(--sp-1); font-size: var(--fs-lg); border-color: transparent; background: transparent; color: var(--text-muted); }
 .pb-barre .btn:hover { background: transparent; border-color: transparent; color: var(--text); }
-.pb-barre > .kebab:last-child { margin-inline-start: auto; }
+.pb-barre .pb-barre-fin { margin-inline-start: auto; }
 .pb-liste:hover .pb-barre, .pb-liste:focus-within .pb-barre { opacity: 1; }
 @media (hover: none) { .pb-barre { opacity: 1; } }
 .kebab-menu.pb-couleurs.open { flex-direction: row; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2); max-width: 12rem; }
 .pb-pastille { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--hairline); border-radius: 50%; background: var(--note, var(--surface)); color: var(--text-muted); cursor: pointer; }
 .pb-pastille[aria-pressed="true"] { box-shadow: var(--ring-select); }
 .pb-liste[hidden] { display: none; }
+dialog.popover.popover-etroit { max-width: 28rem; }
 .pb-liste-tete { display: flex; align-items: center; gap: var(--sp-2); }
 .pb-titre, .pb-texte, .pb-ajout-champ { flex: 1; min-width: 0; border-color: transparent; background: transparent; }
 .pb-texte { min-height: 0; padding: var(--sp-1); }
