@@ -3206,10 +3206,10 @@
                 var c = R.meubles[k] || [0, 0, 0], ok3 = c[0] > 0 && c[1] > 0 && c[2] > 0, verdict;
                 if (!ok3) verdict = '<span class="text-muted">' + __('Renseignez les trois cotes.') + '</span>';
                 else if (!ouv.length) verdict = '<span class="text-muted">' + __('Ajoutez une ouverture.') + '</span>';
-                else verdict = ouv.map(function (o) {
+                else verdict = '<div class="cal-passage-verdict">' + ouv.map(function (o) {
                     var ok = passePar(c, o);
                     return '<span class="chip ' + (ok ? 'chip-success' : 'chip-danger') + '">' + (ok ? ICON.check : ICON.x) + esc(o.nom || (IMP ? fmtPair(o.l, o.h) : fmt(o.l, 0) + ' × ' + fmt(o.h, 0))) + '</span>';
-                }).join('');
+                }).join('') + '</div>';
                 function cell(j) {
                     return '<td class="num"><input type="text" inputmode="decimal" class="cal-mini" data-m="' + i + '" data-d="' + j + '" value="' + (c[j] > 0 ? esc(dimIn(c[j])) : '') + '"'
                         + (j < 2 ? ' placeholder="' + esc(rd(est[k][j])) + '"' : '') + ' aria-label="' + esc(__('Cote %s de %s', j + 1, k || __('ce meuble'))) + '"></td>';

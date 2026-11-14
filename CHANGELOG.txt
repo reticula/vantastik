@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.21.6 (2026-11-14)
+- Amélioration : Menuiserie — contrôle de passage : le verdict de chaque ouverture s'affiche sur sa propre ligne.
+- Amélioration : Menuiserie — plan de calepinage : coins du plan non arrondis.
+
 ## 0.21.5 (2026-11-14)
 - Correctif : Menuiserie — les liens vers Pièces & coûts fonctionnent aussi quand l'application est installée dans un sous-dossier.
 - Correctif : Menuiserie — colonnes des tableaux Panneaux et Découpes mieux alignées (cellule « Utilisés » avec sa pastille de disponibilité) ; « Long. » et « Larg. » raccourcis, colonnes de cotes plus étroites.

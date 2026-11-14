@@ -11,6 +11,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Amélioration : Menuiserie — contrôle de passage : le verdict de chaque ouverture s'affiche sur sa propre ligne."
+msgstr "Improvement: Carpentry — clearance check: the verdict for each opening is shown on its own line."
+
+#: CHANGELOG.txt:5
+msgid "Amélioration : Menuiserie — plan de calepinage : coins du plan non arrondis."
+msgstr "Improvement: Carpentry — cutting layout plan: the plan's corners are no longer rounded."
+
+#: CHANGELOG.txt:8
 msgid "Correctif : Menuiserie — les liens vers Pièces & coûts fonctionnent aussi quand l'application est installée dans un sous-dossier."
 msgstr "Fix: Carpentry — the links to Parts & costs also work when the application is installed in a subfolder."
 
