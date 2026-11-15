@@ -112,7 +112,7 @@
             </table>
             </div>
             <div class="mt-3">
-                <button type="button" class="btn btn-sm btn-primary" data-open-popover="ajouter-piece-cat-<?= $categorieId ?>"><?= __h('+ Ajouter une pièce') ?></button>
+                <button type="button" class="btn btn-sm btn-add" data-open-popover="ajouter-piece-cat-<?= $categorieId ?>"><?= __h('+ Ajouter une pièce') ?></button>
             </div>
             </div>
         </div>

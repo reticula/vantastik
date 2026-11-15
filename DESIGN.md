@@ -225,6 +225,7 @@ Un composant est une classe partagée, pas un cas particulier de page. Avant d'e
 ### Buttons
 - **Shape:** rayon 10 px, hauteur minimale `--hit`, texte 14 px en 700.
 - **Primary** (`.btn-primary`) : fond violet, texte blanc ; survol violet profond. Une seule action principale par vue.
+- **Ajout** (`.btn-add`) : fond **Violet profond** (`--primary-dark`), texte blanc, survol plus sombre ; pour tout bouton qui crée un élément (« Ajouter… », « + Ajouter une… ») et pour le bouton d'ajout flottant (`.ajout-flottant`) ; jamais pour enregistrer ou valider, qui restent en `.btn-primary`.
 - **Secondary** (`.btn`) : fond blanc, bordure d'encre à 22 %, survol d'un voile d'encre à 6 %.
 - **Danger** (`.btn-danger`) : texte rouge, bordure rouge à 55 %, survol d'un voile rouge à 10 %.
 - **Tailles** : `.btn-sm` (32 px, 12 px), `.btn-lg` (48 px, 15 px), `.btn-icon` (carré). **Désactivé** : 50 % d'opacité.

@@ -139,7 +139,7 @@ $reinitialiser = $lien(['categorie_id' => [], 'statut' => [], 'recherche' => '']
 
             <div class="form-actions form-actions-end">
                 <button type="button" class="btn" id="signet-cancel"><?= __h('Annuler') ?></button>
-                <button type="submit" class="btn btn-primary"><?= __h('Ajouter le signet') ?></button>
+                <button type="submit" class="btn btn-add"><?= __h('Ajouter le signet') ?></button>
             </div>
             </div>
         </form>

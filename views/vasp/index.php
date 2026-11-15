@@ -119,7 +119,7 @@
 
             <div class="form-actions form-actions-end">
                 <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
-                <button type="button" class="btn btn-primary" data-vasp-ajouter><?= __h('Ajouter le point') ?></button>
+                <button type="button" class="btn btn-add" data-vasp-ajouter><?= __h('Ajouter le point') ?></button>
             </div>
         </form>
     </div>

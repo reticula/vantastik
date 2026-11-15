@@ -355,7 +355,7 @@ foreach ($segmentsStatut as $seg) {
             </div>
             <?php $phaseId = (int)($tasksInPhase[0]['phase_id'] ?? 0); ?>
             <div class="card-phase-add">
-                <button type="button" class="btn btn-sm" data-open-popover="ajouter-tache-phase-<?= $phaseId ?>"><?= __h('+ Ajouter une tâche') ?></button>
+                <button type="button" class="btn btn-sm btn-add" data-open-popover="ajouter-tache-phase-<?= $phaseId ?>"><?= __h('+ Ajouter une tâche') ?></button>
             </div>
         </div>
         <?php foreach ($tasksInPhase as $t): ?>

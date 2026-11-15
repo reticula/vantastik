@@ -1589,6 +1589,10 @@ body.is-dragging-carte * { cursor: grabbing !important; user-select: none; }
 .btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
 .btn-primary:active { background: color-mix(in srgb, var(--primary-dark) 82%, #000); }
 .btn-primary:disabled:hover { background: var(--primary); }
+/* Bouton d'ajout (« Ajouter… », « + Ajouter une… ») : violet profond, plus soutenu que le bouton principal ; survol plus sombre. */
+.btn-add { background: var(--primary-dark); border-color: var(--primary-dark); color: var(--primary-text); }
+.btn-add:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-dark) 82%, #000); border-color: color-mix(in srgb, var(--primary-dark) 82%, #000); color: var(--primary-text); }
+.btn-add:active:not(:disabled) { background: color-mix(in srgb, var(--primary-dark) 68%, #000); border-color: color-mix(in srgb, var(--primary-dark) 68%, #000); }
 .btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, var(--surface)); }
 .btn-danger:hover { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); border-color: var(--danger); }
 .btn-sm { min-height: 2rem; padding: var(--sp-1) var(--sp-3); font-size: var(--fs-xs); }
@@ -2936,7 +2940,7 @@ div[data-piece-edition]:not(.field):not([hidden]) { display: contents; }
 .ajout-carte[open] { border-style: solid; border-color: var(--border); background: var(--surface); box-shadow: var(--shadow); }
 .ajout-carte-plus {
     display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
-    background: color-mix(in srgb, var(--primary) 28%, var(--surface)); color: var(--primary-accent, var(--primary));
+    background: var(--primary-dark); color: var(--primary-text);
     transition: transform var(--dur-base) var(--ease), background-color var(--dur-base) var(--ease);
 }
 .ajout-carte-plus .icon { width: 15px; height: 15px; }
@@ -3347,15 +3351,15 @@ h1 > .icon:first-child { flex: 0 0 auto; width: 1.1em; height: 1.1em; margin-rig
 :root { --violet-deep: var(--primary-dark); }
 :root[data-theme="dark"] { --violet-deep: #5547c4; }
 
-.ajout-flottant { position: fixed; z-index: calc(var(--z-float) - 1); left: 1rem; bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px) + 1rem); display: inline-flex; align-items: center; justify-content: center; gap: 0; min-width: 3.5rem; height: 3.5rem; padding: 0 var(--sp-4); overflow: hidden; border: 0; border-radius: var(--pill); background: var(--primary); color: var(--primary-text); font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; box-shadow: 0 10px 28px color-mix(in srgb, var(--primary) 45%, transparent), 0 2px 6px var(--scrim-1); transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), padding var(--dur-base) var(--ease), gap var(--dur-base) var(--ease); }
+.ajout-flottant { position: fixed; z-index: calc(var(--z-float) - 1); left: 1rem; bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px) + 1rem); display: inline-flex; align-items: center; justify-content: center; gap: 0; min-width: 3.5rem; height: 3.5rem; padding: 0 var(--sp-4); overflow: hidden; border: 0; border-radius: var(--pill); background: var(--primary-dark); color: var(--primary-text); font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; box-shadow: 0 10px 28px color-mix(in srgb, var(--primary-dark) 45%, transparent), 0 2px 6px var(--scrim-1); transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), padding var(--dur-base) var(--ease), gap var(--dur-base) var(--ease); }
 .ajout-flottant .icon { width: 1.5rem; height: 1.5rem; flex: 0 0 auto; }
 .ajout-flottant-libelle { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width var(--dur-base) var(--ease), opacity var(--dur-fast) var(--ease); }
 .ajout-flottant:hover,
 .ajout-flottant:focus-visible { padding: 0 var(--sp-5) 0 var(--sp-4); gap: var(--sp-2); }
 .ajout-flottant:hover .ajout-flottant-libelle,
 .ajout-flottant:focus-visible .ajout-flottant-libelle { max-width: 16rem; opacity: 1; }
-.ajout-flottant:hover { transform: translateY(-2px); box-shadow: 0 14px 32px color-mix(in srgb, var(--primary) 55%, transparent), 0 2px 6px var(--scrim-1); }
-.ajout-flottant:focus-visible { outline: 3px solid var(--primary-text); outline-offset: 2px; box-shadow: 0 0 0 5px var(--primary); }
+.ajout-flottant:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--primary-dark) 82%, #000); box-shadow: 0 14px 32px color-mix(in srgb, var(--primary-dark) 55%, transparent), 0 2px 6px var(--scrim-1); }
+.ajout-flottant:focus-visible { outline: 3px solid var(--primary-text); outline-offset: 2px; box-shadow: 0 0 0 5px var(--primary-dark); }
 .content:has(> .ajout-flottant) { padding-bottom: var(--sp-8); }
 @media (min-width: 900px) {
     .ajout-flottant { left: calc(var(--sidenav-width) + 1.5rem); bottom: 1.5rem; }
