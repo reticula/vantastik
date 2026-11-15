@@ -129,6 +129,8 @@ $router->post('/bloc-notes/listes/{id}/dupliquer', 'pb_liste_dupliquer');
 $router->post('/bloc-notes/listes/{id}/rappel-ok', 'pb_liste_rappel_ok');
 $router->post('/bloc-notes/listes/{id}/items', 'pb_item_create');
 $router->post('/bloc-notes/listes/{id}/ordre', 'pb_items_ordre');
+$router->post('/bloc-notes/listes/{id}/images', 'pb_image_upload');
+$router->post('/bloc-notes/images/{id}/delete', 'pb_image_delete');
 $router->post('/bloc-notes/items/{id}/texte', 'pb_item_texte');
 $router->post('/bloc-notes/items/{id}/fait', 'pb_item_fait');
 $router->post('/bloc-notes/items/{id}/delete', 'pb_item_delete');

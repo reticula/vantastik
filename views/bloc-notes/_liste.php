@@ -13,6 +13,9 @@ $rappel = $liste['rappel_at'] ?? null;
 $rappelEchu = $rappel && empty($liste['rappel_vu']) && strtotime($rappel) <= time();
 ?>
 <article class="card card-cell pb-liste" data-pb-liste="<?= $id ?>" data-couleur="<?= $couleur ?>" data-libelles="<?= h(mb_strtolower(implode('|', $libelles))) ?>" data-libelles-liste="<?= h(implode('|', $libelles)) ?>" data-rappel="<?= $rappel ? h(date('Y-m-d\TH:i', strtotime($rappel))) : '' ?>">
+    <div class="pb-images" data-pb-images<?= empty($liste['images']) ? ' hidden' : '' ?>>
+        <?php foreach ($liste['images'] ?? [] as $image) { View::partial('bloc-notes/_image', ['image' => $image]); } ?>
+    </div>
     <header class="pb-liste-tete">
         <label class="sr-only" for="pb-titre-<?= $id ?>"><?= __h('Titre de la liste') ?></label>
         <input type="text" id="pb-titre-<?= $id ?>" class="pb-titre" data-pb-titre value="<?= h($liste['titre']) ?>" maxlength="255" autocomplete="off" placeholder="<?= __h('Titre') ?>">
@@ -55,6 +58,8 @@ $rappelEchu = $rappel && empty($liste['rappel_vu']) && strtotime($rappel) <= tim
             </div>
         </div>
         <button type="button" class="btn btn-sm btn-icon" data-pb-libelles title="<?= __h('Ajouter un libellé') ?>" aria-label="<?= __h('Ajouter un libellé') ?>"><?= icon('tag') ?></button>
+        <button type="button" class="btn btn-sm btn-icon" data-pb-image-ajouter title="<?= __h('Ajouter une image') ?>" aria-label="<?= __h('Ajouter une image') ?>"><?= icon('image') ?></button>
+        <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" multiple data-pb-image-fichier tabindex="-1" aria-hidden="true">
         <button type="button" class="btn btn-sm btn-icon" data-pb-rappel title="<?= __h('Programmer un rappel') ?>" aria-label="<?= __h('Programmer un rappel') ?>"><?= icon('bell') ?></button>
         <button type="button" class="btn btn-sm btn-icon pb-barre-fin" data-pb-dupliquer title="<?= __h('Dupliquer') ?>" aria-label="<?= __h('Dupliquer') ?>"><?= icon('copy') ?></button>
         <button type="button" class="btn btn-sm btn-icon" data-pb-option="archivee" data-valeur="<?= $archivee ? 0 : 1 ?>" title="<?= __h($archivee ? 'Désarchiver' : 'Archiver') ?>" aria-label="<?= __h($archivee ? 'Désarchiver' : 'Archiver') ?>"><?= icon('archive') ?></button>

@@ -9,6 +9,16 @@
     var csrfMeta = document.querySelector('meta[name="csrf-token"]');
     var csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
 
+    // Envoi d'images (multipart) : champ « images[] », réponse JSON { html, refus[] }.
+    function envoyerImages(url, fichiers) {
+        var body = new FormData();
+        body.set('_csrf', csrf);
+        Array.prototype.forEach.call(fichiers, function (f) { body.append('images[]', f); });
+        return fetch((window.APP_BASE || '') + url, { method: 'POST', body: body }).then(function (r) {
+            return r.json().then(function (j) { return { ok: r.ok, data: j }; });
+        });
+    }
+
     function post(url, data) {
         var body = new URLSearchParams();
         body.set('_csrf', csrf);
@@ -46,6 +56,22 @@
             post('/bloc-notes/items/' + idItem(li) + '/texte', { texte: t.value }).then(function (r) {
                 // Texte vidé : on remet le dernier texte enregistré plutôt que de perdre l'élément.
                 if (!r.ok && r.data && r.data.texte) t.value = r.data.texte;
+            });
+        } else if (t.matches('[data-pb-image-fichier]')) {
+            var carteImages = carte(t);
+            if (!t.files.length) return;
+            envoyerImages('/bloc-notes/listes/' + idListe(carteImages) + '/images', t.files).then(function (r) {
+                t.value = '';
+                var zone = carteImages.querySelector('[data-pb-images]');
+                if (r.data && r.data.html) {
+                    zone.insertAdjacentHTML('beforeend', r.data.html);
+                    zone.hidden = false;
+                }
+                var refus = (r.data && r.data.refus) || [];
+                if (refus.length && window.showToast) window.showToast('error', refus.join(' '));
+            }).catch(function () {
+                t.value = '';
+                if (window.showToast) window.showToast('error', __('L\'image n\'a pas pu être envoyée, réessayez.'));
             });
         } else if (t.matches('[data-pb-fait]')) {
             var item = t.closest('.pb-item');
@@ -104,6 +130,16 @@
         }
     }, true);
 
+    // Clic sur une image : agrandie dans une fenêtre (même visionneuse sombre que la photo du véhicule).
+    document.addEventListener('click', function (e) {
+        var lien = e.target.closest('[data-pb-image] a');
+        if (!lien) return;
+        e.preventDefault();
+        var dialog = document.getElementById('pb-image-zoom');
+        dialog.querySelector('.lightbox-image').src = lien.getAttribute('href');
+        dialog.showModal();
+    });
+
     document.addEventListener('click', function (e) {
         var b = e.target.closest('button');
         if (!b) return;
@@ -126,6 +162,16 @@
                 post('/bloc-notes/listes/' + idListe(carteListe) + '/delete').then(function (r) {
                     if (r.ok) window.location.reload();
                 });
+            });
+        } else if (b.hasAttribute('data-pb-image-ajouter')) {
+            b.closest('[data-pb-liste]').querySelector('[data-pb-image-fichier]').click();
+        } else if (b.hasAttribute('data-pb-image-supprimer')) {
+            var figure = b.closest('[data-pb-image]');
+            var zoneImages = figure.parentElement;
+            post('/bloc-notes/images/' + figure.getAttribute('data-pb-image') + '/delete').then(function (r) {
+                if (!r.ok) return;
+                figure.remove();
+                if (!zoneImages.querySelector('[data-pb-image]')) zoneImages.hidden = true;
             });
         } else if (b.hasAttribute('data-pb-option')) {
             var cible = b.closest('[data-pb-liste]') || listeMenu;

@@ -74,8 +74,16 @@ function pb_index(array $params): void
     foreach ($items->fetchAll() as $item) {
         $parListe[$item['liste_id']][] = $item;
     }
+    $imagesStmt = db()->prepare('SELECT g.id, g.liste_id, g.chemin FROM liste_images g
+        JOIN listes l ON l.id = g.liste_id WHERE l.vehicule_id = ? ORDER BY g.ordre, g.id');
+    $imagesStmt->execute([$vehiculeId]);
+    $imagesParListe = [];
+    foreach ($imagesStmt->fetchAll() as $image) {
+        $imagesParListe[$image['liste_id']][] = $image;
+    }
     foreach ($listes as &$liste) {
         $liste['items'] = $parListe[$liste['id']] ?? [];
+        $liste['images'] = $imagesParListe[$liste['id']] ?? [];
     }
     unset($liste);
 
@@ -132,6 +140,11 @@ function pb_liste_delete(array $params): void
 {
     Csrf::verifyOrFail();
     $liste = pb_liste_ou_404((int)$params['id']);
+    $chemins = db()->prepare('SELECT chemin FROM liste_images WHERE liste_id = ?');
+    $chemins->execute([$liste['id']]);
+    foreach ($chemins->fetchAll(PDO::FETCH_COLUMN) as $chemin) {
+        pb_image_supprimer_fichiers($chemin);
+    }
     db()->prepare('DELETE FROM listes WHERE id = ?')->execute([$liste['id']]);
     pb_json(['ok' => true]);
 }
@@ -285,6 +298,15 @@ function pb_liste_dupliquer(array $params): void
     $nouvelle = (int)$pdo->lastInsertId();
     $pdo->prepare('INSERT INTO liste_items (liste_id, texte, fait, ordre)
         SELECT ?, texte, fait, ordre FROM liste_items WHERE liste_id = ?')->execute([$nouvelle, $liste['id']]);
+    $images = $pdo->prepare('SELECT chemin, ordre FROM liste_images WHERE liste_id = ? ORDER BY ordre, id');
+    $images->execute([$liste['id']]);
+    foreach ($images->fetchAll() as $image) {
+        $copie = pb_image_copier($image['chemin']);
+        if ($copie !== null) {
+            $pdo->prepare('INSERT INTO liste_images (liste_id, chemin, ordre) VALUES (?, ?, ?)')
+                ->execute([$nouvelle, $copie, $image['ordre']]);
+        }
+    }
     pb_json(['ok' => true]);
 }
 
@@ -295,4 +317,134 @@ function pb_liste_rappel_ok(array $params): void
     $stmt = db()->prepare('UPDATE listes SET rappel_vu = 1 WHERE id = ? AND vehicule_id = ?');
     $stmt->execute([(int)$params['id'], current_vehicule_id()]);
     redirect(safe_retour('/', '/bloc-notes'));
+}
+
+
+// --- Images d'une liste : WebP + vignette dans uploads/listes (mêmes réglages que la galerie et les signets).
+
+function pb_images_dir(): string
+{
+    return dirname(__DIR__, 2) . '/uploads/listes';
+}
+
+function pb_image_vignette(string $chemin): string
+{
+    return str_replace('/uploads/listes/', '/uploads/listes/thumbs/', $chemin);
+}
+
+function pb_image_supprimer_fichiers(string $chemin): void
+{
+    foreach ([$chemin, pb_image_vignette($chemin)] as $c) {
+        $full = dirname(__DIR__, 2) . $c;
+        if (str_starts_with($c, '/uploads/listes/') && is_file($full)) {
+            unlink($full);
+        }
+    }
+}
+
+/** Copie une image (et sa vignette) sous un nouveau nom, pour la duplication d'une liste. Null en cas d'échec. */
+function pb_image_copier(string $chemin): ?string
+{
+    $source = dirname(__DIR__, 2) . $chemin;
+    if (!str_starts_with($chemin, '/uploads/listes/') || !is_file($source)) {
+        return null;
+    }
+    $nom = 'liste-' . bin2hex(random_bytes(5)) . '.' . pathinfo($chemin, PATHINFO_EXTENSION);
+    $nouveau = '/uploads/listes/' . $nom;
+    if (!copy($source, dirname(__DIR__, 2) . $nouveau)) {
+        return null;
+    }
+    $vignette = dirname(__DIR__, 2) . pb_image_vignette($chemin);
+    if (is_file($vignette)) {
+        copy($vignette, dirname(__DIR__, 2) . pb_image_vignette($nouveau));
+    }
+    return $nouveau;
+}
+
+/** Enregistre un fichier image téléversé ; retourne le chemin web, ou null si ce n'est pas une image JPEG, PNG ou WebP valide. */
+function pb_image_enregistrer(string $tmpPath, int $listeId): ?string
+{
+    $info = @getimagesize($tmpPath);
+    if ($info === false || !isset(GALERIE_EXTENSIONS[$info[2]])) {
+        return null;
+    }
+    $dir = pb_images_dir();
+    if (!is_dir($dir)) {
+        mkdir($dir, 0775, true);
+    }
+    uploads_dir_protect($dir);
+    $gd = extension_loaded('gd');
+    $thumbs = $dir . '/thumbs';
+    if ($gd && !is_dir($thumbs)) {
+        mkdir($thumbs, 0775, true);
+    }
+    $base = 'liste-' . $listeId . '-' . bin2hex(random_bytes(5));
+    $img = $gd ? image_load_oriented($tmpPath, $info[2]) : false;
+    if ($img !== false) {
+        $nom = $base . '.webp';
+        $ok = image_save_webp($img, $dir . '/' . $nom, IMAGE_WEBP_QUALITY);
+        $vignette = image_resized_copy($img, IMAGE_THUMB_MAX_DIM);
+        image_save_webp($vignette, $thumbs . '/' . $nom, IMAGE_THUMB_QUALITY);
+        if ($vignette !== $img) {
+            imagedestroy($vignette);
+        }
+        imagedestroy($img);
+        return $ok ? '/uploads/listes/' . $nom : null;
+    }
+    $nom = $base . '.' . GALERIE_EXTENSIONS[$info[2]];
+    return copy($tmpPath, $dir . '/' . $nom) ? '/uploads/listes/' . $nom : null;
+}
+
+/** Ajoute une ou plusieurs images (champ « images[] ») à une liste ; répond avec le HTML des images ajoutées. */
+function pb_image_upload(array $params): void
+{
+    Csrf::verifyOrFail();
+    $liste = pb_liste_ou_404((int)$params['id']);
+    $fichiers = $_FILES['images'] ?? null;
+    if (!$fichiers || !is_array($fichiers['name'])) {
+        pb_json(['error' => 'empty'], 422);
+        return;
+    }
+    $stmt = db()->prepare('SELECT COALESCE(MAX(ordre), -1) + 1 FROM liste_images WHERE liste_id = ?');
+    $stmt->execute([$liste['id']]);
+    $ordre = (int)$stmt->fetchColumn();
+    $html = '';
+    $refus = [];
+    foreach ($fichiers['name'] as $i => $nom) {
+        $erreur = $fichiers['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+        if ($erreur === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+        if ($erreur !== UPLOAD_ERR_OK || $fichiers['size'][$i] > 8 * 1024 * 1024) {
+            $refus[] = __f('« %s » dépasse 8 Mo ou n\'a pas pu être envoyée.', $nom);
+            continue;
+        }
+        $chemin = pb_image_enregistrer($fichiers['tmp_name'][$i], (int)$liste['id']);
+        if ($chemin === null) {
+            $refus[] = __f('« %s » n\'est pas une image JPEG, PNG ou WebP valide.', $nom);
+            continue;
+        }
+        db()->prepare('INSERT INTO liste_images (liste_id, chemin, ordre) VALUES (?, ?, ?)')
+            ->execute([$liste['id'], $chemin, $ordre++]);
+        ob_start();
+        View::partial('bloc-notes/_image', ['image' => ['id' => (int)db()->lastInsertId(), 'chemin' => $chemin]]);
+        $html .= ob_get_clean();
+    }
+    pb_json(['html' => rewrite_base_path($html), 'refus' => $refus], $html === '' && $refus ? 422 : 200);
+}
+
+function pb_image_delete(array $params): void
+{
+    Csrf::verifyOrFail();
+    $stmt = db()->prepare('SELECT g.* FROM liste_images g JOIN listes l ON l.id = g.liste_id
+        WHERE g.id = ? AND l.vehicule_id = ?');
+    $stmt->execute([(int)$params['id'], current_vehicule_id()]);
+    $image = $stmt->fetch();
+    if (!$image) {
+        pb_json(['error' => 'not_found'], 404);
+        return;
+    }
+    pb_image_supprimer_fichiers($image['chemin']);
+    db()->prepare('DELETE FROM liste_images WHERE id = ?')->execute([$image['id']]);
+    pb_json(['ok' => true]);
 }

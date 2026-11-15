@@ -681,6 +681,14 @@ function ensure_bloc_notes_tables(PDO $pdo): void
     CONSTRAINT fk_liste_items_liste FOREIGN KEY (liste_id) REFERENCES listes(id) ON DELETE CASCADE,
     INDEX idx_liste_items_liste (liste_id, fait, ordre)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS liste_images (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    liste_id INT UNSIGNED NOT NULL,
+    chemin VARCHAR(255) NOT NULL,
+    ordre INT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_liste_images_liste FOREIGN KEY (liste_id) REFERENCES listes(id) ON DELETE CASCADE,
+    INDEX idx_liste_images_liste (liste_id, ordre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 
 /**

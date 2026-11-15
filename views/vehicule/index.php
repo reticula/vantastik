@@ -22,7 +22,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
 <?php if ($enEdition): ?>
 <div class="tabs">
     <a href="#profil" data-tab="profil" title="<?= __h('Profil') ?>"><?= icon('id-card') ?> <span class="tab-label"><?= __h('Profil') ?></span></a>
-    <a href="#fiche" data-tab="fiche" title="<?= __h('Fiche constructeur') ?>"><?= icon('pencil-ruler') ?> <span class="tab-label"><?= __h('Fiche constructeur') ?></span></a>
+    <a href="#fiche" data-tab="fiche" title="<?= __h('Fiche constructeur') ?>"><?= icon('file-text') ?> <span class="tab-label"><?= __h('Fiche constructeur') ?></span></a>
     <a href="#kilometrage" data-tab="kilometrage" title="<?= __h('Suivi kilométrique') ?>"><?= icon('gauge') ?> <span class="tab-label"><?= __h('Suivi kilométrique') ?></span></a>
 </div>
 <?php endif; ?>
@@ -135,7 +135,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
         <?php /* Création : pas de fiche dans le formulaire (elle vit dans l'onglet « Fiche constructeur » une fois le véhicule enregistré) ; un message prévient
                  quand le modèle est connu (rempli par assets/app.js d'après marque / modèle / gabarit). */ ?>
         <div class="vf-info" id="fiche-technique-info" role="status" aria-live="polite" hidden>
-            <span class="vf-info-icone"><?= icon('pencil-ruler') ?></span>
+            <span class="vf-info-icone"><?= icon('file-text') ?></span>
             <div class="vf-info-corps">
                 <strong><?= __h('Nous connaissons ce modèle') ?></strong>
                 <p><?= __h("Sa fiche technique constructeur (zone de chargement, portes, volume utile…) sera disponible dans l'onglet « Fiche constructeur » dès que le véhicule sera enregistré.") ?></p>

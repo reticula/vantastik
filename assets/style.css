@@ -3955,7 +3955,7 @@ a.cp-poste-nom:focus-visible strong { text-decoration: underline; }
 .ps-anneau-centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: var(--lh-tight); text-align: center; }
 .ps-anneau-centre strong { font-size: var(--fs-3xl); font-weight: 700; letter-spacing: var(--ls-display); font-variant-numeric: tabular-nums; }
 .ps-anneau-centre span { font-size: var(--fs-xs); color: var(--text-muted); }
-.ps-legende { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.ps-legende { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .ps-legende a { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-0) var(--sp-2); margin: 0 calc(var(--sp-2) * -1); border-radius: var(--radius-sm); color: inherit; text-decoration: none; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .ps-legende a:hover { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
 .ps-legende .color-dot { flex: 0 0 auto; width: 10px; height: 10px; }
@@ -5260,6 +5260,11 @@ dialog.popover.popover-lightbox.lightbox-dark { width: 100vw; height: 100vh; max
 }
 @media (min-width: 1180px) { .dash-grid.page-top > .id-card .id-card-photo { width: 10.5rem; height: 10.5rem; } }
 @container (min-width: 560px) { .dash-grid.page-top > .id-card .id-card-photo { width: 11.5rem; height: 11.5rem; } }
+/* Mobile : photo réduite d'au moins un quart (11,5 → 8 rem) pour ne plus déborder sur le texte. */
+@media (max-width: 699px) { .dash-grid.page-top > .id-card .id-card-photo { width: 8rem; height: 8rem; } }
+/* Bande grisée de pied de carte : boutons d'action à gauche, lignes décoratives à droite. */
+.dash-grid.page-top > .id-card .id-card-mrz { display: flex; align-items: center; gap: var(--sp-3); }
+.id-card-mrz-texte { flex: 1 1 auto; min-width: 0; }
 .dash-grid.page-top > .id-card .vehicule-name { font-size: var(--fs-lg); line-height: var(--lh-tight); }
 .dash-grid.page-top > .id-card .id-card-marque { height: 1.4rem; margin-bottom: var(--sp-1); }
 @container (min-width: 560px) { .dash-grid.page-top > .id-card .vehicule-name { font-size: var(--fs-2xl); } }
@@ -6808,6 +6813,13 @@ label.cal-check { flex-direction: row; align-items: center; gap: var(--sp-2); pa
 .pb-pastille[aria-pressed="true"] { box-shadow: var(--ring-select); }
 .pb-liste[hidden] { display: none; }
 dialog.popover.popover-etroit { max-width: 28rem; }
+.pb-images { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--sp-1); margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3)) var(--sp-1); }
+.pb-images[hidden] { display: none; }
+.pb-image { position: relative; margin: 0; }
+.pb-image img { display: block; width: 100%; height: auto; }
+.pb-image-suppr { position: absolute; top: var(--sp-1); right: var(--sp-1); background: var(--surface); opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.pb-image:hover .pb-image-suppr, .pb-image:focus-within .pb-image-suppr { opacity: 1; }
+@media (hover: none) { .pb-image-suppr { opacity: 1; } }
 .pb-liste-tete { display: flex; align-items: center; gap: var(--sp-2); }
 .pb-titre, .pb-texte, .pb-ajout-champ { flex: 1; min-width: 0; border-color: transparent; background: transparent; }
 .pb-texte { min-height: 0; padding: var(--sp-1); }

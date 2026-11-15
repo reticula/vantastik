@@ -57,10 +57,6 @@
                         <div class="vehicule-name"><?= h($vehicule['nom_van'] ?: __('Mon van')) ?></div>
                         <div class="id-card-model"><?= h(trim(($vehicule['marque'] ?? '') . ' ' . ($vehicule['modele'] ?? ''))) ?></div>
                     </div>
-                    <span class="id-card-actions">
-                        <a href="/vehicule/<?= (int)$vehicule['id'] ?>/edit" class="btn btn-sm id-card-edit" title="<?= __h('Modifier') ?>"><?= icon('pencil') ?><span class="sr-only"><?= __h('Modifier') ?></span></a>
-                        <a href="/vehicule/<?= (int)$vehicule['id'] ?>/edit#fiche" class="btn btn-sm id-card-edit" title="<?= __h('Voir la fiche constructeur') ?>"><?= icon('pencil-ruler') ?><span class="sr-only"><?= __h('Voir la fiche constructeur') ?></span></a>
-                    </span>
                 </div>
                 <div class="id-card-ligne">
                 <dl class="id-card-fields">
@@ -81,7 +77,13 @@
                     <div class="id-card-plaque-bloc"><?= plaque_html($vehicule['plaque_immatriculation'], 'plaque-sm') ?></div>
                 <?php endif; ?>
                 </div>
-                <div class="id-card-mrz" aria-hidden="true"><span><?= h($mrzLigne1) ?></span><span><?= h($mrzLigne2) ?></span></div>
+                <div class="id-card-mrz">
+                    <span class="id-card-actions">
+                        <a href="/vehicule/<?= (int)$vehicule['id'] ?>/edit" class="btn btn-sm id-card-edit" title="<?= __h('Modifier') ?>"><?= icon('pencil') ?><span class="sr-only"><?= __h('Modifier') ?></span></a>
+                        <a href="/vehicule/<?= (int)$vehicule['id'] ?>/edit#fiche" class="btn btn-sm id-card-edit" title="<?= __h('Voir la fiche constructeur') ?>"><?= icon('file-text') ?><span class="sr-only"><?= __h('Voir la fiche constructeur') ?></span></a>
+                    </span>
+                    <div class="id-card-mrz-texte" aria-hidden="true"><span><?= h($mrzLigne1) ?></span><span><?= h($mrzLigne2) ?></span></div>
+                </div>
             </div>
         </div>
     </article>

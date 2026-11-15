@@ -63,6 +63,16 @@
     </div>
 </dialog>
 
+<dialog id="pb-image-zoom" class="popover popover-lightbox lightbox-dark">
+    <div class="popover-header">
+        <h3><?= __h('Image') ?></h3>
+        <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
+    </div>
+    <div class="lightbox-body">
+        <div class="lightbox-image-wrap"><img class="lightbox-image" src="" alt=""></div>
+    </div>
+</dialog>
+
 <dialog id="pb-rappel" class="popover popover-etroit">
     <div class="popover-header">
         <h3><?= __h('Programmer un rappel') ?></h3>
