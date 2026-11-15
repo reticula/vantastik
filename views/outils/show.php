@@ -100,7 +100,7 @@ $materielGroupe = function (string $cle, string $libelle) use ($categorieDefautI
                                         <input type="hidden" name="categorie_id" value="<?= (int)$categorieDefautId ?>">
                                         <input type="hidden" name="nom" data-materiel="<?= h($cle) ?>-nom">
                                         <input type="hidden" name="quantite" value="1" data-materiel="<?= h($cle) ?>-quantite">
-                                        <button type="submit" class="btn btn-add btn-sm" data-materiel-submit="<?= h($cle) ?>" disabled><?= icon('plus') ?> <?= __h('Ajouter') ?></button>
+                                        <button type="submit" class="btn btn-primary btn-sm" data-materiel-submit="<?= h($cle) ?>" disabled><?= icon('plus') ?> <?= __h('Ajouter') ?></button>
                                     </form>
                                 </div>
                             </div>
@@ -469,7 +469,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                                     <input type="hidden" name="ajax" value="1">
                                     <input type="hidden" name="categorie_id" value="<?= (int)$categorieDefautId ?>">
                                     <input type="hidden" name="nom" data-materiel="fusible-nom">
-                                    <button type="submit" class="btn btn-add btn-sm" data-materiel-submit="fusible" disabled><?= icon('plus') ?> <?= __('Ajouter') ?></button>
+                                    <button type="submit" class="btn btn-primary btn-sm" data-materiel-submit="fusible" disabled><?= icon('plus') ?> <?= __('Ajouter') ?></button>
                                 </form>
                             </div>
                         </div>
@@ -516,7 +516,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                 </table>
             </div>
             <div class="form-actions">
-                <button type="button" class="btn btn-sm btn-add" data-add-row="bilan"><?= icon('plus') ?> <?= __('Ajouter un appareil') ?></button>
+                <button type="button" class="btn btn-sm btn-primary" data-add-row="bilan"><?= icon('plus') ?> <?= __('Ajouter un appareil') ?></button>
             </div>
             </div>
 
@@ -628,7 +628,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                                         <input type="hidden" name="categorie_id" value="<?= (int)$categorieDefautId ?>">
                                         <input type="hidden" name="nom" data-materiel="batterie-nom">
                                         <input type="hidden" name="quantite" data-materiel="batterie-quantite">
-                                        <button type="submit" class="btn btn-add btn-sm" data-materiel-submit="batterie" disabled><?= icon('plus') ?> <?= __('Ajouter') ?></button>
+                                        <button type="submit" class="btn btn-primary btn-sm" data-materiel-submit="batterie" disabled><?= icon('plus') ?> <?= __('Ajouter') ?></button>
                                     </form>
                                 </div>
                             </div>
@@ -793,7 +793,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                                         <input type="hidden" name="categorie_id" value="<?= (int)$categorieDefautId ?>">
                                         <input type="hidden" name="nom" data-materiel="panneaux-nom">
                                         <input type="hidden" name="quantite" data-materiel="panneaux-quantite">
-                                        <button type="submit" class="btn btn-add btn-sm" data-materiel-submit="panneaux" disabled><?= icon('plus') ?> <?= __('Ajouter') ?></button>
+                                        <button type="submit" class="btn btn-primary btn-sm" data-materiel-submit="panneaux" disabled><?= icon('plus') ?> <?= __('Ajouter') ?></button>
                                     </form>
                                 </div>
                             </div>
@@ -807,7 +807,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                                         <input type="hidden" name="categorie_id" value="<?= (int)$categorieDefautId ?>">
                                         <input type="hidden" name="nom" data-materiel="regulateur-nom">
                                         <input type="hidden" name="quantite" value="1">
-                                        <button type="submit" class="btn btn-add btn-sm" data-materiel-submit="regulateur" disabled><?= icon('plus') ?> <?= __('Ajouter') ?></button>
+                                        <button type="submit" class="btn btn-primary btn-sm" data-materiel-submit="regulateur" disabled><?= icon('plus') ?> <?= __('Ajouter') ?></button>
                                     </form>
                                 </div>
                             </div>
@@ -960,7 +960,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
             <h3 class="wva-controls-titre"><?= icon('wind') ?> <?= __('Ouvertures') ?></h3>
             <span class="field-hint"><?= __('L\'aération basse doit se situer à 10 cm maximum du plancher. Passage libre : part de la surface réellement ouverte d\'une grille (souvent indiquée par le fabricant), 100 % pour un trou nu.') ?></span>
             <div class="aer-list" data-aer-list></div>
-            <button type="button" class="btn btn-add btn-sm" data-aer-add><?= icon('plus') ?> <?= __('Ajouter') ?></button>
+            <button type="button" class="btn btn-primary btn-sm" data-aer-add><?= icon('plus') ?> <?= __('Ajouter') ?></button>
             </div>
 
             <div class="wva-resultat-col">
@@ -1255,7 +1255,7 @@ $blocIsolationR = function (string $p) use ($curseurSurface, $uShow, $uLabel): v
                 </table>
             </div>
             <div class="form-actions">
-                <button type="button" class="btn btn-sm btn-add" data-add-row="onduleur"><?= icon('plus') ?> <?= __('Ajouter un appareil') ?></button>
+                <button type="button" class="btn btn-sm btn-primary" data-add-row="onduleur"><?= icon('plus') ?> <?= __('Ajouter un appareil') ?></button>
             </div>
 
             <details class="outil-details">

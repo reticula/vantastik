@@ -56,7 +56,7 @@
                     <input type="color" id="new_cat_couleur" name="couleur" value="<?= h($couleurNouvelleCat) ?>">
                     <input type="text" class="color-hex-input" value="<?= h($couleurNouvelleCat) ?>" maxlength="7" spellcheck="false" aria-label="<?= __h('Code hexadécimal — couleur de la nouvelle catégorie') ?>">
                 </div></div>
-                <div class="form-actions span-all"><button type="submit" class="btn btn-add"><?= __h('Ajouter') ?></button></div>
+                <div class="form-actions span-all"><button type="submit" class="btn btn-primary"><?= __h('Ajouter') ?></button></div>
             </form>
         </details>
     </div>
@@ -104,7 +104,7 @@
                     <input type="color" name="couleur" value="#64748b" aria-label="<?= __h('Couleur de la nouvelle valeur') ?>">
                     <input type="text" class="color-hex-input" value="#64748b" maxlength="7" spellcheck="false" aria-label="<?= __h('Code hexadécimal — couleur de la nouvelle valeur') ?>">
                 </div></div>
-                <div class="form-actions span-all"><button type="submit" class="btn btn-add"><?= __h('Ajouter') ?></button></div>
+                <div class="form-actions span-all"><button type="submit" class="btn btn-primary"><?= __h('Ajouter') ?></button></div>
             </form>
         </details>
     </div>

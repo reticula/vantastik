@@ -409,7 +409,7 @@ window.VEHICULE_DIMENSIONS = <?= json_encode($vehiculeDimensions) ?>;
                     <input type="text" id="km-notes" name="notes" maxlength="255">
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-add"><?= __h('Ajouter') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= __h('Ajouter') ?></button>
                     <button type="button" class="btn" data-close-popover><?= __h('Annuler') ?></button>
                 </div>
             </form>

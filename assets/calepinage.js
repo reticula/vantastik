@@ -520,7 +520,7 @@
             + (IMP ? __('Les cotes sont en pouces (décimales ou fractions, ex. 12 1/2) ; la longueur suit le sens du fil du panneau.') : __('Les cotes sont en millimètres ; la longueur suit le sens du fil du panneau.')))
             + '<div id="cal-decoupes-alert"></div>'
             + '<div class="card"><div class="liste-statuts cal-filtre" id="cal-decoupes-filtre" role="group" aria-label="' + esc(__('Afficher')) + '"></div><div id="cal-decoupes-grid"></div>'
-            + '<div class="cal-actions"><button type="button" class="btn btn-add" id="cal-add-decoupe">' + ICON.plus + ' ' + __('Ajouter une pièce') + '</button>'
+            + '<div class="cal-actions"><button type="button" class="btn" id="cal-add-decoupe">' + ICON.plus + ' ' + __('Ajouter une pièce') + '</button>'
             + '<button type="button" class="btn" id="cal-gen">' + ICON['pencil-ruler'] + ' ' + __('Générer un meuble') + '</button>'
             + '<button type="button" class="btn" id="cal-import">' + ICON.upload + ' ' + __('Importer un fichier (CSV, Excel, DXF…)') + '</button>'
             + '<button type="button" class="btn" id="cal-clear-decoupes">' + ICON['trash-2'] + ' ' + __('Tout supprimer') + '</button></div></div>'
@@ -1088,7 +1088,7 @@
             + '<div class="card"><div id="cal-panneaux-grid"></div>'
             + '<div class="cal-actions">'
             + '<button type="button" class="btn btn-primary" id="cal-from-pieces">' + ICON['link'] + ' ' + __('Reprendre depuis Pièces &amp; coûts') + '</button>'
-            + '<button type="button" class="btn btn-add" id="cal-add-panneau">' + ICON.plus + ' ' + __('Ajouter un panneau') + '</button></div>'
+            + '<button type="button" class="btn" id="cal-add-panneau">' + ICON.plus + ' ' + __('Ajouter un panneau') + '</button></div>'
             + '<div id="cal-panneaux-lists"></div></div>';
         panePanneaux.querySelector('#cal-panneaux-lists').innerHTML = panneauxLists();
         panePanneauxGrid = makeGrid(panePanneaux.querySelector('#cal-panneaux-grid'), {
@@ -2021,7 +2021,7 @@
                     }).join('') + '</tbody></table></div></details>'
                     + '<details class="cal-sheet-list"><summary><span>' + __('Séquence de coupe') + '</span></summary>' + sequenceHtml(s, P) + '</details>') + '</div>';
             });
-            h += '<div class="cal-noprint"><button type="button" class="btn btn-add" data-act="add-sheet" data-g="' + gi + '">' + ICON.plus + ' ' + esc(libelleAjoutPanneau(g)) + '</button></div></section>';
+            h += '<div class="cal-noprint"><button type="button" class="btn" data-act="add-sheet" data-g="' + gi + '">' + ICON.plus + ' ' + esc(libelleAjoutPanneau(g)) + '</button></div></section>';
         });
         if (V.stale) h = '<div class="cal-perime"><div class="cal-perime-voile cal-noprint" role="status">' + cartePerime + '</div><div class="cal-perime-corps" inert aria-hidden="true">' + h + '</div></div>';
         host.innerHTML = h;
@@ -3100,7 +3100,7 @@
             + '<label class="cal-field">' + __('Dessus') + '<select id="cal-g-dessus"><option value="1">' + __('Oui') + '</option><option value="0">' + __('Non (ouvert)') + '</option></select></label></div>'
             + '<label class="cal-field">' + __('Fond') + '<select id="cal-g-fond">' + opts(fin ? fin.key : '', esc(__('Sans fond'))) + '</select></label>'
             + '<label class="cal-field">' + __('Panneau des portes') + '<select id="cal-g-pp">' + opts(epais.key) + '</select></label>',
-            '<button type="button" class="btn" data-cancel>' + __('Annuler') + '</button><button type="button" class="btn btn-add" data-ok>' + __('Ajouter les pièces') + '</button>');
+            '<button type="button" class="btn" data-cancel>' + __('Annuler') + '</button><button type="button" class="btn btn-primary" data-ok>' + __('Ajouter les pièces') + '</button>');
         document.body.appendChild(dlg);
         popoverInit(dlg);
         dlg.addEventListener('close', function () { dlg.remove(); });
@@ -3199,7 +3199,7 @@
                     + '<td class="num"><input type="text" inputmode="decimal" class="cal-mini" data-o="' + i + '" data-f="h" value="' + (o.h > 0 ? esc(dimIn(o.h)) : '') + '" aria-label="' + esc(__('Hauteur de l\'ouverture')) + '"></td>'
                     + '<td><button type="button" class="cal-icon-btn" data-odel="' + i + '" title="' + esc(__('Supprimer cette ouverture')) + '" aria-label="' + esc(__('Supprimer cette ouverture')) + '">' + ICON['trash-2'] + '</button></td></tr>';
             }).join('') : '<tr><td colspan="4" class="text-muted">' + __('Aucune ouverture pour l\'instant.') + '</td></tr>')
-            + '</tbody></table></div><div class="cal-actions"><button type="button" class="btn btn-add" id="cal-o-add">' + ICON.plus + ' ' + __('Ajouter une ouverture') + '</button>'
+            + '</tbody></table></div><div class="cal-actions"><button type="button" class="btn" id="cal-o-add">' + ICON.plus + ' ' + __('Ajouter une ouverture') + '</button>'
             + (manquantes.length ? '<button type="button" class="btn" id="cal-o-constructeur">' + ICON['link'] + ' ' + esc(__('Reprendre %s depuis la fiche constructeur', manquantes.map(function (o) { return o.nom; }).join(', '))) + '</button>' : '') + '</div>'
             + '<div class="table-scroll"><table class="cal-table"><thead><tr><th>' + __('Meuble') + '</th><th class="num">' + esc(__('Cote %s (%s)', 1, UL)) + '</th><th class="num">' + esc(__('Cote %s (%s)', 2, UL)) + '</th><th class="num">' + esc(__('Cote %s (%s)', 3, UL)) + '</th><th>' + __('Passage') + '</th></tr></thead><tbody>'
             + noms.map(function (k, i) {

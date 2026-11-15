@@ -1589,10 +1589,6 @@ body.is-dragging-carte * { cursor: grabbing !important; user-select: none; }
 .btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
 .btn-primary:active { background: color-mix(in srgb, var(--primary-dark) 82%, #000); }
 .btn-primary:disabled:hover { background: var(--primary); }
-/* Bouton d'ajout (« Ajouter… », « + Ajouter une… ») : violet profond, plus soutenu que le bouton principal ; survol plus sombre. */
-.btn-add { background: var(--primary-dark); border-color: var(--primary-dark); color: var(--primary-text); }
-.btn-add:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-dark) 82%, #000); border-color: color-mix(in srgb, var(--primary-dark) 82%, #000); color: var(--primary-text); }
-.btn-add:active:not(:disabled) { background: color-mix(in srgb, var(--primary-dark) 68%, #000); border-color: color-mix(in srgb, var(--primary-dark) 68%, #000); }
 .btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, var(--surface)); }
 .btn-danger:hover { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); border-color: var(--danger); }
 .btn-sm { min-height: 2rem; padding: var(--sp-1) var(--sp-3); font-size: var(--fs-xs); }
@@ -2940,7 +2936,7 @@ div[data-piece-edition]:not(.field):not([hidden]) { display: contents; }
 .ajout-carte[open] { border-style: solid; border-color: var(--border); background: var(--surface); box-shadow: var(--shadow); }
 .ajout-carte-plus {
     display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
-    background: var(--primary-dark); color: var(--primary-text);
+    background: color-mix(in srgb, var(--primary) 28%, var(--surface)); color: var(--primary-accent, var(--primary));
     transition: transform var(--dur-base) var(--ease), background-color var(--dur-base) var(--ease);
 }
 .ajout-carte-plus .icon { width: 15px; height: 15px; }
