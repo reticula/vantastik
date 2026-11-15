@@ -46,6 +46,16 @@
         post('/bloc-notes/listes/' + idListe(ul) + '/ordre', { 'ids[]': ids });
     }
 
+    // Lien d'un élément : le premier http(s):// ou www. du texte, ouvert par le bouton à droite du champ.
+    function majLien(li) {
+        var a = li.querySelector('[data-pb-lien]');
+        var m = li.querySelector('[data-pb-texte]').value.match(/(?:https?:\/\/|www\.)[^\s<>"']+/i);
+        var lien = m ? m[0].replace(/[.,;:!?)]+$/, '') : '';
+        if (lien && /^www\./i.test(lien)) lien = 'https://' + lien;
+        a.hidden = !lien;
+        if (lien) a.setAttribute('href', lien);
+    }
+
     // Modification sur place : titre de liste et texte d'élément, enregistrés à la validation du champ.
     document.addEventListener('change', function (e) {
         var t = e.target;
@@ -53,9 +63,10 @@
             post('/bloc-notes/listes/' + idListe(t) + '/titre', { titre: t.value });
         } else if (t.matches('[data-pb-texte]')) {
             var li = t.closest('.pb-item');
+            majLien(li);
             post('/bloc-notes/items/' + idItem(li) + '/texte', { texte: t.value }).then(function (r) {
                 // Texte vidé : on remet le dernier texte enregistré plutôt que de perdre l'élément.
-                if (!r.ok && r.data && r.data.texte) t.value = r.data.texte;
+                if (!r.ok && r.data && r.data.texte) { t.value = r.data.texte; majLien(li); }
             });
         } else if (t.matches('[data-pb-image-fichier]')) {
             var carteImages = carte(t);
@@ -205,17 +216,6 @@
             dialog.showModal();
         }
     });
-
-    // Les listes déroulantes des fenêtres de conversion sont remplacées par un bouton (le <select> natif est masqué) :
-    // le navigateur ne peut pas afficher sa bulle d'erreur sur un champ masqué et bloque l'envoi sans rien dire.
-    // On met alors le focus sur le bouton visible et on affiche le message du navigateur.
-    document.addEventListener('invalid', function (e) {
-        var champ = e.target;
-        if (champ.tagName !== 'SELECT' || !champ.hidden || !champ.closest('#pb-vers-tache, #pb-vers-piece')) return;
-        var bouton = champ.parentNode.querySelector('.drop-btn');
-        if (bouton) bouton.focus();
-        if (window.showToast) window.showToast('error', champ.validationMessage);
-    }, true);
 
     // Rappel : fenêtre de saisie de la date, enregistrée puis page rechargée (la puce de la carte se met à jour).
     var listeRappel = null;

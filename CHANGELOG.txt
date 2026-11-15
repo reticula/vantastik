@@ -1,5 +1,10 @@
 # Vantastik — Journal des modifications
 
+## 0.22.10 (2026-11-15)
+- Nouveau : Bloc-notes — un élément qui contient une adresse web (http://, https:// ou www.) affiche un bouton pour ouvrir le lien dans un nouvel onglet.
+- Correctif : une liste déroulante obligatoire non renseignée affiche un message d'erreur dans tous les formulaires du site, pas seulement dans les fenêtres de conversion du Bloc-notes.
+- Amélioration : Bloc-notes — marge ajustée au-dessus des images d'une liste.
+
 ## 0.22.9 (2026-11-15)
 - Correctif : Bloc-notes — conversion en tâche ou en pièce : une liste déroulante obligatoire non renseignée affiche maintenant un message au lieu de bloquer l'envoi sans rien dire.
 

@@ -4129,6 +4129,17 @@
         });
     });
 
+    // Liste déroulante remplacée par un bouton (le <select> natif est masqué) : le navigateur ne peut pas afficher sa bulle d'erreur
+    // sur un champ masqué et bloque l'envoi sans rien dire. On met le focus sur le bouton visible et on affiche le message.
+    document.addEventListener('invalid', function (event) {
+        var champ = event.target;
+        if (champ.tagName !== 'SELECT' || !champ.hidden) return;
+        var bouton = champ.parentNode.querySelector('.drop-btn');
+        if (bouton) bouton.focus();
+        var etiquette = champ.id ? document.querySelector('label[for="' + champ.id + '"]') : null;
+        if (window.showToast) window.showToast('error', (etiquette ? etiquette.textContent.trim() + ' : ' : '') + champ.validationMessage);
+    }, true);
+
     // Réorganisation par glisser-déposer des lignes (catégories, listes de valeurs).
     var csrfMeta = document.querySelector('meta[name="csrf-token"]');
     var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';

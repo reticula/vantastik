@@ -21,6 +21,16 @@ function pb_texte(string $key, int $max): string
     return mb_substr(trim((string)post_str($key, '')), 0, $max);
 }
 
+/** Premier lien http(s) (ou www.) du texte d'un élément, prêt à ouvrir ; null s'il n'y en a pas. */
+function pb_premier_lien(string $texte): ?string
+{
+    if (!preg_match('#(?:https?://|www\.)[^\s<>"\']+#iu', $texte, $m)) {
+        return null;
+    }
+    $lien = rtrim($m[0], '.,;:!?)');
+    return stripos($lien, 'www.') === 0 ? 'https://' . $lien : $lien;
+}
+
 /** Liste du véhicule actif ; réponse 404 JSON (et arrêt) si elle n'existe pas ou appartient à un autre. */
 function pb_liste_ou_404(int $id): array
 {
