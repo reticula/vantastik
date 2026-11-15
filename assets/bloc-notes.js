@@ -200,7 +200,7 @@
             var item = itemMenu;
             var dialog = document.getElementById(b.getAttribute('data-pb-vers') === 'tache' ? 'pb-vers-tache' : 'pb-vers-piece');
             var form = dialog.querySelector('form');
-            form.setAttribute('action', (window.APP_BASE || '') + dialog.getAttribute('data-pb-action').replace('%d', idItem(item)));
+            form.setAttribute('action', (window.APP_BASE || '') + dialog.getAttribute('data-pb-cible').replace('%d', idItem(item)));
             form.querySelector('.form-title-input').value = item.querySelector('[data-pb-texte]').value;
             dialog.showModal();
         }

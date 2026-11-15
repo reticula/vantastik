@@ -122,7 +122,10 @@
     /** Croix et clic sur le fond ferment la fenêtre (comme les popovers du reste du site). */
     function popoverInit(dlg) {
         dlg.querySelector('[data-close-popover]').addEventListener('click', function () { dlg.close(); });
-        dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+        // Le fond ne ferme que si l'appui y a aussi commencé (pas en relâchant une sélection de texte dehors).
+        var appuiSurFond = false;
+        dlg.addEventListener('mousedown', function (e) { appuiSurFond = e.target === dlg; });
+        dlg.addEventListener('click', function (e) { if (e.target === dlg && appuiSurFond) dlg.close(); appuiSurFond = false; });
     }
     function toast(type, msg) { if (window.showToast) window.showToast(type, msg); }
     function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }

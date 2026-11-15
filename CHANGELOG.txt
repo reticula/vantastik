@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.22.8 (2026-11-15)
+- Correctif : fenêtres — sélectionner du texte dans une fenêtre et relâcher la souris sur le fond ne la ferme plus.
+- Correctif : Bloc-notes — l'adresse d'envoi de la conversion en tâche ou en pièce est corrigée pour une installation en sous-dossier.
+
 ## 0.22.7 (2026-11-15)
 - Nouveau : Bloc-notes — images sur une liste : ajout (JPEG, PNG ou WebP, 8 Mo max), agrandissement au clic et suppression ; elles sont copiées avec la liste dupliquée et supprimées avec elle.
 - Amélioration : Tableau de bord — carte du véhicule : les boutons « Modifier » et « Fiche constructeur » passent dans la bande grisée du bas ; photo réduite sur mobile.

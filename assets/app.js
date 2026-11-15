@@ -236,8 +236,13 @@
         dialog.querySelectorAll('[data-close-popover]').forEach(function (closer) {
             closer.addEventListener('click', function () { dialog.close(); });
         });
+        // Clic sur le fond = fermeture, mais seulement si l'appui a aussi commencé sur le fond : sélectionner
+        // du texte dans la fenêtre et relâcher la souris dehors ne doit pas la fermer.
+        var appuiSurFond = false;
+        dialog.addEventListener('mousedown', function (event) { appuiSurFond = event.target === dialog; });
         dialog.addEventListener('click', function (event) {
-            if (event.target === dialog) dialog.close();
+            if (event.target === dialog && appuiSurFond) dialog.close();
+            appuiSurFond = false;
         });
     });
 
@@ -2856,7 +2861,9 @@
                 '<div class="dlg-confirm-corps"><span class="dlg-icone"></span><p class="dlg-confirm-message"></p>' +
                 '<div class="dlg-actions"><button type="button" class="btn" data-dlg-annuler></button><button type="button" class="btn dlg-confirm-ok" data-dlg-ok></button></div></div>';
             document.body.appendChild(confirmDialog);
-            confirmDialog.addEventListener('click', function (event) { if (event.target === confirmDialog) confirmDialog.close(); });
+            var appuiSurFond = false;
+            confirmDialog.addEventListener('mousedown', function (event) { appuiSurFond = event.target === confirmDialog; });
+            confirmDialog.addEventListener('click', function (event) { if (event.target === confirmDialog && appuiSurFond) confirmDialog.close(); appuiSurFond = false; });
             confirmDialog.querySelector('[data-dlg-annuler]').addEventListener('click', function () { confirmDialog.close(); });
             confirmDialog.querySelector('[data-dlg-ok]').addEventListener('click', function () {
                 var rappel = confirmDialog.__surOk;

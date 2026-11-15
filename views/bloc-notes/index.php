@@ -115,7 +115,7 @@
 </dialog>
 
 <?php /* Fenêtres de conversion : les mêmes formulaires que Tâches et Pièces & coûts ; assets/bloc-notes.js en règle l'adresse d'envoi (l'élément converti) et préremplit le titre. */ ?>
-<dialog id="pb-vers-tache" class="popover" data-pb-action="/bloc-notes/items/%d/vers-tache">
+<dialog id="pb-vers-tache" class="popover" data-pb-cible="/bloc-notes/items/%d/vers-tache">
     <div class="popover-header">
         <h3><?= __h('Convertir en tâche') ?></h3>
         <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>
@@ -127,7 +127,7 @@
         ]); ?>
     </div>
 </dialog>
-<dialog id="pb-vers-piece" class="popover" data-pb-action="/bloc-notes/items/%d/vers-piece">
+<dialog id="pb-vers-piece" class="popover" data-pb-cible="/bloc-notes/items/%d/vers-piece">
     <div class="popover-header">
         <h3><?= __h('Convertir en pièce') ?></h3>
         <button type="button" class="popover-close" data-close-popover title="<?= __h('Fermer') ?>"><?= icon('x-circle') ?></button>

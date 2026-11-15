@@ -11,6 +11,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Correctif : fenêtres — sélectionner du texte dans une fenêtre et relâcher la souris sur le fond ne la ferme plus."
+msgstr "Fix: windows — selecting text inside a window and releasing the mouse on the backdrop no longer closes it."
+
+#: CHANGELOG.txt:5
+msgid "Correctif : Bloc-notes — l'adresse d'envoi de la conversion en tâche ou en pièce est corrigée pour une installation en sous-dossier."
+msgstr "Fix: Notepad — the submit address for converting an item into a task or a part is fixed for an installation in a subfolder."
+
+#: CHANGELOG.txt:4
 msgid "Nouveau : Bloc-notes — images sur une liste : ajout (JPEG, PNG ou WebP, 8 Mo max), agrandissement au clic et suppression ; elles sont copiées avec la liste dupliquée et supprimées avec elle."
 msgstr "New: Notepad — images on a list: add (JPEG, PNG or WebP, 8 MB max), enlarge on click and delete; they are copied with a duplicated list and deleted with it."
 
