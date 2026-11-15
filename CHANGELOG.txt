@@ -1,5 +1,8 @@
 # Vantastik — Journal des modifications
 
+## 0.22.9 (2026-11-15)
+- Correctif : Bloc-notes — conversion en tâche ou en pièce : une liste déroulante obligatoire non renseignée affiche maintenant un message au lieu de bloquer l'envoi sans rien dire.
+
 ## 0.22.8 (2026-11-15)
 - Correctif : fenêtres — sélectionner du texte dans une fenêtre et relâcher la souris sur le fond ne la ferme plus.
 - Correctif : Bloc-notes — l'adresse d'envoi de la conversion en tâche ou en pièce est corrigée pour une installation en sous-dossier.

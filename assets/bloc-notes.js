@@ -206,6 +206,17 @@
         }
     });
 
+    // Les listes déroulantes des fenêtres de conversion sont remplacées par un bouton (le <select> natif est masqué) :
+    // le navigateur ne peut pas afficher sa bulle d'erreur sur un champ masqué et bloque l'envoi sans rien dire.
+    // On met alors le focus sur le bouton visible et on affiche le message du navigateur.
+    document.addEventListener('invalid', function (e) {
+        var champ = e.target;
+        if (champ.tagName !== 'SELECT' || !champ.hidden || !champ.closest('#pb-vers-tache, #pb-vers-piece')) return;
+        var bouton = champ.parentNode.querySelector('.drop-btn');
+        if (bouton) bouton.focus();
+        if (window.showToast) window.showToast('error', champ.validationMessage);
+    }, true);
+
     // Rappel : fenêtre de saisie de la date, enregistrée puis page rechargée (la puce de la carte se met à jour).
     var listeRappel = null;
     var formRappel = document.querySelector('[data-pb-rappel-form]');
