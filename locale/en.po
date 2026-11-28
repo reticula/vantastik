@@ -11,6 +11,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Correctif : appli installée — le manifeste reprend son identité d'origine (annule le changement de la 0.23.2, inutile)."
+msgstr "Fix: installed app — the manifest goes back to its original identity (reverts the 0.23.2 change, which was useless)."
+
+#: CHANGELOG.txt:4
 msgid "Correctif : appli installée — l'icône et les couleurs de l'écran de démarrage suivent à nouveau la couleur de l'appli (réinstaller l'appli une fois sur le téléphone)."
 msgstr "Fix: installed app — the icon and splash screen colours follow the app colour again (reinstall the app once on the phone)."
 

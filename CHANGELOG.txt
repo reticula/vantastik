@@ -1,5 +1,8 @@
 # Vantastik — Journal des modifications
 
+## 0.23.3 (2026-11-28)
+- Correctif : appli installée — le manifeste reprend son identité d'origine (annule le changement de la 0.23.2, inutile).
+
 ## 0.23.2 (2026-11-28)
 - Correctif : appli installée — l'icône et les couleurs de l'écran de démarrage suivent à nouveau la couleur de l'appli (réinstaller l'appli une fois sur le téléphone).
 

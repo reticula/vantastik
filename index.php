@@ -250,13 +250,11 @@ if ($path === '/manifest.webmanifest') {
     header('Content-Type: application/manifest+json; charset=utf-8');
     header('Cache-Control: no-cache');
     echo json_encode([
-        // Identité de l'appli installée : à changer (« pwa=2 », « pwa=3 »…) seulement si un téléphone s'obstine à garder
-        // l'ancienne icône ou les anciennes couleurs après une réinstallation ; il faut alors réinstaller l'appli.
-        'id' => base_path() . '/?pwa=2',
+        'id' => base_path() . '/',
         'name' => APP_NAME,
         'short_name' => APP_NAME,
         'lang' => I18n::htmlLang(),
-        'start_url' => base_path() . '/?pwa=2',
+        'start_url' => base_path() . '/',
         'scope' => base_path() . '/',
         'display' => 'standalone',
         'background_color' => $theme['primary'],
