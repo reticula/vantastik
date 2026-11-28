@@ -1,5 +1,8 @@
 # Vantastik — Journal des modifications
 
+## 0.23.2 (2026-11-28)
+- Correctif : appli installée — l'icône et les couleurs de l'écran de démarrage suivent à nouveau la couleur de l'appli (réinstaller l'appli une fois sur le téléphone).
+
 ## 0.23.1 (2026-11-28)
 - Nouveau : dans l'appli installée sur téléphone, la barre du haut disparaît ; Aide et Paramètres passent dans le menu du bas.
 - Nouveau : l'icône et l'écran de démarrage de l'appli installée suivent la couleur de l'appli (logo blanc ou noir selon le contraste).

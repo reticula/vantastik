@@ -11,6 +11,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Correctif : appli installée — l'icône et les couleurs de l'écran de démarrage suivent à nouveau la couleur de l'appli (réinstaller l'appli une fois sur le téléphone)."
+msgstr "Fix: installed app — the icon and splash screen colours follow the app colour again (reinstall the app once on the phone)."
+
+#: CHANGELOG.txt:4
 msgid "Nouveau : dans l'appli installée sur téléphone, la barre du haut disparaît ; Aide et Paramètres passent dans le menu du bas."
 msgstr "New: in the app installed on a phone, the top bar disappears; Help and Settings move into the bottom menu."
 
