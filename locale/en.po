@@ -11,6 +11,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: CHANGELOG.txt:4
+msgid "Nouveau : dans l'appli installée sur téléphone, la barre du haut disparaît ; Aide et Paramètres passent dans le menu du bas."
+msgstr "New: in the app installed on a phone, the top bar disappears; Help and Settings move into the bottom menu."
+
+#: CHANGELOG.txt:5
+msgid "Nouveau : l'icône et l'écran de démarrage de l'appli installée suivent la couleur de l'appli (logo blanc ou noir selon le contraste)."
+msgstr "New: the installed app's icon and splash screen follow the app colour (white or black logo depending on contrast)."
+
+#: CHANGELOG.txt:4
 msgid "Nouveau : l'appli s'installe sur le téléphone (PWA) ; le Bloc-notes, les Tâches et les Outils restent consultables hors connexion."
 msgstr "New: the app can be installed on a phone (PWA); the Notepad, Tasks and Tools stay viewable offline."
 

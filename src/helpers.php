@@ -3,7 +3,7 @@
 require_once __DIR__ . '/I18n.php';
 
 /** Version affichée en bas du menu latéral — à incrémenter à chaque changement notable. */
-const APP_VERSION = '0.23.0';
+const APP_VERSION = '0.23.1';
 
 /**
  * Nom de l'application — utilisé partout où il apparaît en texte simple (title de page, emails)
@@ -1929,4 +1929,83 @@ function masses_equilibre(array $zones): array
         'cx' => 10 + $sur($axes[1]['pos']) * 80,
         'cy' => 10 + $sur($axes[0]['pos']) * 80,
     ];
+}
+
+/**
+ * Icônes de l'appli installée (PWA), fabriquées aux couleurs de l'appli : fond = couleur principale, dessin en blanc
+ * ou en noir selon le contraste (readable_text_color). Les formes viennent des masques assets/icons/mask-*.png
+ * (blanc sur noir). Le résultat est gardé dans storage/cache, une copie par couleur.
+ *  - icon-192, icon-512 : logo vertical Vantastik (c'est aussi lui qui s'affiche sur l'écran de démarrage) ;
+ *  - maskable-512 : pictogramme du van, avec la marge de sécurité des icônes adaptatives d'Android ;
+ *  - apple-touch-icon : pictogramme du van pour l'écran d'accueil d'iOS.
+ */
+function pwa_icon_png(string $name): ?string
+{
+    static $specs = [
+        'icon-192' => [192, 'logo', .78],
+        'icon-512' => [512, 'logo', .78],
+        'maskable-512' => [512, 'van', .46],
+        'apple-touch-icon' => [180, 'van', .62],
+    ];
+    if (!isset($specs[$name]) || !function_exists('imagecreatetruecolor')) {
+        return null;
+    }
+    [$size, $dessin, $part] = $specs[$name];
+    $primary = theme_colors()['primary'];
+    $cache = project_root() . '/storage/cache/pwa-icon-' . $name . '-' . ltrim($primary, '#') . '.png';
+    if (is_file($cache)) {
+        return (string)file_get_contents($cache);
+    }
+
+    $rgb = fn(string $hex): array => [hexdec(substr($hex, 1, 2)), hexdec(substr($hex, 3, 2)), hexdec(substr($hex, 5, 2))];
+    $fond = $rgb($primary);
+    $trait = $rgb(readable_text_color($primary));
+    $img = imagecreatetruecolor($size, $size);
+    imagefill($img, 0, 0, imagecolorallocate($img, $fond[0], $fond[1], $fond[2]));
+
+    // Pose un masque (blanc = forme) redimensionné à $w × $h au point ($x0, $y0), teinté en $trait avec l'opacité $opacite.
+    $poser = function (string $masque, int $w, int $h, int $x0, int $y0, float $opacite) use ($img, $trait): void {
+        $source = @imagecreatefrompng(project_root() . '/assets/icons/' . $masque);
+        if (!$source) {
+            return;
+        }
+        $m = imagecreatetruecolor($w, $h);
+        imagecopyresampled($m, $source, 0, 0, 0, 0, $w, $h, imagesx($source), imagesy($source));
+        for ($y = 0; $y < $h; $y++) {
+            for ($x = 0; $x < $w; $x++) {
+                $a = (imagecolorat($m, $x, $y) & 0xFF) / 255 * $opacite;
+                if ($a <= 0) {
+                    continue;
+                }
+                $px = imagecolorat($img, $x0 + $x, $y0 + $y);
+                $r = (int)round((($px >> 16) & 0xFF) * (1 - $a) + $trait[0] * $a);
+                $g = (int)round((($px >> 8) & 0xFF) * (1 - $a) + $trait[1] * $a);
+                $b = (int)round(($px & 0xFF) * (1 - $a) + $trait[2] * $a);
+                imagesetpixel($img, $x0 + $x, $y0 + $y, ($r << 16) | ($g << 8) | $b);
+            }
+        }
+    };
+
+    if ($dessin === 'logo') {
+        $w = (int)round($size * $part);
+        $h = (int)round($w * 647 / 1024);
+        $poser('mask-logo.png', $w, $h, intdiv($size - $w, 2), intdiv($size - $h, 2), 1.0);
+    } else {
+        $w = (int)round($size * $part);
+        $x0 = $y0 = intdiv($size - $w, 2);
+        $poser('mask-van-detail.png', $w, $w, $x0, $y0, .55);
+        $poser('mask-van-body.png', $w, $w, $x0, $y0, 1.0);
+    }
+
+    ob_start();
+    imagepng($img);
+    $png = (string)ob_get_clean();
+    @file_put_contents($cache, $png);
+    return $png;
+}
+
+/** Empreinte courte de la couleur principale : ajoutée aux adresses du manifeste et des icônes pour que le téléphone les relise quand la couleur change. */
+function pwa_theme_version(): string
+{
+    return substr(md5(theme_colors()['primary']), 0, 6);
 }

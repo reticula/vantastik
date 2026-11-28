@@ -232,9 +232,23 @@ if ($path === '/i18n-data.js') {
 // Appli installable (PWA) : manifeste et service worker, servis avant l'authentification (le navigateur les
 // demande sans session). Le service worker doit être à la racine de l'appli pour couvrir toutes les pages ;
 // son contenu vient de assets/sw.js, avec la version, le préfixe de sous-dossier et les textes substitués.
+if (preg_match('~^/pwa-icon-([a-z0-9-]+)\.png$~', $path, $iconMatch)) {
+    $png = pwa_icon_png($iconMatch[1]);
+    if ($png === null) {
+        http_response_code(404);
+        exit;
+    }
+    header('Content-Type: image/png');
+    header('Cache-Control: public, max-age=31536000, immutable'); // l'adresse change avec la couleur (?v=)
+    echo $png;
+    exit;
+}
 if ($path === '/manifest.webmanifest') {
     $theme = theme_colors();
+    // Écran de démarrage (Android) : fond = couleur principale, icône « any » = logo vertical (blanc ou noir selon le contraste).
+    $icone = fn(string $nom) => base_path() . '/pwa-icon-' . $nom . '.png?v=' . pwa_theme_version();
     header('Content-Type: application/manifest+json; charset=utf-8');
+    header('Cache-Control: no-cache');
     echo json_encode([
         'id' => base_path() . '/',
         'name' => APP_NAME,
@@ -243,12 +257,12 @@ if ($path === '/manifest.webmanifest') {
         'start_url' => base_path() . '/',
         'scope' => base_path() . '/',
         'display' => 'standalone',
-        'background_color' => $theme['bg'],
+        'background_color' => $theme['primary'],
         'theme_color' => $theme['primary'],
         'icons' => [
-            ['src' => base_path() . '/assets/icons/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
-            ['src' => base_path() . '/assets/icons/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
-            ['src' => base_path() . '/assets/icons/icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ['src' => $icone('icon-192'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $icone('icon-512'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $icone('maskable-512'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
         ],
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;

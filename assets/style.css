@@ -6840,3 +6840,10 @@ dialog.popover.popover-etroit { max-width: 28rem; }
 .pb-item.is-fait .pb-texte { text-decoration: line-through; color: var(--text-muted); }
 .pb-ajout { display: flex; align-items: center; gap: var(--sp-2); padding-left: var(--sp-1); color: var(--text-muted); }
 .pb-faits > summary { cursor: pointer; padding: var(--sp-2) 0; color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* Appli installée (PWA) sur téléphone : plus d'en-tête en haut (logo, aide, paramètres) ; Aide et Paramètres passent dans le menu. Les pages d'accueil/connexion (sans menu) gardent leur en-tête. */
+.sidenav a.is-pwa-only { display: none; }
+@media (display-mode: standalone) and (max-width: 899px) {
+    .app-shell:not(.app-shell-guest) .topbar { display: none; }
+    .sidenav a.is-pwa-only { display: flex; }
+}

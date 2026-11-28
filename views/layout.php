@@ -85,8 +85,8 @@ $tabbarPaths = ['/', '/taches', '/pieces', '/livraisons'];
 <meta name="csrf-token" content="<?= h(Csrf::token()) ?>">
 <title><?= h($pageTitle ?? APP_NAME) ?></title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest?v=<?= pwa_theme_version() ?>">
+<link rel="apple-touch-icon" href="/pwa-icon-apple-touch-icon.png?v=<?= pwa_theme_version() ?>">
 <meta name="theme-color" content="<?= h(theme_colors()['primary']) ?>">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -297,6 +297,13 @@ $tabbarPaths = ['/', '/taches', '/pieces', '/livraisons'];
             <?php endforeach; ?>
         </div>
         <div class="sidenav-mobile-only sidenav-account">
+            <?php /* Aide et Paramètres : visibles ici seulement quand l'appli est installée (PWA), où l'en-tête du haut est retiré. */ ?>
+            <a href="/aide" class="sidenav-account-link is-pwa-only <?= $currentPath === '/aide' ? 'active' : '' ?>">
+                <span class="nav-icon"><?= icon('help-circle') ?></span> <?= __h('Aide') ?>
+            </a>
+            <a href="/parametres" class="sidenav-account-link is-pwa-only <?= $currentPath === '/parametres' ? 'active' : '' ?>">
+                <span class="nav-icon"><?= icon('settings') ?></span> <?= __h('Paramètres') ?>
+            </a>
             <?php if ($updateAvailable): ?>
                 <a href="/parametres#maj" class="sidenav-account-link update-badge">
                     <span class="nav-icon"><?= icon('arrow-up-circle') ?></span> <?= __h('MAJ disponible') ?>

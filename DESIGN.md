@@ -268,7 +268,7 @@ Un composant est une classe partagée, pas un cas particulier de page. Avant d'e
 ### Navigation
 - **Panneau latéral** : 268 px, fond blanc, filet à droite ; lien courant en fond violet léger, texte et pictogramme violets en gras ; rail de 76 px une fois replié (languette de repli sur le bord).
 - **Onglets** (`.tabs`) : groupe en pilule (rayon 16 px, bordure fine) ; l'onglet actif prend le fond violet et le texte blanc ; défile horizontalement sur téléphone. Dimensions en pixels entiers (`--tab-inset` 4 px, `--tab-h` 38 px, 44 px au toucher) : avec une base de 15 px, des valeurs en rem donneraient des demi-pixels et décentreraient la pilule active d'un pixel.
-- **Barre du haut** : titre de page, sélecteur de véhicule, aide, réglages, déconnexion. Sous 900 px : barre d'onglets en bas.
+- **Barre du haut** : titre de page, sélecteur de véhicule, aide, réglages, déconnexion. Sous 900 px : barre d'onglets en bas. Appli installée (PWA) sous 900 px : la barre du haut disparaît (media `display-mode: standalone`) et Aide et Paramètres passent dans le menu du bas, via `a.is-pwa-only` (masqué hors PWA).
 
 ### Tableaux
 En-têtes en 14 px atténué 600, filets `--rule`, lignes sans zébrure par défaut ; défilement horizontal dans `.table-scroll`. Un liseré gauche de 4 px porte la couleur du statut ; une ligne terminée s'estompe.
