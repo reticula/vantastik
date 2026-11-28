@@ -229,6 +229,45 @@ if ($path === '/i18n-data.js') {
     exit;
 }
 
+// Appli installable (PWA) : manifeste et service worker, servis avant l'authentification (le navigateur les
+// demande sans session). Le service worker doit être à la racine de l'appli pour couvrir toutes les pages ;
+// son contenu vient de assets/sw.js, avec la version, le préfixe de sous-dossier et les textes substitués.
+if ($path === '/manifest.webmanifest') {
+    $theme = theme_colors();
+    header('Content-Type: application/manifest+json; charset=utf-8');
+    echo json_encode([
+        'id' => base_path() . '/',
+        'name' => APP_NAME,
+        'short_name' => APP_NAME,
+        'lang' => I18n::htmlLang(),
+        'start_url' => base_path() . '/',
+        'scope' => base_path() . '/',
+        'display' => 'standalone',
+        'background_color' => $theme['bg'],
+        'theme_color' => $theme['primary'],
+        'icons' => [
+            ['src' => base_path() . '/assets/icons/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => base_path() . '/assets/icons/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => base_path() . '/assets/icons/icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+        ],
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+if ($path === '/sw.js') {
+    header('Content-Type: application/javascript; charset=utf-8');
+    header('Cache-Control: no-cache');
+    $js = (string)file_get_contents(__DIR__ . '/assets/sw.js');
+    $textes = [
+        '__VERSION__' => APP_VERSION . '-' . substr(md5($js), 0, 8),
+        '__BASE__' => base_path(),
+        '__OFFLINE_TITLE__' => __('Hors connexion'),
+        '__OFFLINE_TEXT__' => __('Cette page n\'a pas été mise de côté. Seuls le Bloc-notes, les Tâches et les Outils sont consultables hors connexion.'),
+        '__OFFLINE_LINK__' => __('Ouvrir le Bloc-notes'),
+    ];
+    echo strtr($js, array_map(fn($t) => str_replace(["\\", "'", '<', '>'], ["\\\\", "\\'", '&lt;', '&gt;'], $t), $textes));
+    exit;
+}
+
 $publicPaths = ['/login', '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe'];
 if (!in_array($path, $publicPaths, true) && !Auth::check()) {
     redirect('/login');

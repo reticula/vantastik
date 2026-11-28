@@ -1,5 +1,9 @@
 # Vantastik — Journal des modifications
 
+## 0.23.0 (2026-11-28)
+- Nouveau : l'appli s'installe sur le téléphone (PWA) ; le Bloc-notes, les Tâches et les Outils restent consultables hors connexion.
+- Nouveau : hors connexion, les modifications sont refusées avec un message au lieu d'être perdues ; les copies de pages mises de côté sont effacées à la déconnexion.
+
 ## 0.22.10 (2026-11-15)
 - Nouveau : Bloc-notes — un élément qui contient une adresse web (http://, https:// ou www.) affiche un bouton pour ouvrir le lien dans un nouvel onglet.
 - Correctif : une liste déroulante obligatoire non renseignée affiche un message d'erreur dans tous les formulaires du site, pas seulement dans les fenêtres de conversion du Bloc-notes.

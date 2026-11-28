@@ -85,6 +85,12 @@ $tabbarPaths = ['/', '/taches', '/pieces', '/livraisons'];
 <meta name="csrf-token" content="<?= h(Csrf::token()) ?>">
 <title><?= h($pageTitle ?? APP_NAME) ?></title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="<?= h(theme_colors()['primary']) ?>">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="<?= h(APP_NAME) ?>">
 <link rel="stylesheet" href="/assets/style.css?v=<?= @filemtime(dirname(__DIR__) . '/assets/style.css') ?: time() ?>">
 <script src="/i18n-data.js?v=<?= I18n::version() ?>"></script>
 <script src="/assets/i18n.js?v=<?= @filemtime(dirname(__DIR__) . '/assets/i18n.js') ?: time() ?>"></script>
@@ -409,5 +415,6 @@ $tabbarPaths = ['/', '/taches', '/pieces', '/livraisons'];
 <script>window.APP_BASE = <?= json_encode(base_path()) ?>;</script>
 <script src="/assets/bulles.js?v=<?= @filemtime(dirname(__DIR__) . '/assets/bulles.js') ?: time() ?>" defer></script>
 <script src="/assets/app.js?v=<?= @filemtime(dirname(__DIR__) . '/assets/app.js') ?: time() ?>"></script>
+<script src="/assets/pwa.js?v=<?= @filemtime(dirname(__DIR__) . '/assets/pwa.js') ?: time() ?>"></script>
 </body>
 </html>
