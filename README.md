@@ -3,8 +3,12 @@
 *Planifie. Aménage. Roule.*
 
 Application web PHP / MariaDB **multi-véhicules** pour piloter l'aménagement
-d'un ou plusieurs vans : phases de chantier, tâches, budget (pièces & coûts),
-livraisons et prévision de revente (ROI).
+d'un ou plusieurs vans : phases de chantier, tâches (avec frise Gantt),
+budget (pièces & coûts), livraisons, répartition des masses, check-list
+d'homologation, 20 calculateurs (électricité, eau, gaz, isolation…),
+calepinage de menuiserie, galerie photos, signets, bloc-notes et prévision
+de revente (ROI). Disponible en français et en anglais, installable sur
+téléphone (PWA).
 
 ## Démarrer en local
 
@@ -75,17 +79,23 @@ tous les véhicules.
 
 | Route | Contenu |
 |---|---|
-| `/` | Tableau de bord du véhicule actif : identité, KPI, répartition des statuts, coûts par poste |
-| `/phases` | Phases du chantier, avancement calculé depuis les tâches liées |
-| `/taches` | Tâches unifiées — **vue planning** (par phase, avec dates) et **vue liste** (par poste, avec échéance) |
-| `/pieces` | Pièces & matériaux : budget prévu/réel, statut, fournisseur |
-| `/livraisons` | Suivi des commandes, retards recalculés automatiquement |
-| `/menuiserie` | Calepinage des découpes de meubles dans des panneaux (découpes, panneaux repris de Pièces, disposition optimisée) |
-| `/couts-par-poste` | Répartition du budget par catégorie |
+| `/` | Tableau de bord du véhicule actif : identité, KPI, statuts, prochaines échéances, pièces à payer, coûts par poste, masses, kilométrage, dernières photos |
+| `/phases` | Phases du chantier : synthèse, **frise Gantt** (glisser / redimensionner les barres, zoom, annuler / rétablir) et liste ; avancement calculé depuis les tâches |
+| `/taches` | Tâches : synthèse, **frise Gantt**, planning (par phase) et liste (par poste) ; alertes, priorités, glisser-déposer, clic droit |
+| `/pieces` | Pièces & matériaux : synthèse, vues par catégorie, par fournisseur, liste et **coûts par poste** (prévu / réel / écart) ; poids et consommation par pièce, extraction depuis une URL |
+| `/livraisons` | Suivi des commandes : synthèse, liste et vue par statuts (glisser-déposer), retards recalculés automatiquement |
+| `/repartition-masses` | Charge utile, centre de gravité avant/arrière et gauche/droite, schéma du van par zones, pièces les plus lourdes ou à compléter |
+| `/homologation` | Check-list VASP (DREAL), activable par véhicule : avancement, catégories, notes, impression |
+| `/menuiserie` | Panneaux (repris de Pièces), découpes et **calepinage** optimisé (feuilles multiples, import, sauvegardes) |
+| `/outils` | **20 calculateurs** avec sauvegardes nommées : électricité (câble, bilan, batterie, solaire, recharge, onduleur, éclairage, fusible, différentiel, WVA), aération, ventilation, chauffage, gaz, eau, isolant, feutrine, charge… |
+| `/galerie` | Photos du chantier : par phase ou par date, favoris, diaporama, comparaison avant / après, actions groupées |
+| `/signets` | Liens et idées d'achat : extraction depuis une URL, catégories, statuts, épinglage |
+| `/bloc-notes` | Listes libres avec images, rappels, duplication, conversion d'un élément en tâche ou en pièce |
 | `/roi` | Hypothèses de revente + scénarios comparatifs |
-| `/vehicule/{id}/edit` | Fiche d'identité du véhicule (marque, VIN, plaque, poids, prix d'achat...) |
+| `/vehicule/{id}/edit` | Fiche du véhicule : profil (VIN décodé localement, plaque, poids, achat), **fiche constructeur** avec plan du van à l'échelle, suivi kilométrique |
 | `/vehicule/nouveau` | Ajouter un véhicule (et onboarding si c'est le tout premier) |
-| `/parametres` | Liste des véhicules, catégories, listes de statuts/priorités, van d'exemple, sécurité |
+| `/parametres` | Catégories, listes de statuts / priorités, langue et formats, couleurs du site, van d'exemple, sécurité, mise à jour de l'appli |
+| `/aide` | Aide intégrée : rubriques illustrées et recherche |
 
 Tant qu'aucun véhicule n'existe, l'appli redirige vers un onboarding
 (`/vehicule/nouveau?onboarding=1`) qui propose de charger un van d'exemple
@@ -102,6 +112,13 @@ rempli pour découvrir l'appli, ou de créer directement son propre van.
 - **Calculs dynamiques** : avancement, écarts, jours de retard/restants et
   ROI sont recalculés à chaque affichage (au lieu de formules figées), donc
   toujours à jour.
+- **Installable (PWA)** : l'appli s'installe sur le téléphone ; le Bloc-notes,
+  les Tâches et les Outils restent consultables hors connexion (les
+  modifications sont alors refusées avec un message plutôt que perdues).
+- **Thème et couleurs** : thème clair / sombre, palette personnalisable
+  depuis Paramètres avec contrôle de contraste.
+- **Mise à jour intégrée** : Paramètres → Mise à jour récupère la dernière
+  version publiée sur GitHub (Releases) et l'applique.
 - **Accès protégé** par un compte unique (email + mot de passe), pensé pour
   un usage personnel exposé au réseau local ou à internet. Mot de passe
   modifiable directement depuis Paramètres.
