@@ -21,3 +21,8 @@ uploads/signets/*
 *.js.lock
 *.php.lock
 *.md.lock
+
+# Documents de travail et config de poste : gardés en local, pas publiés (README.md seul reste public)
+/*.md
+!/README.md
+/.claude/
