@@ -221,7 +221,7 @@ function changelog_since(string $version, array $entries): array
  * (« propriétaire/dépôt ») et UPDATE_GITHUB_API (tests) permettent de changer de source.
  * ------------------------------------------------------------------------------------------ */
 
-const UPDATE_GITHUB_REPO = 'wvnz/vantastik';
+const UPDATE_GITHUB_REPO = 'reticula/vantastik';
 const UPDATE_CHECK_TTL = 3600;
 const UPDATE_CHECK_TTL_ERREUR = 900;
 
